@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.72.1 (2026-11-28)
+- **Umbau ohne Funktionsänderung (Sprint 0, step 1 of 5): freeze behaviour, protect data.** Nothing changes for users –
+  same admin, addresses, data, settings and MCP tools.
+- All server modules now write JSON files through one helper (`app/jsondatei.py`): temporary file, `fsync`,
+  `os.replace`, directory sync, one lock per file. An interrupted write (crash, full disk, power loss) leaves the old
+  file intact; two threads saving the same file at once can no longer overwrite each other's temporary file.
+- New tests freeze the behaviour of all 222 HTTP endpoints (data service, announcement/webhook port, Docker admin) with
+  and without valid sign-in, plus the rate limits – run isolated, without network or external programs. 254 → 664 tests.
+- Measured on the test instance (4 cores, one TV, template *Snack bar*), against 0.72.0: stream 94.9 → 101.8 % CPU,
+  876 → 881 MB, 25 fps, 0 dropped; direct mode 74.9 → 74.2 % CPU, 587 → 609 MB, 60 fps, 0 stutters (within noise).
+
 ## v0.72.0 (2026-11-28)
 - **Media › Files – one media library for everything.** *Pictures & videos* becomes **Files**: all pictures, videos and
   PDFs (also those in galleries and PDF elements) in one table with preview, type, state, where used and date; filter by
