@@ -3,6 +3,7 @@
 import calendar, datetime, json, os, re, sys, tempfile, time, unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))     # Test-Helfer dienst_ganz, oberflaeche (seit 0.72.2)
 os.environ.setdefault("SC_EINSTELLUNGEN", os.path.join(tempfile.mkdtemp(), "einstellungen.json"))
 os.environ.setdefault("SC_DATEN", tempfile.mkdtemp())
 import einstellungen as E   # noqa: E402
@@ -272,7 +273,7 @@ class Uebersetzungen(unittest.TestCase):
         self.assertEqual(f.exception.code, "e_bereich")
 
     def test_jede_kennung_englisch(self):
-        js = open(os.path.join(os.path.dirname(__file__), "..", "cockpit", "signagecast", "tv.js"), encoding="utf-8").read()
+        js = __import__("oberflaeche").tv_js()
         en = js[js.index("meldung: {", js.index("Meldungen des Dienstes nach Kennung")):]
         fehlt = [k for k in M.DE if not re.search(r"\b" + k + r":", en[:en.index("\n    },")])]
         self.assertEqual(fehlt, [])
@@ -280,8 +281,7 @@ class Uebersetzungen(unittest.TestCase):
     def test_menue_vollstaendig(self):
         """Seit 0.49, seit 0.65 nach docs/UI-RULES.md: jede Seite im Menü, in den Kacheln und im Kopf hat eine Funktion und einen
         Namen in beiden Sprachen; höchstens 7 Hauptpunkte außer Übersicht und Einstellungen, höchstens 2 Ebenen; alte Adressen zeigen auf Seiten."""
-        with open(os.path.join(os.path.dirname(__file__), "..", "cockpit", "signagecast", "tv.js"), encoding="utf-8") as f:
-            js = f.read()
+        js = __import__("oberflaeche").tv_js()
         def gruppen(name):
             teil = js[js.index(f"const {name} = ["):js.index("]]];", js.index(f"const {name} = [")) + 4]
             return [(b, re.findall(r'"([a-z]+)"', l)) for b, l in re.findall(r'\["([a-z]+)", \[([^\]]*)\]\]', teil)]
@@ -292,7 +292,7 @@ class Uebersetzungen(unittest.TestCase):
         neben = re.findall(r'"([a-z]+)"', js[js.index("const NEBEN = ["):js.index("]", js.index("const NEBEN = ["))])
         unter = dict(re.findall(r'(\w+): "(\w+)"', js[js.index("const UNTER = {"):js.index("}", js.index("const UNTER = {"))]))
         seiten = {s for _, l in bereiche + kacheln for s in l} | set(neben) | set(unter)
-        funk = js[js.index("const SEITEN = {"):js.index("// Bereiche (seit 0.17")]
+        funk = js[js.index("const SEITEN = {"):js.index("\n// ", js.index("const SEITEN = {"))]   # bis zum nächsten Abschnitt
         for sprache, start in (("de", "  de: {"), ("en", "  en: {")):
             t = js[js.index(start):]
             reiter = t[t.index("reiter: {"):t.index("}", t.index("reiter: {"))]
@@ -1135,7 +1135,7 @@ class KalenderSymbole028(unittest.TestCase):
         js = open(os.path.join(basis, "www", "seite.js"), encoding="utf-8").read()
         for s in ('o.ansicht === "symbole"', "gesehen.has(icon + farbe)", "o.ohne_symbol"):
             self.assertIn(s, js)
-        lj = open(os.path.join(basis, "cockpit", "signagecast", "layout.js"), encoding="utf-8").read()
+        lj = __import__("oberflaeche").layout_js()
         for s in ("symListe", "symVorlage", "SYM_VORSCHLAG", 'ansicht: ["liste", "symbole"]'):
             self.assertIn(s, lj)
         css = open(os.path.join(basis, "www", "mdi", "css", "materialdesignicons.min.css"), encoding="utf-8").read()
@@ -2162,8 +2162,8 @@ class VideoHerkunft061(unittest.TestCase):
         wurzel = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         lese = lambda *p: open(os.path.join(wurzel, *p), encoding="utf-8").read()
         self.assertIn("YouTube erlaubt nur die private", lese("cockpit", "signagecast", "live.js"))
-        self.assertIn("videoRecht", lese("cockpit", "signagecast", "tv.js"))
-        self.assertIn('rechtHinweis("musik", T.radioRecht)', lese("cockpit", "signagecast", "tv.js"))
+        self.assertIn("videoRecht", __import__("oberflaeche").tv_js())
+        self.assertIn('rechtHinweis("musik", T.radioRecht)', __import__("oberflaeche").tv_js())
         self.assertIn("**Musik und Ton in der Öffentlichkeit:**", lese("README.de.md"))
         self.assertIn("ASCAP", lese("README.md"))
         self.assertIn('rechtHinweis("musik", L.musik)', lese("cockpit", "signagecast", "live.js"))
@@ -2327,7 +2327,7 @@ class YoutubeImStream063(unittest.TestCase):
         self.assertIn('ohne_youtube = kette and not t.get("youtube_im_stream", True)', d)
         self.assertIn('kette=(qs.get("kette") or [""])[0] == "1"', d)
         self.assertNotIn("kette=1", self.lese("render", "hdmi.py"))          # HDMI am Server ist kein Weitergeben
-        tv = self.lese("cockpit", "signagecast", "tv.js")
+        tv = __import__("oberflaeche").tv_js()
         self.assertIn('rechtHinweis("stream", T.streamRecht)', tv)
         self.assertIn('youtube_im_stream: w("youtube_im_stream").checked', tv)
         self.assertIn("stream", E.HINWEISE)
@@ -3240,11 +3240,11 @@ class Download0401(unittest.TestCase):
         def lesen(f):
             with open(os.path.join(os.path.dirname(__file__), "..", "cockpit", "signagecast", f), encoding="utf-8") as d:
                 return d.read()
-        tv = lesen("tv.js")
+        tv = __import__("oberflaeche").tv_js()
         for laden, api in V.LADEN.items():
             self.assertIn(f'"{api}": "{laden}"', tv)                     # Cockpit und Docker kennen dieselben Wege
         for f in ("tv.js", "layout.js"):
-            js = lesen(f)
+            js = __import__("oberflaeche").lesen(f)
             self.assertNotIn(".download =", js.replace("a.download = datei", ""))   # keine blob:-Downloads mehr
 
 
@@ -3284,7 +3284,7 @@ class Vorschau055(unittest.TestCase):
         self.assertIn('fetch(A("/daten.json', seite)                        # alle Abrufe über den Adress-Helfer
         self.assertNotIn('fetch("/daten.json', seite)
         self.assertIn("SC_VORSCHAU", lesen("www/vorschau.html"))
-        self.assertIn("/api/vorschau/entwurf", lesen("cockpit/signagecast/layout.js"))
+        self.assertIn("/api/vorschau/entwurf", __import__("oberflaeche").layout_js())
         self.assertIn("frame-ancestors 'self'", V.CSP_TV)
         self.assertIn("frame-ancestors 'none'", V.CSP)
         srv = V.Server(("127.0.0.1", 0), V.Bearbeiter)
@@ -3308,7 +3308,7 @@ class LiveVideos056(unittest.TestCase):
             return d.read()
 
     def test_seiten_und_weiterleitung(self):
-        idx, tv = self.lesen("index.html"), self.lesen("tv.js")
+        idx, tv = self.lesen("index.html"), __import__("oberflaeche").tv_js()
         self.assertLess(idx.index("live.js"), idx.index("tv.js"))          # live.js vor tv.js (SEITEN braucht die Funktionen)
         # seit 0.65 (UI-Regel): Live-Videos = Sammlung + Themen, Automatik ist eine Einstellungs-Kachel, Einspieler unter Medien
         self.assertIn('["live", ["streams", "kategorien"]]', tv)
@@ -3318,10 +3318,16 @@ class LiveVideos056(unittest.TestCase):
         for f in ("liveKopf", "streamsSeite", "kategorienSeite", "automatikSeite"):
             self.assertIn(f"async function {f}(", self.lesen("live.js"))
 
+    def test_alle_teile_streng(self):
+        """Seit 0.72.2 (Verwaltung in Teilen): jede Datei läuft im strengen Modus wie zuvor tv.js."""
+        for f in __import__("oberflaeche").DATEIEN:
+            with self.subTest(f):
+                self.assertRegex(self.lesen(f), r'(?m)^"use strict";$')
+
     def test_keine_doppelten_namen(self):
         import re
         namen = {}
-        for f in ("layout.js", "csvimport.js", "quellen.js", "speicherorte.js", "live.js", "tv.js"):
+        for f in __import__("oberflaeche").DATEIEN:                      # seit 0.72.2 alle Teile der Verwaltung
             for m in re.finditer(r"^(?:async function|function|const|let|class)\s+([A-Za-z_$][\w$]*)", self.lesen(f), re.M):
                 self.assertNotIn(m.group(1), namen, f"{m.group(1)} in {f} und {namen.get(m.group(1))}")
                 namen[m.group(1)] = f
@@ -3373,7 +3379,7 @@ class Designer058(unittest.TestCase):
 
     def test_leiste_hat_alle_bausteine(self):
         import re
-        js = self.lesen("cockpit/signagecast/layout.js")
+        js = __import__("oberflaeche").layout_js()
         typen = set(re.findall(r"(\w+): \"", js[js.index("    typ: { uhr:"):js.index("    opt: {")]))
         pal = js[js.index("const PALETTE = {"):js.index("const TYP_SYMBOL")]
         in_leiste = set(re.findall(r'"(\w+)"', pal))
@@ -3385,7 +3391,7 @@ class Designer058(unittest.TestCase):
             self.assertIn(f".mdi-{name}::before", mdi)            # Symbol ist in der mitgelieferten Schrift
 
     def test_kurzbefehle_und_warnungen(self):
-        js = self.lesen("cockpit/signagecast/layout.js")
+        js = __import__("oberflaeche").layout_js()
         for k in ('k === "z"', 'k === "y"', 'k === "d"', 'k === "c"', 'k === "v"', '"Delete"', '"Escape"'):
             self.assertIn(k, js)
         self.assertIn("document.removeEventListener(\"keydown\", LTASTEN)", js)   # nur ein Kurzbefehl-Hörer
@@ -3401,7 +3407,7 @@ class Designer059(unittest.TestCase):
 
     def test_reiter_und_hilfe_zweisprachig(self):
         import re
-        js = self.lesen("cockpit/signagecast/layout.js")
+        js = __import__("oberflaeche").layout_js()
         de = js[js.index("const LBED = {"):js.index("  en: {", js.index("const LBED = {"))]
         en = js[js.index("  en: {", js.index("const LBED = {")):js.index("const LB = ")]
         for t in (de, en):
@@ -3413,7 +3419,7 @@ class Designer059(unittest.TestCase):
             self.assertIn(k, hilfe(de))                         # jeder ⓘ-Knopf hat einen Text
 
     def test_hintergrund_nicht_mehr_zugeklappt(self):
-        js = self.lesen("cockpit/signagecast/layout.js")
+        js = __import__("oberflaeche").layout_js()
         self.assertNotIn("<details><summary>${esc(L.hgFarben)}", js)
         self.assertIn('id="layoutEig"', js)
         for f in ('data-feld="${r}"', '"signagecast-eig-reiter"', "ZOOM_STUFEN", 'addEventListener("wheel"', "{ passive: false }"):
@@ -4446,7 +4452,7 @@ class Offline051(unittest.TestCase):
         self.assertIn("mdi-web-off", lies("www", "seite.js"))
         self.assertIn("web-off", lies("www", "mdi", "css", "materialdesignicons.min.css"))
         self.assertIn("#offline", lies("www", "stil.css"))
-        tv = lies("cockpit", "signagecast", "tv.js")
+        tv = __import__("oberflaeche").tv_js()
         self.assertEqual(tv.count("offlineMbText:"), 2)                  # Deutsch und Englisch
         self.assertEqual(tv.count("offlineKeinSpeicher:"), 2)
         self.assertIn("SCCACHE", lies("player", "bauen.sh"))
@@ -4608,7 +4614,7 @@ class Vorlagen053(unittest.TestCase):
                         self.assertIn("." + z["icon"] + "::before", css, z["icon"])
 
     def test_editor_und_tv_kennen_liste(self):
-        lj, sj, css = lies("cockpit", "signagecast", "layout.js"), lies("www", "seite.js"), lies("www", "stil.css")
+        lj, sj, css = __import__("oberflaeche").layout_js(), lies("www", "seite.js"), lies("www", "stil.css")
         self.assertEqual(lj.count('liste: "Liste ('), 1)
         self.assertEqual(lj.count('liste: "List ('), 1)
         self.assertIn("zlListe", lj)
@@ -4643,7 +4649,7 @@ class Verlauf066(unittest.TestCase):
         self.assertEqual(D.geaenderte_dinge("layout", alt, alt), [])
 
     def test_verwaltung_kennt_verlauf(self):
-        js = open(os.path.join(os.path.dirname(__file__), "..", "cockpit", "signagecast", "tv.js"), encoding="utf-8").read()
+        js = __import__("oberflaeche").tv_js()
         for f in ("verlaufZeichnen", "protTabelle", "zuletztText", "playerImagesKarte"):
             self.assertIn(f"{f}", js)
         self.assertIn('const KANAL_TEILE = ["uebersicht", "anzeige", "video", "ton", "stream", "verlauf"]', js)
@@ -4661,7 +4667,7 @@ class Geruest067(unittest.TestCase):
         return open(os.path.join(os.path.dirname(__file__), "..", "cockpit", "signagecast", n), encoding="utf-8").read()
 
     def test_verlauf_und_loeschen(self):
-        tv, lj, qj = self.lesen("tv.js"), self.lesen("layout.js"), self.lesen("quellen.js")
+        tv, lj, qj = __import__("oberflaeche").tv_js(), __import__("oberflaeche").layout_js(), self.lesen("quellen.js")
         self.assertIn('verlaufZeichnen(z.querySelector("[data-verlauf]"), "layout:" + l.id)', lj)
         self.assertIn('["uebersicht", "designer", "verlauf"]', lj)
         self.assertNotIn('data-a="l"', lj)                                  # Löschen nicht mehr im ⋯-Menü der Kachel

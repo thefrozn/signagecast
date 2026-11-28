@@ -1,0 +1,292 @@
+// SignageCast – Verwaltung: Grundlagen: Sprache, Hilfsfunktionen, ungesicherte Änderungen, Menü (Bereiche, Seiten, Kacheln), Downloads.
+// Teil der Verwaltung (seit 0.72.2 aus tv.js herausgelöst, Inhalt unverändert). Klassisches Skript ohne Module:
+// alle Teile teilen sich die globalen Namen; Reihenfolge in index.html (Start zuletzt in tv.js).
+"use strict";
+let T = TEXTE[(cockpit.language || "de").startsWith("de") ? "de" : "en"];
+
+// ---------- Hilfsfunktionen ----------
+const $ = (sel, wurzel = document) => wurzel.querySelector(sel);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// Arbeitsspeicher eines Pi als Nenngröße: MemTotal liegt etwas darunter (z. B. 2-GB-Pi ≈ 1850 MB)
+const ramNenn = (mb) => { const n = [512, 1024, 2048, 4096, 8192, 16384].find((x) => mb <= x); return !n ? Math.round(mb / 1024) + " GB" : n < 1024 ? n + " MB" : n / 1024 + " GB"; };
+function el(html) { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+
+async function holen(pfad) {
+  const t = await dienst.get(pfad, {}, KOPF);
+  return JSON.parse(t);
+}
+// Meldung des Dienstes in der Sprache der Verwaltung (Kennung + Werte), sonst der Text des Dienstes
+function meldungText(m, rueckfall) {
+  const vorlage = m && m.code && T.meldung && T.meldung[m.code];
+  const p = m && m.innen ? { ...m.p, d: meldungText(m.innen) } : (m && m.p) || {};    // innere Meldung, z. B. „Layout X: …“
+  return vorlage ? vorlage.replace(/\{(\w+)\}/g, (_, k) => (p[k] ?? "")) : (rueckfall || (m && m.text) || "");
+}
+async function senden(pfad, daten) {
+  const t = await dienst.post(pfad, JSON.stringify(daten || {}), KOPF);
+  const d = JSON.parse(t);
+  if (!d.ok) throw new Error(meldungText(d, d.fehler) || T.fehler);
+  return d;
+}
+let meldungZeit;
+function melden(text, fehler) {
+  const m = $("#meldung");
+  m.textContent = (fehler ? T.fehler + ": " : "") + text;
+  m.classList.add("an");
+  clearTimeout(meldungZeit);
+  meldungZeit = setTimeout(() => m.classList.remove("an"), fehler ? 6000 : 2500);
+}
+async function aktion(knopf, fn, okText) {
+  if (knopf) knopf.disabled = true;
+  try { const r = await fn(); if (okText !== null) melden(okText || T.gespeichert); if (knopf) gespeichert(knopf); return r; }
+  catch (e) { melden(e.message || String(e), true); }
+  finally { if (knopf) knopf.disabled = false; }
+}
+const schalter = (name, an) => `<label class="schalter"><input type="checkbox" name="${esc(name)}" ${an ? "checked" : ""}><span></span></label>`;
+const dauer = (s) => { const t = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return (t ? t + " d " : "") + h + " h " + m + " min"; };
+const ORT = () => E.sprache === "en" ? "en-GB" : "de-DE";   // Zeitformat nach Sprache der Verwaltung, 24 h (seit 0.23.2)
+const uhrzeit = (ts) => ts ? new Date(ts * 1000).toLocaleTimeString(ORT(), { hour: "2-digit", minute: "2-digit" }) : "–";
+
+let E = null, KAT_STANDARD = [], KAT_GRENZEN = [40, 6], STUFEN = [], ENTITAETEN = null, BAUSTEINE = {}, SCHRIFTEN = ["Roboto"];
+// YouTube-Qualitätsstufen als Auflösung anzeigen (intern bleiben die YouTube-Namen)
+const STUFE_P = { tiny: "144p", small: "240p", medium: "360p", large: "480p", hd720: "720p", hd1080: "1080p",
+                  hd1440: "1440p", hd2160: "2160p", highres: "4320p" };
+const stufeText = (x) => STUFE_P[x] || x;
+// Kategorien (seit 0.37 editierbar, in E.kategorien): Kennungen, Name (eigener oder übersetzter Standard), Gruppen
+const katIds = () => E.kategorien.map((k) => k.id);
+const katName = (id) => { const k = E.kategorien.find((x) => x.id === id); return (k && k.name) || T.kat[id] || id; };
+const katOptionen = (gewaehlt) => E.kategorien.map((k) => `<option value="${esc(k.id)}" ${k.id === gewaehlt ? "selected" : ""}>${esc(katName(k.id))}</option>`).join("");
+// Kategorie-Schalter in zwei Gruppen (seit 0.32): Tiere und weitere Themen
+const katSchalter = (prefix, aus, h = "h4") => ["tiere", "themen"].map((g) => [g, E.kategorien.filter((k) => k.gruppe === g).map((k) => k.id)])
+  .filter(([, ks]) => ks.length).map(([g, ks]) => `<${h}>${esc(T.katGruppe[g])}</${h}>` +
+    ks.map((k) => `<div class="zeile"><label>${esc(katName(k))}</label>${schalter(prefix + k, !aus.includes(k))}</div>`).join("")).join("");
+
+// ---------- Nicht gespeicherte Änderungen (seit 0.17) ----------
+// Eine Eingabe markiert ihre Karte; ein erfolgreicher Speichern-Knopf hebt die Markierung seiner Karte auf
+// (liegt der Knopf außerhalb einer Karte: aller Karten daneben). Datei-Auswahl und reine Suchfelder zählen nicht.
+const istSpeichern = (b) => b.tagName === "BUTTON" && b.textContent.trim() === T.speichern;
+function aenderungMerken(ev) {
+  const z = ev.target;
+  if (!z.matches("input, select, textarea") || z.type === "file" || z.dataset.frei !== undefined) return;
+  const karte = z.closest(".karte");
+  if (!karte) return;
+  const mitKnopf = [...karte.querySelectorAll("button")].some(istSpeichern) ||
+                   [...karte.parentElement.querySelectorAll(":scope > .zeile button")].some(istSpeichern);
+  if (mitKnopf) { karte.classList.add("geaendert"); karte.dataset.ungespeichert = T.ungespeichert; }
+}
+function gespeichert(knopf) {
+  const karte = knopf.closest(".karte");
+  for (const k of karte ? [karte] : knopf.closest(".zeile")?.parentElement?.querySelectorAll(".karte.geaendert") || []) k.classList.remove("geaendert");
+}
+const ungespeichert = () => !!document.querySelector("#inhalt .karte.geaendert");
+window.addEventListener("beforeunload", (e) => { if (ungespeichert()) { e.preventDefault(); e.returnValue = ""; } });
+
+// ---------- Reiter ----------
+// Mehrere Teile auf einer Seite: jeder zeichnet in seinen eigenen Kasten (seit 0.31.1, seit 0.49 beliebig viele)
+const teile = (...fs) => async (i) => {
+  i.innerHTML = fs.map((_, n) => `<div id="teil${n}"></div>`).join("");
+  for (let n = 0; n < fs.length; n++) await fs[n]($("#teil" + n));
+};
+// Medien (seit 0.65 Hauptpunkt; seit 0.72 Dateien, Galerien, Einspieler) – unter Bildern und Galerien der Weg zu den Speicherorten
+const mitOrte = (f) => async (i) => {
+  i.innerHTML = `<div id="mtInhalt"></div>
+    <p class="leise">${esc(T.mediathek.orte)} <a href="#speicherorte">${esc(T.bereiche.einstellungen)} → ${esc(T.reiter.speicherorte)}</a></p>`;
+  await f($("#mtInhalt"));
+};
+// Bereiche (seit 0.17; seit 0.65 nach docs/UI-RULES.md): Hauptpunkte sind Dinge, höchstens zwei Ebenen, Adresse je Seite als #<seite>.
+// Die Einstellungen stehen getrennt am Ende und öffnen eine Kachelseite (KACHELN); Durchsage und Notfall sind Knöpfe im Kopf.
+// Die Kennungen der Seiten (#fernseher = Kanäle, #automatik = Einstellungen → Live-Videos …) bleiben gleich, alte leitet ALT weiter.
+const BEREICHE = [["uebersicht", ["uebersicht"]], ["fernseher", ["fernseher"]], ["player", ["player"]], ["layout", ["layout"]],
+                  ["quellen", ["quellen"]], ["medien", ["medien", "galerie", "einspieler"]], ["live", ["streams", "kategorien"]],
+                  ["radio", ["radio"]], ["einstellungen", ["einstellungen"]]];
+const NEBEN = ["durchsage", "notfall"];                                // Seiten ohne Menüpunkt (Knöpfe im Kopf)
+const UNTER = { einrichten: "player" };                               // Seiten unter einer anderen (seit 0.65: „+ Neues Gerät“ unter Geräte)
+const ALT = { anzeige: "allgemein", verbindung: "ha", leistung: "zustand", speicher: "zustand", suche: "automatik", video: "automatik", live: "streams" };  // gemerkte Reiter bis 0.16, 0.48, 0.56 bzw. 0.64
+// Einstellungs-Kacheln (seit 0.65): Kachel → ihre Seiten (System mit vier Reitern), dazu das Symbol
+const KACHELN = [["allgemein", ["allgemein"]], ["ha", ["ha"]], ["benachrichtigung", ["benachrichtigung"]], ["zugang", ["zugang"]],
+                 ["ki", ["ki"]], ["speicherorte", ["speicherorte"]], ["pult", ["pult"]], ["automatik", ["automatik"]], ["fern", ["fern"]],
+                 ["system", ["zustand", "updates", "sicherung", "protokoll"]]];
+const SYMBOL = { allgemein: "mdi-tune", ha: "mdi-home-assistant", benachrichtigung: "mdi-bell-outline", zugang: "mdi-account-key-outline",
+                 ki: "mdi-robot-outline", speicherorte: "mdi-folder-network-outline", pult: "mdi-bullhorn-outline",
+                 automatik: "mdi-play-box-multiple-outline", fern: "mdi-earth", system: "mdi-server" };
+const kachelName = (k) => k === "system" ? T.bereiche.system : T.reiter[k];
+let aktiv = "uebersicht", timer = null;
+const kachelVon = (k) => KACHELN.find(([, s]) => s.includes(k));
+const bereichVon = (k) => kachelVon(k) ? BEREICHE.find(([b]) => b === "einstellungen")
+  : BEREICHE.find(([, s]) => s.includes(UNTER[k] || k)) || (NEBEN.includes(k) ? ["", []] : BEREICHE[0]);
+function reiterZeichnen() {
+  const [bereich, unter] = bereichVon(aktiv);
+  const nav = $("#reiter"), sub = $("#unter"), menue = $("#menue");
+  nav.innerHTML = ""; sub.innerHTML = "";
+  for (const [b, seiten] of BEREICHE) {
+    const k = el(`<button class="${[b === bereich ? "an" : "", b === "einstellungen" ? "getrennt" : ""].join(" ").trim()}">${esc(T.bereiche[b])}</button>`);
+    k.onclick = () => zeigeSeite(b === "einstellungen" ? "einstellungen" : b === bereich ? aktiv : merk[b] || seiten[0]);
+    nav.appendChild(k);
+  }
+  const anker = { benachrichtigung: "#get-notified-when-something-breaks", medien: "#own-pictures-and-videos-instead-of-or-between-live-cams",
+                  fernseher: "#show-something-different-at-night", pult: "#announcements-from-the-reception",
+                  durchsage: "#announcements-from-the-reception", notfall: "#announcements-from-the-reception", galerie: "#show-a-folder-of-pictures-gallery-since-045",
+                  speicherorte: "#pictures-and-files-from-a-nas-or-cloud-storage-locations-since-048",
+                  streams: "#live-videos-overview-collection-automation-since-056",
+                  automatik: "#live-videos-overview-collection-automation-since-056", kategorien: "#edit-topics-or-create-your-own-since-037",
+                  quellen: "#data-sources-list-assistant-values-since-057",
+                  layout: "#elements-bar-several-elements-at-once-shortcuts-and-notes-in-the-layout-editor-since-058" }[aktiv] || "";
+  const doku = aktiv === "player" || aktiv === "einrichten" ? "PLAYER.md" + (E && E.sprache === "de" ? "#deutsch-raspberry-pi-als-player" : "")
+    : aktiv === "fern" ? "REMOTE.md" : "MANUAL.md" + anker;
+  nav.appendChild(el(`<a class="hilfe" title="?" target="_blank" rel="noopener" href="https://github.com/thefrozn/signagecast/blob/main/docs/${doku}">?</a>`));
+  // zweite Ebene: Unterseiten des Bereichs; in den Einstellungen der Weg zurück zu den Kacheln und die Reiter der Kachel
+  const kachel = kachelVon(aktiv);
+  const reiter = kachel ? kachel[1] : unter.length > 1 ? unter : [];
+  sub.hidden = !reiter.length;
+  if (kachel) {
+    const z = el(`<button>${esc(T.ka.zurueck)}</button>`);
+    z.onclick = () => zeigeSeite("einstellungen");
+    sub.appendChild(z);
+  }
+  for (const s of reiter) {
+    const k = el(`<button class="${s === (UNTER[aktiv] || aktiv) ? "an" : ""}">${esc(kachel && kachel[1].length === 1 ? kachelName(kachel[0]) : T.reiter[s])}</button>`);
+    k.onclick = () => zeigeSeite(s);
+    sub.appendChild(k);
+  }
+  const opt = (s, name) => `<option value="${s}">${esc(name || T.reiter[s])}</option>`;
+  menue.innerHTML = BEREICHE.filter(([b]) => b !== "einstellungen").map(([b, seiten]) => seiten.length < 2 ? opt(seiten[0], T.bereiche[b])
+    : `<optgroup label="${esc(T.bereiche[b])}">${seiten.map((s) => opt(s)).join("")}</optgroup>`).join("")
+    + `<optgroup label="${esc(T.bereiche.einstellungen)}">${opt("einstellungen")}${KACHELN.map(([k, seiten]) => seiten.length < 2 ? opt(seiten[0], kachelName(k))
+      : seiten.map((s) => opt(s, kachelName(k) + " · " + T.reiter[s])).join("")).join("")}</optgroup>`
+    + NEBEN.map((s) => opt(s)).join("");
+  menue.value = UNTER[aktiv] || aktiv;
+  menue.onchange = () => zeigeSeite(menue.value);
+  const ds = $("#durchsageKnopf");                                     // Durchsage als Knopf im Kopf (seit 0.49)
+  ds.textContent = "📢 " + T.reiter.durchsage;
+  ds.classList.toggle("an", aktiv === "durchsage");
+  ds.onclick = () => zeigeSeite("durchsage");
+  const nf = $("#notfallKnopf");                                       // Notfall als eigener Knopf (seit 0.65), rot solange er läuft
+  nf.textContent = "⚠ " + T.reiter.notfall;
+  nf.classList.toggle("an", aktiv === "notfall");
+  nf.onclick = () => zeigeSeite("notfall");
+}
+// Notfall-Knopf: zeigt, ob gerade ein Notfall-Vollbild läuft (bei jedem Seitenwechsel und nach dem Auslösen/Beenden)
+function notfallStand(jetzt) {
+  const nf = $("#notfallKnopf");
+  if (jetzt !== undefined) { nf.classList.toggle("aktiv", !!jetzt); return; }
+  holen("/api/alarm").then((a) => nf.classList.toggle("aktiv", !!a.jetzt)).catch(() => {});
+}
+const merk = {};                                                       // zuletzt offene Unterseite je Bereich
+function zeigeSeite(k) {
+  k = ALT[k] || k;
+  if (!SEITEN[k]) k = "uebersicht";
+  seitenfeldZu();                                                      // seit 0.56: Details rechts gehören zur Seite
+  // Auch derselbe Reiter zeichnet neu (z. B. „Kanäle“ zurück zur Liste) – ungespeicherte Eingaben gingen dabei verloren
+  if (ungespeichert() && !confirm(T.ungespeichertFrage)) { history.replaceState(null, "", "#" + aktiv); reiterZeichnen(); return; }
+  if (k === "fernseher") kanalOffen = null;                            // seit 0.50: „Kanäle“ zeigt immer die Liste
+  if (k === "player") geraetOffen = null;                              // seit 0.66 ebenso „Geräte“
+  if (k === "galerie") GAL_ORDNER = null;                              // … und „Galerien“
+  if (k === "einspieler") EP_OFFEN = null;
+  aktiv = k;
+  merk[bereichVon(k)[0]] = k;
+  if (location.hash !== "#" + k) history.replaceState(null, "", "#" + k);
+  clearInterval(timer); timer = null;
+  reiterZeichnen(); notfallStand();
+  const inhalt = $("#inhalt");
+  inhalt.innerHTML = `<p class="leise">${esc(T.laedt)}</p>`;
+  SEITEN[k](inhalt).catch((e) => { inhalt.innerHTML = `<div class="karte schlecht">${esc(e.message || e)}</div>`; });
+  try { localStorage.setItem("signagecast-reiter", k); } catch (_) { /* egal */ }
+}
+function hinweiseZeichnen() {
+  const h = $("#hinweise");
+  h.innerHTML = "";
+  let weg = false;
+  try { weg = localStorage.getItem("signagecast-pw-hinweis") === "weg"; } catch (_) { /* egal */ }
+  if (CONTAINER) {                          // Container: nur solange das Startpasswort aus dem Protokoll gilt
+    fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => {
+      if (i.startpasswort) h.appendChild(el(`<div class="hinweis">${esc(T.passwortHinweisContainer)}</div>`));
+    }).catch(() => {});
+    return;
+  }
+  if (weg) return;
+  const n = el(`<div class="hinweis"><button class="knopf">${esc(T.ausblenden)}</button>${esc(T.passwortHinweis)}</div>`);
+  n.querySelector("button").onclick = () => { try { localStorage.setItem("signagecast-pw-hinweis", "weg"); } catch (_) { /* egal */ } n.remove(); };
+  h.appendChild(n);
+}
+
+// seit 0.70.1: Nach einem Update läuft eine offene Verwaltung sonst mit dem alten Programmcode weiter (Cockpit hält die
+// Dateien im Browser-Cache). Alle 2 min die Version des Dienstes prüfen; ändert sie sich, Hinweis mit „Neu laden“ – kein
+// automatisches Neuladen, damit Eingaben nicht verloren gehen. Der Knopf holt die Dateien am Cache vorbei und lädt neu.
+let VERSION_START = null;
+const VERWALTUNG_DATEIEN = ["tv.css", "layout.js", "csvimport.js", "quellen.js", "speicherorte.js", "live.js", "tv.js", "index.html"];
+function versionPruefen() {
+  holen("/api/status").then((s) => {
+    if (!s || !s.version) return;
+    if (!VERSION_START) { VERSION_START = s.version; return; }
+    if (s.version === VERSION_START || $("#versionHinweis")) return;
+    const n = el(`<div class="hinweis" id="versionHinweis"><button class="knopf haupt">${esc(T.neuLaden)}</button>${esc(T.versionAktualisiert(s.version))}</div>`);
+    n.querySelector("button").onclick = async (e) => {
+      e.target.disabled = true;
+      await Promise.allSettled(VERWALTUNG_DATEIEN.map((f) => fetch(f, { cache: "reload", credentials: "same-origin" })));
+      location.reload();
+    };
+    $("#hinweise").prepend(n);
+  }).catch(() => {});
+}
+
+async function einstellungenLaden() {
+  const d = await holen("/api/einstellungen");
+  E = d.einstellungen; KAT_STANDARD = d.kategorien_standard || []; KAT_GRENZEN = [d.kategorien_max || 40, d.kategorien_begriffe_max || 6]; STUFEN = d.stufen;
+  if (!E.sprache) {                         // Neuinstallation: Sprache aus dem Browser übernehmen und merken
+    E.sprache = (cockpit.language || navigator.language || "en").startsWith("de") ? "de" : "en";
+    try { await senden("/api/einstellungen", { sprache: E.sprache }); } catch (_) { /* nächstes Mal */ }
+  } BAUSTEINE = d.bausteine || {}; SCHRIFTEN = d.schriften || SCHRIFTEN;
+  T = TEXTE[E.sprache] || TEXTE.de;
+}
+// Rechtshinweise (seit 0.61): YouTube nur privat, Musik öffentlich lizenzpflichtig. Wegklickbar für alle Geräte
+// (hinweise_aus beim Dienst), unter Anzeige wieder einblendbar.
+function rechtHinweis(key, text) {
+  if ((E.hinweise_aus || []).includes(key)) return "";
+  const W = TEXTE[E.sprache] || TEXTE.de;
+  return `<p class="leise recht" data-recht="${key}">⚖ ${esc(text)} <button type="button" class="knopf klein" data-recht-weg="${key}"
+    title="${esc(W.hinweisWegTitel)}">${esc(W.hinweisWeg)}</button></p>`;
+}
+document.addEventListener("click", async (ev) => {
+  const b = ev.target.closest && ev.target.closest("[data-recht-weg]");
+  if (!b) return;
+  const key = b.dataset.rechtWeg;
+  b.disabled = true;
+  try { E = (await senden("/api/einstellungen", { hinweise_aus: [...new Set([...(E.hinweise_aus || []), key])] })).einstellungen; }
+  catch (f) { b.disabled = false; melden(f.message, true); return; }
+  document.querySelectorAll(`[data-recht="${key}"]`).forEach((p) => p.remove());
+});
+async function speichernE(teil, knopf) {
+  if (!("layouts" in teil)) LS = null;      // Layout-Editor beim nächsten Öffnen frisch laden
+  return aktion(knopf, async () => { const d = await senden("/api/einstellungen", teil); E = d.einstellungen; });
+}
+async function entitaeten() {
+  if (ENTITAETEN) return ENTITAETEN;
+  try { const d = await holen("/api/ha/entitaeten"); ENTITAETEN = d.ok ? d.entitaeten : []; } catch (_) { ENTITAETEN = []; }
+  return ENTITAETEN;
+}
+
+// ---------- Downloads ----------
+// Echter Download vom Datendienst: in Cockpit als „externer Kanal“ (https, der Browser speichert direkt, nichts im Speicher),
+// im Docker-Betrieb über /laden/… der eigenen Verwaltung. Keine im Browser erzeugten Dateien (blob:) – die lädt Safari in
+// der Cockpit-Verwaltung nicht herunter (seit 0.40.1 für alle Downloads).
+const LADEN = { "/api/player/image": "/laden/player-image", "/api/ki/datei": "/laden/ki-datei", "/api/sicherung/datei": "/laden/sicherung",
+                "/api/ablage": "/laden/ablage" };
+function herunterladen(pfad, abfrage, datei, typ) {
+  const q = new URLSearchParams(abfrage).toString();
+  let url;
+  if (CONTAINER) url = LADEN[pfad] + "?" + q;
+  else {
+    const opt = { payload: "http-stream2", address: "127.0.0.1", port: 8080, method: "GET", path: pfad + "?" + q,
+                  headers: { "X-SignageCast": "1" }, binary: "raw",
+                  external: { "content-disposition": `attachment; filename="${datei}"`, "content-type": typ } };
+    url = "/cockpit/channel/" + cockpit.transport.csrf_token + "?" + window.btoa(JSON.stringify(opt));
+  }
+  const a = document.createElement("a");
+  a.href = url; a.download = datei; document.body.appendChild(a); a.click(); a.remove();
+}
+
+// Im Browser erzeugte Datei (Layout-Export, KI-Anleitung): kurz beim Datendienst ablegen, dann echt herunterladen.
+async function ablageLaden(datei, typ, text) {
+  const r = await senden("/api/ablage", { name: datei, typ, inhalt: text });
+  herunterladen("/api/ablage", { id: r.id }, datei, typ);
+}
+
