@@ -48,9 +48,9 @@ def offline_dateien(g):
                         for n in range(1, PDF.seiten(PDF_ORDNER, d) + 1)]
         for oid in galerie_im_layout(l):
             if oid in ordner_da:
-                for f in GALERIE.folien(oid):
-                    ein += [("/" + u, os.path.join(GALERIE.dateien, u[len("galerie/"):]), OFF.RANG_GALERIE)
-                            for u in (f["u"], f.get("h")) if u]
+                for f in pl_folien(oid, alle=True):   # seit 0.73 Playlists; Videos darin erst ab 0.74 offline
+                    if not f.get("v"):
+                        ein += [("/" + u, pl_pfad(u), OFF.RANG_GALERIE) for u in (f["u"], f.get("h")) if u and pl_pfad(u)]
     if t["video"]:
         ein += [("/medien/" + m["datei"], os.path.join(MEDIEN, m["datei"]), OFF.RANG_MEDIEN) for m in e["medien"] if m["aktiv"]]
     dateien = OFF.liste(ein)
@@ -336,6 +336,7 @@ ROUTEN = [
 from api_einstellungen import melder   # noqa: E402
 from api_kanaele import schalten_soll   # noqa: E402
 from api_medien import GALERIE, MEDIEN, PDF_ORDNER, galerie_im_layout   # noqa: E402
+from api_playlists import pl_folien, pl_pfad   # noqa: E402
 from api_system import eigene_ip, verwaltung_wer   # noqa: E402
 from kern import BILDER, CONTAINER, FERN, HLS_PORT, PROTOKOLL, VERSION, WWW, einst, fern, fern_sicher   # noqa: E402
 from kette import codec_fuer, encoder_fuer, ohne_grafik   # noqa: E402

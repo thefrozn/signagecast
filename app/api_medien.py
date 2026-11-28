@@ -241,6 +241,10 @@ def galerie_stand():
     ordner = []
     for o in einst()["galerie"]["ordner"]:
         l = GALERIE.liste(o["id"])
+        if o.get("art") == "auto":                 # seit 0.73: automatische Playlist – Dateien mit dem Schlagwort
+            f = pl_folien(o["id"], alle=True)
+            ordner.append(dict(o, anzahl=len({x["i"] for x in f}), folien=len(f), bytes=0))
+            continue
         ordner.append(dict(o, anzahl=len(l), folien=sum(e["seiten"] for e in l), bytes=sum(e["bytes"] for e in l),
                            **({"abgleich": abgleich_status(o["id"]), "ort_name": ORTE.name(o["quelle"]["ort"])} if o.get("quelle") else {})))
     belegt = GALERIE.belegt()
@@ -500,21 +504,25 @@ def mt_loeschen(h):
 
 def mt_zur_galerie(ids, oid):
     """Dateien aus der Mediathek in eine Galerie aufnehmen -> Anzahl."""
-    if oid not in {o["id"] for o in einst()["galerie"]["ordner"]}:
+    o = next((o for o in einst()["galerie"]["ordner"] if o["id"] == oid), None)
+    if not o:
         raise M.Meldung("gal_ordner")
+    if o.get("art") == "auto":                    # seit 0.73: automatische Playlist nimmt Dateien über das Schlagwort
+        raise M.Meldung("pl_auto")
     katalog = {r["id"]: r for r in mt_katalog()["dateien"]}
     for h in ids:                                 # erst alles prüfen, dann übernehmen (nichts halb)
         if h not in katalog:
             raise M.Meldung("mt_unbekannt")
-        if katalog[h]["art"] == "video":
-            raise M.Meldung("mt_kein_video")
     n = 0
     for h in ids:
         r = katalog[h]
         if GALERIE.verknuepfen(oid, h):
             n += 1
             continue
-        if r["medium"]:
+        if r["art"] == "video" and r["medium"]:   # seit 0.73: Videos der Mediathek in Playlists
+            m = next(m for m in einst()["medien"] if m["datei"][:16] == h)
+            GALERIE.video_aufnehmen(oid, h, m["datei"], r["name"], m["dauer_s"], r["bytes"])
+        elif r["medium"]:
             datei = next(m["datei"] for m in einst()["medien"] if m["datei"][:16] == h)
             GALERIE.hinzufuegen(oid, os.path.join(MEDIEN, datei), r["name"], galerie_grenze())
         elif r["pdf"]:
@@ -617,6 +625,12 @@ class MedienRouten:
                     if q:
                         o["quelle"] = q
             abgleich_jetzt.set()
+        elif a == "einstellen":                 # seit 0.73: Art (fest/auto), Schlagwort, Reihenfolge, Dauer je Art
+            for o in ordner:
+                if o["id"] == oid:
+                    if d.get("art") == "auto" and o.get("quelle"):
+                        raise M.Meldung("pl_auto_quelle")
+                    o.update({k: d[k] for k in ("art", "schlagwort", "reihenfolge", "dauer") if k in d})
         elif a == "loeschen":
             benutzt = [l["name"] for l in einst()["layouts"] if galerie_im_layout(l, oid)]
             if benutzt:
@@ -646,6 +660,16 @@ class MedienRouten:
             GALERIE.ordnen(oid, ids)
         else:
             GALERIE.umbenennen(oid, str(d.get("id", "")), str(d.get("name", "")))
+        return {"eintraege": GALERIE.liste(oid), "galerie": galerie_stand()}
+
+    def post_galerie_eintrag(self, p, d):
+        # seit 0.73: Dauer, Zeitraum, Wochentage und Uhrzeit eines Eintrags einer Playlist
+        oid = str(d.get("ordner", ""))
+        o = next((o for o in einst()["galerie"]["ordner"] if o["id"] == oid), None)
+        if not o or o.get("art") == "auto":
+            raise M.Meldung("gal_ordner")
+        e = GALERIE.einstellen(oid, str(d.get("id", "")), d)
+        self.protokoll_detail = {"text": e["name"][:60]}
         return {"eintraege": GALERIE.liste(oid), "galerie": galerie_stand()}
 
     def post_medien_teil(self, p, d):
@@ -720,6 +744,7 @@ class MedienRouten:
 
 # Routen: (Methode, Art, Pfad oder Muster, Platz in der ursprünglichen Kette, Bearbeiter-Methode)
 ROUTEN = [
+    ('POST', 'exakt', ['/api/galerie/eintrag'], 0, 'post_galerie_eintrag'),   # seit 0.73
     ('GET', 'exakt', ['/api/mediathek'], 8, 'get_mediathek'),
     ('GET', 'exakt', ['/api/galerie'], 9, 'get_galerie'),
     ('GET', 'exakt', ['/api/galerie/ordner'], 10, 'get_galerie_ordner'),
@@ -740,6 +765,7 @@ ROUTEN = [
 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
 from api_speicherorte import abgleich, abgleich_jetzt, abgleich_status   # noqa: E402
+from api_playlists import pl_folien   # noqa: E402
 from kern import BILDER, ORTE, einspieler_neu, einst, einst_aussen, zustand   # noqa: E402
 from kette import fernseher_reste_entfernen   # noqa: E402
 from tvseite import datei_mit_range   # noqa: E402

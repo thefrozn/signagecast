@@ -201,7 +201,7 @@ class Bearbeiter(KanaeleRouten, GeraeteRouten, LayoutsRouten, QuellenRouten, Med
             if m.group(1) not in {o["id"] for o in einst()["galerie"]["ordner"]}:
                 return self.antwort(404, {"ok": False})
             ok = mt_ok()
-            return self.antwort(200, {"ok": True, "stand": GALERIE.stand(m.group(1), ok), "folien": GALERIE.folien(m.group(1), ok)})
+            return self.antwort(200, pl_antwort(m.group(1), ok))   # seit 0.73: Playlist (fest oder automatisch)
         m = re.fullmatch(r"/bild/([0-9a-f]{16}\.(jpg|png))", p.path)
         if m:
             try:
@@ -266,6 +266,7 @@ from tvseite import datei_mit_range, kamera_bild, mjpeg_weiterleiten, tv_daten  
 
 # Routen aller Teile
 import zugang as ZG   # noqa: E402
+from api_playlists import pl_antwort   # noqa: E402
 import api_kanaele, api_geraete, api_layouts, api_quellen, api_medien, api_live, api_radio, api_einstellungen, api_speicherorte, api_sicherung, api_system   # noqa: E402
 
 ROUTER = Router(api_kanaele.ROUTEN + api_geraete.ROUTEN + api_layouts.ROUTEN + api_quellen.ROUTEN + api_medien.ROUTEN + api_live.ROUTEN + api_radio.ROUTEN + api_einstellungen.ROUTEN + api_speicherorte.ROUTEN + api_sicherung.ROUTEN + api_system.ROUTEN)

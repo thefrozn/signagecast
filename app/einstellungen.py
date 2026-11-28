@@ -6,6 +6,7 @@ import jsondatei as JD
 import hardware as HW
 import layouts as L
 import mediathek as MT
+import playlist as PLY
 import quellen as Q
 from meldung import Meldung
 import sicherung as S
@@ -648,6 +649,7 @@ def pruefen(e):
                 continue
             ids_g.add(oid)
             eintrag = {"id": oid, "name": _text(str(o.get("name", "") or oid)[:40], 40) or oid}
+            eintrag.update(PLY.ordner_pruefen(o))   # seit 0.73: Playlist – Art (fest/auto), Schlagwort, Reihenfolge, Dauer
             q = o.get("quelle")                     # seit 0.48: mit einem Ordner eines Speicherorts verknüpft
             if isinstance(q, dict) and q.get("ort"):
                 eintrag["quelle"] = {"ort": _text(q["ort"], 12, r"[a-z0-9]{2,12}"), "pfad": SO.rel_pfad(q.get("pfad")),

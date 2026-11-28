@@ -8,7 +8,9 @@
 #                                  je PDF-Seite. Die TV-Seite nimmt sie, solange der Baustein nicht mehr Bildpunkte hat –
 #                                  ein dekodiertes 4K-Bild belegt im Browser ~30 MB, die Full-HD-Fassung ~8 MB (gemessen 0.45:
 #                                  +220 MB RAM im Chromium der Aufnahme mit 4K-Bildern)
-#   eintraege.json                 {ordner-id: [{"id", "name", "art": bild|pdf, "datei", "seiten", "zeit", "bytes"}]}
+#   eintraege.json                 {ordner-id: [{"id", "name", "art": bild|pdf|video, "datei", "seiten", "zeit", "bytes"}]}
+# Seit 0.73 ist ein Ordner eine Playlist (app/playlist.py): Einträge können Videos aus der Mediathek sein (art „video“,
+# datei liegt unter DATEN/medien, laenge_s) und tragen optional dauer_s, ab/bis, tage, von/bis_uhr.
 # Gleicher Inhalt = gleiche Prüfsumme: liegt ein Bild in zwei Ordnern, gibt es die Datei nur einmal.
 # Die Bilder kommen nicht in die Sicherung (die ZIP entsteht im Arbeitsspeicher, Gigabytes wären zu viel).
 import hashlib, json, os, re, shutil, subprocess, threading, time
@@ -16,6 +18,7 @@ import jsondatei as JD
 
 from meldung import Meldung
 import pdf as PDF
+import playlist as PLY
 
 ORDNER_ID = re.compile(r"[a-z0-9]{2,12}")
 NAME = re.compile(r"[0-9a-f]{16}")
@@ -26,6 +29,7 @@ MAX_PIXEL = 100_000_000                # größer ist kein Foto, sondern ein Spe
 BREITE, HOEHE = 3840, 2160
 HD_B, HD_H = 1920, 1080
 KLEIN = 320
+EINSTELLUNG = ("dauer_s", "ab", "bis", "tage", "von", "bis_uhr")   # seit 0.73: je Eintrag (gehört zur Playlist, nicht zur Datei)
 # Pixelformate mit Durchsichtigkeit -> als PNG behalten (sonst JPG)
 ALPHA = {"rgba", "bgra", "argb", "abgr", "ya8", "ya16be", "ya16le", "rgba64be", "rgba64le", "pal8", "yuva420p", "yuva444p",
          "gbrap", "gbrap16le", "gbrap16be"}
@@ -151,27 +155,63 @@ class Galerie:
         with self.sperre:
             return len(self.daten.get(oid, []))
 
-    def stand(self, oid, ok=None):
+    def stand(self, oid, ok=None, ordner=None, jetzt=None):
         """Kurzer Fingerabdruck des Ordnerinhalts – die TV-Seite lädt die Liste nur neu, wenn er sich ändert.
-        ok (seit 0.72): ok(prüfsumme) -> darf jetzt laufen (Gültigkeit aus der Mediathek); ändert sie sich, ändert sich der Stand."""
-        with self.sperre:
-            roh = json.dumps([(e["id"], e["name"]) for e in self.daten.get(oid, []) if not ok or ok(e["id"])])
+        ok (seit 0.72): ok(prüfsumme) -> darf jetzt laufen (Gültigkeit aus der Mediathek); ändert sie sich, ändert sich der Stand.
+        Seit 0.73 auch Zeitregel und Dauer der Einträge (ordner = Einstellungen der Playlist)."""
+        roh = json.dumps([(f["u"], f["n"], f.get("d"), f.get("v")) for f in self.folien(oid, ok, ordner, jetzt)])
         return hashlib.sha1(roh.encode()).hexdigest()[:10]
 
-    def folien(self, oid, ok=None):
-        """Alles, was die TV-Seite zeigt: je Bild eine Folie, je PDF-Seite eine; Reihenfolge = eigene Reihenfolge.
-        ok wie bei stand(): nicht (mehr) gültige Einträge fehlen."""
-        aus = []
+    def folien(self, oid, ok=None, ordner=None, jetzt=None, alle=False):
+        """Alles, was die TV-Seite zeigt: je Bild eine Folie, je PDF-Seite eine, je Video eine (v, Länge d); Reihenfolge =
+        eigene Reihenfolge. ok wie bei stand(): nicht (mehr) gültige Dateien fehlen; ebenso Einträge, deren Zeitraum,
+        Wochentag oder Uhrzeit gerade nicht passt (seit 0.73). d = Dauer in Sekunden, ohne d gilt die des Bausteins.
+        alle: jeden Eintrag, ohne Gültigkeit und Zeitregel (Offline-Kopie: was später laufen kann, liegt schon bereit)."""
+        aus, ordner = [], ordner or {}
+        jetzt = jetzt or time.localtime()
         for i, e in enumerate(self.liste(oid)):
-            if ok and not ok(e["id"]):
+            if not alle and ((ok and not ok(e["id"])) or not PLY.laeuft(e, jetzt)):
                 continue
-            if e["art"] == "pdf":
+            d = PLY.dauer(e, ordner)
+            extra = {"d": d} if d else {}
+            if e["art"] == "video":
+                aus.append(dict({"u": f"medien/{e['datei']}", "n": e["name"], "z": e["zeit"], "i": i, "v": 1}, **extra))
+            elif e["art"] == "pdf":
                 aus += [dict({"u": f"galerie/{e['id']}/{n}.jpg", "n": e["name"], "z": e["zeit"], "i": i},
-                             **({"h": f"galerie/{e['id']}/{n}.hd.jpg"} if e.get("hd") else {})) for n in range(1, e["seiten"] + 1)]
+                             **({"h": f"galerie/{e['id']}/{n}.hd.jpg"} if e.get("hd") else {}), **extra) for n in range(1, e["seiten"] + 1)]
             else:
                 aus.append(dict({"u": f"galerie/{e['datei']}", "n": e["name"], "z": e["zeit"], "i": i},
-                                **({"h": f"galerie/{e['id']}.hd.jpg"} if e.get("hd") else {})))
+                                **({"h": f"galerie/{e['id']}.hd.jpg"} if e.get("hd") else {}), **extra))
         return aus
+
+    def video_aufnehmen(self, oid, h, datei, name, laenge_s, bytes_=0):
+        """Seit 0.73: Video der Mediathek (liegt unter DATEN/medien) als Eintrag aufnehmen -> Eintrag (schon da = derselbe)."""
+        if not ORDNER_ID.fullmatch(oid or "") or not NAME.fullmatch(h or "") or not re.fullmatch(r"[0-9a-f]{16}\.(mp4|webm)", datei or ""):
+            raise Meldung("gal_ordner")
+        with self.sperre:
+            schon = next((e for e in self.daten.get(oid, []) if e["id"] == h), None)
+            if schon:
+                return dict(schon)
+            if len(self.daten.get(oid, [])) >= MAX_EINTRAEGE:
+                raise Meldung("gal_viele", n=MAX_EINTRAEGE)
+            e = {"id": h, "name": re.sub(r"[\x00-\x1f]", "", str(name or h))[:80] or h, "art": "video", "datei": datei, "seiten": 1,
+                 "zeit": int(time.time()), "bytes": int(bytes_ or 0), "hd": False, "laenge_s": max(1, int(laenge_s or 1))}
+            self.daten.setdefault(oid, []).append(e)
+            self._speichern()
+        return dict(e)
+
+    def einstellen(self, oid, h, d):
+        """Seit 0.73: Dauer, Zeitraum, Wochentage und Uhrzeit eines Eintrags setzen (leer = ohne) -> Eintrag."""
+        neu = PLY.eintrag_pruefen(d)
+        with self.sperre:
+            e = next((e for e in self.daten.get(oid, []) if e["id"] == h), None)
+            if not e:
+                raise Meldung("mt_unbekannt")
+            for k in EINSTELLUNG:
+                e.pop(k, None)
+            e.update(neu)
+            self._speichern()
+            return dict(e)
 
     def belegt(self):
         summe = 0
@@ -252,7 +292,8 @@ class Galerie:
                 return None
             if len(self.daten.get(oid, [])) >= MAX_EINTRAEGE:
                 raise Meldung("gal_viele", n=MAX_EINTRAEGE)
-            e = dict(vorlage, zeit=int(time.time()))
+            e = {k: v for k, v in vorlage.items() if k not in EINSTELLUNG}   # Einstellungen gehören zur anderen Playlist
+            e["zeit"] = int(time.time())
             self.daten.setdefault(oid, []).append(e)
             self._speichern()
         return dict(e)
@@ -288,6 +329,11 @@ class Galerie:
                 self.daten.setdefault(oid, []).append(e)
                 self._speichern()
         return dict(e)
+
+    def eintrag(self, h):
+        """Seit 0.73: irgendein Eintrag mit dieser Prüfsumme (für automatische Playlists: wo liegt die Datei?) oder None."""
+        with self.sperre:
+            return next((dict(e) for l in self.daten.values() for e in l if e["id"] == h), None)
 
     def eintraege_von(self, h):
         """Ordner, in denen h liegt (seit 0.72, „wo läuft das“)."""

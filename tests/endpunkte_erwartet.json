@@ -1416,6 +1416,28 @@
    "typ": "application/json"
   }
  },
+ "post_galerie_eintrag": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "gal_ordner",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "post_galerie_loeschen": {
   "mit": {
    "code": 200,

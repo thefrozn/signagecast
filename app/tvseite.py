@@ -232,7 +232,7 @@ def tv_daten(tv_id, vorschau_layout=None, entwurf=None, kette=False):
                 pdf={x["id"]: {"datei": x["optionen"]["datei"], "seiten": PDF.seiten(PDF_ORDNER, x["optionen"]["datei"]) if ok(x["optionen"]["datei"]) else 0}
                      for x in layout.get("elemente", []) if x["typ"] == "pdf" and x["optionen"]["datei"]},
                 # Galerie (seit 0.45): je gezeigtem Ordner nur der Stand – die Folien holt die Seite bei einer Änderung
-                galerie={oid: GALERIE.stand(oid, ok) for oid in galerie_im_layout(layout) if oid in {o["id"] for o in e["galerie"]["ordner"]}},
+                galerie={oid: pl_stand(oid, ok) for oid in galerie_im_layout(layout) if oid in {o["id"] for o in e["galerie"]["ordner"]}},
                 jetzt_lokal=time.strftime("%Y-%m-%dT%H:%M"), alarm=alarm_fuer(t["id"]),
                 medien=medien, medien_modus=quelle, medien_alle=t["medien_alle"],
                 # Internet weg (seit 0.38): statt der Live-Kameras eigene Medien im Kreis, sonst ein ruhiges Bild
@@ -363,4 +363,5 @@ def mjpeg_weiterleiten(h, qid):
 from api_kanaele import alarm_fuer, durchsage_fuer, meldung_fuer   # noqa: E402
 from api_layouts import ENTWUERFE, fotograf, webbild_auftrag   # noqa: E402
 from api_medien import GALERIE, PDF_ORDNER, galerie_im_layout, mt_ok   # noqa: E402
+from api_playlists import pl_stand   # noqa: E402
 from kern import NETZ, VERSION, einst, fernseher, ha, layout_fuer, met, qn, sperre, streams, wetter_neu, zeit_neu, zustand   # noqa: E402
