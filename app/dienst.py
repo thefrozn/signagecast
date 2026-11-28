@@ -28,19 +28,6 @@ from api_sicherung import sicherung_schleife   # noqa: E402
 from api_system import cpu_schleife, todo_schleife, update_auto_schleife, update_schleife   # noqa: E402
 from webhook import WEBHOOK_PORT, WebhookBearbeiter   # noqa: E402
 from http_basis import Bearbeiter   # noqa: E402
-# Nur für Tests und den Prüfstand (tests/endpunkte_lauf.py), die diese Namen bisher über dienst ansprechen –
-# entfällt, sobald sie direkt aus den Teilen importieren (Sprint 0, Ziel 3).
-from kern import FERN, KI, ORTE, PROTOKOLL, VERSION, WWW, einst_aussen, fernseher, ha, layout_fuer, layout_vorrang, tailscale_hier   # noqa: E402,F401
-from tvseite import tv_daten   # noqa: E402,F401
-from kette import fernseher_reste_entfernen   # noqa: E402,F401
-from api_kanaele import meldung_beenden, meldung_fuer, meldung_setzen, nach_einschalten, pult_sitzungen, schalten_stand, vorrang_beenden, vorrang_setzen, zustand_abfragen   # noqa: E402,F401
-from api_layouts import ENTWUERFE   # noqa: E402,F401
-from api_medien import GALERIE, MEDIEN   # noqa: E402,F401
-from api_einstellungen import KI_DATEIEN, KI_FEHLVERSUCHE, TLS_ORDNER, mcpb_bauen   # noqa: E402,F401
-from api_speicherorte import abgleich_status, galerie_abgleichen   # noqa: E402,F401
-from api_sicherung import SICHERUNGEN   # noqa: E402,F401
-from api_system import ABLAGE, ABLAGE_MAX, eigene_ip, geaenderte_dinge, protokoll_verwaltung, todo_warnungen   # noqa: E402,F401
-from webhook import tv_koppel_versuche, webhook_versuche   # noqa: E402,F401
 
 
 def main():

@@ -2,8 +2,7 @@
 # (ohne Grafik – SignageCast fällt dann auf den Software-Betrieb zurück).
 name: Tests
 on:
-  push:
-    branches: [main]
+  push:                                  # seit 0.72.3 bei jedem Push auf jeden Zweig
   pull_request:
 permissions:
   contents: read
@@ -13,14 +12,10 @@ jobs:
     container: debian:trixie                 # dieselbe Umgebung wie die Installationen (Debian 13)
     steps:
       - uses: actions/checkout@v4
-      - name: Python-Tests
-        run: |
-          apt-get update -qq && apt-get install -y -qq python3 python3-pyzipper shellcheck >/dev/null
-          python3 -m unittest discover -s tests -v
-      - name: Python übersetzbar
-        run: python3 -m py_compile app/*.py
-      - name: Shell-Skripte (shellcheck)
-        run: shellcheck -S warning install.sh installieren.sh werkzeug/aktualisieren.sh render/tv-render.sh docker/start.sh proxmox/ct.sh iso/bauen.sh iso/spaet.sh iso/ersteinrichtung.sh
+      - name: Werkzeuge
+        run: apt-get update -qq && apt-get install -y -qq python3 python3-pyzipper shellcheck >/dev/null
+      - name: Alle Tests (werkzeug/tests.sh – Python-Tests, Übersetzbarkeit, shellcheck)
+        run: sh werkzeug/tests.sh -v
   image:
     runs-on: ubuntu-latest
     steps:

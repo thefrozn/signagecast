@@ -22,7 +22,7 @@ jobs:
       - name: Demo bauen und prüfen
         run: |
           apt-get update -qq && apt-get install -y -qq python3 >/dev/null
-          python3 -m unittest tests.test_kern.Demo064 -v
+          python3 -m unittest tests.test_system.Demo064 -v
           python3 werkzeug/demo_bauen.py _site
       - uses: actions/upload-pages-artifact@v3
         with:
