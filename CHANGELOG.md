@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.72.2 (2026-11-28)
+- **Umbau ohne Funktionsänderung (Sprint 0, step 2 of 5): core and admin split by thing.** Nothing changes for users –
+  same admin in Cockpit and Docker, addresses, data, settings and MCP tools.
+- Data service: `app/dienst.py` (4730 lines) is now only the entry point (89 lines). The service lives in `kern.py`,
+  `tvseite.py`, `kette.py`, `webhook.py`, `http_basis.py` and one module per thing of the UI rules (`api_kanaele.py`,
+  `api_geraete.py`, `api_layouts.py`, `api_quellen.py`, `api_medien.py`, `api_live.py`, `api_radio.py`,
+  `api_einstellungen.py`, `api_speicherorte.py`, `api_sicherung.py`, `api_system.py`), each at most 745 lines. Copied
+  mechanically – no function body changed; the admin API is a route table (`http_basis.Router`) instead of an if-chain.
+- Admin: `tv.js` (4275 lines) split by thing (`kanaele.js`, `geraete.js`, `medien.js`, `einstellungen.js`, `system.js`,
+  `radio.js`, texts in `texte-de.js`/`texte-en.js`, start in `tv.js`); the layout editor's texts in `layout-daten.js`.
+  New `bausteine.js` – list row, detail tabs, “Advanced” and tiles as shared building blocks, so new pages follow the
+  UI rules by themselves (UI-RULES section 2).
+- Checked on the test instance: all 222 frozen endpoints unchanged; every admin page, detail page and tab in Cockpit
+  (German, English, phone width) and the Docker admin compared before/after (DOM and screenshot) – identical except
+  live values. 664 → 670 tests.
+- Measured against 0.72.0: stream 94.9 → 97.4 % CPU, 876 → 874 MB, 25 fps, 0 dropped; direct mode 74.9 → 73.3 % CPU,
+  587 → 601 MB, 60 fps, 0 stutters (within noise); data service 0.1 % CPU.
+
 ## v0.72.1 (2026-11-28)
 - **Umbau ohne Funktionsänderung (Sprint 0, step 1 of 5): freeze behaviour, protect data.** Nothing changes for users –
   same admin, addresses, data, settings and MCP tools.
