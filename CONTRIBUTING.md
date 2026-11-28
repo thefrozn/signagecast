@@ -17,7 +17,7 @@ Thank you for helping. Questions and ideas are welcome in
 ## Pull requests
 
 - Small and focused; one topic per pull request.
-- Tests: `python3 -m unittest discover -s tests` must pass.
+- Tests: `sh werkzeug/tests.sh` (all Python tests in `tests/test_*.py`, compile check, shellcheck) must pass – the same runs on every push.
 - User-visible changes go into `CHANGELOG.md` and the matching document under `docs/`.
 - A change to the menu updates `docs/UI-RULES*.md`, `docs/MANUAL.md` and `docs/GLOSSARY.md` in the same commit.
 

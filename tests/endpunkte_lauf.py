@@ -84,7 +84,7 @@ def frei():
 
 PORT_D = frei()
 os.environ["SC_PORT"] = str(PORT_D)
-import dienst as D                # noqa: E402
+from dienst_ganz import D                # noqa: E402
 import einstellungen as E         # noqa: E402
 import player as PL               # noqa: E402
 import verwaltung as VW           # noqa: E402

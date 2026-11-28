@@ -1,6 +1,7 @@
 # Test-Helfer (seit 0.72.2): Der Datendienst steht seit dem Umbau in mehreren Modulen (kern, tvseite, kette, api_*,
 # webhook, http_basis, dienst). Tests, die früher einen Namen in dienst ersetzt haben (D.VERSION = …, D.FERN = …), meinten
-# den einen gemeinsamen Namensraum – D hier setzt den Namen deshalb in jedem Teil, das ihn kennt. Lesen geht wie bisher.
+# den einen gemeinsamen Namensraum – D setzt den Namen deshalb in jedem Teil, das ihn kennt, und liest ihn aus dem Teil,
+# der ihn kennt.
 import glob, importlib, os, sys
 
 APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
@@ -16,7 +17,12 @@ def quelltext():
 
 class _Ganz:
     def __getattr__(self, name):
-        return getattr(importlib.import_module("dienst"), name)
+        importlib.import_module("dienst")
+        for t in TEILE:                       # aus dem Teil, der den Namen kennt (alle zeigen auf dasselbe Objekt)
+            m = sys.modules[t]
+            if name in vars(m):
+                return vars(m)[name]
+        raise AttributeError(name)
 
     def __setattr__(self, name, wert):
         importlib.import_module("dienst")

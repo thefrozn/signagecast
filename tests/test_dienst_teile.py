@@ -4,6 +4,8 @@ import os, re, subprocess, sys, tempfile, unittest
 HIER = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(os.path.dirname(HIER), "app")
 sys.path.insert(0, HIER)
+os.environ.setdefault("SC_EINSTELLUNGEN", os.path.join(tempfile.mkdtemp(), "einstellungen.json"))   # wie die übrigen Tests
+os.environ.setdefault("SC_DATEN", tempfile.mkdtemp())
 from dienst_ganz import TEILE   # noqa: E402
 
 
