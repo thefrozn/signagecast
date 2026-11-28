@@ -7,7 +7,7 @@ import glob, importlib, os, sys
 APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
 sys.path.insert(0, APP)
 TEILE = ["kern", "tvseite", "kette", "api_kanaele", "api_geraete", "api_layouts", "api_quellen", "api_medien", "api_live",
-         "api_radio", "api_einstellungen", "api_speicherorte", "api_sicherung", "api_system", "webhook", "http_basis", "dienst"]
+         "api_radio", "api_einstellungen", "api_speicherorte", "api_sicherung", "api_system", "zugang", "webhook", "http_basis", "dienst"]
 
 
 def quelltext():

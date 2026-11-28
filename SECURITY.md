@@ -1,0 +1,62 @@
+# Security
+
+SignageCast runs in your home or company network and controls what your screens show. Please report security problems
+privately so they can be fixed before others learn about them. *Deutsch weiter unten.*
+
+## Reporting a vulnerability
+
+- Use **[Report a vulnerability](https://github.com/thefrozn/signagecast/security/advisories/new)** (GitHub private
+  vulnerability reporting). Only the maintainers see the report.
+- Please do **not** open a public issue, discussion or pull request for a security problem.
+- Helpful: version (`/opt/signagecast/VERSION` or the admin's *Settings › System › Updates*), how SignageCast runs
+  (Proxmox/LXC, Docker/Podman, server ISO, player image), the steps to reproduce and what an attacker could do.
+- A fix comes as a new release.
+
+## Supported versions
+
+Only the **latest release** gets security fixes. Installations update with one click (or automatically) under
+*Settings › System › Updates*; signed player images and the server ISO are published with every release. Please update
+before reporting – the problem may already be fixed.
+
+## Ports and who may reach them
+
+| Port | Service | Reachable from | Sign-in |
+|---|---|---|---|
+| 8080 | Data service (TV page, admin API) | **127.0.0.1 only** | admin API: header `X-SignageCast: 1` (sent only by Cockpit and the Docker admin); TV page and its files open |
+| 9090 | Cockpit (admin, LXC/server) | home network | Cockpit sign-in (Linux account) |
+| 19090 | Docker admin (`app/verwaltung.py`, Docker/Podman only) | home network | own password (start password in the container log until changed), session cookie |
+| 8890 | Devices, webhook, announcement panel, MCP | home network (remote sites via Tailscale/Headscale) | per path, see below |
+| 8888 | MediaMTX: video stream for the TVs | home network | none (the stream is meant for the screens) |
+| 9222 + n | Chromium DevTools of the render chain | **127.0.0.1 only** | none |
+| 8891 / 80 | Player (Pi/PC): offline copy / setup hotspot | 127.0.0.1 on the player / only in the player's own setup Wi-Fi | none |
+
+Port 8890 checks every request in one place (`app/zugang.py`, since 0.72.5) before any endpoint sees it:
+
+| Path | Sign-in |
+|---|---|
+| `/meldung`, `/alarm` | webhook key (`Authorization: Bearer …` or `?token=…`) |
+| `/pult/…` | panel session (cookie) plus header `X-Pult: 1` for changes; each action needs the access's right (message, layout, switch TV, emergency) |
+| `/mcp` | key of a connected AI computer; no browsers (`Origin`), locked after 10 wrong keys per minute |
+| `/player/…` | request signed with the device key, time ± 5 min |
+| `/anzeige/<key>` and the direct-mode cookie | device's display key; only its own channel, only files of the TV page and its cameras, never the admin API |
+| open on purpose | pairing pages (`/tv`, `/samsung`, `/tv/koppeln…`, `/player/koppeln…`), the player performance test (`/test…`), the panel page and its sign-in, `/mcp/koppeln` (one-time code) |
+
+Wrong keys and passwords are slowed down (1 s) and limited per address (20 requests per minute, 120 for signed-in
+panels). The list of all endpoints with their sign-in is in [`tests/endpunkte_liste.py`](tests/endpunkte_liste.py); a test
+calls each of them without a valid sign-in and expects a refusal (`tests/test_endpunkte.py`, `tests/test_zugang.py`).
+
+---
+
+# Sicherheit (Deutsch)
+
+**Lücke melden:** bitte vertraulich über **[Report a vulnerability](https://github.com/thefrozn/signagecast/security/advisories/new)**
+(private Meldung bei GitHub), nicht als öffentliches Issue. Hilfreich sind Version, Betriebsart, Schritte zum Nachstellen
+und was ein Angreifer tun könnte. Die Behebung kommt als neue Version.
+
+**Unterstützte Versionen:** nur die **neueste Version**. Aktualisieren unter *Einstellungen › System › Updates* (ein Klick
+oder automatisch).
+
+**Ports:** Datendienst 8080 und die DevTools der Render-Kette nur an 127.0.0.1; Cockpit 9090 bzw. Docker-Verwaltung 19090
+mit eigener Anmeldung; 8890 für Geräte, Webhook, Durchsage-Pult und MCP – jede Anfrage prüft eine Stelle
+(`app/zugang.py`) je Pfad (Schlüssel, Sitzung mit Rechten, signierte Anfragen); 8888 ist der Videostream für die
+Fernseher. Die Tabellen oben gelten genauso.

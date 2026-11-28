@@ -2,7 +2,7 @@
 # der Verwaltungs-API. Die Routen selbst stehen als Mixins in den api_*-Modulen (je Ding der UI-Regel eine Datei).
 # Teil des Datendienstes (seit 0.72.2 aus dienst.py herausgelöst, Inhalt unverändert). Die Teile nutzen gegenseitig
 # ihre Namen – die Importe dafür stehen am Dateiende, damit sich die Teile im Kreis importieren dürfen.
-import json, os, re, urllib.request
+import json, os, re, time, urllib.request
 from ha import HAFehler
 from http.server import SimpleHTTPRequestHandler
 import durchsage as DS
@@ -117,10 +117,16 @@ class Bearbeiter(KanaeleRouten, GeraeteRouten, LayoutsRouten, QuellenRouten, Med
             raise E.Fehler("zu groß")
         return json.loads(self.rfile.read(n) or b"{}") if n else {}
 
-    def api_erlaubt(self):
-        # Nur die Verwaltung (Cockpit) schickt diesen Kopf; Browser-Seiten anderer Herkunft können ihn ohne
-        # CORS-Freigabe nicht setzen – so kann z. B. eingebetteter Inhalt die API nicht aufrufen.
-        return self.headers.get("X-SignageCast") == "1"
+    def zugelassen(self, weg):
+        """Zugang über die eine Prüfstelle (zugang.py); bei Ablehnung ist die Antwort schon gesendet (seit 0.72.5)."""
+        try:
+            ZG.pruefen(self, weg)
+            return True
+        except ZG.Abgelehnt as a:
+            if a.pause is not None:
+                time.sleep(a.pause)
+            self.antwort(a.code, a.antwort)
+            return False
 
     def do_GET(self):
         p = urllib.parse.urlparse(self.path)
@@ -202,16 +208,16 @@ class Bearbeiter(KanaeleRouten, GeraeteRouten, LayoutsRouten, QuellenRouten, Med
                 return self.antwort(200, open(os.path.join(BILDER, m.group(1)), "rb").read(), "image/" + ("jpeg" if m.group(2) == "jpg" else "png"))
             except OSError:
                 return self.antwort(404, {"ok": False})
-        if p.path.startswith("/api/"):
-            if not self.api_erlaubt():
-                return self.antwort(403, {"ok": False})
+        if p.path.startswith("/api/"):            # Verwaltungs-API: nur über zugang.py („verwaltung“)
+            if not self.zugelassen("verwaltung"):
+                return
             return self.api_get(p.path, urllib.parse.parse_qs(p.query))
         return super().do_GET()
 
     def do_POST(self):
         p = urllib.parse.urlparse(self.path).path
         try:
-            d = self.koerper(420_000_000 if p == "/api/sicherung/zip" else 100_000_000 if p == "/api/ablage" and self.api_erlaubt() else 12_000_000)
+            d = self.koerper(420_000_000 if p == "/api/sicherung/zip" else 100_000_000 if p == "/api/ablage" and ZG.erlaubt(self, "verwaltung") else 12_000_000)
         except Exception:
             return self.antwort(400, {"ok": False, "fehler": "ungültige Anfrage"})
         m = re.fullmatch(r"/meldung/(strike|qualitaet|naechster|allgemein)", p)
@@ -234,8 +240,10 @@ class Bearbeiter(KanaeleRouten, GeraeteRouten, LayoutsRouten, QuellenRouten, Med
             else:
                 ok = streams.qualitaet_melden(vid, str(d.get("stufe", "")), str(d.get("beste", "")), str(d.get("phase", "")))
             return self.antwort(200 if ok else 400, {"ok": ok})
-        if not p.startswith("/api/") or not self.api_erlaubt():
+        if not p.startswith("/api/"):
             return self.antwort(403, {"ok": False})
+        if not self.zugelassen("verwaltung"):         # Verwaltungs-API: nur über zugang.py
+            return
         try:
             self.protokoll_detail = None
             antwort = dict(self.api_post(p, d) or {}, ok=True)
@@ -257,6 +265,7 @@ from tvseite import datei_mit_range, kamera_bild, mjpeg_weiterleiten, tv_daten  
 
 
 # Routen aller Teile
+import zugang as ZG   # noqa: E402
 import api_kanaele, api_geraete, api_layouts, api_quellen, api_medien, api_live, api_radio, api_einstellungen, api_speicherorte, api_sicherung, api_system   # noqa: E402
 
 ROUTER = Router(api_kanaele.ROUTEN + api_geraete.ROUTEN + api_layouts.ROUTEN + api_quellen.ROUTEN + api_medien.ROUTEN + api_live.ROUTEN + api_radio.ROUTEN + api_einstellungen.ROUTEN + api_speicherorte.ROUTEN + api_sicherung.ROUTEN + api_system.ROUTEN)

@@ -18,6 +18,8 @@ Thank you for helping. Questions and ideas are welcome in
 
 - Small and focused; one topic per pull request.
 - Tests: `sh werkzeug/tests.sh` (all Python tests in `tests/test_*.py`, compile check, shellcheck) must pass – the same runs on every push.
+- Security problems: never as a public issue – see [SECURITY.md](SECURITY.md). New endpoints get their sign-in in
+  `app/zugang.py` and a line in `tests/endpunkte_liste.py`; endpoints never check sign-in themselves.
 - User-visible changes go into `CHANGELOG.md` and the matching document under `docs/`.
 - A change to the menu updates `docs/UI-RULES*.md`, `docs/MANUAL.md` and `docs/GLOSSARY.md` in the same commit.
 

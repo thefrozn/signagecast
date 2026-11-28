@@ -17,7 +17,6 @@ import speicher as SP
 # ---------- KI-Assistenten im Heimnetz (MCP über HTTP/HTTPS, seit 0.40) ----------
 TLS_ORDNER = os.path.join(DATEN, "tls")
 KI_DATEIEN = {}                                   # id -> (gültig bis, Dateiname, .mcpb) – zum Herunterladen (seit 0.40.1)
-KI_FEHLVERSUCHE = {}                              # IP -> [Zeitpunkte] falscher Schlüssel/Code (höchstens 10 je Minute)
 MCP_MAX = 16_000_000                              # ein Bild (10 MB) als base64 passt hinein
 
 
@@ -40,16 +39,6 @@ def tls_zertifikat():
     except (OSError, subprocess.SubprocessError) as f:
         print(f"TLS-Zertifikat nicht erzeugt ({f}) – KI-Assistenten nur über http", flush=True)
         return None
-
-
-def ki_fehlversuch(ip):
-    jetzt = time.time()
-    KI_FEHLVERSUCHE[ip] = [t for t in KI_FEHLVERSUCHE.get(ip, []) if jetzt - t < 60][-20:] + [jetzt]
-    time.sleep(1)
-
-
-def ki_gesperrt(ip):
-    return len([t for t in KI_FEHLVERSUCHE.get(ip, []) if time.time() - t < 60]) >= 10
 
 
 def ki_datei_merken(eintrag, roh):
