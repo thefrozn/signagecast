@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.72.3 (2026-11-28)
+- **Umbau ohne Funktionsänderung (Sprint 0, step 3 of 5): tests split by thing.** Nothing changes for users.
+- `tests/test_kern.py` (4960 lines, 68 classes) moved class by class, unchanged, into `test_einstellungen`, `test_system`,
+  `test_quellen`, `test_layouts`, `test_geraete`, `test_geraete_fern`, `test_fernnetz`, `test_live`, `test_kanaele`,
+  `test_medien` and `test_ki` (145–678 lines each); every file also passes on its own. A new test makes sure the number
+  of tests never drops (670 → 671).
+- One command runs everything: `sh werkzeug/tests.sh` (Python tests, compile check, shellcheck). The GitHub workflow
+  calls it on every push to every branch and stops on the first failure.
+- Measured against 0.72.0 (four runs; the first right after installing was high – stream 109.5 % CPU / 983 MB, Chromium
+  still loading the page – the three repeats were not): stream 99.3–101.6 % CPU, 866–867 MB, 25 fps, 0 dropped;
+  direct mode 74.3–75.1 % CPU, 584–601 MB, 60 fps, 0 stutters.
+
 ## v0.72.2 (2026-11-28)
 - **Umbau ohne Funktionsänderung (Sprint 0, step 2 of 5): core and admin split by thing.** Nothing changes for users –
   same admin in Cockpit and Docker, addresses, data, settings and MCP tools.
