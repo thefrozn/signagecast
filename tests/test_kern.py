@@ -1152,7 +1152,7 @@ class NeuLaden0281(unittest.TestCase):
         basis = os.path.join(os.path.dirname(__file__), "..")
         js = open(os.path.join(basis, "www", "seite.js"), encoding="utf-8").read()
         self.assertIn("d.version !== seitenVersion", js)
-        py = open(os.path.join(basis, "app", "dienst.py"), encoding="utf-8").read()
+        py = __import__("dienst_ganz").quelltext()
         self.assertIn("version=VERSION,", py[py.index("def tv_daten"):])
         self.assertIn('super().send_header("Cache-Control", "no-cache")', py)
 
@@ -1175,7 +1175,7 @@ class Leistung(unittest.TestCase):
         sh = open(os.path.join(basis, "render", "tv-render.sh"), encoding="utf-8").read()
         for x in ('W=${AUFNAHME% *}', "--force-device-scale-factor=$FAKTOR", 'GPU=an', "--disable-background-networking"):
             self.assertIn(x, sh)
-        py = open(os.path.join(basis, "app", "dienst.py"), encoding="utf-8").read()
+        py = __import__("dienst_ganz").quelltext()
         self.assertIn('f"AUFNAHME=\\"{aw} {ah}\\"\\n"', py)
         self.assertIn("ds_melden()", py[py.index("def alarm_beenden"):py.index("def alarm_fuer")])
         erw = open(os.path.join(basis, "render", "h264-fluessig", "inhalt.js"), encoding="utf-8").read()
@@ -1522,7 +1522,7 @@ class NachEinschalten037(unittest.TestCase):
         return E.pruefen({"fernseher": [dict({"id": "tv", "ha_schalten": "media_player.tv"}, **k)]})["fernseher"][0]
 
     def mit_ha(self, zustaende, fn):
-        import dienst as D
+        from dienst_ganz import D   # setzt ersetzte Namen in allen Teilen des Datendienstes
         gesendet, it = [], iter(zustaende)
         class HA:
             def get(self, pfad): return next(it)
@@ -2169,7 +2169,7 @@ class VideoHerkunft061(unittest.TestCase):
         self.assertIn('rechtHinweis("musik", L.musik)', lese("cockpit", "signagecast", "live.js"))
         self.assertIn("## YouTube and commercial use", lese("README.md"))
         self.assertIn("## YouTube und gewerbliche Nutzung", lese("README.de.md"))
-        self.assertIn('quelle = "medien" if any(', lese("app", "dienst.py"))
+        self.assertIn('quelle = "medien" if any(', __import__("dienst_ganz").quelltext())
 
 
 class Installation062(unittest.TestCase):
@@ -2247,7 +2247,7 @@ class YoutubeApi063(unittest.TestCase):
             E.pruefen({"suche": {"api_schluessel": "kurz"}})
         with self.assertRaises(E.Fehler):
             E.pruefen({"suche": {"api_schluessel": self.K + "&x=1"}})
-        d = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app", "dienst.py")).read()
+        d = __import__("dienst_ganz").quelltext()
         self.assertIn('suche=dict(e["suche"], api_schluessel=Q.MASKE', d)          # maskiert in der Verwaltung
         self.assertIn('suche=dict(e["suche"], api_schluessel=""),', d)              # nicht in Sicherungen ohne Geheimnisse
 
@@ -2323,7 +2323,7 @@ class YoutubeImStream063(unittest.TestCase):
     def test_nur_kette(self):
         self.assertIn("?tv=$TV&kette=1", self.lese("render", "tv-render.sh"))
         self.assertIn('(KETTE ? "&kette=1" : "")', self.lese("www", "seite.js"))
-        d = self.lese("app", "dienst.py")
+        d = __import__("dienst_ganz").quelltext()
         self.assertIn('ohne_youtube = kette and not t.get("youtube_im_stream", True)', d)
         self.assertIn('kette=(qs.get("kette") or [""])[0] == "1"', d)
         self.assertNotIn("kette=1", self.lese("render", "hdmi.py"))          # HDMI am Server ist kein Weitergeben
@@ -2377,7 +2377,7 @@ class Demo064(unittest.TestCase):
     def test_daten_wie_dienst(self):
         """Gegen Veralten: jedes Feld, das tv_daten() an die TV-Seite liefert, setzt auch demo-netz.js."""
         import ast
-        baum = ast.parse(self.lese("app", "dienst.py"))
+        baum = ast.parse(__import__("dienst_ganz").quelltext())
         f = next(n for n in baum.body if isinstance(n, ast.FunctionDef) and n.name == "tv_daten")
         ret = [n for n in ast.walk(f) if isinstance(n, ast.Return) and isinstance(n.value, ast.Call)][-1].value
         felder = {k.arg for k in ret.keywords if k.arg} | {"wetter", "vorhersage", "werte"}
@@ -3052,7 +3052,8 @@ class Ki040(unittest.TestCase):
         self.assertEqual(m.verarbeiten("quatsch", "x")["error"]["code"], -32600)
 
     def test_http_und_https(self):
-        import dienst as D, ssl, threading, urllib.request, urllib.error, zipfile, io, shutil, subprocess
+        from dienst_ganz import D   # setzt ersetzte Namen in allen Teilen des Datendienstes
+        import ssl, threading, urllib.request, urllib.error, zipfile, io, shutil, subprocess
         alt = (D.KI, D.TLS_ORDNER, D.PultServer.tls, D.WEBHOOK_PORT)
         D.KI = self.KZ.Zugaenge(os.path.join(self.ordner, "ki.json"))
         D.TLS_ORDNER = os.path.join(self.ordner, "tls")
@@ -3154,7 +3155,8 @@ class Download0401(unittest.TestCase):
     """Seit 0.40.1: Downloads der Verwaltung als echte Dateien vom Datendienst (Safari lädt in Cockpit keine blob:-Dateien)."""
 
     def setUp(self):
-        import dienst as D, kizugang, threading
+        from dienst_ganz import D   # setzt ersetzte Namen in allen Teilen des Datendienstes
+        import kizugang, threading
         self.D = D
         self.ordner = tempfile.mkdtemp()
         self.alt = (D.KI, D.TLS_ORDNER, D.PultServer.tls, D.SICHERUNGEN)
@@ -3551,7 +3553,7 @@ class Fernnetz041(unittest.TestCase):
     def test_link_modus(self):
         """Seit 0.42: Anmelde-Link statt OAuth – Server per tailscale up, Player ohne Schlüssel, Entfernen ohne API."""
         import threading, urllib.request
-        import dienst as D
+        from dienst_ganz import D   # setzt ersetzte Namen in allen Teilen des Datendienstes
         PL = self.PL
         PL.DATEI, PL.ORDNER, PL.GRUND = os.path.join(self.ordner, "player.json"), os.path.join(self.ordner, "p"), os.path.join(self.ordner, "p", "basis")
         PL.daten.clear(); PL.daten.update(PL._leer()); PL.stand.clear(); PL.einmal.clear()
@@ -3594,7 +3596,7 @@ class Fernnetz041(unittest.TestCase):
     def test_ueber_den_dienst(self):
         """Image mit „anderer Standort“: Schlüssel ins Image, alter zurückgezogen, bei Fehler kein Schlüssel übrig; Entfernen."""
         import threading, urllib.request
-        import dienst as D
+        from dienst_ganz import D   # setzt ersetzte Namen in allen Teilen des Datendienstes
         PL = self.PL
         PL.DATEI, PL.ORDNER, PL.GRUND = os.path.join(self.ordner, "player.json"), os.path.join(self.ordner, "p"), os.path.join(self.ordner, "p", "basis")
         PL.daten.clear(); PL.daten.update(PL._leer()); PL.stand.clear(); PL.einmal.clear()
@@ -3932,7 +3934,7 @@ class BasisVeraltet047(unittest.TestCase):
 
     def test_vergleich_und_hinweis(self):
         import copy
-        import dienst as D
+        from dienst_ganz import D   # setzt ersetzte Namen in allen Teilen des Datendienstes
         import player as PL
         import todo as TD
         alt = PL.basis_meta
@@ -4141,7 +4143,7 @@ class Speicherorte048(unittest.TestCase):
     @unittest.skipUnless(__import__("shutil").which("ffmpeg"), "ffmpeg fehlt")
     def test_galerie_abgleich(self):
         import subprocess
-        import dienst as D
+        from dienst_ganz import D   # setzt ersetzte Namen in allen Teilen des Datendienstes
         nas = os.path.join(self.wurzel, "nas", "fotos")
         os.makedirs(nas)
         for n, farbe in (("1.jpg", "red"), ("2.jpg", "blue")):

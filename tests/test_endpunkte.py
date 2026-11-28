@@ -6,6 +6,8 @@ import glob, json, os, re, subprocess, sys, tempfile, unittest
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
+os.environ.setdefault("SC_EINSTELLUNGEN", os.path.join(tempfile.mkdtemp(), "einstellungen.json"))   # wie test_kern
+os.environ.setdefault("SC_DATEN", tempfile.mkdtemp())
 import endpunkte_liste as LISTE   # noqa: E402
 
 ERWARTET = json.load(open(os.path.join(HIER, "endpunkte_erwartet.json")))
@@ -31,8 +33,19 @@ class Endpunkte(unittest.TestCase):
         quelle = "".join(open(f, encoding="utf-8").read() for f in glob.glob(os.path.join(os.path.dirname(HIER), "app", "*.py")))
         routen = set(re.findall(r'\b(?:pfad|p) == "(/api/[a-z0-9/._-]+)"', quelle))
         routen |= {x for t in re.findall(r'\b(?:pfad|p) in \(("/api/[^)]*)\)', quelle) for x in re.findall(r'"(/api/[^"]+)"', t)}
+        sys.path.insert(0, os.path.join(os.path.dirname(HIER), "app"))
+        import http_basis                      # seit 0.72.2: Routentabelle der Verwaltungs-API
+        routen |= {k for (_, k) in http_basis.ROUTER.exakt}
+        self.assertGreater(len(routen), 100)
         bekannt = {pf.split("?")[0] for _, _, _, pf, _, _ in LISTE.ENDPUNKTE}
         self.assertEqual(sorted(routen - bekannt), [])
+        # Jede Muster-Route hat mindestens einen Endpunkt in der Liste
+        for methode, liste in http_basis.ROUTER.reihe.items():
+            for _, art, muster, name in liste:
+                with self.subTest(name):
+                    self.assertTrue(any(m == methode and (muster.fullmatch(pf.split("?")[0]) if art == "regex" else pf.startswith(muster))
+                                        for _, port, m, pf, _, _ in LISTE.ENDPUNKTE if port == "d"
+                                        for pf in [pf.replace("{gid}", "0123abcd").replace("{gid2}", "0123abcd")]), name)
 
     def test_namen_eindeutig(self):
         namen = [r[0] for r in LISTE.ENDPUNKTE]
