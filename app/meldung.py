@@ -1,6 +1,6 @@
 # Meldungen mit Kennung: Fehler aus Datenquellen, Kameras, Wetter, Zeit und Einspielern tragen eine Kennung (code) und
 # ihre Werte (p). Der deutsche Text hier dient für Protokoll und deutsche Verwaltung; die Verwaltung übersetzt anhand der
-# Kennung (cockpit/signagecast/tv.js, T.meldung) in andere Sprachen. Eine Meldung kann eine innere enthalten
+# Kennung (cockpit/signagecast/texte-de.js/texte-en.js, T.meldung) in andere Sprachen. Eine Meldung kann eine innere enthalten
 # (innen=…, z. B. „Layout X: <Grund>“) – ihr Text steht im Wert {d}, die Verwaltung übersetzt beide.
 
 DE = {

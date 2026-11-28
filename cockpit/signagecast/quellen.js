@@ -216,14 +216,11 @@ async function quellenLaden() {
 }
 function quelleZeile(q) {
   const Q = QT(), [, zt, stil] = quelleZustand(q), b = quelleBenutzt(q.id), wert = kurzText(QSTATUS[q.id]);
-  const z = el(`<div class="lzeile" tabindex="0" role="button" data-id="${esc(q.id)}">
-    <div class="lz-haupt"><div class="lz-name">${QSYMBOL[q.art] || ""} ${esc(q.name || q.id)}</div>
-      <div class="lz-info">${esc(Q.artName[q.art])} · ${esc(herkunftKurz(q))}${q.art === "video" ? "" : " · " + esc(intervallText(q.intervall_s))}
+  const z = el(listenZeile({ daten: ` data-id="${esc(q.id)}"`, name: `${QSYMBOL[q.art] || ""} ${esc(q.name || q.id)}`,
+    info: [`<div class="lz-info">${esc(Q.artName[q.art])} · ${esc(herkunftKurz(q))}${q.art === "video" ? "" : " · " + esc(intervallText(q.intervall_s))}
         · ${b.length ? esc(Q.benutztIn(b.join(", "))) : `<span class="warn">${esc(Q.unbenutzt)}</span>`}
-        · ${esc(T.ding.zuletzt)}: ${esc(zuletztText(QPZ, "quelle:" + q.id))}</div>
-      ${wert ? `<div class="lz-info qwert">${esc(wert)}</div>` : ""}</div>
-    <div class="lz-status ${stil}">${stil ? "● " : ""}${esc(zt)}</div>
-    <div class="lz-aktion">${schalter("aktiv", q.aktiv)}</div></div>`);
+        · ${esc(T.ding.zuletzt)}: ${esc(zuletztText(QPZ, "quelle:" + q.id))}</div>`, wert ? `<div class="lz-info qwert">${esc(wert)}</div>` : ""],
+    status: { stil, text: `${stil ? "● " : ""}${esc(zt)}` }, aktion: schalter("aktiv", q.aktiv) }));
   const sw = z.querySelector(".schalter");
   sw.title = Q.aktiv;
   sw.addEventListener("click", (e) => e.stopPropagation());
@@ -293,9 +290,9 @@ function quelleAssistent(start) {
     z.innerHTML = `<h3>${esc(Q.wasTitel)}</h3><div class="kacheln">${Object.keys(Q.kachel).map((a) =>
       `<button type="button" class="kachel" data-art="${a}"><span class="kachel-symbol">${QSYMBOL[a]}</span><b>${esc(Q.kachel[a][0])}</b><span class="leise">${esc(Q.kachel[a][1])}</span></button>`).join("")}</div>
       <h3>${esc(Q.bspTitel)}</h3><div class="bsp-liste">${Object.keys(QBEISPIELE).map((b) => `<button type="button" class="knopf klein" data-bsp="${b}">${esc(Q.beispiele[b])}</button>`).join("")}</div>
-      <details class="erweitert" id="qCurlBox"><summary>${esc(Q.ausCurl)}</summary><p class="leise">${esc(Q.curlText)}</p>
+      ${erweitert(Q.ausCurl, `<p class="leise">${esc(Q.curlText)}</p>
         <textarea id="qCurlText" rows="5" class="voll" spellcheck="false"></textarea>
-        <div class="zeile"><button type="button" class="knopf haupt" id="qCurlOk">${esc(Q.uebernehmen)}</button></div></details>`;
+        <div class="zeile"><button type="button" class="knopf haupt" id="qCurlOk">${esc(Q.uebernehmen)}</button></div>`, ` id="qCurlBox"`)}`;
     z.querySelectorAll("[data-art]").forEach((b) => { b.onclick = () => woher({ art: b.dataset.art, intervall_s: b.dataset.art === "ical" ? 3600 : 300 }); });
     z.querySelectorAll("[data-bsp]").forEach((b) => { b.onclick = () => woher(JSON.parse(JSON.stringify(QBEISPIELE[b.dataset.bsp]))); });
     z.querySelector("#qCurlOk").onclick = (ev) => aktion(ev.target, async () => {
@@ -346,7 +343,7 @@ function quelleFormular(q0, altId, z, opt) {
       <div class="zeile">${schalter("qAktiv", q.aktiv)}<span>${esc(Q.aktiv)}</span></div>
       <div data-nur="csv"><h3>${esc(Q.csvFelder)}</h3><div class="zeile" data-nicht="keinurl"><button type="button" class="knopf" id="qCsvLesen">${esc(Q.felderLesen)}</button></div>
         <div id="qCsv"></div><h3>${esc(Q.termine)}</h3><p class="leise">${esc(Q.termineHinweis)}</p><div id="qCsvKal"></div></div>
-      <details class="erweitert" ${technikOffen ? "open" : ""}><summary>${esc(LT().erweitert)}</summary>
+      ${erweitert(LT().erweitert, `
         <div class="feld"><label for="qId">${esc(Q.kennung)}</label><input type="text" id="qId" value="${esc(q.id)}" class="b160" pattern="[a-z0-9_]{2,16}"></div>
         <div class="feld"><label for="qArt">${esc(Q.art)}</label><select id="qArt">${Object.keys(Q.artName).map((k) => `<option value="${k}" ${k === q.art ? "selected" : ""}>${esc(Q.artName[k])}</option>`).join("")}</select></div>
         <div class="feld" data-nicht="keinurl"><label for="qMethode">${esc(Q.methode)}</label><select id="qMethode">${["GET", "POST"].map((m) => `<option ${m === q.methode ? "selected" : ""}>${m}</option>`).join("")}</select></div>
@@ -355,7 +352,7 @@ function quelleFormular(q0, altId, z, opt) {
             <label><input type="checkbox" name="kg" ${k.geheim ? "checked" : ""}> ${esc(Q.geheim)}</label><button type="button" class="knopf gefahr klein" name="kx" aria-label="${esc(Q.loeschen)}">✕</button></div>`).join("")}</div>
           <div class="zeile"><button type="button" class="knopf klein" id="qKopfNeu">${esc(Q.kopfNeu)}</button></div><p class="leise">${esc(Q.geheimHinweis)}</p></div>
         <div class="feld" id="qInhaltZeile" ${q.methode === "POST" ? "" : "hidden"}><label for="qInhalt">${esc(Q.inhalt)}</label><textarea id="qInhalt" rows="4" class="voll" spellcheck="false">${esc(q.inhalt)}</textarea></div>
-      </details>
+      `, ` ${technikOffen ? "open" : ""}`)}
       ${opt.hinweise && opt.hinweise.length ? `<p class="warn">${esc(Q.hinweise)}: ${esc(opt.hinweise.join(" · "))}</p>` : ""}
       <div class="zeile"><button type="button" class="knopf" id="qTest">${esc(Q.weiterTesten)}</button><button type="button" class="knopf haupt" id="qOk">${esc(Q.speichern)}</button>
 </div>

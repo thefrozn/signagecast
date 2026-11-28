@@ -380,13 +380,12 @@ async function fernseherSeite(inhalt) {
     [t].forEach((t) => {
       const k = el(`<div class="karte">
         <h2>${esc(t.name)} <span class="leise">/${esc(t.id)}</span></h2>
-        <nav class="kanal-reiter">${KANAL_TEILE.filter((x) => !neu || !["uebersicht", "verlauf"].includes(x)).map((x) =>
-          `<button type="button" data-zu="${x}">${esc(T.kanalTeil[x] || T.ding[x])}</button>`).join("")}</nav>
+        ${reiterLeiste("zu", KANAL_TEILE.filter((x) => !neu || !["uebersicht", "verlauf"].includes(x)), (x) => T.kanalTeil[x] || T.ding[x])}
         <div class="kanal-teil" data-teil="uebersicht">${neu ? "" : kanalUebersicht(t)}
         <div class="zeile"><label>${esc(T.senderName)}</label><input type="text" name="name" value="${esc(t.name)}"></div>
         <div class="zeile"><label>${esc(T.adresse)}</label><code>http://${esc(ip)}:${esc(st.stream_port || 8888)}/${esc(t.id)}</code></div>
-        <details class="erweitert" ${neu ? "open" : ""}><summary>${esc(T.ding.erweitert)}</summary>
-          <div class="zeile"><label>${esc(T.kennung)}</label><input type="text" name="id" value="${esc(t.id)}" pattern="[a-z][a-z0-9]{0,11}" class="b140"></div></details></div>
+        ${erweitert(T.ding.erweitert, `
+          <div class="zeile"><label>${esc(T.kennung)}</label><input type="text" name="id" value="${esc(t.id)}" pattern="[a-z][a-z0-9]{0,11}" class="b140"></div>`, ` ${neu ? "open" : ""}`)}</div>
         <div class="kanal-teil" data-teil="anzeige">
         <div class="zeile"><label>${esc(T.layoutWahl)}</label><select name="layout">${E.layouts.map((l) => `<option value="${esc(l.id)}" ${l.id === t.layout ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></div>
         <details ${(t.zeitplan || []).length ? "open" : ""}><summary>${esc(T.zeitplan)} (${(t.zeitplan || []).length})</summary>
@@ -490,7 +489,7 @@ async function fernseherSeite(inhalt) {
       const reiter = (x) => {
         kanalTeil = KANAL_TEILE.includes(x) && !(neu && ["uebersicht", "verlauf"].includes(x)) ? x : neu ? "anzeige" : "uebersicht";
         k.querySelectorAll(".kanal-teil").forEach((d) => { d.hidden = d.dataset.teil !== kanalTeil; });
-        k.querySelectorAll("[data-zu]").forEach((b) => b.classList.toggle("an", b.dataset.zu === kanalTeil));
+        reiterMarkieren(k, "zu", kanalTeil);
         k.querySelector("[name=speichernZeile]").hidden = kanalTeil === "verlauf";
         if (kanalTeil === "verlauf") verlaufZeichnen(k.querySelector("[name=verlauf]"), "kanal:" + t.id).catch(() => {});
       };
@@ -500,7 +499,7 @@ async function fernseherSeite(inhalt) {
         const daten = await dienstBinaer.get("/api/vorschau.jpg", { tv: t.id }, { "X-SignageCast": "1" });
         const img = k.querySelector("[name=kBild]"); img.src = URL.createObjectURL(new Blob([daten], { type: "image/jpeg" })); img.hidden = false;
       }, null);
-      k.querySelectorAll("[data-zu]").forEach((b) => { b.onclick = () => reiter(b.dataset.zu); });
+      reiterAnbinden(k, "zu", (x) => reiter(x));
       reiter(kanalTeil);
       liste.appendChild(k);
     });

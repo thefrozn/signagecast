@@ -286,11 +286,10 @@ function sammlungZeichnen() {
 const streamPfad = (s) => `/api/streams/${encodeURIComponent(s.id)}`;
 function streamZeile(s) {
   const L = LT(), [st, stil] = statusText(s);
-  const z = el(`<div class="lzeile" tabindex="0" role="button" data-id="${esc(s.id)}">
-    <div class="lz-haupt"><div class="lz-name">${esc(s.name)}${s.herkunft === "entdeckt" ? ` <span class="marke">${esc(L.gefundenMarke)}</span>` : ""}</div>
-      <div class="lz-info">${esc(katName(s.kategorie))}${s.breite == null ? ` · <span class="warn">${esc(L.ohneOrt)}</span>` : ""}</div></div>
-    <div class="lz-status ${stil}">${esc(st)}</div>
-    <div class="lz-aktion">${schalter("aktiv", s.aktiv !== false)}</div></div>`);
+  const z = el(listenZeile({ daten: ` data-id="${esc(s.id)}"`,
+    name: `${esc(s.name)}${s.herkunft === "entdeckt" ? ` <span class="marke">${esc(L.gefundenMarke)}</span>` : ""}`,
+    info: [`<div class="lz-info">${esc(katName(s.kategorie))}${s.breite == null ? ` · <span class="warn">${esc(L.ohneOrt)}</span>` : ""}</div>`],
+    status: { stil, text: esc(st) }, aktion: schalter("aktiv", s.aktiv !== false) }));
   const sw = z.querySelector(".schalter");
   sw.title = L.aktiv;
   sw.addEventListener("click", (e) => e.stopPropagation());
@@ -349,14 +348,14 @@ function streamDetails(s) {
     <button type="button" class="knopf" data-a="zeigen">${esc(L.zeigen)}</button>
     ${E.fernseher.length > 1 ? `<label>${esc(L.zeigenAuf)} <select name="tv"><option value="">${esc(L.alleKanaele)}</option>${E.fernseher.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select></label>` : ""}</div>`));
   if (s.herkunft === "entdeckt") k.appendChild(el(`<div class="feld"><button type="button" class="knopf" data-a="uebernehmen">${esc(L.uebernehmen)}</button><p class="leise">${esc(L.uebernehmenText)}</p></div>`));
-  k.appendChild(el(`<details class="erweitert"><summary>${esc(L.technik)}</summary>
+  k.appendChild(el(`${erweitert(L.technik, `
     <p>${esc(L.aufloesung)}: ${s.angeboten_hoehe ? esc(s.angeboten_hoehe + "p") : "–"}</p>
     ${anteil != null ? `<p>${esc(L.anteil(anteil, q.proben))}</p>` : ""}
     ${q.codecs && q.codecs.length ? `<p>${esc(L.codecs)}: ${esc(q.codecs.map((c) => c.split(".")[0]).join(", "))}</p>` : ""}
     <p>${esc(L.ausfaelle)}: ${s.strikes ? s.strikes : esc(L.keine)}</p>
     ${(s.strike_gruende || []).length ? `<ul class="leise">${s.strike_gruende.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
     ${s.strikes ? `<button type="button" class="knopf" data-a="strikes">${esc(L.ausfaelleWeg)}</button>` : ""}
-    <p class="leise">ID ${esc(s.id)}</p></details>`));
+    <p class="leise">ID ${esc(s.id)}</p>`)}`));
   k.appendChild(el(`<div class="zeile gefahrzone"><button type="button" class="knopf gefahr" data-a="entfernen">${esc(L.entfernen)}</button>
     <button type="button" class="knopf gefahr" data-a="nie">${esc(L.nieWieder)}</button></div>`));
   const pfad = streamPfad(s);
@@ -425,10 +424,9 @@ async function kategorienSeite(inhalt) {
     const n = anzahl[k.id] || 0;
     const tvAus = E.fernseher.filter((t, i) => aus(k, i));
     const info = [L.streams(n), aus(k) ? "" : tvAus.length ? L.ausBei(tvAus.map((t) => t.name).join(", ")) : "", k.begriffe.length ? L.mitSuche(k.begriffe.length) : ""].filter(Boolean).join(" · ");
-    const z = el(`<div class="lzeile" tabindex="0" role="button">
-      <div class="lz-haupt"><div class="lz-name">${esc(k.name || T.kat[k.id] || k.id)}${!k.eingebaut ? ` <span class="marke">${esc(T.katEigene)}</span>` : k.standard === false ? ` <span class="marke">${esc(T.katGeaendert)}</span>` : ""}</div>
-        <div class="lz-info">${esc(info)}</div></div>
-      <div class="lz-aktion">${schalter("alle", !aus(k))}</div></div>`);
+    const z = el(listenZeile({
+      name: `${esc(k.name || T.kat[k.id] || k.id)}${!k.eingebaut ? ` <span class="marke">${esc(T.katEigene)}</span>` : k.standard === false ? ` <span class="marke">${esc(T.katGeaendert)}</span>` : ""}`,
+      info: [`<div class="lz-info">${esc(info)}</div>`], aktion: schalter("alle", !aus(k)) }));
     const sw = z.querySelector(".schalter");
     sw.addEventListener("click", (e) => e.stopPropagation());
     sw.querySelector("input").onchange = (e) => speichern(null, { [k.id]: { alle: e.target.checked } });
@@ -453,8 +451,8 @@ async function kategorienSeite(inhalt) {
       <div class="feld"><label>${esc(T.katWoerter)}</label><p class="leise">${esc(k.gruppe === "tiere" ? T.katWoerterTiere : T.katWoerterThemen)}</p>
         <textarea name="woerter" rows="3" spellcheck="false">${esc((k.woerter || []).join("\n"))}</textarea><p class="leise" data-passt></p></div>
       <div class="zeile">${schalter("ohne_tag", k.ohne_tag)}<span>${esc(T.katOhneTag)}</span></div>
-      <details class="erweitert"><summary>${esc(T.katOhneTagWoerter)}</summary>
-        <textarea name="ohne_tag_woerter" rows="2" spellcheck="false">${esc((k.ohne_tag_woerter || []).join("\n"))}</textarea></details>`}
+      ${erweitert(T.katOhneTagWoerter, `
+        <textarea name="ohne_tag_woerter" rows="2" spellcheck="false">${esc((k.ohne_tag_woerter || []).join("\n"))}</textarea>`)}`}
       <div class="zeile"><button type="button" class="knopf haupt" data-a="speichern">${esc(L.speichern)}</button>
         ${n ? `<button type="button" class="knopf" data-a="streams">${esc(L.zeigeStreams)}</button>` : ""}
         ${std && !istNeu ? `<button type="button" class="knopf" data-a="standard">${esc(T.katStandard)}</button>` : ""}</div>
@@ -557,11 +555,11 @@ async function automatikSeite(inhalt) {
       <div class="zeile"><label>${esc(L.takt)}</label>${zahl("aTakt", v.takt_min, 1, 30)}</div>
       <div class="zeile"><label>${esc(L.nurTag)}</label>${schalter("nurTag", v.nur_tag)}</div>
       <div class="zeile"><label>${esc(L.sonne)}</label>${zahl("aSonne", v.min_sonnenhoehe, -18, 30, 0.5)}</div>
-      <details class="erweitert"><summary>${esc(L.erweitert)}</summary>
+      ${erweitert(L.erweitert, `
         <div class="zeile"><label>${esc(L.mindeststufe)}</label><select id="aStufe">${STUFEN.map((x) => `<option value="${x}" ${x === v.mindeststufe ? "selected" : ""}>${esc(stufeText(x))}</option>`).join("")}</select></div>
         <div class="zeile"><label>${esc(L.schlecht)}</label>${zahl("aSchlecht", v.schlecht_s, 5, 170)}</div>
         <div class="zeile"><label>${esc(L.grenze)}</label>${zahl("aGrenze", v.strike_grenze, 1, 20)}</div>
-        <div class="zeile"><label>${esc(L.sperre)}</label>${zahl("aSperre", v.sperre_h, 0, 72, 0.5)}</div></details></div>
+        <div class="zeile"><label>${esc(L.sperre)}</label>${zahl("aSperre", v.sperre_h, 0, 72, 0.5)}</div>`)}</div>
     <div class="karte"><h3>${esc(L.suchenTitel)}</h3>
       <div class="zeile"><label>${esc(L.sucheAktiv)}</label>${schalter("sAktiv", s.aktiv)}</div>
       <div class="zeile"><label>${esc(L.uhrzeit)}</label><input type="time" id="aUhr" value="${esc(s.uhrzeit)}"></div>
@@ -570,14 +568,14 @@ async function automatikSeite(inhalt) {
       <div class="zeile"><button type="button" class="knopf" id="aJetzt">${esc(L.jetztSuchen)}</button>
         <span class="leise" id="aErg">${letzte ? esc(L.letzte + ": " + (letzte.zeit || "")) + (letzte.neu ? " – " + esc(L.ergebnis(letzte.neu.length, letzte.gefunden ?? "?")) : "") : ""}</span></div>
       <p class="leise">${esc(L.begriffeWo)} <a href="#kategorien">${esc(L.tTitel)}</a></p>
-      <details class="erweitert"><summary>${esc(L.erweitert)}</summary>
+      ${erweitert(L.erweitert, `
         <div class="feld"><label>${esc(L.sperrwoerter)}</label><textarea id="aNein" rows="5" spellcheck="false">${esc(s.ausschluss.join("\n"))}</textarea></div>
         <div class="feld"><label>${esc(L.orte)}</label><p class="leise">${esc(L.orteText)}</p>
           <div class="tabelle-rahmen"><table class="tabelle orte"><thead><tr><th>${esc(L.muster)}</th><th>${esc(L.breite)}</th><th>${esc(L.laenge)}</th><th></th></tr></thead>
             <tbody id="aOrte"></tbody></table></div>
           <div class="zeile"><button type="button" class="knopf klein" id="aOrtNeu">${esc(L.zeileNeu)}</button></div>
           <div class="zeile"><input type="text" id="aTest" placeholder="${esc(L.testen)}" aria-label="${esc(L.testen)}" class="breit"><span id="aTestErg" class="leise"></span></div></div>
-      </details></div>
+      `)}</div>
     <div class="karte"><h3>${esc(L.apiTitel)}</h3>
       ${ab.weg === "seiten" ? rechtHinweis("abruf", L.abrufRecht) : ""}
       <p class="leise">${esc(L.apiText)}</p>
@@ -588,7 +586,7 @@ async function automatikSeite(inhalt) {
         <span class="leise" id="aApiErg"></span></div>
       <p class="leise">${esc(ab.weg === "api" ? L.apiStand(ab.einheiten_heute, ab.kontingent, ab.rest) + " · " + L.apiSucheKostet(ab.suche_begriffe, ab.suche_kosten) : L.apiWegSeiten)}${ab.fehler ? ` · ${esc(L.apiFehlerText)}: ${esc(apiFehler(ab.fehler))}` : ""}</p>
       ${pauseText(ab) ? `<p class="warn">${esc(pauseText(ab))}</p>` : ""}
-      <details class="erweitert"><summary>${esc(L.erweitert)}</summary><p class="leise">${esc(L.apiAnleitung)}</p></details></div>
+      ${erweitert(L.erweitert, `<p class="leise">${esc(L.apiAnleitung)}</p>`)}</div>
     <div class="karte"><h3>${esc(L.abrufTitel)}</h3><p class="leise">${esc(L.abrufText)}</p><div id="aAbrufe" class="tabelle-rahmen"></div></div>
     <div class="zeile"><button type="button" class="knopf haupt" id="aOk">${esc(L.speichern)}</button></div>`;
   const body = $("#aOrte");

@@ -37,6 +37,11 @@ Die Regel ist nicht neu erfunden, sie übernimmt bewährte Muster:
 - **Löschen** steht immer unten in der Detailseite, mit dem Hinweis, wo das Ding noch verwendet wird.
 - **Unterobjekte** (z. B. Themen eines Live-Videos) erscheinen als Reiter oder Liste im Elternobjekt, nicht im
   Hauptmenü.
+- **Bausteine (seit 0.72.2):** neue Seiten nutzen `cockpit/signagecast/bausteine.js` – `listenZeile()` für eine
+  Listenzeile, `reiterLeiste()` / `reiterMarkieren()` / `reiterAnbinden()` für die Reiter einer Detailseite, `erweitert()`
+  für einen eingeklappten Bereich „Erweitert“; eine Einstellungs-Kachel ist eine Zeile in `KACHELN` (`gemeinsam.js`). Die
+  Verwaltung ist nach Dingen aufgeteilt (`kanaele.js`, `geraete.js`, `medien.js` …; Start in `tv.js`), der Datendienst
+  ebenso (`app/api_*.py`).
 
 ## 3. Einstellungen wie in Home Assistant
 
@@ -72,7 +77,7 @@ Passt nichts davon: die Regel nicht biegen, sondern den Maintainer fragen (Issue
 
 - Ein Begriff pro Sache, überall gleich. Maßgeblich ist das [Glossar](GLOSSARY.md) (Deutsch und Englisch).
 - Status steht immer in Klartext („läuft“, „keine Verbindung seit 10 min“), nie nur als Farbe oder Code.
-- Alte Adressen werden bei jeder Umstellung weitergeleitet (in `tv.js` die Tabelle `ALT`).
+- Alte Adressen werden bei jeder Umstellung weitergeleitet (in `gemeinsam.js` die Tabelle `ALT`).
 
 ## 7. Doku
 

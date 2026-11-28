@@ -3324,6 +3324,14 @@ class LiveVideos056(unittest.TestCase):
             with self.subTest(f):
                 self.assertRegex(self.lesen(f), r'(?m)^"use strict";$')
 
+    def test_bausteine_vor_den_seiten(self):
+        """Seit 0.72.2: gemeinsame Bausteine (UI-Regel) zuerst geladen; Detail-Reiter nur noch über reiterLeiste."""
+        O = __import__("oberflaeche")
+        self.assertEqual(O.DATEIEN[0], "bausteine.js")
+        for f in O.DATEIEN[1:]:
+            with self.subTest(f):
+                self.assertNotRegex(self.lesen(f), r'<nav class="kanal-reiter">\$\{[^}]*\.map\(\((\w)\) => `<button type="button" data-')
+
     def test_keine_doppelten_namen(self):
         import re
         namen = {}

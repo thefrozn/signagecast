@@ -35,7 +35,7 @@ async function einspielerSeite(inhalt) {
     const [t, k] = stand(d.stand[x.id] || {});
     inhalt.innerHTML = `<div class="zeile"><button class="knopf" id="epZurueck">← ${esc(T.reiter.einspieler)}</button></div>
       <div class="karte"><h2>${esc(x.name)}</h2>
-        <nav class="kanal-reiter">${(neu ? ["einst"] : ["uebersicht", "einst", "verlauf"]).map((y) => `<button type="button" data-epzu="${y}">${esc(y === "einst" ? D.einstellungen : D[y])}</button>`).join("")}</nav>
+        ${reiterLeiste("epzu", (neu ? ["einst"] : ["uebersicht", "einst", "verlauf"]), (y) => y === "einst" ? D.einstellungen : D[y])}
         <div class="g-teil" data-teil="uebersicht">${neu ? "" : `<div class="tabelle-rahmen"><table class="tabelle">
           <tr><td class="leise">${esc(D.status)}</td><td class="${x.aktiv ? "gut" : ""}">${esc(x.aktiv ? T.epAn(x.minuten.map((m) => ":" + String(m).padStart(2, "0")).join(" "), x.von, x.bis) : T.ka.aus)}</td></tr>
           <tr><td class="leise">${esc(T.epQuelle)}</td><td>${esc(T.epQuelleArt[x.quelle] || x.quelle)}</td></tr>
@@ -87,10 +87,10 @@ async function einspielerSeite(inhalt) {
     const teil = (y) => {
       EP_TEIL = neu ? "einst" : y;
       inhalt.querySelectorAll(".g-teil").forEach((dd) => { dd.hidden = dd.dataset.teil !== EP_TEIL; });
-      inhalt.querySelectorAll("[data-epzu]").forEach((b) => b.classList.toggle("an", b.dataset.epzu === EP_TEIL));
+      reiterMarkieren(inhalt, "epzu", EP_TEIL);
       if (EP_TEIL === "verlauf") verlaufZeichnen(inhalt.querySelector("[data-verlauf]"), "einspieler:" + x.id).catch(() => {});
     };
-    inhalt.querySelectorAll("[data-epzu]").forEach((b) => { b.onclick = () => teil(b.dataset.epzu); });
+    reiterAnbinden(inhalt, "epzu", (x) => teil(x));
     teil(EP_TEIL);
     $("#epZurueck").onclick = () => { if (ungespeichert() && !confirm(T.ungespeichertFrage)) return; EP_OFFEN = null; zeichnen(); };
     if ($("#epJetzt")) $("#epJetzt").onclick = (e) => aktion(e.target, () => senden(`/api/einspieler/${encodeURIComponent(x.id)}/jetzt`), T.epJetztOk);
@@ -191,9 +191,9 @@ async function medienSeite(inhalt) {
         <p><b>${esc(S.wieLange)}</b></p>
         <div class="zeile" id="mtWie">${["", "sonntag", "woche", "monat", "datum"].map((w) => `<button type="button" class="knopf ${w === wieLange ? "an" : ""}" data-wie="${w}">${esc(S.wie[w || "immer"])}</button>`).join("")}
           <input type="date" id="mtBis" aria-label="${esc(S.bis)}" ${wieLange === "datum" ? "" : "hidden"}></div>
-        <details class="erweitert"><summary>${esc(S.mehrAngaben)}</summary>
+        ${erweitert(S.mehrAngaben, `
           <div class="zeile"><label for="mtAb">${esc(S.ab)}</label><input type="date" id="mtAb"></div>
-          <div class="zeile"><label for="mtTags">${esc(S.tags)}</label><input type="text" id="mtTags" class="flex1" placeholder="${esc(S.tagsBeispiel)}"></div></details>
+          <div class="zeile"><label for="mtTags">${esc(S.tags)}</label><input type="text" id="mtTags" class="flex1" placeholder="${esc(S.tagsBeispiel)}"></div>`)}
         <div class="zeile"><button class="knopf haupt" id="mtHoch">${esc(S.hochladenLos)}</button></div>
         <p class="leise" id="mtStand">${esc(stand)}</p>
         <p class="leise">${esc(k.umwandeln ? S.umwandelnAn : S.umwandelnAus)} <a href="#zustand">${esc(T.bereiche.system)} → ${esc(T.reiter.zustand)}</a> · ${esc(T.medSicherung)}</p></div>
@@ -394,9 +394,9 @@ async function galerieSeite(inhalt) {
         <p>${esc(T.galBelegt(groesseText(g.belegt), gbText(g.grenze)))} · ${esc(T.galPlatzFuer(platz.toLocaleString(ORT())))}</p>
         ${g.grenze < g.grenze_gb * 1024 ** 3 - 1e8 ? `<p class="leise">${esc(T.galGrenzePlatz(gbText(g.grenze)))}</p>` : ""}
         ${sp.stufe !== "gruen" ? `<p class="${sp.stufe === "rot" ? "schlecht" : "warn"}"><a href="#zustand">${esc(T.galStufe[sp.stufe])}</a></p>` : ""}
-        <details class="erweitert"><summary>${esc(D.erweitert)}</summary>
+        ${erweitert(D.erweitert, `
         <div class="zeile"><label for="galGrenze">${esc(T.galGrenze)}</label><input type="number" id="galGrenze" class="schmal" min="1" max="2000" value="${g.grenze_gb}">
-          <button class="knopf" id="galGrenzeOk">${esc(T.speichern)}</button></div></details></div>`;
+          <button class="knopf" id="galGrenzeOk">${esc(T.speichern)}</button></div>`)}</div>`;
     if (!o) {                                 // Liste (seit 0.66 als Tabelle, UI-Regel Punkt 2)
       const l = g.ordner.filter((x) => !GAL_SUCHE || x.name.toLowerCase().includes(GAL_SUCHE.toLowerCase()));
       inhalt.innerHTML = `<div class="kopfzeile"><h2>${esc(T.reiter.galerie)}</h2><button class="knopf" id="galNeu">+ ${esc(T.galOrdnerNeu)}</button></div>${speicherKarte}
@@ -411,7 +411,7 @@ async function galerieSeite(inhalt) {
       const v = galVerwendung(o.id);
       inhalt.innerHTML = `<div class="zeile"><button class="knopf" id="galZurListe">← ${esc(T.reiter.galerie)}</button></div>
       <div class="karte" id="galKarte"><h2>${esc(o.name)}</h2>
-        <nav class="kanal-reiter">${["uebersicht", "bilder", "verlauf"].map((x) => `<button type="button" data-galzu="${x}">${esc(x === "bilder" ? T.galBilder : D[x])}</button>`).join("")}</nav>
+        ${reiterLeiste("galzu", ["uebersicht", "bilder", "verlauf"], (x) => x === "bilder" ? T.galBilder : D[x])}
         <div class="g-teil" data-teil="uebersicht"><div class="tabelle-rahmen"><table class="tabelle">
           <tr><td class="leise">${esc(D.status)}</td><td>${esc(T.galAnzahl(o.anzahl))} · ${esc(groesseText(o.bytes || 0))}</td></tr>
           <tr><td class="leise">${esc(D.verwendung)}</td><td>${v.length ? esc(v.join(", ")) : esc(D.nichtVerwendet)}</td></tr>
@@ -441,10 +441,10 @@ async function galerieSeite(inhalt) {
       const teil = (x) => {
         GAL_TEIL = x;
         inhalt.querySelectorAll(".g-teil").forEach((d) => { d.hidden = d.dataset.teil !== x; });
-        inhalt.querySelectorAll("[data-galzu]").forEach((b) => b.classList.toggle("an", b.dataset.galzu === x));
+        reiterMarkieren(inhalt, "galzu", x);
         if (x === "verlauf") verlaufZeichnen(inhalt.querySelector("[data-verlauf]"), "galerie:" + o.id).catch(() => {});
       };
-      inhalt.querySelectorAll("[data-galzu]").forEach((b) => { b.onclick = () => teil(b.dataset.galzu); });
+      reiterAnbinden(inhalt, "galzu", (x) => teil(x));
       teil(GAL_TEIL);
       $("#galZurListe").onclick = () => { GAL_ORDNER = null; auswahl.clear(); bericht = ""; zeichnen(); };
       $("#galAusMt").onclick = async () => {        // seit 0.72: Bilder und PDFs aus Medien › Dateien übernehmen (die Datei gibt es nur einmal)

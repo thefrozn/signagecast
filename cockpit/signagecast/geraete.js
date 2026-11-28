@@ -193,7 +193,7 @@ async function playerSeite(inhalt, einrichten) {
           ${formWahl("plForm")}</div>
         <div class="zeile"><button class="knopf haupt" id="plErstellen" ${bereit ? "" : "disabled"}>${esc(T.pl.erstellen)}</button></div>
         <div id="plSchritte" hidden></div>
-        <details class="erweitert"><summary>${esc(T.pl.erweitert)}</summary>
+        ${erweitert(T.pl.erweitert, `
           <div class="zeile"><label>${esc(T.pl.server)}</label><input type="text" id="plServer" value="${esc(P.server)}" placeholder="${esc(P.server_auto || `http://${location.hostname}:${P.webhook_port}`)}"></div>
           <p class="leise">${esc(T.pl.serverText)}</p>
           <div class="zeile"><label>${esc(T.pl.streamPort)}</label><input type="number" id="plStreamPort" min="1" max="65535" value="${P.stream_port || ""}" placeholder="${P.hls_port}"></div>
@@ -202,7 +202,7 @@ async function playerSeite(inhalt, einrichten) {
           <p class="leise">${esc(T.pl.offlineMbText)}</p>
           <div class="zeile"><button class="knopf" id="plServerOk">${esc(T.speichern)}</button></div>
           ${P.wlan.length ? `<h3>${esc(T.pl.gespeicherte)}</h3>${P.wlan.map((s) => `<div class="zeile"><span>${esc(s)}</span>
-            <button class="knopf klein" data-vergessen="${esc(s)}">${esc(T.pl.vergessen)}</button></div>`).join("")}` : ""}</details></div>
+            <button class="knopf klein" data-vergessen="${esc(s)}">${esc(T.pl.vergessen)}</button></div>`).join("")}` : ""}`)}</div>
       <div class="karte" id="plKop"><h2>${esc(T.pl.koppeln)}</h2><p class="leise">${esc(T.pl.koppelnText)}</p>
         <div class="zeile"><label>${esc(T.pl.fuer)}</label><select id="plSArt">${opt(["pi", "pc"], "pi", { pi: "Raspberry Pi", pc: T.pl.pc.m })}</select></div>
         ${plNetz("s", P.wlan, true)}
@@ -468,17 +468,17 @@ async function playerSeite(inhalt, einrichten) {
         <p class="leise" data-anzeige ${g.modell === "pi3" ? "hidden" : ""}>${esc(T.pl.anzeigeText)}</p>
         <p class="warn" data-stream-cpu hidden>⚠ ${esc(T.pl.streamCpu)}</p>
         <div class="zeile"><button class="knopf haupt" data-speichern>${esc(T.speichern)}</button></div>
-      <details class="erweitert" data-wlan><summary>${esc(T.pl.wlanAendern)}</summary><p class="leise">${esc(T.pl.wlanAendernText)}</p>
-        ${plNetz("w" + g.id, P.wlan, false)}<div class="zeile"><button class="knopf" data-wlan-senden>${esc(T.pl.wlanSenden)}</button></div></details>
-      <details class="erweitert" data-image><summary>${esc(T.pl.imageNeu)}</summary><p class="leise">${esc(T.pl.imageNeuText)}</p>
+      ${erweitert(T.pl.wlanAendern, `<p class="leise">${esc(T.pl.wlanAendernText)}</p>
+        ${plNetz("w" + g.id, P.wlan, false)}<div class="zeile"><button class="knopf" data-wlan-senden>${esc(T.pl.wlanSenden)}</button></div>`, ` data-wlan`)}
+      ${erweitert(T.pl.imageNeu, `<p class="leise">${esc(T.pl.imageNeuText)}</p>
         ${plNetz("i" + g.id, P.wlan, true)}${fwBox("plIFw" + g.id, g.fernwartung)}${fernBox(P, "plIFern" + g.id, !!g.fern)}${pc ? formWahl("plIForm" + g.id) : ""}<div class="zeile"><button class="knopf" data-image-laden ${bereitFuer(g.modell) ? "" : "disabled"}>${esc(T.pl.erstellen)}</button>
-        </div></details></div>
+        </div>`, ` data-image`)}</div>
       ${geraetEnde(g)}</div>`;
   };
   // seit 0.66 (UI-Regel Punkt 2): Reiter je Gerät und unten Verlauf + Entfernen mit Verwendung
   const G_TEILE = (g) => g.modell === "browser" ? ["uebersicht", "einst", "verlauf"] : ["uebersicht", "fern", "einst", "verlauf"];
-  const geraetNav = (g) => `<nav class="kanal-reiter">${G_TEILE(g).map((x) => `<button type="button" data-gzu="${x}">${esc(
-    { uebersicht: T.ding.uebersicht, fern: T.ding.fernverwaltung, einst: T.ding.einstellungen, verlauf: T.ding.verlauf }[x])}</button>`).join("")}</nav>`;
+  const geraetNav = (g) => reiterLeiste("gzu", G_TEILE(g), (x) =>
+    ({ uebersicht: T.ding.uebersicht, fern: T.ding.fernverwaltung, einst: T.ding.einstellungen, verlauf: T.ding.verlauf }[x]));
   const kanalName = (id) => (E.fernseher.find((t) => t.id === id) || {}).name || id;
   const geraetEnde = (g) => `<div class="g-teil" data-teil="verlauf"><div data-verlauf></div></div>
       <div class="loeschen"><p class="leise">${esc(g.tv ? T.ding.verwendetVon(T.ding.zeigt(kanalName(g.tv))) : T.ding.nichtVerwendet)}</p>
@@ -503,7 +503,7 @@ async function playerSeite(inhalt, einrichten) {
   const reiterSetzen = (k, g) => {
     if (!G_TEILE(g).includes(geraetTeil)) geraetTeil = "uebersicht";
     k.querySelectorAll(".g-teil").forEach((d) => { d.hidden = d.dataset.teil !== geraetTeil; });
-    k.querySelectorAll("[data-gzu]").forEach((b) => b.classList.toggle("an", b.dataset.gzu === geraetTeil));
+    reiterMarkieren(k, "gzu", geraetTeil);
     if (geraetTeil === "verlauf") verlaufZeichnen(k.querySelector("[data-verlauf]"), "geraet:" + g.id).catch(() => {});
   };
   const bilderLaden = () => inhalt.querySelectorAll("img[data-bild]").forEach(async (i) => {
@@ -552,7 +552,7 @@ async function playerSeite(inhalt, einrichten) {
     bilderLaden();
     for (const g of [offen]) {
       const k = ziel.querySelector(`[data-g="${g.id}"]`);
-      k.querySelectorAll("[data-gzu]").forEach((b) => { b.onclick = () => { geraetTeil = b.dataset.gzu; reiterSetzen(k, g); }; });
+      reiterAnbinden(k, "gzu", (x) => { geraetTeil = x; reiterSetzen(k, g); });
       reiterSetzen(k, g);
       if (g.modell === "browser") { browserAnbinden(k, g); continue; }
       const wlanLesen = plNetzAnbinden(k, "w" + g.id), imageLesen = plNetzAnbinden(k, "i" + g.id);

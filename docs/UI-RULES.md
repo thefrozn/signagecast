@@ -37,6 +37,10 @@ The rules are not invented here; they adopt proven patterns:
 - **Delete** is always at the bottom of the detail page, with a note where the thing is still used.
 - **Child objects** (e.g. the topics of live videos) appear as a tab or list inside the parent, not in the main
   menu.
+- **Building blocks (since 0.72.2):** new pages use `cockpit/signagecast/bausteine.js` – `listenZeile()` for a list row,
+  `reiterLeiste()` / `reiterMarkieren()` / `reiterAnbinden()` for the tabs of a detail page, `erweitert()` for a
+  collapsed “Advanced” section; a settings tile is one row in `KACHELN` (`gemeinsam.js`). The admin page is split by
+  thing (`kanaele.js`, `geraete.js`, `medien.js`, …; start in `tv.js`), the data service likewise (`app/api_*.py`).
 
 ## 3. Settings like in Home Assistant
 
@@ -71,7 +75,7 @@ If none of these fits: do not bend the rules, ask the maintainer (issue or discu
 
 - One term per thing, the same everywhere. The [glossary](GLOSSARY.md) (German and English) is binding.
 - State is always in plain words (“running”, “no connection for 10 min”), never only a colour or a code.
-- Old addresses are redirected after every change (in `tv.js` the table `ALT`).
+- Old addresses are redirected after every change (in `gemeinsam.js` the table `ALT`).
 
 ## 7. Documentation
 
