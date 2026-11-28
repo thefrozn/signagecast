@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.72.5 (2026-11-28)
+- **Umbau ohne Funktionsänderung (Sprint 0, step 5 of 5): security in one place.** Nothing changes for users – same
+  sign-ins, same answers, same limits.
+- Sign-in and rights of the data service are checked in exactly one place, `app/zugang.py`, which every request to the
+  data service (port 8080) and to the device/webhook/panel port (8890) passes before an endpoint sees it: admin API
+  header, webhook key, panel session with the right of each action, AI computer key, signed player requests, display
+  key and direct-mode cookie (own channel, TV-page files and its cameras only), plus the per-address limits. No endpoint
+  checks on its own any more – only the sign-ins themselves (panel password, one-time AI code, pairing) stay where they are.
+- New `SECURITY.md`: how to report a vulnerability privately, supported versions (latest only), all ports and who may
+  reach them. New tests: every endpoint without valid sign-in is refused except a fixed, named list of public ones; no
+  module checks sign-in itself; panel rights also for accesses with few rights. 676 → 683 tests.
+- Measured against 0.72.0: stream 94.9 → 99.3 % CPU, 876 → 837 MB, 25 fps, 0 dropped; direct mode 74.9 → 75.2 % CPU,
+  587 → 589 MB, 60 fps, 0 stutters; data service 0.1 % CPU.
+
 ## v0.72.4 (2026-11-28)
 - **Umbau ohne Funktionsänderung (Sprint 0, step 4 of 5): performance checks for both modes.** Nothing changes for users.
 - `werkzeug/leistung_messen.py --direkt [--tv tv]` measures direct mode as well – its own Xvfb and Chromium show a
