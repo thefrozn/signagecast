@@ -1,0 +1,4182 @@
+{
+ "_bremsen": {
+  "mcp_falsch": 11,
+  "pult_abgemeldet": 21,
+  "pult_angemeldet": 121,
+  "test_info": 21,
+  "tv_koppeln": 41,
+  "webhook_falsch": 21,
+  "webhook_richtig": 21
+ },
+ "get_ablage": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_alarm": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "eigene_ip",
+    "jetzt",
+    "ok",
+    "port",
+    "schalten"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_einspieler": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "einspieler",
+    "stand"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_einstellungen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ausrichtungen",
+    "bausteine",
+    "einstellungen",
+    "kategorien",
+    "kategorien_begriffe_max",
+    "kategorien_max",
+    "kategorien_standard",
+    "kategorien_themen",
+    "operatoren",
+    "raster",
+    "schriften",
+    "stile",
+    "stufen",
+    "tageszeiten",
+    "wechsel"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_fernnetz": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "einrichten_moeglich",
+    "einrichtung",
+    "fernnetz",
+    "hier",
+    "ok",
+    "port",
+    "regel",
+    "stream_port",
+    "tailnet_ip",
+    "tun",
+    "userspace"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_galerie": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "belegt",
+    "grenze",
+    "grenze_gb",
+    "max_bild_mb",
+    "max_eintraege",
+    "max_pdf_mb",
+    "ok",
+    "ordner",
+    "speicher"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_galerie_ordner": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_ha_einrichtung": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "eigene_ip",
+    "stream_port",
+    "url"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_ha_entitaeten": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_ha_quellen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_ha_test": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "nicht_erreichbar",
+   "felder": [
+    "code",
+    "detail",
+    "eigene_ip",
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_ki": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "computer",
+    "eigene_ip",
+    "https",
+    "ok",
+    "port"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_ki_datei": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_layouts_format": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/markdown"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_layouts_version": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_layouts_versionen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "geloescht",
+    "ok",
+    "versionen"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_leistung": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "eigene_ip",
+    "geraete",
+    "letzte",
+    "ok",
+    "port"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_mediathek": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "auftraege",
+    "dateien",
+    "ok",
+    "tags",
+    "umwandeln"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_ort_suche": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_player": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "basis",
+    "basis_pc",
+    "container",
+    "fern",
+    "geraete",
+    "hdmi_moeglich",
+    "hls_port",
+    "jetzt",
+    "offline_mb",
+    "ohne_grafik",
+    "ok",
+    "server",
+    "server_auto",
+    "stream_port",
+    "wartend",
+    "webhook_port",
+    "wlan"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_player_gid_bild": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_player_gid_protokoll": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_player_gid_terminal_aus": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ab",
+    "daten",
+    "grund",
+    "ok",
+    "zustand"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_player_image": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_protokoll": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "eintraege",
+    "ok",
+    "zuletzt"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_pult": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "aktiv",
+    "eigene_ip",
+    "laden",
+    "ok",
+    "port",
+    "stimmen"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_quellen_daten": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "daten",
+    "fehler",
+    "fehler_m",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_quellen_status": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok",
+    "status"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_radio_suche": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok",
+    "sender"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_radio_vorschlaege": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "pause": 2.1,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_sicherung": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "art",
+    "einstellungen",
+    "erstellt",
+    "mit_geheimnissen",
+    "streams",
+    "strikes",
+    "version"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_sicherung_datei": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_sicherungen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "aes",
+    "auto",
+    "liste",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_speicher": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "bereiche",
+    "lage",
+    "ok",
+    "pfad"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_speicherorte": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "container",
+    "lokal_wurzeln",
+    "ok",
+    "orte",
+    "smb"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_speicherorte_ordner": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "so_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_status": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "allgemein",
+    "anzahl_in_rotation",
+    "aufgaben",
+    "benachrichtigung",
+    "betrieb",
+    "bildrate_niedrig",
+    "cpu_prozent",
+    "doppelt_hoch",
+    "fernseher",
+    "ha",
+    "kerne",
+    "kodierung",
+    "last",
+    "laufzeit_s",
+    "liste",
+    "netz",
+    "neue_version",
+    "platte_gb",
+    "player",
+    "projekt",
+    "ram_mb",
+    "schalten",
+    "sicherung_auto",
+    "speicher",
+    "stream",
+    "todo_aus",
+    "todo_warn",
+    "version",
+    "wetter",
+    "zeit",
+    "zeit_quelle"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_streams": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "abgelehnt",
+    "abruf",
+    "pause_bis",
+    "streams",
+    "vorab",
+    "zaehler"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_streams_abrufe": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "eintraege"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_updates": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "anfrage_offen",
+    "betrieb",
+    "letzte",
+    "moeglich",
+    "neue_version",
+    "ok",
+    "pruefung",
+    "version",
+    "vorher"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_vorlagen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "vorlagen"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_vorschau_bild": {
+  "mit": {
+   "art": "RemoteDisconnected",
+   "code": "abbruch"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_vorschau_daten": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "alarm",
+    "allgemein",
+    "api",
+    "durchsage",
+    "einspieler",
+    "einspieler_jetzt",
+    "ersatz",
+    "galerie",
+    "ha_ok",
+    "jetzt_lokal",
+    "kalender",
+    "lautstaerke",
+    "layout",
+    "medien",
+    "medien_alle",
+    "medien_modus",
+    "meldung_extern",
+    "offline",
+    "ok",
+    "pdf",
+    "radio",
+    "regeln",
+    "sprache",
+    "streams",
+    "tageszeit",
+    "ton",
+    "tv",
+    "unwetter",
+    "versatz",
+    "version",
+    "vorhersage",
+    "vorrang",
+    "webbild",
+    "werte",
+    "wetter",
+    "zeit",
+    "zeit_abweichung_ms",
+    "zeitzone"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_vorschau_jpg": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_vorschau_pruefen": {
+  "mit": {
+   "art": "RemoteDisconnected",
+   "code": "abbruch"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_wache": {
+  "mit": {
+   "code": 200,
+   "json": "list",
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_zeitzonen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "system",
+    "zeitzonen"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_abgelehnt_vid_freigeben": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_ablage": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_aktion_kette_neu_starten": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "erledigt",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_aktion_seite_neu_laden": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "erledigt",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_aktion_ton_neu": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "erledigt",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_alarm": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "jetzt",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_alarm_2": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "jetzt",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_benachrichtigung_test": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_bilder": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "e_bild_art",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_csv_analysieren": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "csv_leer",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_durchsage": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "id",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_einspieler_abcd_jetzt": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "ep_nicht_bereit",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_einstellungen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "einstellungen",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_fernnetz": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "fernnetz",
+    "ok",
+    "regel"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_fernnetz_anmelden": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "fn_kein_tailscale",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_fernnetz_pruefen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "fn_aus",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_fernseher_nach_einschalten": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "sch_entitaet",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_fernseher_schalten": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "sch_entitaet",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_galerie_abgleichen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "gal_ordner",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_galerie_loeschen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "gal_ordner",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_galerie_ordnen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "gal_ordner",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_galerie_ordner": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "gal_ordner",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_galerie_umbenennen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "gal_ordner",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_gibt_es_nicht": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_kategorien_loeschen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "e_kat_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_ki_entfernen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "computer",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_ki_neu": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "ki_adresse",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_layout_vorrang": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_layouts_pruefen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "l_imp_kein",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_layouts_wiederherstellen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "l_version_fehlt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_leistung_test": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ergebnis",
+    "ok"
+   ],
+   "ok": true,
+   "pause": 10,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_liste_neu": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_mediathek_datei": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "mt_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_mediathek_loeschen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "mt_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_mediathek_umwandlung_verwerfen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "auftraege",
+    "dateien",
+    "ok",
+    "tags",
+    "umwandeln"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_mediathek_zur_galerie": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "gal_ordner",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_medien_loeschen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "med_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_medien_teil": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "med_upload",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_meldung": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_ablehnen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "pi_code",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_basis_laden": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_einstellungen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid2_entfernen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid_aendern": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid_befehl": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "pi_befehl",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid_image": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "pi_kein_image",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid_link_neu": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "pi_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid_samsung": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "pi_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid_terminal_ein": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "offen",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid_terminal_ende": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "beendet",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid_terminal_start": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "pi_offline",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_gid_wlan": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "pi_ssid",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_koppeln": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "pi_code",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_neu": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "geraet",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_sammel_image": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "pi_kein_image",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_player_wlan_vergessen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_pult_probe": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "d_stimme_fehlt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_pult_stimme_laden": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_quellen_curl": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "curl_adresse",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_quellen_datei": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "q_datei_leer",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_quellen_jetzt": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_quellen_test": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "q_kennung",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_radio_playlist": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "r_playlist_leer",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_radio_sender": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "r_adresse",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_radio_sender_abcd": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_radio_sender_abcd_entfernen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "einstellungen",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_sicherung": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "e_einspielen",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_sicherung_erstellen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "name",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_sicherung_loeschen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "sich_name",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_sicherung_zip": {
+  "mit": {
+   "art": "RemoteDisconnected",
+   "code": "abbruch"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_speicherorte": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok",
+    "orte"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_speicherorte_holen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "so_typ",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_speicherorte_lesen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "so_typ",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_speicherorte_pruefen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "so_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_streams": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "s_kein_link",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_streams_vid": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_streams_vid_entfernen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok",
+    "stream"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_suche_api_pruefen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "grund",
+    "gueltig",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_suche_starten": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok",
+    "suche"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_todo_aus": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "todo_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_todo_ein": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "todo_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_updates_anfrage": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "upd_container",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_vorschau_entwurf": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "l_imp_kein",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_webhook_neu": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "einstellungen",
+    "ok",
+    "port",
+    "token"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_webseite_pruefen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "einbettbar",
+    "grund",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_bild": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_daten": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "alarm",
+    "allgemein",
+    "api",
+    "durchsage",
+    "einspieler",
+    "einspieler_jetzt",
+    "ersatz",
+    "galerie",
+    "ha_ok",
+    "jetzt_lokal",
+    "kalender",
+    "lautstaerke",
+    "layout",
+    "medien",
+    "medien_alle",
+    "medien_modus",
+    "meldung_extern",
+    "offline",
+    "ok",
+    "pdf",
+    "radio",
+    "regeln",
+    "sprache",
+    "streams",
+    "tageszeit",
+    "ton",
+    "tv",
+    "unwetter",
+    "versatz",
+    "version",
+    "vorhersage",
+    "vorrang",
+    "webbild",
+    "werte",
+    "wetter",
+    "zeit",
+    "zeit_abweichung_ms",
+    "zeitzone"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  }
+ },
+ "tv_durchsage": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "alarm",
+    "durchsage",
+    "ok",
+    "stand"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  }
+ },
+ "tv_einspieler": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_fehlt": {
+  "mit": {
+   "code": 404,
+   "leer": false,
+   "typ": "text/html"
+  }
+ },
+ "tv_galerie": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_galerie_ordner": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_galerie_seite": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_gong": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_index": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/html"
+  }
+ },
+ "tv_kamera": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_m_allgemein": {
+  "mit": {
+   "code": 400,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_m_naechster": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  }
+ },
+ "tv_m_qualitaet": {
+  "mit": {
+   "code": 400,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_m_strike": {
+  "mit": {
+   "code": 400,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_medien": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_mt_vorschau": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_pdf": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_qbild": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_qvideo": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_radio": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_stil": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/css"
+  }
+ },
+ "tv_webbild": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "v_abmelden": {
+  "mit": {
+   "code": 303,
+   "leer": true,
+   "typ": "text/plain",
+   "ziel": "/"
+  }
+ },
+ "v_anmelden": {
+  "mit": {
+   "anmeldeseite": true,
+   "code": 401,
+   "leer": false,
+   "pause": 1.5,
+   "typ": "text/html"
+  }
+ },
+ "v_cockpit_js": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "application/javascript"
+  }
+ },
+ "v_datei": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/javascript"
+  }
+ },
+ "v_datei_fehlt": {
+  "mit": {
+   "code": 404,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "v_dienst_get": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "allgemein",
+    "anzahl_in_rotation",
+    "aufgaben",
+    "benachrichtigung",
+    "betrieb",
+    "bildrate_niedrig",
+    "cpu_prozent",
+    "doppelt_hoch",
+    "fernseher",
+    "ha",
+    "kerne",
+    "kodierung",
+    "last",
+    "laufzeit_s",
+    "liste",
+    "netz",
+    "neue_version",
+    "platte_gb",
+    "player",
+    "projekt",
+    "ram_mb",
+    "schalten",
+    "sicherung_auto",
+    "speicher",
+    "stream",
+    "todo_aus",
+    "todo_warn",
+    "version",
+    "wetter",
+    "zeit",
+    "zeit_quelle"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "v_dienst_post": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "todo_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "v_index": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/html"
+  },
+  "ohne": {
+   "anmeldeseite": true,
+   "code": 200,
+   "leer": false,
+   "typ": "text/html"
+  }
+ },
+ "v_info": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "startpasswort"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "v_laden_ablage": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "v_laden_image": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "v_laden_ki": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "v_laden_sicherung": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "v_passwort": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1.5,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "v_start": {
+  "mit": {
+   "anmeldeseite": true,
+   "code": 200,
+   "leer": false,
+   "typ": "text/html"
+  }
+ },
+ "v_tvseite": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "alarm",
+    "allgemein",
+    "api",
+    "durchsage",
+    "einspieler",
+    "einspieler_jetzt",
+    "ersatz",
+    "galerie",
+    "ha_ok",
+    "jetzt_lokal",
+    "kalender",
+    "lautstaerke",
+    "layout",
+    "medien",
+    "medien_alle",
+    "medien_modus",
+    "meldung_extern",
+    "offline",
+    "ok",
+    "pdf",
+    "radio",
+    "regeln",
+    "sprache",
+    "streams",
+    "tageszeit",
+    "ton",
+    "tv",
+    "unwetter",
+    "versatz",
+    "version",
+    "vorhersage",
+    "vorrang",
+    "webbild",
+    "werte",
+    "wetter",
+    "zeit",
+    "zeit_abweichung_ms",
+    "zeitzone"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "leer": false,
+   "typ": "text/plain"
+  }
+ },
+ "w_alarm_aus": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "beendet",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_alarm_get": {
+  "mit": {
+   "code": 405,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_alarm_post": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "id",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_anzeige_api": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_anzeige_daten": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "alarm",
+    "allgemein",
+    "api",
+    "durchsage",
+    "einspieler",
+    "einspieler_jetzt",
+    "ersatz",
+    "galerie",
+    "ha_ok",
+    "jetzt_lokal",
+    "kalender",
+    "lautstaerke",
+    "layout",
+    "medien",
+    "medien_alle",
+    "medien_modus",
+    "meldung_extern",
+    "offline",
+    "ok",
+    "pdf",
+    "radio",
+    "regeln",
+    "sprache",
+    "streams",
+    "tageszeit",
+    "ton",
+    "tv",
+    "unwetter",
+    "versatz",
+    "version",
+    "vorhersage",
+    "vorrang",
+    "webbild",
+    "werte",
+    "wetter",
+    "zeit",
+    "zeit_abweichung_ms",
+    "zeitzone"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_anzeige_hlscam": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_anzeige_link": {
+  "mit": {
+   "code": 302,
+   "leer": true,
+   "typ": "",
+   "ziel": "/"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_anzeige_radio_fremd": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_anzeige_seite": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/html"
+  },
+  "ohne": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_anzeige_stil": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/css"
+  },
+  "ohne": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_koppel_samsung": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/html"
+  }
+ },
+ "w_koppel_tv": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/html"
+  }
+ },
+ "w_mcp": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "id",
+    "jsonrpc",
+    "result"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_mcp_delete": {
+  "mit": {
+   "code": 405,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_mcp_get": {
+  "mit": {
+   "code": 405,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_mcp_hinweis": {
+  "mit": {
+   "code": 202,
+   "leer": true,
+   "typ": ""
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "fehler",
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_mcp_koppeln": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok",
+    "schluessel"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  }
+ },
+ "w_meldung_get": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "bis",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_meldung_leer": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "geloescht",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_meldung_post": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "bis",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_player_agent": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/x-python"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_player_bild": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_player_koppeln": {
+  "mit": {
+   "code": 400,
+   "fehlercode": "pi_koppel_ungueltig",
+   "felder": [
+    "code",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_player_koppeln_status": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_player_melden": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "agent",
+    "aufloesung",
+    "befehle",
+    "bildschirm",
+    "direkt_abruf",
+    "drehung",
+    "hwdec",
+    "intervall",
+    "lautstaerke",
+    "modus",
+    "name",
+    "ok",
+    "schreibschutz",
+    "stream",
+    "terminal",
+    "wlan"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_player_offline": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "dateien",
+    "grenze_mb",
+    "ok",
+    "stand",
+    "version"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_player_protokoll": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_player_terminal_aus": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "offen"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_player_terminal_ein": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "offen"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_player_unbekannt": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_abmelden": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_alarm": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "aktiv",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_alarm_get": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "aktiv",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_anmelden": {
+  "mit": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_beenden": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_info": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "alarm",
+    "alarm_vorlagen",
+    "dauer_s",
+    "fernseher",
+    "gong",
+    "layouts",
+    "ok",
+    "rechte",
+    "sprache",
+    "vorlagen",
+    "vorlesen",
+    "zugang"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_layout": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_liste": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "liste",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_meldung": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_schalten": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "p_kein_schalten",
+   "felder": [
+    "code",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_seite": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/html"
+  }
+ },
+ "w_pult_senden": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "id",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_stand": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "fernseher",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_unbekannt": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_test": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "text/html"
+  }
+ },
+ "w_test_ergebnis": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  }
+ },
+ "w_test_hls": {
+  "mit": {
+   "code": 200,
+   "leer": false,
+   "typ": "application/javascript"
+  }
+ },
+ "w_test_info": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "fernseher",
+    "ok",
+    "port",
+    "sprache"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  }
+ },
+ "w_tv_koppeln": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "code",
+    "gueltig",
+    "kennung",
+    "ok",
+    "sprache"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  }
+ },
+ "w_tv_koppeln_status": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_unbekannt": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ }
+}
