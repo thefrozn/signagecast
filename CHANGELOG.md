@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.72.4 (2026-11-28)
+- **Umbau ohne Funktionsänderung (Sprint 0, step 4 of 5): performance checks for both modes.** Nothing changes for users.
+- `werkzeug/leistung_messen.py --direkt [--tv tv]` measures direct mode as well – its own Xvfb and Chromium show a
+  channel's TV page like a player in direct mode; CPU, memory (PSS), frames per second and stutters over 50 ms. With
+  `--vergleich` it returns 1 if CPU or memory get worse by more than 10 % (and at least 5 points / 50 MB), the frame rate
+  drops by more than 5 % or there are more stutters – the same check as for the stream, now for both modes. Standard
+  library only; software rendering on x86, so a comparison between versions, not a value for a Pi.
+- Measured against 0.72.0: stream 94.9 → 97.5 % CPU, 876 → 862 MB, 25 fps, 0 dropped; direct mode 74.9 → 72.8 % CPU,
+  587 → 569 MB with the new tool (76.7 % / 597 MB with the old script in the same run), 60 fps, 0 stutters. 671 → 676 tests.
+
 ## v0.72.3 (2026-11-28)
 - **Umbau ohne Funktionsänderung (Sprint 0, step 3 of 5): tests split by thing.** Nothing changes for users.
 - `tests/test_kern.py` (4960 lines, 68 classes) moved class by class, unchanged, into `test_einstellungen`, `test_system`,
