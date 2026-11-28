@@ -626,7 +626,6 @@
     "ok"
    ],
    "ok": false,
-   "pause": 2.1,
    "typ": "application/json"
   },
   "ohne": {
@@ -1659,7 +1658,6 @@
     "ok"
    ],
    "ok": true,
-   "pause": 10,
    "typ": "application/json"
   },
   "ohne": {

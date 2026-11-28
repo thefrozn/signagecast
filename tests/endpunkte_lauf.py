@@ -3,7 +3,7 @@
 # Zugang gibt) einmal ohne gültige Anmeldung auf und schreibt das Ergebnis als JSON (Datei im ersten Argument).
 # Abgeschottet: keine Verbindung außer zu 127.0.0.1, keine fremden Programme (subprocess), Pausen in Anfragen werden nur
 # gezählt (z. B. die Bremse nach einem falschen Schlüssel), nicht abgewartet. So ist das Ergebnis überall gleich.
-import errno, hashlib, hmac, http.client, json, os, re, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+import errno, hashlib, hmac, http.client, http.server, json, os, re, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp(prefix="sc-endpunkte-")
@@ -59,7 +59,11 @@ _sleep = time.sleep
 
 def sleep(s):
     if "process_request" in threading.current_thread().name:
-        pausen.append(s)
+        # Festgehalten wird nur die bewusste Bremse eines Anfrage-Bearbeiters (z. B. nach falschem Schlüssel) – nicht
+        # Wartezeiten tieferer Funktionen (Wiederholversuche ohne Netz), die je nach Umgebung anders ausfallen.
+        aufrufer = sys._getframe(1)
+        if isinstance(aufrufer.f_locals.get("self"), http.server.BaseHTTPRequestHandler) or aufrufer.f_code.co_name == "ki_fehlversuch":
+            pausen.append(s)
         return
     _sleep(s)
 
