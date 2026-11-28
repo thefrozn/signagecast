@@ -6,6 +6,7 @@
 # Abgespielt wird immer über den offiziellen Einbettungsplayer. Keine Umgehung von YouTube-Sperren: bei HTTP 429 wird
 # eine Stunde pausiert, ist das Tageskontingent der API aufgebraucht, bis zum nächsten Tag (Mitternacht Pazifikzeit).
 import html, json, math, os, re, threading, time, urllib.error, urllib.parse, urllib.request
+import jsondatei as JD
 from concurrent.futures import ThreadPoolExecutor
 from meldung import Meldung
 
@@ -116,10 +117,7 @@ def lies(pfad, leer):
 
 
 def schreib(pfad, daten):
-    tmp = pfad + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(daten, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, pfad)
+    JD.schreiben(pfad, daten, ensure_ascii=False, indent=1)
 
 
 API = "https://www.googleapis.com/youtube/v3/"

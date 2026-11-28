@@ -2,6 +2,7 @@
 # Datei: /etc/signagecast/einstellungen.json (Benutzer signagecast, Rechte 600). Unbekannte Schlüssel werden verworfen,
 # fehlende mit Standardwerten ergänzt – so übersteht die Datei auch Updates mit neuen Optionen.
 import copy, json, os, re
+import jsondatei as JD
 import hardware as HW
 import layouts as L
 import mediathek as MT
@@ -695,9 +696,5 @@ def laden():
 
 def speichern(e):
     e = pruefen(e)
-    tmp = PFAD + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(e, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, PFAD)
+    JD.schreiben(PFAD, e, 0o600, ensure_ascii=False, indent=1)
     return e

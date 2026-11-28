@@ -12,6 +12,7 @@
 # Gleicher Inhalt = gleiche Prüfsumme: liegt ein Bild in zwei Ordnern, gibt es die Datei nur einmal.
 # Die Bilder kommen nicht in die Sicherung (die ZIP entsteht im Arbeitsspeicher, Gigabytes wären zu viel).
 import hashlib, json, os, re, shutil, subprocess, threading, time
+import jsondatei as JD
 
 from meldung import Meldung
 import pdf as PDF
@@ -140,10 +141,7 @@ class Galerie:
 
     def _speichern(self):
         os.makedirs(self.wurzel, exist_ok=True)
-        tmp = self.index + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(self.daten, f, ensure_ascii=False)
-        os.replace(tmp, self.index)
+        JD.schreiben(self.index, self.daten, ensure_ascii=False)
 
     def liste(self, oid):
         with self.sperre:

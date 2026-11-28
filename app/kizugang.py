@@ -9,6 +9,7 @@
 #
 # Keine Computer = keine Verbindung möglich (/mcp antwortet 404).
 import hashlib, json, os, re, secrets, threading, time
+import jsondatei as JD
 
 MAX = 20
 EINLOESEN_S = 3600
@@ -40,11 +41,7 @@ class Zugaenge:
             pass
 
     def _speichern(self):
-        tmp = self.pfad + ".tmp"
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            json.dump(self.liste_, f, ensure_ascii=False)
-        os.replace(tmp, self.pfad)
+        JD.schreiben(self.pfad, self.liste_, 0o600, ensure_ascii=False)
         self.geschrieben = time.time()
 
     def vorhanden(self):

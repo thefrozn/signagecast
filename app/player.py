@@ -17,6 +17,7 @@
 # USB-Sticks), Modell „pc“, Direktmodus als Standard. Browser-Gerät (seit 0.36): kein Agent, nur ein geheimer Link
 # /anzeige/<Schlüssel> für eine beliebige Kiosk-Live-CD oder einen Browser im Vollbild; online = die Seite ruft Daten ab.
 import hashlib, hmac, json, lzma, os, re, secrets, shutil, subprocess, threading, time, urllib.request, zlib
+import jsondatei as JD
 
 from streams import DATEN
 from meldung import Meldung as Fehler
@@ -104,11 +105,7 @@ def laden():
 
 def speichern(d):
     os.makedirs(os.path.dirname(DATEI), exist_ok=True)
-    tmp = DATEI + ".tmp"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    os.replace(tmp, DATEI)
+    JD.schreiben(DATEI, d, 0o600, ensure_ascii=False, indent=1)
     if d is globals().get("daten"):
         hdmi_schreiben()
 
@@ -272,11 +269,7 @@ def _verlauf_speichern():
     pfad = verlauf_pfad()
     try:
         os.makedirs(os.path.dirname(pfad), exist_ok=True)
-        tmp = pfad + ".tmp"
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            json.dump(verlauf, f, ensure_ascii=False)
-        os.replace(tmp, pfad)
+        JD.schreiben(pfad, verlauf, 0o600, ensure_ascii=False)
     except OSError as f:
         print("Player-Verlauf nicht gespeichert:", f, flush=True)
 
@@ -735,11 +728,7 @@ def hdmi_schreiben():
         if not g:
             return
     try:
-        tmp = HDMI_DATEI + ".tmp"
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "w") as f:
-            f.write(inhalt)
-        os.replace(tmp, HDMI_DATEI)
+        JD.roh_schreiben(HDMI_DATEI, inhalt, 0o600)
     except OSError:
         pass
 

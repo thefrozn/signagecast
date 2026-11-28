@@ -5,6 +5,7 @@
 # braucht zusätzlich den Kopf X-SignageCast: 1 (fremde Seiten können ihn ohne CORS-Freigabe nicht setzen).
 # Startpasswort: SC_PASSWORT oder zufällig – steht dann bei jedem Start im Protokoll (docker logs), bis es geändert ist.
 import hashlib, hmac, json, mimetypes, os, secrets, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import jsondatei as JD
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import einstellungen as E
@@ -86,11 +87,7 @@ def _lesen():
 
 
 def _schreiben(d):
-    tmp = PW_DATEI + ".neu"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(d, f)
-    os.replace(tmp, PW_DATEI)
+    JD.schreiben(PW_DATEI, d, 0o600)
 
 
 def passwort_setzen(pw, start=False):

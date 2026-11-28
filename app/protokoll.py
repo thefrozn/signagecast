@@ -9,6 +9,7 @@
 # VERSIONEN_MAX), auch beim Löschen – so lässt sich ein gelöschtes Layout zurückholen (höchstens GELOESCHT_MAX).
 # Datei /var/lib/signagecast/layout-versionen.json. Beide Dateien sind Teil der Sicherung.
 import copy, json, os, re, threading, time
+import jsondatei as JD
 
 MAX = 500
 VERSIONEN_MAX = 10
@@ -26,11 +27,7 @@ def _laden(pfad, standard):
 
 
 def _schreiben(pfad, d):
-    tmp = pfad + ".neu"
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
-        json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
-    os.replace(tmp, pfad)
+    JD.schreiben(pfad, d, 0o600, ensure_ascii=False, separators=(",", ":"))
 
 
 def wer_pruefen(w, rueckfall="Verwaltung"):

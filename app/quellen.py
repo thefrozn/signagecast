@@ -3,6 +3,7 @@
 # Bausteine im aktuellen Layout. Abruf nur http/https, Antwort höchstens 1 MB (Bilder 5 MB), Zeitlimit 10 s; bei
 # Fehlern wird der Abstand bis zum nächsten Versuch verdoppelt (höchstens 1 h). Nur Python-Standardbibliothek.
 import base64, datetime, email.utils, json, os, re, shlex, threading, time, urllib.error, urllib.parse, urllib.request, zoneinfo
+import jsondatei as JD
 import xml.etree.ElementTree as ET
 import csvimport as CSV
 import meldung
@@ -728,10 +729,7 @@ class Verlauf:
 
     def speichern(self):
         try:
-            tmp = self.datei + ".neu"
-            with open(tmp, "w") as f:
-                json.dump(self.reihen, f)
-            os.replace(tmp, self.datei)
+            JD.schreiben(self.datei, self.reihen)
             self.gespeichert = time.time()
         except OSError:
             pass

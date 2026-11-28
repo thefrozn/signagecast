@@ -11,6 +11,7 @@
 # - Zeitgrenzen: 10 min ohne Eingabe, höchstens 60 min; Verwaltung 60 s nicht mehr da: Ende. Der Pi prüft das ebenso.
 # - Protokoll jeder Sitzung (wer, wann, wie lange, warum beendet) – ohne Eingaben und Ausgaben.
 import base64, hashlib, hmac, json, os, secrets, threading, time
+import jsondatei as JD
 
 from streams import DATEN
 from meldung import Meldung as Fehler
@@ -61,11 +62,7 @@ def _protokoll(s):
     eintrag = {"geraet": s["gid"], "name": s["name"], "wer": s["wer"], "start": int(s["start"]), "ende": int(time.time()),
                "grund": s["grund"]}
     liste = ([eintrag] + _protokoll_lesen())[:PROTOKOLL_MAX]
-    tmp = PROTOKOLL + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(liste, f, ensure_ascii=False)
-    os.chmod(tmp, 0o600)
-    os.replace(tmp, PROTOKOLL)
+    JD.schreiben(PROTOKOLL, liste, 0o600, ensure_ascii=False)
     print(f"Fernwartung {s['name']} ({s['gid']}): beendet ({s['grund']}) nach {eintrag['ende'] - eintrag['start']} s", flush=True)
 
 

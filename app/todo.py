@@ -9,6 +9,7 @@
 # Gespeichert in /var/lib/signagecast/todo.json (eigene Datei: die Prüfschleife schreibt, ohne die Einstellungen
 # anzufassen) und in Sicherungen enthalten.
 import json, os, re, threading, time
+import jsondatei as JD
 
 TIPPS = ("sicherung", "benachrichtigung", "software")
 WARN = re.compile(r"(ha|allgemein|wetter|internet|speicher|sicherung_fehler|bn_fehler|(bildrate|doppelt|bild):[a-z][a-z0-9]{0,11}|player:[0-9a-f]{8}|speicherort:[a-z0-9]{2,12}|player_basis:(pi|pc):\d{1,3}\.\d{1,3}\.\d{1,3})")
@@ -44,10 +45,7 @@ class Liste:
             return {}
 
     def _speichern(self):
-        tmp = self.pfad + ".neu"
-        with open(tmp, "w") as f:
-            json.dump({"aus": self.aus}, f, indent=1)
-        os.replace(tmp, self.pfad)
+        JD.schreiben(self.pfad, {"aus": self.aus}, indent=1)
 
     def liste(self):
         with sperre:

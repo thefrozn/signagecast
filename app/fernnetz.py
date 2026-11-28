@@ -11,6 +11,7 @@
 #   nur in fernnetz.json (Rechte 600), nie in den Einstellungen, Sicherungen oder Antworten an die Verwaltung.
 # Nur Python-Standardbibliothek.
 import ipaddress, json, os, re, threading, time, urllib.error, urllib.parse, urllib.request
+import jsondatei as JD
 
 ARTEN = ("aus", "link", "tailscale", "headscale")    # link (seit 0.42): Tailscale per Anmelde-Link, ohne API-Zugang
 TS_API = "https://api.tailscale.com/api/v2"
@@ -89,11 +90,7 @@ class Fernnetz:
             if (neu["client_id"], neu["client_secret"]) != (self.k["client_id"], self.k["client_secret"]):
                 self.token, self.token_bis = "", 0
             self.k = neu
-            tmp = self.pfad + ".tmp"
-            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-            with os.fdopen(fd, "w") as f:
-                json.dump(neu, f)
-            os.replace(tmp, self.pfad)
+            JD.schreiben(self.pfad, neu, 0o600)
 
     # --- HTTP ---
     def _anfrage(self, methode, url, daten=None, kopf=None, form=False):

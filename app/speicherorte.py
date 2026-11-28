@@ -16,6 +16,7 @@
 #   über symbolische Links. WebDAV folgt keinen Umleitungen (der Anmeldekopf ginge sonst an eine fremde Adresse).
 # - Antworten und Dateien haben Obergrenzen; nichts wird ohne Prüfung des freien Speichers geschrieben (Aufrufer).
 import base64, email.utils, importlib.util, json, os, re, secrets, shutil, ssl, stat, threading, time, urllib.error, urllib.parse, urllib.request
+import jsondatei as JD
 
 from meldung import Meldung
 
@@ -448,11 +449,7 @@ class Speicherorte:
             for oid in list(self.zustand):
                 if oid not in ids:
                     self.zustand.pop(oid, None)
-            tmp = self.pfad + ".tmp"
-            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-            with os.fdopen(fd, "w") as f:
-                json.dump({"orte": neu}, f)
-            os.replace(tmp, self.pfad)
+            JD.schreiben(self.pfad, {"orte": neu}, 0o600)
 
     # --- Zugriff ---
     def _zugang(self, oid):

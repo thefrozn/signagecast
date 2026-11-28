@@ -74,6 +74,7 @@ import ausgabe as AG                          # noqa: E402
 import kizugang as KZ                         # noqa: E402
 import fernnetz as FN                         # noqa: E402
 import mcp as MCP                             # noqa: E402
+import jsondatei as JD                        # noqa: E402
 import speicherorte as SO                     # noqa: E402
 import base64, copy, hashlib, datetime, html, queue   # noqa: E402
 
@@ -418,8 +419,7 @@ def einspieler_vorladen(x, a):
             os.replace(tmp, datei)
             meta = {"url": a["url"], "vorab_mb": x["vorab_mb"], "groesse": n, "gesamt": gesamt if gesamt else n, "komplett": komplett,
                     "zeit": time.strftime("%Y-%m-%d %H:%M"), "stand": a.get("stand", ""), "dauer_s": round(time.time() - t0, 1)}
-            with open(meta_pfad, "w") as f:
-                json.dump(meta, f)
+            JD.schreiben(meta_pfad, meta)
         except Exception as ex:
             try:
                 os.remove(tmp)
@@ -765,10 +765,7 @@ def alarm_ausloesen(text, tvs, von, quelle="pult"):
     alle = {t["id"] for t in einst()["fernseher"]}
     a = {"id": secrets.token_hex(6), "text": text, "tvs": [x for x in (tvs or []) if x in alle], "von": str(von)[:40],
          "seit": int(time.time()), "zeit": time.strftime("%H:%M")}
-    tmp = ALARM + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(a, f, ensure_ascii=False)
-    os.replace(tmp, ALARM)
+    JD.schreiben(ALARM, a, ensure_ascii=False)
     alarm["jetzt"] = a
     ds_melden()
     schalten_neu.set()                           # ausgeschaltete Fernseher sofort einschalten
@@ -3167,10 +3164,7 @@ def abgleich_laden():
 
 
 def abgleich_speichern():
-    tmp = ABGLEICH_DATEI + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(abgleich, f)
-    os.replace(tmp, ABGLEICH_DATEI)
+    JD.schreiben(ABGLEICH_DATEI, abgleich)
 
 
 def speicherort_dateien(ort, rel, unterordner, endungen, tiefe=0):
@@ -3395,9 +3389,7 @@ def sicherung_zip_einspielen(roh, passwort=None, mit_strikes=True):
         VERSIONEN.einspielen(dateien["layout-versionen.json"])
     if "verwaltung.json" in dateien and CONTAINER:
         vw = os.path.join(os.path.dirname(E.PFAD), "verwaltung.json")
-        fd = os.open(vw, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-        with os.fdopen(fd, "wb") as f:
-            f.write(dateien["verwaltung.json"])
+        JD.roh_schreiben(vw, dateien["verwaltung.json"], 0o600)
     return json.loads(dateien["manifest.json"])
 
 
