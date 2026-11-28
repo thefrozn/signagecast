@@ -213,8 +213,10 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .typ-galerie .folie { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; }
 .typ-galerie .folie.an { opacity: 1; }
 .typ-galerie.hart .folie { transition: none; }
-.typ-galerie img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.typ-galerie.fuellen img { object-fit: cover; }
+.typ-galerie img, .typ-galerie video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.typ-galerie.fuellen img, .typ-galerie.fuellen video { object-fit: cover; }
+.typ-galerie video, .typ-galerie .folie.video img { display: none; }          /* seit 0.73: Videos in Playlists */
+.typ-galerie .folie.video video { display: block; }
 .typ-galerie .rand { position: absolute; inset: -6%; background: center / cover no-repeat; filter: blur(28px) brightness(.55); }
 .typ-galerie:not(.unscharf) .rand, .typ-galerie.fuellen .rand { display: none; }
 

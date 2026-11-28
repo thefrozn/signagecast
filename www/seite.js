@@ -111,7 +111,7 @@ function bauen(layout) {
     if (e.typ === "webcam") d.classList.add(e.optionen.anpassung === "einpassen" ? "einpassen" : "fuellen");
     if (e.typ === "pdf") { d.innerHTML = `<img alt="">`; d.classList.add(e.optionen.anpassung === "fuellen" ? "fuellen" : "einpassen"); }
     if (e.typ === "galerie") {             // seit 0.45: zwei Folien zum Überblenden, je mit unscharfem Rand dahinter
-      d.innerHTML = `<div class="folie"><div class="rand"></div><img alt=""></div><div class="folie"><div class="rand"></div><img alt=""></div>`;
+      d.innerHTML = `<div class="folie"><div class="rand"></div><img alt=""><video muted playsinline preload="none"></video></div>`.repeat(2);   // Video seit 0.73
       d.classList.add(e.optionen.anpassung === "fuellen" ? "fuellen" : "einpassen");
       if (e.optionen.rand === "unscharf") d.classList.add("unscharf");
       if (e.optionen.uebergang === "hart") d.classList.add("hart");
@@ -633,10 +633,12 @@ function pdfSeite(b) {
   neu.src = url;
 }
 
-// ---------- Galerie (seit 0.45) ----------
+// ---------- Galerie (seit 0.45), seit 0.73 Playlist ----------
 // Die Liste der Folien holt die Seite nur, wenn sich der Stand des Ordners (aus daten.json) ändert. Welche Folie dran
 // ist, bestimmt die Uhr – wie beim PDF zeigen alle Fernseher dieselbe. „zufall“ mischt bei jedem Durchgang neu
-// (gleich auf allen Fernsehern); die Seiten eines PDFs bleiben zusammen.
+// (gleich auf allen Fernsehern); die Seiten eines PDFs bleiben zusammen. Seit 0.73: jede Folie hat ihre Dauer (d, sonst
+// die Sekunden des Bausteins), Videos (v) laufen ihre Länge, stumm und im Takt der Uhr; eine automatische Playlist kann
+// „zufall“ vorgeben.
 const galerien = {};                          // ordner -> {stand, folien, laedt, ordnungen}
 function galerieHolen(oid) {
   const g = galerien[oid] || (galerien[oid] = { stand: null, folien: [], laedt: false, ordnungen: {} });
@@ -648,7 +650,7 @@ function galerieHolen(oid) {
       .then((j) => {
         if (!j || !j.ok) return;
         const vorher = g.folien.length;
-        g.stand = j.stand; g.folien = j.folien || []; g.ordnungen = {};
+        g.stand = j.stand; g.folien = j.folien || []; g.ordnungen = {}; g.zufall = !!j.zufall;
         if (!vorher !== !g.folien.length && daten && !daten.layout.schwarz) fuellen();   // gleich zeigen bzw. ausblenden
       })
       .catch(() => {})
@@ -662,6 +664,7 @@ function zufallszahl(text) {                   // einfache, überall gleiche Zuf
   return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
 }
 function galerieOrdnung(oid, g, reihenfolge, runde) {
+  if (g.zufall && (!reihenfolge || reihenfolge === "eigene")) reihenfolge = "zufall";   // automatische Playlist (seit 0.73)
   const key = reihenfolge === "zufall" ? `zufall-${runde}` : reihenfolge;
   if (g.ordnungen[key]) return g.ordnungen[key];
   let f = g.folien;
@@ -678,36 +681,74 @@ function galerieOrdnung(oid, g, reihenfolge, runde) {
   g.ordnungen[key] = f;
   return f;
 }
-// Full-HD-Fassung, solange die Fläche (in echten Bildpunkten) nicht größer ist – spart im Browser ~20 MB je Bild
-function galerieUrl(oid, reihenfolge, sekunden, breite, hoehe) {
+// Welche Folie läuft jetzt? Über die Summe aller Dauern (eine Runde) – gleich auf allen Fernsehern. -> {f, beginn_s} oder null
+function galerieAktuell(oid, reihenfolge, sekunden, ohneVideo) {
   const g = galerien[oid];
   if (!g || !g.folien.length) return null;
-  const n = g.folien.length, schritt = Math.floor(jetztMs() / 1000 / Math.max(3, sekunden));
-  const f = galerieOrdnung(oid, g, reihenfolge, Math.floor(schritt / n))[schritt % n];
+  const dauer = (x) => Math.max(3, x.d || sekunden);
+  const alle = ohneVideo ? g.folien.filter((x) => !x.v) : g.folien;
+  if (!alle.length) return null;
+  const runde_s = alle.reduce((s, x) => s + dauer(x), 0), t = jetztMs() / 1000, runde = Math.floor(t / runde_s);
+  const liste = galerieOrdnung(oid, g, reihenfolge, runde).filter((x) => !ohneVideo || !x.v);
+  let beginn = runde * runde_s;
+  for (const f of liste) {
+    if (t < beginn + dauer(f)) return { f, beginn_s: beginn };
+    beginn += dauer(f);
+  }
+  return { f: liste[liste.length - 1], beginn_s: beginn - dauer(liste[liste.length - 1]) };
+}
+// Full-HD-Fassung, solange die Fläche (in echten Bildpunkten) nicht größer ist – spart im Browser ~20 MB je Bild
+function galerieUrl(oid, reihenfolge, sekunden, breite, hoehe, ohneVideo) {
+  const a = galerieAktuell(oid, reihenfolge, sekunden, ohneVideo);
+  if (!a) return null;
   const dpr = window.devicePixelRatio || 1;
-  return f.h && breite * dpr <= 1920 && hoehe * dpr <= 1080 ? f.h : f.u;
+  return a.f.h && breite * dpr <= 1920 && hoehe * dpr <= 1080 ? a.f.h : a.f.u;
 }
 function galerieFolie(b) {
   const o = b.e.optionen;
-  const url = A(galerieUrl(o.ordner, o.reihenfolge, o.sekunden, b.d.clientWidth, b.d.clientHeight));
-  if (!url || b.galUrl === url) return;
-  b.galUrl = url;
-  const neu = new Image();
-  neu.onload = () => {
-    if (b.galUrl !== url) return;
-    const folien = b.d.querySelectorAll(".folie");
-    const vorne = [...folien].find((x) => x.classList.contains("an"));
-    const hinten = vorne === folien[0] ? folien[1] : folien[0];
-    hinten.querySelector("img").src = url;
-    hinten.querySelector(".rand").style.backgroundImage = b.d.classList.contains("unscharf") ? `url("${url}")` : "none";
+  const a = galerieAktuell(o.ordner, o.reihenfolge, Math.max(3, o.sekunden));
+  if (!a) return;
+  const dpr = window.devicePixelRatio || 1;
+  const url = A(a.f.h && !a.f.v && b.d.clientWidth * dpr <= 1920 && b.d.clientHeight * dpr <= 1080 ? a.f.h : a.f.u);
+  const key = url + "@" + a.beginn_s;
+  const folien = b.d.querySelectorAll(".folie");
+  const vorne = [...folien].find((x) => x.classList.contains("an"));
+  if (b.galUrl === key) {                        // läuft schon – ein Video bei Abweichung zur Uhr nachstellen
+    const v = vorne && vorne.classList.contains("video") && vorne.querySelector("video");
+    if (v && v.readyState >= 2 && Math.abs(v.currentTime - (jetztMs() / 1000 - a.beginn_s)) > 1.5) v.currentTime = jetztMs() / 1000 - a.beginn_s;
+    return;
+  }
+  b.galUrl = key;
+  const hinten = vorne === folien[0] ? folien[1] : folien[0];
+  const zeigen = () => {
+    if (b.galUrl !== key) return;
+    hinten.querySelector(".rand").style.backgroundImage = !a.f.v && b.d.classList.contains("unscharf") ? `url("${url}")` : "none";
+    hinten.classList.toggle("video", !!a.f.v);
     hinten.classList.add("an");
-    if (vorne) vorne.classList.remove("an");
+    if (vorne) {
+      vorne.classList.remove("an");
+      const alt = vorne.querySelector("video");   // altes Video anhalten und freigeben (Speicher, CPU)
+      if (alt.getAttribute("src")) setTimeout(() => { if (!vorne.classList.contains("an")) { alt.pause(); alt.removeAttribute("src"); alt.load(); } }, 900);
+    }
   };
+  if (a.f.v) {                                   // Video: erst zeigen, wenn es spielt – sonst bleibt die vorige Folie
+    const v = hinten.querySelector("video");
+    v.onloadeddata = () => {
+      if (b.galUrl !== key) return;
+      v.currentTime = Math.max(0, jetztMs() / 1000 - a.beginn_s);
+      v.play().then(zeigen, zeigen);
+    };
+    v.src = url;
+    v.load();
+    return;
+  }
+  const neu = new Image();
+  neu.onload = () => { if (b.galUrl === key) { hinten.querySelector("img").src = url; zeigen(); } };
   neu.src = url;
 }
 function hgGalerieSetzen(hg) {                // Hintergrund als Diashow: erst zeigen, wenn das Bild geladen ist
-  if (!hg.galerie || !galerieHolen(hg.galerie).folien.length) return false;
-  const h = $("hg"), u = A(galerieUrl(hg.galerie, "eigene", hg.galerie_s || 60, h.clientWidth || 1920, h.clientHeight || 1080));
+  if (!hg.galerie || !galerieHolen(hg.galerie).folien.some((x) => !x.v)) return false;
+  const h = $("hg"), u = A(galerieUrl(hg.galerie, "eigene", hg.galerie_s || 60, h.clientWidth || 1920, h.clientHeight || 1080, true));   // Hintergrund: ohne Videos
   if (u && h.dataset.galerie !== u) {
     h.dataset.galerie = u;
     const neu = new Image();
