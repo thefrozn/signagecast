@@ -588,11 +588,68 @@ def w_upload_file(a):
 
 def w_list_gallery(a):
     g = get("/api/galerie")
-    aus = {"ordner": [{k: o.get(k) for k in ("id", "name", "anzahl", "bytes", "quelle") if k in o} for o in g.get("ordner", [])]}
+    aus = {"ordner": [{k: o.get(k) for k in ("id", "name", "anzahl", "bytes", "quelle", "art", "schlagwort", "reihenfolge", "dauer") if k in o}
+                      for o in g.get("ordner", [])]}
     if a.get("folder"):
-        aus["eintraege"] = [{k: x.get(k) for k in ("id", "name", "art", "seiten") if k in x}
-                            for x in get("/api/galerie/ordner", id=a["folder"]).get("eintraege", [])]
+        aus["eintraege"] = [{k: x.get(k) for k in ("id", "name", "art", "seiten", "laenge_s", "dauer_s", "ab", "bis", "tage", "von", "bis_uhr")
+                             if k in x} for x in get("/api/galerie/ordner", id=a["folder"]).get("eintraege", [])]
     return aus
+
+
+# ---------- Mediathek und Playlists (seit 0.73) ----------
+def w_list_files(a):
+    m = get("/api/mediathek")
+    zeilen = m.get("dateien", [])
+    if a.get("tag"):
+        zeilen = [r for r in zeilen if str(a["tag"]).lstrip("#").lower() in r.get("tags", [])]
+    return {"dateien": [{"id": r["id"], "name": r["name"], "art": r["art"], "tags": r.get("tags", []), "ab": r.get("ab", ""), "bis": r.get("bis", ""),
+                         "status": r.get("status"), "playlists": r.get("galerien", []), "videofenster": r.get("videofenster"),
+                         **({"seiten": r["seiten"]} if r.get("seiten") else {}), **({"dauer_s": r["dauer_s"]} if r["art"] == "video" else {})}
+                        for r in zeilen], "tags": m.get("tags", [])}
+
+
+def w_set_file(a):
+    d = {"id": a["id"]}
+    for k_en, k in (("name", "name"), ("tags", "tags"), ("valid_from", "ab"), ("valid_until", "bis")):
+        if k_en in a:
+            d[k] = a[k_en]
+    post("/api/mediathek/datei", d)
+    r = next((x for x in get("/api/mediathek").get("dateien", []) if x["id"] == a["id"]), {})
+    return {"datei": a["id"], "name": r.get("name"), "tags": r.get("tags"), "status": r.get("status")}
+
+
+def w_set_playlist(a):
+    pid = a.get("id")
+    if not pid:
+        pid = post("/api/galerie/ordner", {"aktion": "neu", "name": a.get("name") or "Playlist"})["id"]
+    elif a.get("name"):
+        post("/api/galerie/ordner", {"aktion": "umbenennen", "id": pid, "name": a["name"]})
+    alt = next((o for o in get("/api/galerie").get("ordner", []) if o["id"] == pid), {})
+    d = {"aktion": "einstellen", "id": pid}
+    if "type" in a:
+        d["art"] = "auto" if a["type"] == "automatic" else "fest"
+    for k_en, k in (("tag", "schlagwort"), ("order", "reihenfolge")):
+        if k_en in a:
+            d[k] = a[k_en]
+    if "duration_picture" in a or "duration_pdf_page" in a:
+        alt_d = alt.get("dauer") or {}
+        d["dauer"] = {"bild": a.get("duration_picture", alt_d.get("bild")), "pdf": a.get("duration_pdf_page", alt_d.get("pdf"))}
+    post("/api/galerie/ordner", d)
+    o = next((o for o in get("/api/galerie").get("ordner", []) if o["id"] == pid), {})
+    return {"playlist": pid, **{k: o.get(k) for k in ("name", "art", "schlagwort", "reihenfolge", "dauer", "anzahl")}}
+
+
+def w_add_to_playlist(a):
+    post("/api/mediathek/zur-galerie", {"ids": a["ids"], "ordner": a["playlist"]})
+    return {"playlist": a["playlist"], "eintraege": len(get("/api/galerie/ordner", id=a["playlist"]).get("eintraege", []))}
+
+
+def w_set_playlist_entry(a):
+    d = {"ordner": a["playlist"], "id": a["id"], "dauer_s": a.get("duration_s"), "ab": a.get("valid_from", ""), "bis": a.get("valid_until", ""),
+         "tage": a.get("weekdays") or [], "von": a.get("time_from", ""), "bis_uhr": a.get("time_to", "")}
+    r = post("/api/galerie/eintrag", d)
+    e = next((x for x in r.get("eintraege", []) if x["id"] == a["id"]), {})
+    return {"playlist": a["playlist"], "eintrag": {k: e.get(k) for k in ("id", "name", "art", "dauer_s", "ab", "bis", "tage", "von", "bis_uhr") if k in e}}
 
 
 def w_create_gallery_folder(a):
@@ -880,13 +937,33 @@ WERKZEUGE = {
                     "'source': JSON/text/RSS/iCal/CSV file (max 1 MB) as data source source_id (new or replaced).",
                     schema({"target": {"type": "string", "enum": ["pdf", "media", "gallery", "source"]}, "url": S, "data_base64": S, "name": S,
                             "folder": S, "source_id": S, "source_name": S}, ["target"]), True),
-    "list_gallery": (w_list_gallery, "Gallery folders (for the 'galerie' element and gallery backgrounds); with folder: its pictures and PDFs.",
-                     schema({"folder": S}), False),
-    "create_gallery_folder": (w_create_gallery_folder, "Create a gallery folder.", schema({"name": S}, ["name"]), True),
-    "delete_gallery_folder": (w_delete_gallery_folder, "Delete a gallery folder with its content (not possible while a layout shows it). Ask the user first.",
+    "list_gallery": (w_list_gallery, "Playlists (since 0.73; called gallery folders before) for the 'galerie' element (shown as 'Playlist') and "
+                     "slideshow backgrounds: type fixed/automatic (art fest/auto, tag), order, default durations; with folder: its entries "
+                     "(pictures, PDFs, videos) with duration and time rules.", schema({"folder": S}), False),
+    "create_gallery_folder": (w_create_gallery_folder, "Create a playlist (fixed, empty). set_playlist does the same and more.", schema({"name": S}, ["name"]), True),
+    "delete_gallery_folder": (w_delete_gallery_folder, "Delete a playlist with its entries (not possible while a layout shows it). Ask the user first.",
                               schema({"id": S}, ["id"]), True),
-    "delete_gallery_items": (w_delete_gallery_items, "Delete pictures/PDFs from a gallery folder (ids from list_gallery).",
+    "delete_gallery_items": (w_delete_gallery_items, "Remove entries from a fixed playlist (ids from list_gallery). The files stay in the media library.",
                              schema({"folder": S, "ids": A}, ["folder", "ids"]), True),
+    "list_files": (w_list_files, "Since 0.73: all files of the media library (pictures, videos, PDFs) with tags, validity (status), playlists "
+                   "that contain them and the video window; optional tag filter.", schema({"tag": S}), False),
+    "set_file": (w_set_file, "Since 0.73: change a file of the media library – name, tags (list; an automatic playlist shows all files with its "
+                 "tag), valid_from/valid_until (YYYY-MM-DD or YYYY-MM-DDTHH:MM; empty = unlimited; outside, no TV shows it).",
+                 schema({"id": S, "name": S, "tags": A, "valid_from": S, "valid_until": S}, ["id"]), True),
+    "set_playlist": (w_set_playlist, "Since 0.73: create (no id) or change a playlist: name, type 'fixed' (own entries) or 'automatic' (all "
+                     "valid files with tag), order for automatic (name/neu/zufall), duration_picture and duration_pdf_page in seconds "
+                     "(null = the element's seconds). Videos always play their own length. Show it with a 'galerie' element "
+                     "(option ordner = playlist id) or as layout background.",
+                     schema({"id": S, "name": S, "type": {"type": "string", "enum": ["fixed", "automatic"]}, "tag": S,
+                             "order": {"type": "string", "enum": ["name", "neu", "zufall"]}, "duration_picture": {"type": ["integer", "null"]},
+                             "duration_pdf_page": {"type": ["integer", "null"]}}), True),
+    "add_to_playlist": (w_add_to_playlist, "Since 0.73: add files of the media library (ids from list_files: pictures, PDFs, videos) to a fixed "
+                        "playlist; each file exists only once.", schema({"playlist": S, "ids": A}, ["playlist", "ids"]), True),
+    "set_playlist_entry": (w_set_playlist_entry, "Since 0.73: duration_s (pictures/PDF pages; empty = playlist/element default) and when an entry "
+                           "of a fixed playlist plays: valid_from/valid_until, weekdays (0 = Monday … 6 = Sunday; empty = every day), "
+                           "time_from/time_to (HH:MM, may pass midnight). Omitted fields are cleared. An entry plays only if its file is valid too.",
+                           schema({"playlist": S, "id": S, "duration_s": {"type": ["integer", "null"]}, "valid_from": S, "valid_until": S,
+                                   "weekdays": A, "time_from": S, "time_to": S}, ["playlist", "id"]), True),
     "list_topics": (w_list_topics, "Live video topics (categories): search terms, title words, on/off overall and per TV, number of streams.", schema({}), False),
     "save_topic": (w_save_topic, "Create (no id) or change a topic: name, group animals/themes, search_terms (YouTube search), title_words "
                    "(regular expressions, one must be in the title), ignore_daylight, active.",

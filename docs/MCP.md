@@ -79,7 +79,9 @@ the container too (port 8890 must be published, as for the panel).
 | `list_sources`, `get_source_data`, `add_source_from_curl` | Own data sources with state, last value and the layouts using them; their values |
 | `add_source`, `update_source`, `delete_source`, `fetch_source_now` | Since 0.60: a source from an address (JSON, text, RSS, picture, iCal, camera – tested first), change name/address/interval, pause, delete (asks when layouts use it), fetch now |
 | `upload_file` | Since 0.60: a PDF for the PDF element, a picture or video for the video window, a picture/PDF into a gallery folder, or a JSON/text/RSS/iCal/CSV file as data source (CSV columns are recognised) – from an http(s) address or as Base64 |
-| `list_gallery`, `create_gallery_folder`, `delete_gallery_folder`, `delete_gallery_items` | Since 0.60: gallery folders for the gallery element and gallery backgrounds |
+| `list_gallery`, `create_gallery_folder`, `delete_gallery_folder`, `delete_gallery_items` | Since 0.60: gallery folders – since 0.73 **playlists** (names kept): fixed or automatic, entries with duration and times |
+| `list_files`, `set_file` | Since 0.73: the media library – all pictures, videos and PDFs with tags, validity and where they are used; change name, tags and validity |
+| `set_playlist`, `add_to_playlist`, `set_playlist_entry` | Since 0.73: create or set up a playlist (fixed or automatic by tag, default durations), add files (also videos), duration/weekdays/time/validity per entry |
 | `list_topics`, `save_topic`, `delete_topic`, `set_tv_topics` | Since 0.60: live video topics with search terms and title words, on/off overall and per TV |
 | `get_video_settings`, `update_video_settings`, `run_stream_search_now` | Since 0.60: rotation (minutes per stream, daytime only, minimum quality) and the automatic stream search |
 | `list_clips`, `save_clip`, `delete_clip`, `play_clip_now` | Since 0.60: clips at fixed times (e.g. *tagesschau in 100 Sekunden*, own video, YouTube) |
@@ -90,7 +92,7 @@ the container too (port 8890 must be published, as for the panel).
 | `get_log` | Change log |
 
 A computer with the right **only read** sees only the reading tools (status, lists, layouts, preview, templates, topics,
-clips, radio, gallery, log).
+clips, radio, playlists, files, log).
 
 **Deliberately not possible:** the red emergency screen (a false alarm by an assistant would do too much harm – people use
 the announcement panel), updates, backups and restore, commands and settings for players, their terminal, Home Assistant
@@ -119,7 +121,8 @@ Laufschrift, Layout auf Zeit, Durchsage, Bilder hochladen, Streams und Datenquel
 Startpunkt, **Lesbarkeits-Hinweise** zur Vorschau (dieselben Regeln wie im Designer: Schrift, Kontrast, Überlauf, verdeckt,
 mehrere Live-Videos), Datenquellen komplett (per Adresse anlegen, ändern, pausieren, löschen, jetzt abrufen), Dateien
 hochladen (PDF, Bilder/Videos, Galerie, Datei-Quellen inkl. CSV), Galerie-Ordner, Themen mit Suchbegriffen, Live-Video-Suche,
-Einspieler und Radio mit Ton je Fernseher.
+Einspieler und Radio mit Ton je Fernseher. **Seit 0.73**: Mediathek (`list_files`, `set_file`) und Playlists – fest oder
+automatisch per Schlagwort, Videos, Dauer und Zeiten je Eintrag (`set_playlist`, `add_to_playlist`, `set_playlist_entry`).
 
 **Seit 0.40 per Klick im Heimnetz:** Einstellungen → **KI-Assistenten** → *Computer verbinden*: Name, Programm und Recht
 (*Inhalte ändern* oder *nur lesen*) wählen.

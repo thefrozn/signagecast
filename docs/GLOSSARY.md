@@ -24,7 +24,7 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | File | Datei | One picture, video or PDF under Media › Files, with tags and validity. Ein Bild, Video oder PDF unter Medien › Dateien, mit Schlagwörtern und Gültigkeit. | Medium (in the UI / in der Oberfläche) |
 | Tag | Schlagwort | A word on a file for filters (and playlists from 0.73). Ein Wort an einer Datei zum Filtern. | Label, Etikett |
 | Validity | Gültigkeit | Period in which a file may play (valid from/until). Zeitraum, in dem eine Datei laufen darf. | Laufzeit |
-| Gallery | Galerie | A folder of pictures/PDFs shown as a slideshow. | Album |
+| Playlist | Playlist | Pictures, PDFs and videos one after another, fixed (own entries with duration and times) or automatic (all files with a tag); since 0.73, before *gallery*. Bilder, PDFs und Videos nacheinander, fest oder automatisch. | Galerie (since 0.73), Album, Diashow |
 | Clip | Einspieler | A video fetched from an address and played at set times. | Spot |
 | Live video | Live-Video | A live stream from YouTube shown in the video window. | Stream (in the UI / in der Oberfläche) |
 | Topic | Thema | Group of live videos with search terms. Gruppe von Live-Videos. | Kategorie |
@@ -60,4 +60,6 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 - **Stream** alone still names the output of a channel where the context is clear (*Restart stream*, *stream mode*,
   *stream from the server*, *stream port*). Live videos from YouTube are never called “stream” in the admin page.
 - Internal IDs in code, API and MCP (`player`, `streams`, `kategorie`, `category`) do not change, so existing
-  automations and AI assistants keep working.
+  automations and AI assistants keep working. Since 0.73 the same for playlists: internally still `galerie`
+  (`/api/galerie…`, element type `galerie`, MCP `list_gallery`).
+- **Playlist** in the radio import (M3U/PLS) means the file format, not the thing under Media › Playlists.

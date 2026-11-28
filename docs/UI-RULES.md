@@ -107,6 +107,9 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     table row (name, state, used by, last change), with search and “+ New” at the top right.
 12. **Small things without a detail page:** single files (pictures, videos, PDFs) under Media › Files and single radio
     stations stay list entries with name, where they are used and delete with that note. Since 0.72 *Edit* unfolds a
-    file's row (name, tags, validity, video window, add to gallery, delete) instead of opening a page.
-13. **Media › Files** (since 0.72) is the media library: one table for all pictures, videos and PDFs; galleries and the
-    video window use these files. A global option (*Convert videos*) lives under Settings › System › Health.
+    file's row (name, tags, validity, video window, add to playlist, delete) instead of opening a page.
+13. **Media › Files** (since 0.72) is the media library: one table for all pictures, videos and PDFs; playlists and the
+    video window use these files.
+14. **Media › Playlists** (since 0.73, before *Galleries*) is a thing with list and detail page (Overview with
+    *Playback*, Entries, History). The duration and times of an entry are properties of the playlist, so they are set
+    on its Entries tab (click an entry), not on the file. A playlist is shown by the layout element *Playlist*. A global option (*Convert videos*) lives under Settings › System › Health.

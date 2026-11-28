@@ -21,8 +21,8 @@ The wrapper (`art`, `version`, `layout`) is optional – a bare layout object wo
 |---|---|
 | `id` | 2–16 characters a–z, 0–9 (a new one is assigned on import if it exists already) |
 | `name` | display name, max 40 characters |
-| `hintergrund.art` | `"wetter"` (picture matching the current weather), `"stil"` (picture set), `"farbe"` (plain colour), `"bild"` (uploaded picture), `"galerie"` (slideshow of a gallery folder) |
-| `hintergrund.galerie`, `hintergrund.galerie_s` | for art `galerie`: folder id ("" – the user picks it) and seconds per picture (5–3600) |
+| `hintergrund.art` | `"wetter"` (picture matching the current weather), `"stil"` (picture set), `"farbe"` (plain colour), `"bild"` (uploaded picture), `"galerie"` (slideshow of a playlist, without its videos) |
+| `hintergrund.galerie`, `hintergrund.galerie_s` | for art `galerie`: playlist id ("" – the user picks it) and seconds per picture (5–3600; videos of the playlist are left out) |
 | `hintergrund.stil` | `natur`, `stadt`, `himmel`, `berge`, `meer`, `essen`, `sport`, `architektur`, `gemischt` – picture changes with the time of day |
 | `hintergrund.wechsel`, `hintergrund.diashow_s` | `"tageszeit"`, `"tageszeit_wetter"` or `"diashow"`; for the slideshow seconds per picture (10–7200) |
 | `hintergrund.bewegen` | true = pictures move slowly (gentle zoom, cross-fade on change) |
@@ -339,13 +339,13 @@ Minimum size 3 × 3 cells.
 | `sekunden` | integer 3–3600 | `15` |
 | `anpassung` | one of "einpassen", "fuellen" | `"einpassen"` |
 
-### `galerie` – slideshow of a gallery folder (pictures and PDF pages uploaded under Media → Galleries); the user picks the folder
+### `galerie` – playlist (shown as „Playlist“, since 0.73): pictures, PDF pages and muted videos from Media → Playlists one after another; the playlist can set the duration and the times of each entry, otherwise sekunden applies; the user picks the playlist
 
 Minimum size 3 × 3 cells.
 
 | Option | Value | Default |
 |---|---|---|
-| `ordner` | id of a gallery folder (Media → Galleries), "" = none; the user picks it later in the editor | `""` |
+| `ordner` | id of a playlist (Media → Playlists; until 0.72 called gallery folder), "" = none; the user picks it later in the editor | `""` |
 | `sekunden` | integer 3–3600 | `10` |
 | `anpassung` | one of "einpassen", "fuellen" | `"einpassen"` |
 | `rand` | one of "schwarz", "unscharf" | `"schwarz"` |

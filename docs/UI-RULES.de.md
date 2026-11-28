@@ -109,7 +109,10 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     wie eine Tabellenzeile (Name, Status, Verwendung, letzte Änderung), darüber Suche und „+ Neu“ oben rechts.
 12. **Kleine Dinge ohne eigene Detailseite:** einzelne Dateien (Bilder, Videos, PDFs) unter Medien › Dateien sowie
     einzelne Radiosender bleiben Listeneinträge mit Name, Verwendung und Löschen samt Hinweis, wo sie verwendet werden.
-    Seit 0.72 klappt *Bearbeiten* die Zeile einer Datei auf (Name, Schlagwörter, Gültigkeit, Videofenster, in Galerie
+    Seit 0.72 klappt *Bearbeiten* die Zeile einer Datei auf (Name, Schlagwörter, Gültigkeit, Videofenster, in Playlist
     aufnehmen, löschen), statt eine eigene Seite zu öffnen.
-13. **Medien › Dateien** (seit 0.72) ist die Mediathek: eine Tabelle für alle Bilder, Videos und PDFs; Galerien und das
-    Videofenster nutzen diese Dateien. Die globale Option *Videos umwandeln* steht unter Einstellungen › System › Zustand.
+13. **Medien › Dateien** (seit 0.72) ist die Mediathek: eine Tabelle für alle Bilder, Videos und PDFs; Playlists und das
+    Videofenster nutzen diese Dateien.
+14. **Medien › Playlists** (seit 0.73, vorher *Galerien*) ist ein Ding mit Liste und Detailseite (Übersicht mit
+    *Wiedergabe*, Einträge, Verlauf). Dauer und Zeiten eines Eintrags sind Eigenschaften der Playlist, also im Reiter
+    Einträge (Klick auf den Eintrag), nicht an der Datei. Gezeigt wird eine Playlist mit dem Layout-Baustein *Playlist*. Die globale Option *Videos umwandeln* steht unter Einstellungen › System › Zustand.

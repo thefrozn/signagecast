@@ -134,7 +134,7 @@ _qid.art = "id of one of your own data sources (Data sources), \"\" = none"
 _pfad.art = 'path into the data source answer, e.g. "current.temp" or "items.0.title"'
 _url.art = "web address starting with http:// or https://"
 _pdf.art = '16 hex characters of an uploaded PDF ("" = none; the user uploads it later)'
-_gid.art = 'id of a gallery folder (Media → Galleries), "" = none; the user picks it later in the editor'
+_gid.art = 'id of a playlist (Media → Playlists; until 0.72 called gallery folder), "" = none; the user picks it later in the editor'
 _symbole.art = 'list of rules {"text": "word in the title", "icon": "mdi-…", "farbe": "#rrggbb"} (max 12)'
 _zeilen.art = 'list of rows {"text": "Currywurst", "info": "small line below, e.g. allergens", "wert": "4,50 €", "icon": "mdi-…" or "", "hervor": true/false = highlight} (max 20)'
 _raeume.art = 'list of {"name": "Living room", "entity": "sensor.living_room_temperature"} (max 8)'
@@ -458,7 +458,7 @@ TYP_TEXT = {
     "pdf": "PDF shown page by page",
     "liste": "fixed list with text left, small info line and value right (menu with prices, opening hours, directory); "
     "with quelle the rows come from a data source (CSV: columns text, info, wert – or own placeholders in spalte_*)",
-    "galerie": "slideshow of a gallery folder (pictures and PDF pages uploaded under Media → Galleries); the user picks the folder",
+    "galerie": "playlist (shown as „Playlist“, since 0.73): pictures, PDF pages and muted videos from Media → Playlists one after another; the playlist can set the duration and the times of each entry, otherwise sekunden applies; the user picks the playlist",
 }
 
 
@@ -483,8 +483,8 @@ def format_beschreibung():
          "| Field | Meaning |", "|---|---|",
          "| `id` | 2–16 characters a–z, 0–9 (a new one is assigned on import if it exists already) |",
          "| `name` | display name, max 40 characters |",
-         '| `hintergrund.art` | `"wetter"` (picture matching the current weather), `"stil"` (picture set), `"farbe"` (plain colour), `"bild"` (uploaded picture), `"galerie"` (slideshow of a gallery folder) |',
-         '| `hintergrund.galerie`, `hintergrund.galerie_s` | for art `galerie`: folder id ("" – the user picks it) and seconds per picture (5–3600) |',
+         '| `hintergrund.art` | `"wetter"` (picture matching the current weather), `"stil"` (picture set), `"farbe"` (plain colour), `"bild"` (uploaded picture), `"galerie"` (slideshow of a playlist, without its videos) |',
+         '| `hintergrund.galerie`, `hintergrund.galerie_s` | for art `galerie`: playlist id ("" – the user picks it) and seconds per picture (5–3600; videos of the playlist are left out) |',
          f"| `hintergrund.stil` | {', '.join(f'`{x}`' for x in STILE)} – picture changes with the time of day |",
          '| `hintergrund.wechsel`, `hintergrund.diashow_s` | `"tageszeit"`, `"tageszeit_wetter"` or `"diashow"`; for the slideshow seconds per picture (10–7200) |',
          '| `hintergrund.bewegen` | true = pictures move slowly (gentle zoom, cross-fade on change) |',

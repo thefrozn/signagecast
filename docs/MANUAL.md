@@ -32,7 +32,7 @@ Since 0.65 the admin page follows four simple ideas (details for developers: [UI
 | **Devices** | – | The players at the TV – Raspberry Pi, PC or browser device ([PLAYER.md](PLAYER.md)). The list shows state in plain words, the channel and the last change; *Open* shows tabs *Overview* (status, picture, commands), *Remote management*, *Settings* and *History*; *Remove* at the bottom. *+ New device* creates images and pairs players. Since 0.70 a device that shows a code (Samsung display/TV or any TV browser at `…:8890/samsung`, Pi with the pairing image) appears on top as *New device waiting* – compare the code, *Accept* or *Decline* |
 | **Layouts** | – | Tiles with a preview, state, where used and last change; *Edit* opens the designer, the tabs *Overview* (preview, usage, copy, export, versions) and *History* sit next to it; *Delete* at the bottom (not while a channel uses the layout) |
 | **Data sources** | – | Every source as a row with state and last value; an assistant for JSON APIs, feeds, iCal, CSV (also as uploaded file) and cameras |
-| **Media** | Files · Galleries · Clips | Since 0.72 **Files** is the media library: all pictures, videos and PDFs in one table with preview, type, state (*playing*, *until …*, *from …*, *expired*), where used and date; filter by search, type, state and tags; *Edit* opens the row (name, tags, valid from/until, video window on/off, duration, add to a gallery, delete everywhere); galleries as a table – open one for *Overview*, *Pictures & pages* and *History*; clips as a table – open one for *Overview* (*Show now*), *Settings* and *History* |
+| **Media** | Files · Playlists · Clips | Since 0.72 **Files** is the media library: all pictures, videos and PDFs in one table with preview, type, state (*playing*, *until …*, *from …*, *expired*), where used and date; filter by search, type, state and tags; *Edit* opens the row (name, tags, valid from/until, video window on/off, duration, add to a playlist, delete everywhere); playlists as a table – open one for *Overview*, *Pictures & pages* and *History*; clips as a table – open one for *Overview* (*Show now*), *Settings* and *History* |
 | **Live videos** | Collection · Topics | Search state and *Search now* above the list of all live streams – click one for details on the right; topics (edit, create, switch on/off, search terms) |
 | **Radio stations** | – | Your stations, suggestions for your location, search by name |
 | **Settings** | tiles | General · Home Assistant · Notifications · **Accounts & access** · AI assistants · Storage locations · Announcement panel · Live videos (nightly search, minutes per stream, daylight, blocked words, YouTube API) · Remote sites · **System** (health, updates incl. the player images for new devices, backup, log) |
@@ -299,20 +299,32 @@ small extra line below (description, allergens, room), a value on the right (pri
 *highlight* (accent colour); up to 20 rows in 1–3 columns. To maintain the rows in a file instead, choose a data source,
 e.g. an uploaded CSV with the columns `text`, `info`, `wert` – other column names via placeholders like `{Dish}`.
 
-### Show a folder of pictures (gallery, since 0.45)
-**Media → Galleries:** create a folder (e.g. “Family”, “Notices”) and drag pictures (JPG, PNG, WebP, GIF) and PDFs into
-it – or choose files or a whole folder, or since 0.72 *From files* (pictures and PDFs already under Media → Files); from a phone use the file picker (iPhone photos arrive as JPG). Photos are
-scaled down to at most 3840 × 2160 when uploaded and only this version is kept; PDFs become one picture per page. Drag
-thumbnails to change the order, tick several to delete them. Limits: 50 MB per photo, 100 MB per PDF, 1000 files per
-folder, and the gallery limit (default 5 GB for all folders, adjustable on the same page).
+### Playlists: pictures, PDFs and videos one after another (since 0.73; galleries since 0.45)
+**Media → Playlists** (until 0.72 *Galleries* – existing galleries became fixed playlists by themselves, nothing to do):
+create a playlist (e.g. “Notices”, “Menu”) and choose how it is filled under *Overview → Playback*:
 
-In the layout add the element **Gallery (pictures/PDFs)** and choose the folder – or start from the template
-**Galerie Vollbild** (full screen). Options: *seconds per picture* (3 s–60 min), *fit* (whole picture, border black or
-the blurred picture behind) or *fill* (crop), order *as in the folder*, *by name*, *newest first* or *random* (new
-shuffle every round), change *cross-fade* or *cut*. Pictures change by the clock, so all TVs show the same picture; new
-pictures appear without saving the layout. A folder can also be the **background** of a layout (Background → “Gallery
-folder (slideshow)”). The pictures stay on this server only and are **not part of the backup** (the folder names
-are) – keep your originals.
+- **Fixed** – your own entries in your own order: drag pictures (JPG, PNG, WebP, GIF) and PDFs onto the *Entries* tab, choose
+  files or a whole folder, or take them *From files* (pictures, PDFs and – since 0.73 – **videos** already under
+  Media → Files); from a phone use the file picker (iPhone photos arrive as JPG). Drag thumbnails to change the order,
+  tick several to remove them. **Click an entry** to set its **duration** (pictures and PDF pages; videos always play their
+  own length), **valid from/until**, **weekdays** and **time from–to** (may pass midnight, e.g. 22:00–06:00). An entry
+  plays only if its file is valid as well (Media → Files).
+- **Automatic** – every valid file under Media → Files with a **tag** (e.g. `#menu`), sorted by name, newest first or
+  random. New files with the tag appear by themselves; set tags on the file.
+
+*Duration per picture / per PDF page* on the overview applies to all entries without their own duration; empty = the
+element's *seconds per picture*. Photos are scaled down to at most 3840 × 2160 when uploaded and only this version is
+kept; PDFs become one picture per page. Limits: 50 MB per photo, 100 MB per PDF, 1000 files per playlist, and the limit
+for all playlists (default 5 GB, adjustable on the same page). Videos stay in the media library and do not count.
+
+In the layout add the element **Playlist (pictures, PDFs, videos)** and choose the playlist – or start from the template
+**Galerie Vollbild** (full screen). Options: *seconds per picture* (3 s–60 min, unless the playlist sets a duration), *fit*
+(whole picture, border black or the blurred picture behind) or *fill* (crop), order *as in the playlist*, *by name*,
+*newest first* or *random* (new shuffle every round), change *cross-fade* or *cut*. Everything changes by the clock, so all
+TVs show the same; videos play muted and in step. New entries and changed times appear without saving the layout. A
+playlist can also be the **background** of a layout (Background → “Playlist (slideshow)”, pictures only). The files stay on
+this server only and are **not part of the backup** (the playlists with their settings are) – keep your originals. Players
+without the server (offline copy) show the pictures and PDFs of a playlist; videos in playlists follow in 0.74.
 
 ### Storage guard (since 0.45)
 SignageCast never fills its disk. A reserve of **2 GB or 10 % of the disk** (whichever is more) always stays free for
@@ -483,7 +495,7 @@ It is never shown again. Create a new one and update the senders.
 ## Deutsch (kurz)
 
 **So ist die Verwaltung aufgebaut (seit 0.65):** Das Menü zeigt Dinge, die du anlegst und pflegst – Übersicht ·
-Kanäle · Geräte · Layouts · Datenquellen · **Medien** (Dateien, Galerien, Einspieler) · **Live-Videos** (Sammlung,
+Kanäle · Geräte · Layouts · Datenquellen · **Medien** (Dateien, Playlists, Einspieler) · **Live-Videos** (Sammlung,
 Themen) · **Radiosender**. Rechts getrennt stehen die **Einstellungen** als Kacheln: Allgemein, Home Assistant,
 Benachrichtigungen, **Konten & Zugang** (alle Anmeldungen: Verwaltung, Pult, KI-Assistenten, Webhook), KI-Assistenten,
 Speicherorte, Durchsage-Pult, Live-Videos (Nachtsuche, Minuten je Live-Video, YouTube-API), Fernstandorte und **System**
@@ -582,13 +594,17 @@ Test-Knopf je Kanal.
 Seit 0.53: **Liste** (Speisekarte, Öffnungszeiten, Wegweiser) – Text, Zusatz, Wert rechts, Symbol, Hervorhebung, bis 20
 Zeilen in 1–3 Spalten, wahlweise aus einer CSV-Datenquelle (Spalten `text`, `info`, `wert`); dazu Vorlagen für Imbiss,
 Einkaufszentrum, Praxis, Krankenhaus, Hotel, Fitnessstudio und Kantine ([alle Vorlagen](TEMPLATES.de.md)).
-Seit 0.72: **Medien → Dateien** ist die Mediathek – alle Bilder, Videos und PDFs in einer Tabelle mit Vorschau, Art, Status (läuft, läuft bis …, ab …, abgelaufen), Verwendung und Datum; Filter nach Suche, Art, Status und Schlagwort. **+ Hochladen**: „Wo soll das laufen?“ (Videofenster, Galerien) und „Wie lange?“ (immer, bis Sonntag, 1 Woche, 1 Monat, bis …). **Gültigkeit**: außerhalb von *gültig ab/bis* zeigt kein Fernseher die Datei (Videofenster, Galerie, PDF-Baustein). Handyvideos (H.265/MOV), MKV, AVI und 4K wandelt der Server im Hintergrund in H.264 (höchstens Full HD) um – abschaltbar unter Einstellungen → System → Zustand → *Videos umwandeln*. *Bearbeiten* klappt die Zeile auf: Name, Schlagwörter, Gültigkeit, im Videofenster an/aus, Anzeigedauer, in Galerie aufnehmen, überall löschen.
-Seit 0.45: **Galerie** – Medien → Galerien: Ordner anlegen, Bilder (JPG, PNG, WebP, GIF) und PDFs hineinziehen oder
-auswählen (auch ganze Ordner, vom Handy über die Dateiauswahl). Fotos werden beim Hochladen auf höchstens 4K
-verkleinert, nur diese Fassung bleibt; Reihenfolge per Ziehen, mehrere auswählen und löschen. Im Layout der Baustein
-**Galerie** (oder die Vorlage „Galerie Vollbild“): Sekunden je Bild, einpassen (Rand schwarz oder unscharf) oder
-füllen, Reihenfolge wie im Ordner/Name/neueste/zufällig, überblenden oder direkt – alle Fernseher zeigen dasselbe Bild.
-Auch als **Hintergrund-Diashow**. Die Bilder kommen nicht in die Sicherung (die Ordnernamen schon).
+Seit 0.72: **Medien → Dateien** ist die Mediathek – alle Bilder, Videos und PDFs in einer Tabelle mit Vorschau, Art, Status (läuft, läuft bis …, ab …, abgelaufen), Verwendung und Datum; Filter nach Suche, Art, Status und Schlagwort. **+ Hochladen**: „Wo soll das laufen?“ (Videofenster, Playlists) und „Wie lange?“ (immer, bis Sonntag, 1 Woche, 1 Monat, bis …). **Gültigkeit**: außerhalb von *gültig ab/bis* zeigt kein Fernseher die Datei (Videofenster, Playlist, PDF-Baustein). Handyvideos (H.265/MOV), MKV, AVI und 4K wandelt der Server im Hintergrund in H.264 (höchstens Full HD) um – abschaltbar unter Einstellungen → System → Zustand → *Videos umwandeln*. *Bearbeiten* klappt die Zeile auf: Name, Schlagwörter, Gültigkeit, im Videofenster an/aus, Anzeigedauer, in Playlist aufnehmen, überall löschen.
+Seit 0.73: **Playlists** – Medien → Playlists (bis 0.72 *Galerien*; vorhandene Galerien sind von selbst feste Playlists).
+**Fest**: eigene Einträge in eigener Reihenfolge – Bilder und PDFs hineinziehen oder auswählen (auch ganze Ordner, vom
+Handy über die Dateiauswahl), *Aus den Dateien* auch **Videos**; **Klick auf einen Eintrag**: Dauer (Videos laufen ihre
+Länge), gültig ab/bis, Wochentage, Uhrzeit von–bis (auch über Mitternacht) – ein Eintrag läuft nur, wenn auch die Datei
+gültig ist. **Automatisch**: alle gültigen Dateien mit einem **Schlagwort**, nach Name, neueste zuerst oder zufällig.
+Dauer je Bild/PDF-Seite für alle Einträge ohne eigene Dauer, leer = Sekunden des Bausteins. Im Layout der Baustein
+**Playlist** (oder die Vorlage „Galerie Vollbild“): einpassen (Rand schwarz oder unscharf) oder füllen, Reihenfolge wie in
+der Playlist/Name/neueste/zufällig, überblenden oder direkt – alle Fernseher zeigen dasselbe, Videos stumm und im Takt.
+Auch als **Hintergrund-Diashow** (nur Bilder). Die Dateien kommen nicht in die Sicherung (die Playlists schon); offline
+zeigen Player Bilder und PDFs der Playlists, Videos folgen mit 0.74.
 **Speicherwächter**: Reserve von 2 GB bzw. 10 % der Platte bleibt immer frei; Uploads werden schon vor dem Übertragen
 abgelehnt, wenn sie nicht passen. **Einstellungen → System → Zustand** zeigt, was wie viel belegt; bei wenig Platz Hinweis unter
 „Zu erledigen“ und Benachrichtigung, ist die Reserve erreicht, sind Uploads gesperrt – alles andere läuft weiter.
