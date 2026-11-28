@@ -307,6 +307,9 @@ const galVerwendung = (id) => E.layouts.filter((l) => (l.hintergrund || {}).art 
 const groesseText = (b) => b >= 1024 ** 3 ? (b / 1024 ** 3).toLocaleString(ORT(), { maximumFractionDigits: 1 }) + " GB"
   : Math.max(0.1, b / 1024 ** 2).toLocaleString(ORT(), { maximumFractionDigits: b < 10 * 1024 ** 2 ? 1 : 0 }) + " MB";
 const gbText = (b) => (b / 1024 ** 3).toLocaleString(ORT(), { maximumFractionDigits: 1 });
+// Kurzinfo der Einstellungen eines Eintrags (seit 0.73): Dauer, Zeitraum, Wochentage, Uhrzeit
+const plMarken = (e) => [e.dauer_s ? "⏱ " + T.pl.sek(e.dauer_s) : "", e.ab || e.bis ? "📅" : "",
+  e.tage ? e.tage.map((t) => T.pl.tagNamen[t]).join(" ") : "", e.von ? `🕘 ${e.von}–${e.bis_uhr}` : ""].filter(Boolean).map((x) => " · " + esc(x)).join("");
 async function galerieSeite(inhalt) {
   holen("/api/protokoll").then((d) => { GAL_PZ = d.zuletzt || {}; }).catch(() => {});
   const STUECK = 3 * 1024 * 1024;
@@ -403,7 +406,7 @@ async function galerieSeite(inhalt) {
         ${g.ordner.length ? `<div class="zeile"><input type="search" id="galSuche" placeholder="${esc(D.suchen)}" aria-label="${esc(D.suchen)}" value="${esc(GAL_SUCHE)}"></div>
         ${l.length ? `<div class="tabelle-rahmen"><table class="tabelle"><thead><tr><th>${esc(D.name)}</th><th>${esc(D.status)}</th><th>${esc(D.verwendung)}</th><th>${esc(D.zuletzt)}</th><th></th></tr></thead><tbody>
           ${l.map((x) => { const v = galVerwendung(x.id); return `<tr><td><b>${esc(x.name)}</b></td>
-            <td>${esc(T.galAnzahl(x.anzahl))} · ${esc(groesseText(x.bytes || 0))}${x.quelle ? `<br><span class="leise">🔗 ${esc(x.ort_name || x.quelle.ort)}: ${esc(x.quelle.pfad)}</span>` : ""}</td>
+            <td>${x.art === "auto" ? esc(T.pl.autoInfo(x.schlagwort)) + " · " + esc(T.galAnzahl(x.anzahl)) : esc(T.galAnzahl(x.anzahl)) + " · " + esc(groesseText(x.bytes || 0))}${x.quelle ? `<br><span class="leise">🔗 ${esc(x.ort_name || x.quelle.ort)}: ${esc(x.quelle.pfad)}</span>` : ""}</td>
             <td>${v.length ? esc(v.join(", ")) : `<span class="leise">${esc(D.nichtVerwendet)}</span>`}</td><td class="leise">${esc(zuletztText(GAL_PZ, "galerie:" + x.id))}</td>
             <td><button class="knopf" data-ordner="${esc(x.id)}">${esc(D.oeffnen)}</button></td></tr>`; }).join("")}</tbody></table></div>` : `<p class="leise">${esc(D.keine)}</p>`}`
         : `<p class="leise">${esc(T.galKeine)}</p>`}`;
@@ -418,8 +421,17 @@ async function galerieSeite(inhalt) {
           ${o.quelle ? `<tr><td class="leise">🔗</td><td>${esc(SOT().galVerknMit(o.ort_name || o.quelle.ort, o.quelle.pfad))}<br><span class="leise">${abText(o.abgleich)}</span></td></tr>` : ""}
           <tr><td class="leise">${esc(D.zuletzt)}</td><td>${esc(zuletztText(GAL_PZ, "galerie:" + o.id))}</td></tr></table></div>
           <div class="zeile"><label for="galName">${esc(T.galOrdnerName)}</label><input type="text" id="galName" value="${esc(o.name)}" maxlength="40">
-            <button class="knopf" id="galUmb">${esc(T.galUmbenennen)}</button></div></div>
-        <div class="g-teil" data-teil="bilder">
+            <button class="knopf" id="galUmb">${esc(T.galUmbenennen)}</button></div>
+          <h3>${esc(T.pl.einstellungen)}</h3>
+          <div class="zeile"><label for="plArt">${esc(T.pl.art)}</label><select id="plArt">${["fest", "auto"].map((a) => `<option value="${a}" ${o.art === a ? "selected" : ""} ${a === "auto" && o.quelle ? "disabled" : ""}>${esc(T.pl[a])}</option>`).join("")}</select></div>
+          <div class="zeile" data-pl-auto><label for="plTag">${esc(T.pl.schlagwort)}</label><input type="text" id="plTag" value="${esc(o.schlagwort || "")}" maxlength="30" placeholder="#">
+            <label for="plRf">${esc(T.pl.reihenfolge)}</label><select id="plRf">${Object.entries(T.pl.rf).map(([k, n]) => `<option value="${k}" ${o.reihenfolge === k ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+          <p class="leise" data-pl-auto>${esc(T.pl.autoText)}</p>
+          <div class="zeile"><label for="plDb">${esc(T.pl.dauerBild)}</label><input type="number" id="plDb" class="schmal" min="3" max="3600" value="${(o.dauer || {}).bild || ""}" placeholder="–">
+            <label for="plDp">${esc(T.pl.dauerPdf)}</label><input type="number" id="plDp" class="schmal" min="3" max="3600" value="${(o.dauer || {}).pdf || ""}" placeholder="–">
+            <span class="leise">${esc(T.pl.dauerLeer)}</span></div>
+          <div class="zeile"><button class="knopf haupt" id="plOk">${esc(T.speichern)}</button></div></div>
+        <div class="g-teil" data-teil="bilder">${o.art === "auto" ? `<p class="leise">${esc(T.pl.autoText)}</p><div id="plAutoListe"></div>` : `
           ${galVerknHtml(o)}
           <div class="galablage" id="galAblage"><p>${esc(T.galZiehen)}</p>
             <div class="zeile"><label class="knopf haupt">${esc(T.galDateien)}<input type="file" id="galDatei" data-so="aus" multiple accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" hidden></label>
@@ -433,8 +445,9 @@ async function galerieSeite(inhalt) {
               <span class="leise">${esc(T.galAnzahl(eintraege.length))} · ${esc(groesseText(o.bytes))} · ${esc(T.galZiehenText)}</span></div>
             <div class="galraster" id="galRaster">${eintraege.map((e) => `<div class="galbild ${auswahl.has(e.id) ? "gewaehlt" : ""}" draggable="true" data-id="${esc(e.id)}" title="${esc(e.name)}">
               <img alt="" draggable="false"><input type="checkbox" aria-label="${esc(e.name)}" ${auswahl.has(e.id) ? "checked" : ""}>
-              <span class="galname">${esc(e.name)}${e.art === "pdf" ? " · " + esc(T.galSeiten(e.seiten)) : ""}</span></div>`).join("")}</div>`
-          : `<p class="leise">${esc(T.galLeer)}</p>`}</div>
+              <span class="galname">${esc(e.name)}${e.art === "pdf" ? " · " + esc(T.galSeiten(e.seiten)) : e.art === "video" ? " · ▶ " + esc(T.pl.sek(e.laenge_s)) : ""}${plMarken(e)}</span></div>`).join("")}</div>
+            <div class="karte" id="plEintrag" hidden></div>`
+          : `<p class="leise">${esc(T.galLeer)}</p>`}`}</div>
         <div class="g-teil" data-teil="verlauf"><div data-verlauf></div></div>
         <div class="loeschen"><p class="leise">${esc(v.length ? D.verwendetVon(v.join(", ")) : D.nichtVerwendet)}</p>
           <button class="knopf gefahr" id="galWeg">${esc(T.galOrdnerWeg)}</button></div></div>`;
@@ -447,10 +460,10 @@ async function galerieSeite(inhalt) {
       reiterAnbinden(inhalt, "galzu", (x) => teil(x));
       teil(GAL_TEIL);
       $("#galZurListe").onclick = () => { GAL_ORDNER = null; auswahl.clear(); bericht = ""; zeichnen(); };
-      $("#galAusMt").onclick = async () => {        // seit 0.72: Bilder und PDFs aus Medien › Dateien übernehmen (die Datei gibt es nur einmal)
+      if ($("#galAusMt")) $("#galAusMt").onclick = async () => {   // seit 0.72: aus Medien › Dateien übernehmen (die Datei gibt es nur einmal); nicht bei „automatisch“
         const w = $("#galMtWahl");
         if (!w.hidden) { w.hidden = true; return; }
-        const frei = (await holen("/api/mediathek")).dateien.filter((r) => r.art !== "video" && !r.galerien.includes(o.id));
+        const frei = (await holen("/api/mediathek")).dateien.filter((r) => (r.art !== "video" || r.medium) && !r.galerien.includes(o.id));   // seit 0.73 auch Videos
         w.innerHTML = frei.length ? `<p class="leise">${esc(T.galAusDateienText)}</p><div class="zeile"><input type="search" id="galMtSuche" placeholder="${esc(T.ding.suchen)}" aria-label="${esc(T.ding.suchen)}"></div>
           <div id="galMtListe">${frei.map((r) => `<div class="zeile" data-name="${esc((r.name + " " + r.tags.join(" ")).toLowerCase())}"><label><input type="checkbox" value="${esc(r.id)}"> ${esc(r.name)}
             <span class="leise">${esc(T.mt.art[r.art])}${r.tags.length ? " · " + r.tags.map((t) => "#" + esc(t)).join(" ") : ""}</span></label></div>`).join("")}</div>
@@ -486,6 +499,20 @@ async function galerieSeite(inhalt) {
     $("#galWeg").onclick = (ev) => { if (confirm(T.galOrdnerWegFrage(o.name))) aktion(ev.target, async () => {
       const d = await senden("/api/galerie/ordner", { aktion: "loeschen", id: o.id }); E = d.einstellungen; g = d.galerie; GAL_ORDNER = null; await zeichnen();
     }); };
+    const plArtZeigen = () => inhalt.querySelectorAll("[data-pl-auto]").forEach((z) => { z.hidden = $("#plArt").value !== "auto"; });
+    $("#plArt").onchange = plArtZeigen; plArtZeigen();
+    $("#plOk").onclick = (ev) => aktion(ev.target, async () => {      // seit 0.73: Wiedergabe der Playlist
+      const d = await senden("/api/galerie/ordner", { aktion: "einstellen", id: o.id, art: $("#plArt").value, schlagwort: $("#plTag").value,
+        reihenfolge: $("#plRf").value, dauer: { bild: Number($("#plDb").value) || null, pdf: Number($("#plDp").value) || null } });
+      E = d.einstellungen; g = d.galerie; await zeichnen();
+    });
+    if (o.art === "auto") {                       // die Dateien mit dem Schlagwort (nur ansehen – Schlagwörter an der Datei)
+      const l = (await holen("/api/mediathek")).dateien.filter((r) => r.tags.includes(o.schlagwort));
+      $("#plAutoListe").innerHTML = l.length ? `<div class="tabelle-rahmen"><table class="tabelle"><tbody>${l.map((r) => `<tr><td>${esc(r.name)}</td>
+        <td class="leise">${esc(T.mt.art[r.art])}</td><td class="leise">${esc(mtStatusText(r))}</td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="leise">${esc(T.pl.autoLeer(o.schlagwort))}</p>`;
+      return;
+    }
     galVerknAn(o);
     // Hochladen: Dateien, ganzer Ordner oder hineinziehen
     $("#galDatei").onchange = (ev) => hochladen(ev.target.files);
@@ -514,6 +541,30 @@ async function galerieSeite(inhalt) {
     $("#galAuswahlWeg").onclick = (ev) => { if (confirm(T.galWegFrage(auswahl.size))) aktion(ev.target, async () => {
       const d = await senden("/api/galerie/loeschen", { ordner: o.id, ids: [...auswahl] }); g = d.galerie; auswahl.clear(); await zeichnen();
     }); };
+    // Klick auf einen Eintrag (nicht das Häkchen): Dauer, Zeitraum, Wochentage, Uhrzeit (seit 0.73)
+    raster.querySelectorAll(".galbild").forEach((b) => { b.onclick = (ev) => { if (ev.target.tagName !== "INPUT") plEditor(eintraege.find((e) => e.id === b.dataset.id)); }; });
+    const plEditor = (e) => {
+      const w = $("#plEintrag"), P = T.pl;
+      w.innerHTML = `<h3>${esc(e.name)}</h3>
+        <div class="zeile">${e.art === "video" ? `<span class="leise">${esc(P.videoLaenge(e.laenge_s))}</span>`
+          : `<label for="plEd">${esc(P.dauer)}</label><input type="number" id="plEd" class="schmal" min="3" max="3600" value="${e.dauer_s || ""}" placeholder="–"><span class="leise">${esc(P.dauerLeer)}</span>`}</div>
+        <div class="zeile"><label for="plEab">${esc(P.ab)}</label><input type="date" id="plEab" value="${esc((e.ab || "").slice(0, 10))}">
+          <label for="plEbis">${esc(P.bisDatum)}</label><input type="date" id="plEbis" value="${esc((e.bis || "").slice(0, 10))}"></div>
+        <div class="zeile"><span>${esc(P.tage)}</span>${P.tagNamen.map((n, i) => `<label><input type="checkbox" value="${i}" data-pl-tag ${(e.tage || []).includes(i) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div>
+        <div class="zeile"><label for="plEvon">${esc(P.uhrzeit)} ${esc(P.von)}</label><input type="time" id="plEvon" value="${esc(e.von || "")}">
+          <label for="plEbu">${esc(P.bis)}</label><input type="time" id="plEbu" value="${esc(e.bis_uhr || "")}"></div>
+        <p class="leise">${esc(P.regelLeer)}</p>
+        <div class="zeile"><button class="knopf haupt" id="plEok">${esc(T.speichern)}</button><button class="knopf" id="plEzu">${esc(P.schliessen)}</button></div>`;
+      w.hidden = false;
+      w.scrollIntoView({ block: "nearest" });
+      $("#plEzu").onclick = () => { w.hidden = true; };
+      $("#plEok").onclick = (ev) => aktion(ev.target, async () => {
+        const tage = [...w.querySelectorAll("[data-pl-tag]:checked")].map((x) => Number(x.value));
+        const d = await senden("/api/galerie/eintrag", { ordner: o.id, id: e.id, dauer_s: $("#plEd") ? Number($("#plEd").value) || null : null,
+          ab: $("#plEab").value, bis: $("#plEbis").value, tage, von: $("#plEvon").value, bis_uhr: $("#plEbu").value });
+        g = d.galerie; await zeichnen();
+      });
+    };
     // Reihenfolge per Ziehen (Maus); Dateien von außen gehen an die Ablage
     let gezogen = null;
     raster.querySelectorAll(".galbild").forEach((b) => {
@@ -534,7 +585,8 @@ async function galerieSeite(inhalt) {
     const io = new IntersectionObserver((xs) => xs.forEach((x) => {
       if (!x.isIntersecting) return;
       io.unobserve(x.target);
-      dienstBinaer.get(`/galerie/${x.target.dataset.id}.k.jpg`, {}, {}).then((d) => {
+      const ev = eintraege.find((e) => e.id === x.target.dataset.id);
+      dienstBinaer.get(ev && ev.art === "video" ? `/mediathek/vorschau/${x.target.dataset.id}.jpg` : `/galerie/${x.target.dataset.id}.k.jpg`, {}, {}).then((d) => {
         const u = URL.createObjectURL(new Blob([d], { type: "image/jpeg" })); urls.push(u); x.target.querySelector("img").src = u;
       }).catch(() => {});
     }), { rootMargin: "200px" });

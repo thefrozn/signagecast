@@ -33,7 +33,7 @@ const SOTEXTE = {
     ok: "erreichbar", fehler: "Fehler", nochNicht: "noch nicht benutzt", zuletzt: "zuletzt",
     nurLesen: "nur lesen", lesenSchreiben: "lesen und schreiben",
     wegFrage: (n, wo) => `Speicherort „${n}“ löschen?${wo.length ? "\n\nEr wird noch benutzt von: " + wo.join(", ") + ". Diese Verknüpfungen funktionieren danach nicht mehr." : ""}`,
-    benutzt: { galerie: (n) => `Galerie „${n}“`, quelle: (n) => `Datenquelle „${n}“`, sicherung: "automatische Sicherung" },
+    benutzt: { galerie: (n) => `Playlist „${n}“`, quelle: (n) => `Datenquelle „${n}“`, sicherung: "automatische Sicherung" },
     wahl: "Aus Speicherort", wahlTitel: "Datei aus Speicherort wählen", wahlTitelMehr: "Dateien aus Speicherort wählen", ordnerTitel: "Ordner wählen",
     hoch: "eine Ebene höher", leer: "Dieser Ordner ist leer.", ausgeblendet: (n) => n === 1 ? "1 weitere Datei passt hier nicht und ist ausgeblendet." : `${n} weitere Dateien passen hier nicht und sind ausgeblendet.`,
     mehr: "Es sind nicht alle Einträge zu sehen (zu viele).", uebernehmen: (n) => n > 1 ? `${n} Dateien übernehmen` : "Übernehmen",
@@ -58,7 +58,7 @@ const SOTEXTE = {
   },
   en: {
     text: "Enter folders on a NAS, in a cloud (Nextcloud, ownCloud) or on the server here once – then every place where you choose a file also offers “From storage location”. " +
-      "Gallery folders and data sources can also be linked to a folder or file and then stay up to date by themselves.",
+      "Playlists and data sources can also be linked to a folder or file and then stay up to date by themselves.",
     neu: "New storage location", keine: "No storage location yet.", name: "Name", art: "Type",
     artName: { webdav: "WebDAV (Nextcloud, ownCloud, NAS)", smb: "SMB (Windows share, NAS)", lokal: "Folder on the server" },
     artKurz: { webdav: "WebDAV", smb: "SMB", lokal: "Server folder" },
@@ -79,7 +79,7 @@ const SOTEXTE = {
     ok: "reachable", fehler: "Error", nochNicht: "not used yet", zuletzt: "last",
     nurLesen: "read only", lesenSchreiben: "read and write",
     wegFrage: (n, wo) => `Delete storage location “${n}”?${wo.length ? "\n\nIt is still used by: " + wo.join(", ") + ". These links stop working afterwards." : ""}`,
-    benutzt: { galerie: (n) => `gallery “${n}”`, quelle: (n) => `data source “${n}”`, sicherung: "automatic backup" },
+    benutzt: { galerie: (n) => `playlist “${n}”`, quelle: (n) => `data source “${n}”`, sicherung: "automatic backup" },
     wahl: "From storage location", wahlTitel: "Choose file from storage location", wahlTitelMehr: "Choose files from storage location", ordnerTitel: "Choose folder",
     hoch: "one level up", leer: "This folder is empty.", ausgeblendet: (n) => n === 1 ? "1 more file does not fit here and is hidden." : `${n} more files do not fit here and are hidden.`,
     mehr: "Not all entries are shown (too many).", uebernehmen: (n) => n > 1 ? `Take ${n} files` : "Take",
