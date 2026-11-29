@@ -1,0 +1,385 @@
+# Tests für SignageCast – Verhalten des Player-Agenten (seit 0.78.1, vor der Aufteilung von player/agent.py geschrieben):
+# Befehle, Einstellungen, Meldung, Agent-Update, WLAN vom Server, Fernwartung, Direktmodus-Rückfall. Die Aufteilung in
+# Module darf hier nichts ändern.
+# Aufruf im Projektordner:  python3 -m unittest discover -s tests -v   (oder werkzeug/tests.sh)
+import hashlib, os, sys, tempfile, time, types, unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from agent_hilfe import ersetzt, lade   # noqa: E402
+
+A = lade()
+
+
+class Aufzeichnung:
+    """Nimmt jeden Aufruf mit Namen und Argumenten auf; Rückgaben je Name voreinstellbar."""
+    def __init__(self, **rueck):
+        self.aufrufe, self.rueck = [], rueck
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+
+        def f(*a, **kw):
+            self.aufrufe.append((name, a, kw))
+            r = self.rueck.get(name)
+            if isinstance(r, BaseException):
+                raise r
+            return r(*a, **kw) if callable(r) else r
+        return f
+
+    def namen(self):
+        return [a[0] for a in self.aufrufe]
+
+
+def gueltiger_agent():
+    """Was der Agent als Update annimmt: bis 0.78.0 eine Python-Datei."""
+    return b"print('neu')\n"
+
+
+def spieler(**k):
+    p = types.SimpleNamespace(
+        k=dict({"id": "abcd1234", "schluessel": "00" * 32, "server": "http://x:8890", "name": "T"}, **k), t=A.TEXTE["de"],
+        soll={}, ergebnisse=[], kontakt=0, zustand="start", zustand_text="", bildschirm=None, wlan_rev=0, modus_alt=None,
+        direkt_fehler=[], rueckfall_bis=0, rueckfall="", erkennen_bis=0, terminal=None, fw_hinweis_an=False)
+    p.server = Aufzeichnung(anfrage=(200, b"{}"))
+    p.server.versatz, p.server.abweichung = 0, 0
+    p.anzeige = Aufzeichnung(laeuft=False, bildschirmfoto=b"")
+    p.anzeige.optionen = {}
+    p.browser = Aufzeichnung(laeuft=False)
+    p.browser.optionen = {}
+    p.fern = Aufzeichnung()
+    p.offline = Aufzeichnung(uhr_korrigieren=False)
+    p.protokoll = []
+    p.neustart = lambda: p.protokoll.append("neustart")
+    p.systemupdate = lambda: p.protokoll.append("systemupdate")
+    for n in ("befehle", "einstellungen_anwenden", "melden_versuch", "agent_aktualisieren", "wlan_vom_server", "fernwartung",
+              "direkt_problem"):
+        setattr(p, n, types.MethodType(getattr(A.Player, n), p))
+    return p
+
+
+class Befehle(unittest.TestCase):
+    def test_ergebnisse_je_befehl(self):
+        p = spieler()
+        p.soll = {"befehle": [{"id": 1, "art": "erkennen"}, {"id": 2, "art": "gibtsnicht"}, {"id": 3, "art": "cec_an"},
+                              {"id": 4, "art": "bild"}, {"id": 5, "art": "cec_aus"}]}
+        cec = []
+        with ersetzt(cec=lambda an: (cec.append(an), (an, "" if an else "keine Antwort"))[1]):
+            vorher = time.time()
+            p.befehle()
+        self.assertEqual(p.ergebnisse, [
+            {"id": 1, "art": "erkennen", "ok": True},
+            {"id": 2, "art": "gibtsnicht", "ok": False, "hinweis": "unbekannt"},
+            {"id": 3, "art": "cec_an", "ok": True, "hinweis": ""},
+            {"id": 4, "art": "bild", "ok": False},
+            {"id": 5, "art": "cec_aus", "ok": False, "hinweis": "keine Antwort"}])
+        self.assertEqual(cec, [True, False])
+        self.assertGreaterEqual(p.erkennen_bis, vorher + 29)
+
+    def test_bild_aus_browser_oder_mpv(self):
+        p = spieler()
+        p.browser.rueck.update(laeuft=True, bildschirmfoto=b"PNG")
+        p.soll = {"befehle": [{"id": 1, "art": "bild"}]}
+        p.befehle()
+        self.assertIn(("anfrage", ("/player/bild",), {"roh": b"PNG", "zeit": 60}), p.server.aufrufe)
+        self.assertNotIn("bildschirmfoto", p.anzeige.namen())
+
+    def test_protokoll(self):
+        p = spieler()
+        p.soll = {"befehle": [{"id": 1, "art": "protokoll"}]}
+        with ersetzt(lauf=lambda *a, **kw: (0, "journal" if a[0] == "journalctl" else "d1\nd2")):
+            p.befehle()
+        name, a, kw = p.server.aufrufe[0]
+        self.assertEqual((name, a[0]), ("anfrage", "/player/protokoll"))
+        self.assertEqual(kw["roh"], b"journal\n\n== dmesg\nd1\nd2")
+        self.assertEqual(p.ergebnisse, [{"id": 1, "art": "protokoll", "ok": True}])
+
+    def test_fehler_wird_hinweis(self):
+        p = spieler()
+        p.soll = {"befehle": [{"id": 7, "art": "cec_an"}]}
+        with ersetzt(cec=Aufzeichnung(x=OSError("kein cec")).x):
+            p.befehle()
+        self.assertEqual(p.ergebnisse, [{"id": 7, "art": "cec_an", "ok": False, "hinweis": "kein cec"}])
+
+    def test_neustart_meldet_vorher(self):
+        p = spieler()
+        p.soll = {"befehle": [{"id": 1, "art": "neustart"}]}
+        gemeldet = []
+        p.melden_versuch = lambda: gemeldet.append(list(p.ergebnisse)) or True
+        p.befehle()
+        self.assertEqual(gemeldet, [[{"id": 1, "art": "neustart", "ok": True}]])
+        self.assertEqual(p.protokoll, ["neustart"])
+
+    def test_player_neu_setzt_rueckfall_zurueck(self):
+        p = spieler()
+        p.direkt_fehler, p.rueckfall_bis, p.rueckfall = [1, 2], time.time() + 999, "abgestuerzt"
+        p.soll = {"befehle": [{"id": 1, "art": "player_neu"}]}
+        p.befehle()
+        self.assertEqual((p.direkt_fehler, p.rueckfall_bis, p.rueckfall), ([], 0, ""))
+        self.assertIn("beenden", p.anzeige.namen())
+        self.assertIn("beenden", p.browser.namen())
+
+    def test_systemupdate_pc_nicht(self):
+        p = spieler()
+        p.soll = {"befehle": [{"id": 1, "art": "systemupdate"}]}
+        with ersetzt(PC=True):
+            p.befehle()
+        self.assertEqual(p.ergebnisse, [{"id": 1, "art": "systemupdate", "ok": False, "hinweis": "pc_image"}])
+        self.assertEqual(p.protokoll, [])
+
+    def test_systemupdate_pi_ohne_schreibschutz(self):
+        p = spieler()
+        p.soll = {"befehle": [{"id": 1, "art": "systemupdate"}]}
+        gespeichert, gesetzt = [], []
+        p.melden_versuch = lambda: True
+        with ersetzt(PC=False, konfig_speichern=lambda k: gespeichert.append(dict(k)), schreibschutz_aktiv=lambda: False,
+                     schreibschutz_setzen=lambda an: (gesetzt.append(an), False)[1]):
+            p.befehle()
+        self.assertEqual(gespeichert[0]["pflege"], "update")
+        self.assertEqual(p.protokoll, ["systemupdate"])
+        self.assertEqual(gesetzt, [True])
+        self.assertEqual(p.ergebnisse, [{"id": 1, "art": "systemupdate", "ok": True}])
+
+
+class Einstellungen(unittest.TestCase):
+    def anwenden(self, p, **ersatz):
+        gespeichert = []
+        with ersetzt(konfig_speichern=lambda k: gespeichert.append(dict(k)), **ersatz):
+            p.einstellungen_anwenden()
+        return gespeichert
+
+    def test_anzeige_grenzen_und_merken(self):
+        p = spieler()
+        p.soll = {"lautstaerke": 200, "drehung": 45, "aufloesung": "2160", "hwdec": "aus"}
+        g = self.anwenden(p)
+        soll = {"lautstaerke": 130, "drehung": 0, "modus": "3840x2160", "hwdec": "aus"}
+        self.assertEqual(p.k["anzeige"], soll)
+        self.assertEqual(p.anzeige.optionen, soll)
+        self.assertEqual(len(g), 1)
+        self.assertEqual(self.anwenden(p), [])          # unverändert: nicht noch einmal schreiben
+        p.soll = {"lautstaerke": -5, "drehung": 270, "aufloesung": 999}
+        self.anwenden(p)
+        self.assertEqual(p.k["anzeige"], {"lautstaerke": 0, "drehung": 270, "modus": "preferred", "hwdec": "auto"})
+
+    def test_nur_lautstaerke_ohne_neustart(self):
+        p = spieler()
+        p.anzeige.rueck["laeuft"] = True
+        p.anzeige.optionen = {"lautstaerke": 100, "drehung": 0, "modus": "preferred", "hwdec": "auto"}
+        p.soll = {"lautstaerke": 40}
+        self.anwenden(p)
+        self.assertIn(("befehl", ("set_property", "volume", 40), {"warten": False}), p.anzeige.aufrufe)
+        self.assertNotIn("starten", p.anzeige.namen())
+        p.soll = {"lautstaerke": 40, "drehung": 90}
+        self.anwenden(p)
+        self.assertIn("starten", p.anzeige.namen())
+
+    def test_name_gekuerzt(self):
+        p = spieler()
+        p.soll = {"name": "N" * 80}
+        g = self.anwenden(p)
+        self.assertEqual(p.k["name"], "N" * 60)
+        self.assertEqual(g[-1]["name"], "N" * 60)
+
+    def test_bildschirm_per_cec(self):
+        p = spieler()
+        cec = []
+        p.soll = {"bildschirm": "aus"}
+        self.anwenden(p, cec=lambda an: (cec.append(an), (True, ""))[1])
+        self.anwenden(p, cec=lambda an: (cec.append(an), (True, ""))[1])      # gleicher Wunsch: nicht noch einmal
+        self.assertEqual((cec, p.bildschirm), ([False], "aus"))
+        p.soll = {}
+        self.anwenden(p)
+        self.assertIsNone(p.bildschirm)
+
+    def test_moduswechsel_neuer_versuch(self):
+        p = spieler()
+        p.modus_alt, p.direkt_fehler, p.rueckfall_bis, p.rueckfall = "stream", [1], time.time() + 99, "x"
+        p.soll = {"modus": "direkt"}
+        self.anwenden(p)
+        self.assertEqual((p.modus_alt, p.direkt_fehler, p.rueckfall_bis, p.rueckfall), ("direkt", [], 0, ""))
+
+    def test_agent_update_nur_bei_anderer_pruefsumme(self):
+        p = spieler()
+        gewollt = []
+        p.agent_aktualisieren = gewollt.append
+        p.soll = {"agent": "aaa"}
+        self.anwenden(p, datei_hash=lambda pfad: "aaa")
+        self.assertEqual(gewollt, [])
+        p.soll = {"agent": "bbb"}
+        self.anwenden(p, datei_hash=lambda pfad: "aaa")
+        self.assertEqual(gewollt, ["bbb"])
+
+    def test_wlan_nur_neuere_revision(self):
+        p = spieler()
+        p.wlan_rev = 3
+        neu = []
+        p.wlan_vom_server = neu.append
+        p.soll = {"wlan": {"rev": 3, "netze": []}}
+        self.anwenden(p)
+        p.soll = {"wlan": {"rev": 4, "netze": []}}
+        self.anwenden(p)
+        self.assertEqual(neu, [{"rev": 4, "netze": []}])
+
+
+class AgentUpdate(unittest.TestCase):
+    def test_pruefsumme_inhalt_schreiben(self):
+        roh = gueltiger_agent()
+        for antwort, soll, schreibt in (((200, roh), hashlib.sha256(roh).hexdigest(), True),
+                                        ((200, roh), "0" * 64, False),
+                                        ((404, b""), hashlib.sha256(b"").hexdigest(), False),
+                                        ((200, b"def (:\n"), hashlib.sha256(b"def (:\n").hexdigest(), False)):
+            p = spieler()
+            p.server.rueck["anfrage"] = antwort
+            geschrieben = []
+            with ersetzt(schreiben_sicher=lambda pfad, inhalt: geschrieben.append((pfad, inhalt))):
+                if schreibt:
+                    with self.assertRaises(SystemExit):
+                        p.agent_aktualisieren(soll)
+                else:
+                    p.agent_aktualisieren(soll)
+            self.assertEqual(geschrieben, [(A.AGENT_BOOT, roh)] if schreibt else [])
+            self.assertEqual("beenden" in p.anzeige.namen() and "beenden" in p.browser.namen(), schreibt)
+
+    def test_netzfehler(self):
+        p = spieler()
+        p.server.rueck["anfrage"] = OSError("weg")
+        with ersetzt(schreiben_sicher=lambda *a: self.fail("darf nicht schreiben")):
+            p.agent_aktualisieren("0" * 64)
+
+    def test_datei_hash(self):
+        with tempfile.NamedTemporaryFile(delete=False) as f:
+            f.write(b"abc")
+        try:
+            self.assertEqual(A.datei_hash(f.name), hashlib.sha256(b"abc").hexdigest())
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(A.datei_hash(f.name), "")
+
+
+class Melden(unittest.TestCase):
+    def test_antworten(self):
+        for code, inhalt, ok, zustand in ((200, b'{"stream": 1}', True, "start"), (403, b"", False, "unbekannt"),
+                                          (404, b"", False, "unbekannt"), (410, b"", False, "gesperrt"),
+                                          (500, b"", False, "start"), (200, b"kein json", False, "start")):
+            p = spieler()
+            p.ergebnisse = [{"id": 1}]
+            p.server.rueck["anfrage"] = (code, inhalt)
+            with ersetzt(**{n: (lambda *a, **kw: x) for n, x in (("netz", ("kabel", "", None, "10.0.0.2")),
+                                                                  ("hdmi", (True, "TV", "HDMI-A-1")))}):
+                p.bericht = lambda: {"b": 1}
+                self.assertEqual(p.melden_versuch(), ok, code)
+            self.assertEqual(p.zustand, zustand)
+            self.assertEqual("abmelden" in p.fern.namen(), code == 410)
+            if ok:
+                self.assertEqual((p.soll, p.ergebnisse), ({"stream": 1}, []))
+                self.assertIn(("soll_merken", ({"stream": 1},), {}), p.offline.aufrufe)
+                self.assertGreater(p.kontakt, 0)
+            else:
+                self.assertEqual(p.ergebnisse, [{"id": 1}])
+
+    def test_uhr_korrigiert_noch_einmal(self):
+        p = spieler()
+        antworten = [(401, b""), (200, b"{}")]
+        p.server.rueck["anfrage"] = lambda *a, **kw: antworten.pop(0)
+        p.server.versatz = 5
+        p.bericht = lambda: {}
+        self.assertTrue(p.melden_versuch())
+        self.assertEqual(antworten, [])
+
+    def test_netzfehler_als_text(self):
+        p = spieler()
+        p.server.rueck["anfrage"] = OSError("Verbindung abgelehnt")
+        p.bericht = lambda: {}
+        self.assertFalse(p.melden_versuch())
+        self.assertEqual(p.zustand_text, "Verbindung abgelehnt")
+
+    def test_uhr_korrektur_setzt_versatz(self):
+        p = spieler()
+        p.server.versatz = 7
+        p.offline.rueck["uhr_korrigieren"] = True
+        p.bericht = lambda: {}
+        self.assertTrue(p.melden_versuch())
+        self.assertEqual(p.server.versatz, 0)
+
+
+class WlanVomServer(unittest.TestCase):
+    def test_kabel_uebernimmt_liste(self):
+        p = spieler(wlan=[{"ssid": "Alt", "psk": "b" * 64}])
+        listen, gespeichert = [], []
+        with ersetzt(wlan_verbindungen=lambda n, land: listen.append(n), netz=lambda: ("kabel", "", None, "10.0.0.2"),
+                     wlan_verbinden=lambda *a: self.fail("nicht verbinden"), konfig_speichern=gespeichert.append):
+            p.wlan_vom_server({"rev": 2, "netze": [{"ssid": "Neu", "psk": "a" * 64}, {"ssid": "Kaputt", "psk": "zz"}]})
+        neu = [{"ssid": "Neu", "psk": "a" * 64}, {"ssid": "Alt", "psk": "b" * 64}]
+        self.assertEqual(listen, [neu])
+        self.assertEqual((p.k["wlan"], p.k["wlan_rev"], p.wlan_rev), (neu, 2, 2))
+        self.assertEqual(p.ergebnisse, [{"art": "wlan", "rev": 2, "ok": True, "hinweis": "kabel"}])
+        self.assertEqual(len(gespeichert), 1)
+
+    def test_nicht_erreichbar_zurueck(self):
+        alt = [{"ssid": "Alt", "psk": "b" * 64}]
+        p = spieler(wlan=list(alt))
+        p.melden_versuch = lambda: False
+        listen, verbinden = [], []
+        with ersetzt(wlan_verbindungen=lambda n, land: listen.append(n), netz=lambda: ("wlan", "Alt", -50, "10.0.0.3"),
+                     wlan_verbinden=lambda i, *a: (verbinden.append(i), True)[1], konfig_speichern=lambda k: None):
+            p.wlan_vom_server({"rev": 5, "netze": [{"ssid": "Neu", "psk": "a" * 64}]})
+        self.assertEqual(listen[-1], alt)
+        self.assertEqual(verbinden, [0, 0])
+        self.assertEqual(p.k["wlan"], alt)
+        self.assertEqual(p.wlan_rev, 5)
+        self.assertEqual(p.ergebnisse, [{"art": "wlan", "rev": 5, "ok": False, "hinweis": "nicht_erreichbar"}])
+
+
+class Fernwartung(unittest.TestCase):
+    def test_ohne_erlaubnis_schliessen(self):
+        p = spieler(fernwartung=False)
+        p.terminal = Aufzeichnung()
+        p.terminal.offen = True
+        p.fernwartung()
+        self.assertEqual(p.terminal.aufrufe, [("schliessen", ("abgeschaltet",), {})])
+
+    def test_sitzung_nur_mit_gueltiger_kennung(self):
+        gestartet = []
+        for sid, soll in (("x" * 32, False), ("ab" * 16, True)):
+            p = spieler(fernwartung=True)
+            p.soll = {"terminal": {"sid": sid, "spalten": 100, "zeilen": 30}}
+            with ersetzt(Terminal=lambda *a: (gestartet.append(a[2:]), "T")[1]):
+                p.fernwartung()
+            self.assertEqual(p.terminal == "T", soll)
+        self.assertEqual(gestartet, [("ab" * 16, 100, 30)])
+
+    def test_server_beendet_sitzung(self):
+        p = spieler(fernwartung=True)
+        p.terminal = Aufzeichnung()
+        p.terminal.offen, p.terminal.sid = True, "ab" * 16
+        p.soll = {}
+        p.fernwartung()
+        self.assertEqual(p.terminal.aufrufe, [("schliessen", ("server",), {"melden": False})])
+
+
+class Direktmodus(unittest.TestCase):
+    def test_drei_probleme_eine_stunde_stream(self):
+        p = spieler()
+        jetzt = 1_000_000
+        p.direkt_problem("abgestuerzt", jetzt)
+        p.direkt_problem("abgestuerzt", jetzt + 700)        # das erste ist älter als 10 min
+        p.direkt_problem("abgestuerzt", jetzt + 800)
+        self.assertEqual(p.rueckfall_bis, 0)
+        p.direkt_problem("startet_nicht", jetzt + 900)
+        self.assertEqual((p.rueckfall, p.rueckfall_bis, p.direkt_fehler), ("startet_nicht", jetzt + 900 + 3600, []))
+        self.assertEqual(p.browser.namen().count("beenden"), 4)
+
+
+class Grundlagen(unittest.TestCase):
+    def test_texte_vollstaendig(self):
+        self.assertEqual(set(A.TEXTE["de"]), set(A.TEXTE["en"]))
+        self.assertRegex(A.VERSION, r"^\d+\.\d+$")
+
+    def test_einstiegspunkte(self):
+        for n in ("main", "Player", "Server", "Anzeige", "Browser", "Hotspot", "Fernnetz", "Offline", "Terminal",
+                  "offline_bearbeiter", "konfig_laden", "unkonfiguriert"):
+            self.assertTrue(callable(getattr(A, n)), n)
+
+
+if __name__ == "__main__":
+    unittest.main()
