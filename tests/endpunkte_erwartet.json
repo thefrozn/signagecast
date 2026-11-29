@@ -3247,6 +3247,7 @@
    "code": 200,
    "felder": [
     "benutzer",
+    "kanaele",
     "rolle",
     "startpasswort"
    ],

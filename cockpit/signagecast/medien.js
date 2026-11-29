@@ -28,7 +28,7 @@ async function einspielerSeite(inhalt) {
       return;
     }
     const neuX = { id: Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, "a").padEnd(8, "x"), name: "tagesschau in 100 Sekunden",
-      quelle: "tagesschau100", url: "", minuten: [0, 30], von: "06:00", bis: "23:00", ton: true, fernseher: [], aktiv: true, puffer: "vorab", vorab_mb: 0, vorlauf_s: 10 };
+      quelle: "tagesschau100", url: "", minuten: [0, 30], von: "06:00", bis: "23:00", ton: true, fernseher: E.fernseher.filter((t) => KANAELE.length && eigenerKanal(t.id)).map((t) => t.id), aktiv: true, puffer: "vorab", vorab_mb: 0, vorlauf_s: 10 };
     const x = EP_OFFEN === "+" ? neuX : liste.find((y) => y.id === EP_OFFEN);
     if (!x) { EP_OFFEN = null; return zeichnen(); }
     const neu = EP_OFFEN === "+";
@@ -42,10 +42,11 @@ async function einspielerSeite(inhalt) {
           <tr><td class="leise">${esc(D.verwendung)}</td><td>${esc(kanaele(x))}</td></tr>
           ${t ? `<tr><td class="leise">${esc(T.epStand)}</td><td class="${k}">${esc(t)}</td></tr>` : ""}
           <tr><td class="leise">${esc(D.zuletzt)}</td><td>${esc(zuletztText(PZ, "einspieler:" + x.id))}</td></tr></table></div>
-          <h3>${esc(D.schnell)}</h3><div class="zeile"><button class="knopf" id="epJetzt">${esc(T.epJetzt)}</button></div>`}</div>
-        <div class="g-teil" data-teil="einst"><div id="epListe"></div><div class="zeile"><button class="knopf haupt" id="epOk">${esc(T.speichern)}</button></div></div>
+          ${einspielerGesperrt(x) ? "" : `<h3>${esc(D.schnell)}</h3><div class="zeile"><button class="knopf" id="epJetzt">${esc(T.epJetzt)}</button></div>`}`}</div>
+        ${!neu && einspielerGesperrt(x) ? nurAnsehen(T.zg.einspielerFremd) : ""}
+        <div class="g-teil" data-teil="einst"><div id="epListe"></div><div class="zeile"><button class="knopf haupt" id="epOk" ${!neu && einspielerGesperrt(x) ? "hidden" : ""}>${esc(T.speichern)}</button></div></div>
         <div class="g-teil" data-teil="verlauf"><div data-verlauf></div></div>
-        ${neu ? "" : `<div class="loeschen"><p class="leise">${esc(D.verwendetVon(kanaele(x)))}</p><button class="knopf gefahr" id="epWeg">${esc(T.entfernen)}</button></div>`}</div>`;
+        ${neu || einspielerGesperrt(x) ? "" : `<div class="loeschen"><p class="leise">${esc(D.verwendetVon(kanaele(x)))}</p><button class="knopf gefahr" id="epWeg">${esc(T.entfernen)}</button></div>`}</div>`;
     const ziel = $("#epListe");
     const karte = (x) => {
       const st = d.stand[x.id] || {};
@@ -60,7 +61,7 @@ async function einspielerSeite(inhalt) {
           <input type="text" name="andere" value="${esc(andere.join(","))}" placeholder="${esc(T.epAndere)}" class="b150"></div>
         <div class="zeile"><label>${esc(T.epZeit)}</label><input type="time" name="von" value="${esc(x.von)}"> – <input type="time" name="bis" value="${esc(x.bis)}">
           <label><input type="checkbox" name="ton" ${x.ton ? "checked" : ""}> ${esc(T.epTon)}</label></div>
-        <div class="zeile"><label>${esc(T.epFernseher)}</label>${E.fernseher.map((t) => `<label><input type="checkbox" name="tv_${esc(t.id)}" ${x.fernseher.includes(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("")}</div>
+        <div class="zeile"><label>${esc(T.epFernseher)}</label>${E.fernseher.map((t) => `<label><input type="checkbox" name="tv_${esc(t.id)}" ${x.fernseher.includes(t.id) ? "checked" : ""} ${eigenerKanal(t.id) ? "" : "disabled"}> ${esc(t.name)}</label>`).join("")}</div>
         <div class="zeile" name="pufferZeile"><label>${esc(T.epPuffer)}</label><select name="puffer">${Object.keys(T.epPufferArt).map((k) => `<option value="${k}" ${k === (x.puffer || "vorab") ? "selected" : ""}>${esc(T.epPufferArt[k])}</option>`).join("")}</select>
           <span name="mengeTeil"><label>${esc(T.epMenge)}</label><select name="menge"><option value="komplett" ${x.vorab_mb ? "" : "selected"}>${esc(T.epKomplett)}</option>
             <option value="mb" ${x.vorab_mb ? "selected" : ""}>${esc(T.epMb)}</option></select>

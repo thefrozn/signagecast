@@ -201,7 +201,7 @@ function hinweiseZeichnen() {
   if (EIGEN) {                          // Container: nur solange das Startpasswort aus dem Protokoll gilt
     fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => {
       if (i.startpasswort) h.appendChild(el(`<div class="hinweis">${esc(T.passwortHinweisContainer)}</div>`));
-      if (ROLLE !== "verwalten") h.appendChild(el(`<div class="hinweis">${esc(T.zg.eigeneRolle(i.benutzer || "", T.zg.rollen[ROLLE] || ROLLE))} – ${esc(T.zg.rollenText[ROLLE] || "")}</div>`));
+      if (ROLLE !== "verwalten") h.appendChild(el(`<div class="hinweis">${esc(T.zg.eigeneRolle(i.benutzer || "", T.zg.rollen[ROLLE] || ROLLE))} – ${esc(T.zg.rollenText[ROLLE] || "")}${KANAELE.length ? " – " + esc(T.zg.nurKanaele(kanalNamen(KANAELE))) : ""}</div>`));
     }).catch(() => {});
     return;
   }
@@ -293,3 +293,13 @@ async function ablageLaden(datei, typ, text) {
   herunterladen("/api/ablage", { id: r.id }, datei, typ);
 }
 
+
+// ---------- Rechte je Kanal (seit 0.78) ----------
+// Ein Zugang mit „Inhalte“ kann auf Kanäle beschränkt sein (KANAELE, leer = alle). Geprüft wird in der Verwaltung (19090,
+// rollen.py); hier nur, damit Fremdes als „Nur ansehen“ erscheint statt erst beim Speichern abgelehnt zu werden.
+const eigenerKanal = (id) => !KANAELE.length || KANAELE.includes(id);
+const kanalNamen = (ids) => ids.map((id) => (E.fernseher.find((t) => t.id === id) || {}).name || id).join(", ");
+const layoutGesperrt = (lid) => KANAELE.length > 0 && E.fernseher.some((t) => !eigenerKanal(t.id) && (t.layout === lid
+  || (t.zeitplan || []).some((z) => z.layout === lid) || ((t.karussell || {}).layouts || []).includes(lid)));
+const einspielerGesperrt = (x) => KANAELE.length > 0 && !((x.fernseher || []).length && x.fernseher.every(eigenerKanal));
+const nurAnsehen = (text) => `<p class="warn">🔒 ${esc(text)}</p>`;

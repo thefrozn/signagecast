@@ -3,11 +3,16 @@
 #   inhalte    Kanäle, Layouts, Playlists, Mediathek/Galerie, Einspieler, Datenquellen, Radio, Live-Videos, Durchsage,
 #              Meldung, Notfall; Fernseher ein/aus und Seite neu laden – keine Einstellungen, Zugänge, Geräte, Sicherung
 #   lesen      alles ansehen (auch die Live-Vorschau), nichts ändern – nur das eigene Passwort
+# Seit 0.78 kann ein Zugang mit „inhalte“ auf einzelne Kanäle beschränkt sein (Kanal-Liste, leer = alle): Er ändert dann
+# nur diese Kanäle, nur Layouts und Einspieler, die ausschließlich dort laufen, und schickt Aktionen nur dorthin.
+# Gemeinsame Inhalte (Medien, Playlists, Datenquellen, Radio, Live-Videos) bleiben ihm erlaubt; fremde Kanäle sieht er.
 # Geprüft wird in der eigenen Verwaltung (verwaltung.py), bevor sie eine Anfrage an den Datendienst weiterreicht – sie
 # kennt das Konto aus der Sitzung. Der Datendienst selbst (127.0.0.1:8080) bleibt nur lokal erreichbar; Cockpit (Anmeldung
 # mit dem Systemkonto) ist der Rettungsweg und darf alles. Grundsatz: Was hier nicht ausdrücklich erlaubt ist, darf nur
 # „verwalten“ – ein neuer Weg landet so nie aus Versehen bei einer schwächeren Rolle.
 import json, re
+
+import einstellungen as E
 
 ROLLEN = ("verwalten", "inhalte", "lesen")
 STANDARD = "verwalten"                      # Konten ohne Rolle (angelegt bis 0.76) – für sie ändert sich nichts
@@ -41,8 +46,114 @@ NUR_VERWALTEN_GET = [re.compile(m) for m in (
 )]
 
 
+KANAL = re.compile(r"[a-z][a-z0-9]{0,11}")
+ZIEL_LISTE = {"/api/meldung", "/api/layout-vorrang", "/api/durchsage", "/api/alarm"}   # "fernseher": [] = alle
+ZIEL_EINER = {"/api/fernseher/schalten", "/api/fernseher/nach-einschalten"}            # "tv": Pflicht
+ZIEL_EINER_ODER_ALLE = {"/api/aktion/seite-neu-laden", "/api/aktion/kette-neu-starten"}  # "tv" leer = alle
+NUR_ALLE = {"/api/aktion/ton-neu"}                                                       # wirkt immer auf alle
+EINSPIELER_JETZT = re.compile(r"/api/einspieler/([a-z0-9]{4,12})/jetzt")
+KANAL_BEREICHE = ("fernseher", "layouts", "einspieler")
+
+
 def gueltig(rolle):
     return rolle in ROLLEN
+
+
+def kanaele_gueltig(liste):
+    """Kanal-Liste eines Zugangs bereinigen (höchstens 8 Kennungen, leer = alle)."""
+    if not isinstance(liste, list):
+        return []
+    aus = []
+    for x in liste[:8]:
+        if isinstance(x, str) and KANAL.fullmatch(x) and x not in aus:
+            aus.append(x)
+    return aus
+
+
+def layout_nutzer(lid, e):
+    """Kanäle, die ein Layout zeigen (Grundlayout, Zeitplan oder Karussell)."""
+    return {t["id"] for t in e["fernseher"] if t.get("layout") == lid or any(r.get("layout") == lid for r in t.get("zeitplan") or [])
+            or lid in ((t.get("karussell") or {}).get("layouts") or [])}
+
+
+def layout_frei(lid, e, eigen):
+    """Darf ein auf Kanäle beschränkter Zugang dieses Layout ändern? Nur, wenn kein fremder Kanal es zeigt."""
+    return not (layout_nutzer(lid, e) - eigen)
+
+
+def _einspieler_frei(x, eigen):
+    return bool(x.get("fernseher")) and set(x["fernseher"]) <= eigen
+
+
+def kanal_rechte(kanaele, pfad, roh, lage):
+    """Zusätzliche Prüfung für „inhalte“ mit Kanal-Liste (nur POST, nachdem erlaubt() schon ja gesagt hat).
+    lage: einst() -> geprüfte Einstellungen, geraet_tv(gid) -> Kanal eines Geräts, alarm_tvs() -> Ziele des laufenden
+    Notfall-Vollbilds (None = keins, [] = alle). Ergebnis (erlaubt, koerper) – „an alle“ wird zu „an meine Kanäle“."""
+    eigen = set(kanaele)
+    d = _json(roh)
+    if not isinstance(d, dict):
+        return False, roh
+    e = lage.einst()
+    alle = [t["id"] for t in e["fernseher"]]
+    alle_eigen = set(alle) <= eigen
+    if pfad == "/api/einstellungen":
+        return _einstellungen_frei(d, e, eigen), roh
+    if pfad in ZIEL_LISTE:
+        if pfad == "/api/alarm" and d.get("aus"):
+            tvs = lage.alarm_tvs()
+            return tvs is None or alle_eigen or (bool(tvs) and set(tvs) <= eigen), roh
+        ziel = d.get("fernseher") or []
+        if not isinstance(ziel, list):
+            return False, roh
+        if ziel:
+            return {str(x) for x in ziel} <= eigen, roh
+        d["fernseher"] = [x for x in alle if x in eigen]
+        return bool(d["fernseher"]), json.dumps(d, ensure_ascii=False).encode()
+    if pfad in ZIEL_EINER:
+        return str(d.get("tv", "")) in eigen, roh
+    if pfad in ZIEL_EINER_ODER_ALLE:
+        return (str(d["tv"]) in eigen) if d.get("tv") else alle_eigen, roh
+    if pfad in NUR_ALLE:
+        return alle_eigen, roh
+    if BEFEHL.fullmatch(pfad):
+        return lage.geraet_tv(pfad.split("/")[3]) in eigen, roh
+    m = EINSPIELER_JETZT.fullmatch(pfad)
+    if m:
+        x = next((x for x in e.get("einspieler") or [] if x["id"] == m.group(1)), None)
+        return x is None or _einspieler_frei(x, eigen), roh
+    if pfad == "/api/layouts/wiederherstellen":
+        return layout_frei(str(d.get("id", "")), e, eigen), roh
+    return True, roh                                    # gemeinsame Inhalte
+
+
+def _einstellungen_frei(d, e, eigen):
+    teil = {k: d[k] for k in KANAL_BEREICHE if k in d}
+    if not teil:
+        return True
+    try:
+        neu = E.pruefen(E.zusammenfuehren(e, teil))
+    except E.Meldung:
+        return True                                     # ungültig – der Datendienst lehnt es mit der passenden Meldung ab
+    except Exception:
+        return False
+    # Kanäle: keine neuen, keine gelöschten, keine andere Reihenfolge; fremde unverändert
+    if [t["id"] for t in e["fernseher"]] != [t["id"] for t in neu["fernseher"]]:
+        return False
+    alt_t = {t["id"]: t for t in e["fernseher"]}
+    if any(t != alt_t[t["id"]] for t in neu["fernseher"] if t["id"] not in eigen):
+        return False
+    # Layouts: ein vorhandenes ändern oder löschen nur, wenn kein fremder Kanal es zeigt (vorher wie nachher)
+    alt_l, neu_l = {l["id"]: l for l in e["layouts"]}, {l["id"]: l for l in neu["layouts"]}
+    for lid, l in alt_l.items():
+        if neu_l.get(lid) != l and not (layout_frei(lid, e, eigen) and layout_frei(lid, neu, eigen)):
+            return False
+    # Einspieler: neue, geänderte und gelöschte nur mit ausschließlich eigenen Kanälen
+    alt_x, neu_x = {x["id"]: x for x in e["einspieler"]}, {x["id"]: x for x in neu["einspieler"]}
+    for xid in alt_x.keys() | neu_x.keys():
+        a, n = alt_x.get(xid), neu_x.get(xid)
+        if a != n and not ((a is None or _einspieler_frei(a, eigen)) and (n is None or _einspieler_frei(n, eigen))):
+            return False
+    return True
 
 
 def erlaubt(rolle, methode, pfad, koerper=b""):

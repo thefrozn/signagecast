@@ -65,6 +65,14 @@ before a request reaches the service; what a role may not do is answered with a 
 secrets (backup file, AI file, player image) and the remote terminal are *Manage* only. Cockpit is the rescue way
 and may do everything. Panel accounts and AI assistants keep their own rights.
 
+**Channels per account (since 0.78):** an account with *Content* can be limited to channels – in its row under
+*Channels* (only shown with more than one channel; none ticked = all channels, as before). It then changes only these
+channels (not add, delete or reorder channels), only layouts no other channel shows (in its layout, schedule or
+carousel) and only clips that run only on its channels; announcement, message, layout override, emergency, TV on/off,
+reload and device commands go only to its channels – “all channels” means *its* channels. Media, playlists, data
+sources, radio and live videos are shared by all channels and stay allowed. Other channels and locked layouts and
+clips stay visible with the note *View only*. A new channel list ends that account's sessions.
+
 **📢 Announcement**: send an announcement or a ticker to chosen channels. **⚠ Emergency**: trigger and end the
 emergency screen.
 
@@ -563,6 +571,14 @@ mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht 
   Dienst ankommt; was die Rolle nicht darf, beantwortet sie mit einer klaren Meldung. Downloads mit Geheimnissen
   (Sicherungsdatei, KI-Datei, Player-Image) und das Terminal zu den Geräten gibt es nur mit *Verwalten*. Cockpit ist
   der Rettungsweg und darf alles. Pult-Zugänge und KI-Assistenten behalten ihre eigenen Rechte.
+- **Kanäle je Zugang (seit 0.78):** Ein Zugang mit *Inhalte* lässt sich auf Kanäle beschränken – in seiner Zeile unter
+  *Kanäle* (nur bei mehr als einem Kanal; keiner angehakt = alle Kanäle wie bisher). Er ändert dann nur diese Kanäle
+  (keine Kanäle anlegen, löschen oder umsortieren), nur Layouts, die kein anderer Kanal zeigt (als Layout, im Zeitplan
+  oder Karussell), und nur Einspieler, die nur auf seinen Kanälen laufen; Durchsage, Laufschrift, Layout vorübergehend,
+  Notfall, Fernseher ein/aus, Seite neu laden und Gerätebefehle gehen nur an seine Kanäle – „alle Kanäle“ heißt dann
+  *seine* Kanäle. Medien, Playlists, Datenquellen, Radio und Live-Videos teilen sich alle Kanäle und bleiben erlaubt.
+  Fremde Kanäle, gesperrte Layouts und Einspieler bleiben sichtbar mit dem Hinweis *Nur ansehen*. Eine neue
+  Kanal-Liste beendet die Sitzungen dieses Zugangs.
 - **Anmelden:** auf 19090 mit Name und Passwort. Gibt es nur einen Zugang, reicht das Passwort. Nach 20
   Fehlversuchen in einer Minute wartet die Anmeldung, bis die Minute um ist (auch mit richtigem Passwort).
 - **Verbindung:** Proxmox-LXC, VM, echter Rechner und ISO mit https und dem selbst ausgestellten Zertifikat von

@@ -69,6 +69,8 @@ DE = {
     "k_letztes": "Der letzte Zugang lässt sich nicht löschen",
     "k_rolle": "Unbekannte Rolle",
     "k_verwalten": "Mindestens ein Zugang muss die Rolle „Verwalten“ behalten",
+    "k_kanaele": "Kanäle lassen sich nur für Zugänge mit der Rolle „Inhalte“ festlegen",
+    "z_kanal": "Das darf dein Zugang nicht – er ist auf bestimmte Kanäle beschränkt (das betrifft einen anderen Kanal oder ein Layout, das auch ein anderer Kanal zeigt)",
     "z_rolle": "Das darf dein Zugang nicht (Rolle „{rolle}“) – bitte jemanden mit der Rolle „Verwalten“ fragen",
     "pl_auto": "Eine automatische Playlist nimmt Dateien über ihr Schlagwort auf – Schlagwort an der Datei setzen",
     "pl_auto_quelle": "Eine mit einem Speicherort verknüpfte Playlist kann nicht automatisch sein – erst die Verknüpfung lösen",

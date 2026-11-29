@@ -10,6 +10,7 @@ try { if (cockpit.user) cockpit.user().then((u) => { if (u && /^[\w.@ -]{1,40}$/
 const dienst = cockpit.http(8080, { address: "127.0.0.1" });
 const dienstBinaer = cockpit.http(8080, { address: "127.0.0.1", binary: true });
 const EIGEN = !!cockpit.signagecastEigen;                          // ohne Cockpit (eigene Verwaltung, Port 19090)
+let KANAELE = [];                                              // seit 0.78: Kanäle eines beschränkten Zugangs (leer = alle)
 let ROLLE = "verwalten";                                           // seit 0.77: Rolle des Zugangs (19090); Cockpit darf alles
 const DOCKER = EIGEN && cockpit.signagecastBetrieb !== "server";  // seit 0.75: 19090 gibt es auch auf LXC/VM/ISO
 const hostSync = () => DOCKER ? T.hostSync.replace(" (Proxmox)", "") : T.hostSync;   // im Container ist der Host selten Proxmox
@@ -44,7 +45,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
   if (!EIGEN && await umgezogen()) return;
-  if (EIGEN) { try { ROLLE = ((await cockpit.user()) || {}).rolle || "verwalten"; } catch (_) { /* bleibt */ } }
+  if (EIGEN) { try { const u = (await cockpit.user()) || {}; ROLLE = u.rolle || "verwalten"; KANAELE = ROLLE === "inhalte" ? u.kanaele || [] : []; } catch (_) { /* bleibt */ } }
   document.body.dataset.rolle = ROLLE;
   hinweiseZeichnen();
   $("#inhalt").addEventListener("input", aenderungMerken);

@@ -182,7 +182,8 @@ async function layoutSeite(inhalt) {
           <span class="leer"></span>
           <button class="knopf" id="lZurueck" title="Strg+Z" ${VERLAUF.length ? "" : "disabled"}><i class="mdi mdi-undo"></i> ${esc(L.rueckgaengig)}</button>
           <button class="knopf" id="lVor" title="Strg+Y" ${VORWAERTS.length ? "" : "disabled"}><i class="mdi mdi-redo"></i> ${esc(B.wiederholen)}</button>
-          <button class="knopf haupt" id="lSpeichern">${esc(L.speichern)}${GEAENDERT ? " *" : ""}</button></div>
+          <button class="knopf haupt" id="lSpeichern" ${layoutGesperrt(l.id) ? "hidden" : ""}>${esc(L.speichern)}${GEAENDERT ? " *" : ""}</button></div>
+        ${layoutGesperrt(l.id) ? nurAnsehen(T.zg.layoutFremd) : ""}
         ${lReiter()}
         ${nutzer(l.id).length ? `<p class="laeuft">● ${esc(L.laeuftAuf(nutzer(l.id).join(", ")))} – ${esc(L.laeuftHinweis)}</p>` : `<p class="leise">${esc(L.nichtVerwendet)}</p>`}
         <div class="zeile"><button class="knopf haupt" id="bPalette" aria-expanded="false" aria-controls="palette">${esc(B.baustein)}</button>

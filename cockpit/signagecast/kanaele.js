@@ -178,7 +178,8 @@ async function durchsageSeite(inhalt, teil = "durchsage") {        // seit 0.65:
   const [info, al] = await Promise.all([holen("/api/pult"), holen("/api/alarm")]);
   const P = E.pult, A = E.alarm, D = T.ds;
   const stimme = !!(info.stimmen[P.stimme] || {}).bereit;
-  const kanaele = (name) => E.fernseher.length < 2 ? "" : `<div class="zeile">${E.fernseher.map((t) => `<label class="abstand-r"><input type="checkbox" name="${name}" value="${esc(t.id)}"> ${esc(t.name)}</label>`).join("")}</div>
+  const eigene = E.fernseher.filter((t) => eigenerKanal(t.id));      // seit 0.78: beschränkter Zugang wählt nur seine Kanäle
+  const kanaele = (name) => eigene.length < 2 ? "" : `<div class="zeile">${eigene.map((t) => `<label class="abstand-r"><input type="checkbox" name="${name}" value="${esc(t.id)}"> ${esc(t.name)}</label>`).join("")}</div>
       <p class="leise">${esc(D.keinerAlle)}</p>`;
   const gewaehlt = (name) => [...inhalt.querySelectorAll(`[name=${name}]:checked`)].map((c) => c.value);
   const zeichnen = () => {
@@ -205,7 +206,7 @@ async function durchsageSeite(inhalt, teil = "durchsage") {        // seit 0.65:
         ${al.jetzt ? `<p class="schlecht"><b>${esc(T.al.laeuft(al.jetzt.zeit, al.jetzt.von))}:</b> ${esc(al.jetzt.text)}</p>` : ""}
         ${A.vorlagen.length ? `<div class="zeile"><select id="alVorlage" class="breit">${A.vorlagen.map((v, i) => `<option value="${i}">${esc(v)}</option>`).join("")}</select></div>` : ""}
         <input type="text" id="alEigen" class="voll640" maxlength="200" placeholder="${esc(D.eigenerText)}">
-        <div class="zeile"><select id="alTv"><option value="">${esc(T.al.alle)}</option>${E.fernseher.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select>
+        <div class="zeile"><select id="alTv"><option value="">${esc(KANAELE.length ? T.zg.nurKanaele(kanalNamen(eigene.map((t) => t.id))) : T.al.alle)}</option>${eigene.length < 2 && KANAELE.length ? "" : eigene.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select>
           <button class="knopf gefahr" id="alAn">${esc(T.al.an)}</button><button class="knopf" id="alAus" ${al.jetzt ? "" : "disabled"}>${esc(T.al.aus)}</button></div></div>
       <p class="leise">${esc(D.einstellungen)} <a href="#pult">${esc(T.bereiche.einstellungen)} → ${esc(T.reiter.pult)}</a></p>`;
   const durchsageKnoepfe = () => {
@@ -315,7 +316,7 @@ async function fernseherSeite(inhalt) {
   const listeZeichnen = () => {
     const K = T.kanalListe;
     const l = E.fernseher.filter((t) => !suche || (t.name + " " + t.id + " " + layoutName(t.layout)).toLowerCase().includes(suche.toLowerCase()));
-    inhalt.innerHTML = `<div class="kopfzeile"><h2>${esc(T.bereiche.fernseher)}</h2><button class="knopf" id="tvPlus">+ ${esc(T.fernseherNeu)}</button></div>
+    inhalt.innerHTML = `<div class="kopfzeile"><h2>${esc(T.bereiche.fernseher)}</h2>${KANAELE.length ? "" : `<button class="knopf" id="tvPlus">+ ${esc(T.fernseherNeu)}</button>`}</div>
       <p class="leise">${esc(T.fernseherText)} ${esc(T.tvHinweis)}</p>
       <div class="zeile"><input type="search" id="tvSuche" placeholder="${esc(T.ding.suchen)}" aria-label="${esc(T.ding.suchen)}" value="${esc(suche)}"></div>
       ${l.length ? `<div class="tabelle-rahmen"><table class="tabelle"><thead><tr><th>${esc(T.ding.name)}</th><th>${esc(T.ding.status)}</th><th>${esc(T.reiter.player)}</th>
@@ -333,7 +334,7 @@ async function fernseherSeite(inhalt) {
     inhalt.querySelectorAll("[data-oeffnen]").forEach((b) => { b.onclick = () => { kanalOffen = b.dataset.oeffnen; kanalTeil = "uebersicht"; zeichnen(); }; });
     const f = $("#tvSuche");
     f.oninput = () => { suche = f.value; listeZeichnen(); const n = $("#tvSuche"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
-    $("#tvPlus").onclick = () => {
+    if ($("#tvPlus")) $("#tvPlus").onclick = () => {
       let n = 2; while (E.fernseher.some((t) => t.id === "tv" + n)) n++;
       neu = { id: "tv" + n, name: T.weitererTv + " " + n, video: true, ton: "aus", radio_sender: "", lautstaerke: 70,
               kategorien_aus: [], aufloesung: 1080, aufnahme: 1080, bitrate_mbit: 8, codec: "auto",
@@ -505,6 +506,12 @@ async function fernseherSeite(inhalt) {
       }, null);
       reiterAnbinden(k, "zu", (x) => reiter(x));
       reiter(kanalTeil);
+      if (!neu && !eigenerKanal(t.id)) {                               // seit 0.78: fremder Kanal – nur ansehen
+        k.querySelectorAll(".kanal-teil input, .kanal-teil select, .kanal-teil textarea").forEach((x) => { x.disabled = true; });
+        k.querySelectorAll("[name=ok], [name=weg], [name=schAn], [name=schAus], [name=nachTest], [name=quellenHolen], [name=zeitPlus], [name=zweg], [data-schnell]")
+          .forEach((b) => { b.hidden = true; });
+        k.querySelector("h2").insertAdjacentHTML("afterend", nurAnsehen(T.zg.kanalFremd));
+      } else if (KANAELE.length && k.querySelector("[name=weg]")) k.querySelector("[name=weg]").hidden = true;   // Kanäle löschen nur ohne Beschränkung
       liste.appendChild(k);
     });
     const lesen = () => {

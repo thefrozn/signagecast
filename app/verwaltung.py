@@ -8,6 +8,7 @@
 # Anfrage an den Datendienst braucht zusätzlich den Kopf X-SignageCast: 1 (fremde Seiten können ihn ohne CORS-Freigabe
 # nicht setzen). Den Namen des Kontos gibt sie als X-SignageCast-Benutzer weiter (Verlauf: wer hat was geändert).
 # Seit 0.77 prüft sie vorher die Rolle des Kontos (rollen.py) – was die Rolle nicht darf, reicht sie gar nicht erst weiter.
+# Seit 0.78 auch die Kanal-Liste eines Kontos mit „inhalte“ (rollen.kanal_rechte, Lage aus Einstellungen und Geräten).
 # Docker-Startpasswort: SC_PASSWORT oder zufällig – steht dann bei jedem Start im Protokoll (docker logs), bis es
 # geändert ist. Anmeldeversuche bremst zugang.py (20 je Minute und Adresse, 1,5 s nach jedem falschen).
 import html, json, mimetypes, os, secrets, socket, sys, threading, time, urllib.error, urllib.parse, urllib.request
@@ -15,6 +16,27 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import konten as K
 import rollen as R
+
+
+class Lage:
+    """Was rollen.kanal_rechte über den Stand wissen muss (seit 0.78) – erst bei Bedarf gelesen."""
+
+    def einst(self):
+        import einstellungen as E
+        return E.laden()
+
+    def geraet_tv(self, gid):
+        import player as P
+        g = P.geraet(gid)
+        return g.get("tv") if g else None
+
+    def alarm_tvs(self):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(DIENST + "/api/alarm", headers={"X-SignageCast": "1"}), timeout=10) as r:
+                a = json.loads(r.read()).get("jetzt")
+        except Exception:
+            return [None]                                 # unbekannt: nur wer alle Kanäle hat, darf beenden
+        return None if not a else a.get("tvs") or []
 
 
 class Server(ThreadingHTTPServer):
@@ -79,7 +101,7 @@ window.cockpit = {
   language: navigator.language || "en",
   signagecastEigen: true,                     // ohne Cockpit (eigene Verwaltung)
   signagecastBetrieb: "{BETRIEB}",                // "container" (Docker/Podman) oder "server" (LXC, VM, ISO) – seit 0.75
-  user: () => fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => ({ name: i.benutzer || "", rolle: i.rolle || "verwalten" })),
+  user: () => fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => ({ name: i.benutzer || "", rolle: i.rolle || "verwalten", kanaele: i.kanaele || [] })),
   http(port, opt) {
     const binaer = !!(opt && opt.binary);
     const anfrage = async (methode, pfad, params, inhalt, kopf) => {
@@ -204,13 +226,21 @@ class Bearbeiter(BaseHTTPRequestHandler):
         if self.headers.get("Content-Type"):
             kopf["Content-Type"] = self.headers["Content-Type"]
         grenze = 420 * 1024 * 1024 if self.path.startswith("/dienst/api/sicherung/zip") else 32 * 1024 * 1024
-        rolle = K.rolle(name)
+        rolle, kanaele = K.rechte(name)
         if rolle != "verwalten" and self.command == "POST" and self.path.startswith("/dienst/api/sicherung/zip"):
             self.close_connection = True                  # große Sicherung gar nicht erst lesen
             return self.abgelehnt(rolle)
         daten = self.inhalt(grenze) if self.command == "POST" else None
-        if not R.erlaubt(rolle, self.command, urllib.parse.urlparse(self.path).path[len("/dienst"):], daten or b""):
+        pfad = urllib.parse.urlparse(self.path).path[len("/dienst"):]
+        if not R.erlaubt(rolle, self.command, pfad, daten or b""):
             return self.abgelehnt(rolle)
+        if kanaele and self.command == "POST":
+            try:
+                ok, daten = R.kanal_rechte(kanaele, pfad, daten or b"", Lage())
+            except Exception:
+                ok = False                                # im Zweifel nicht weiterreichen
+            if not ok:
+                return self.abgelehnt(rolle, "z_kanal")
         anf = urllib.request.Request(DIENST + self.path[len("/dienst"):], data=daten, headers=kopf, method=self.command)
         try:
             with urllib.request.urlopen(anf, timeout=120) as r:
@@ -220,12 +250,14 @@ class Bearbeiter(BaseHTTPRequestHandler):
         except Exception as e:
             self.senden(502, f"Datendienst nicht erreichbar: {e}")
 
-    def abgelehnt(self, rolle):
-        """Die Rolle darf das nicht (seit 0.77): POST wie die Fehler des Datendienstes (200, ok=false), sonst 403."""
+    def abgelehnt(self, rolle, code="z_rolle"):
+        """Die Rolle darf das nicht (seit 0.77): POST wie die Fehler des Datendienstes (200, ok=false), sonst 403.
+        z_kanal (seit 0.78): das Konto ist auf Kanäle beschränkt und die Anfrage betrifft einen anderen."""
         de = {"verwalten": "Verwalten", "inhalte": "Inhalte", "lesen": "Nur lesen"}.get(rolle or "", "?")
         if self.command == "POST":
-            return self.senden(200, json.dumps({"ok": False, "code": "z_rolle", "p": {"rolle": de}, "fehler":
-                               f"Das darf dein Zugang nicht (Rolle „{de}“) / your account's role does not allow this"}), "application/json")
+            text = ("Das darf dein Zugang nicht (nur bestimmte Kanäle) / your account is limited to certain channels"
+                    if code == "z_kanal" else f"Das darf dein Zugang nicht (Rolle „{de}“) / your account's role does not allow this")
+            return self.senden(200, json.dumps({"ok": False, "code": code, "p": {"rolle": de}, "fehler": text}), "application/json")
         return self.senden(403, f"Das darf dein Zugang nicht (Rolle „{de}“) / your account's role does not allow this")
 
     def tvseite(self):
@@ -245,7 +277,7 @@ class Bearbeiter(BaseHTTPRequestHandler):
         s = self.sitzung()
         if not s:
             return self.senden(401, "abgemeldet")
-        rolle = K.rolle(s[1])
+        rolle = K.rechte(s[1])[0]
         if not R.erlaubt(rolle, "GET", ziel.split("?")[0]):
             return self.abgelehnt(rolle)
         try:
@@ -285,7 +317,8 @@ class Bearbeiter(BaseHTTPRequestHandler):
                 return self.senden(401, "abgemeldet")
             eigen = next((k for k in K.liste() if k["name"] == s[1]), {})
             return self.senden(200, json.dumps({"startpasswort": bool(eigen.get("startpasswort")), "benutzer": s[1],
-                                                "rolle": eigen.get("rolle") or R.STANDARD}), "application/json")
+                                                "rolle": eigen.get("rolle") or R.STANDARD, "kanaele": eigen.get("kanaele") or []}),
+                               "application/json")
         if pfad in ("/", "/index.html"):
             if not self.sitzung():
                 return self.senden(200, anmeldeseite(), "text/html; charset=utf-8")

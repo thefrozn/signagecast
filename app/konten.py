@@ -5,7 +5,8 @@
 # Ältere Docker-Installationen (bis 0.74) hatten ein einzelnes Passwort {"salz", "hash", "start"?} – das wird beim
 # Lesen zum Konto "admin" (die Datei bleibt, bis sich etwas ändert).
 # Seit 0.77 hat jedes Konto eine Rolle (rollen.py: verwalten, inhalte, lesen); ohne Eintrag gilt „verwalten“ (wie bis
-# 0.76). Es bleibt immer mindestens ein Konto mit „verwalten“. Ohne Konto ist die eigene Verwaltung außerhalb von
+# 0.76). Es bleibt immer mindestens ein Konto mit „verwalten“. Seit 0.78 kann ein Konto mit „inhalte“ eine Kanal-Liste
+# haben ("kanaele": ["tv", …], leer oder fehlt = alle Kanäle). Ohne Konto ist die eigene Verwaltung außerhalb von
 # Docker aus – dann gilt nur Cockpit (bestehende Installationen ändern sich nicht).
 import hashlib, hmac, json, os, re, secrets, threading, time
 
@@ -22,7 +23,7 @@ _sperre = threading.Lock()
 
 
 class Fehler(Meldung):
-    """Meldung für die Verwaltung (meldung.py: k_name, k_doppelt, k_kurz, k_unbekannt, k_letztes, k_rolle, k_verwalten)."""
+    """Meldung für die Verwaltung (meldung.py: k_name, k_doppelt, k_kurz, k_unbekannt, k_letztes, k_rolle, k_verwalten, k_kanaele)."""
 
 
 def _hash(pw, salz):
@@ -74,7 +75,18 @@ def vorhanden():
 
 def liste():
     """Für die Verwaltung: Namen ohne Hash/Salz."""
-    return [{"name": k["name"], "neu": k.get("neu", 0), "startpasswort": bool(k.get("start")), "rolle": _rolle_von(k)} for k in _lesen()]
+    return [{"name": k["name"], "neu": k.get("neu", 0), "startpasswort": bool(k.get("start")), "rolle": _rolle_von(k),
+             "kanaele": _kanaele_von(k)} for k in _lesen()]
+
+
+def _kanaele_von(k):
+    return R.kanaele_gueltig(k.get("kanaele")) if _rolle_von(k) == "inhalte" else []
+
+
+def rechte(name):
+    """(Rolle, Kanal-Liste) eines Kontos – (None, []) ohne Konto; die Liste gilt nur für „inhalte“ (leer = alle)."""
+    k = next((k for k in _lesen() if k["name"] == name), None)
+    return (_rolle_von(k), _kanaele_von(k)) if k else (None, [])
 
 
 def _rolle_von(k):
@@ -101,7 +113,7 @@ def gueltig(roh):
 
 def abdruck():
     """Name -> Hash und Rolle aller Konten (zum Vergleich vor/nach dem Einspielen einer Sicherung)."""
-    return {k["name"]: k["hash"] + ":" + _rolle_von(k) for k in _lesen()}
+    return {k["name"]: k["hash"] + ":" + _rolle_von(k) + ":" + ",".join(_kanaele_von(k)) for k in _lesen()}
 
 
 def startpasswort():
@@ -150,6 +162,8 @@ def passwort(name, pw):
             raise Fehler("k_unbekannt")
         neu = _konto(pw, name, rolle=_rolle_von(konten[i]))
         neu["neu"] = konten[i].get("neu", 0)
+        if konten[i].get("kanaele"):
+            neu["kanaele"] = konten[i]["kanaele"]
         konten[i] = neu
         _schreiben(konten)
 
@@ -178,6 +192,19 @@ def rolle_setzen(name, rolle):
         k["rolle"] = rolle
         if not _verwalter(konten):
             raise Fehler("k_verwalten")
+        _schreiben(konten)
+
+
+def kanaele_setzen(name, liste):
+    """Kanal-Liste eines Kontos mit „inhalte“ (leer = alle). Bei anderen Rollen gibt es keine Liste."""
+    with _sperre:
+        konten = _lesen()
+        k = next((k for k in konten if k["name"] == name), None)
+        if k is None:
+            raise Fehler("k_unbekannt")
+        if _rolle_von(k) != "inhalte":
+            raise Fehler("k_kanaele")
+        k["kanaele"] = R.kanaele_gueltig(liste)
         _schreiben(konten)
 
 
