@@ -2,6 +2,9 @@
 import base64, fcntl, hashlib, hmac, json, os, pty, secrets, select, signal, struct, termios, threading, time
 from .basis import log
 
+FW_LEER_S, FW_MAX_S = 600, 3600              # Ende nach 10 min ohne Eingabe, spätestens nach 60 min
+
+
 def fw_schluessel(k):
     return hmac.new(bytes.fromhex(k["schluessel"]), b"fernwartung", "sha256").digest()
 
@@ -147,6 +150,3 @@ class Terminal:
         log(f"Fernwartung: Sitzung beendet ({grund}) nach {int(time.time() - self.start)} s")
         if melden:
             self._senden(b"", ende=grund)
-
-
-# ---------- Hotspot und Einrichtungsseite ----------

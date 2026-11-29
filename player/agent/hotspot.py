@@ -3,6 +3,8 @@ import re, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .basis import HOTSPOT_IP, konfig_speichern, lauf, lesen, log, wlan_einschalten, wlan_suchen
 
+
+# ---------- Hotspot und Einrichtungsseite ----------
 class Hotspot:
     def __init__(self, player):
         self.p, self.aktiv, self.server, self.netze, self.fehler = player, False, None, [], ""
@@ -115,14 +117,3 @@ class Hotspot:
                 f"padding:0 16px;background:#111;color:#eee}}label{{display:block;margin:1em 0}}select,input,button{{display:block;width:100%;"
                 f"font:inherit;padding:.6em;margin-top:.3em;box-sizing:border-box}}button{{background:#2f7d4f;color:#fff;border:0;border-radius:6px}}"
                 f".f{{color:#f88}}h2{{margin-top:2em;font-size:1.2em}}label.k input{{display:inline;width:auto;margin-right:.5em}}</style><h1>{html.escape(t['seite_titel'])}</h1><p>{html.escape(self.p.k.get('name', ''))}</p>{inhalt}")
-
-
-# ---------- Player ----------
-# ---------- Offline-Kopie (seit 2.0 / SignageCast 0.51) ----------
-# Direktmodus ohne Server: Der Player hält auf einer eigenen Partition („SCCACHE“, ext4 – nur Images ab 0.51) die TV-Seite
-# mit allen Dateien seines Kanals und den letzten Datenstand. Chromium zeigt immer http://127.0.0.1:8891/ – ein kleiner
-# Dienst in diesem Agenten liefert Dateien aus der Kopie, holt Daten vom Server und nimmt bei einem Ausfall den letzten
-# Stand (mit „offline“: die Seite zeigt dann eigene Medien oder ein lokales Bild statt der Livestreams). Ist der Server
-# zurück, kommt die nächste Abfrage (alle 15 s) wieder von ihm – ohne Neustart. Durchsagen und Notfallbild gibt es
-# offline nicht. Dateien kommen über den Anzeige-Zugang dieses Geräts; die Liste ist signiert, jede Datei wird gegen
-# ihre SHA-256 geprüft.

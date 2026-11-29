@@ -3,6 +3,16 @@ import hashlib, hmac, json, os, re, shutil, threading, time, urllib.error, urlli
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from .basis import PC, VERSION, lauf, lesen, log
 
+
+# ---------- Offline-Kopie (seit 2.0 / SignageCast 0.51) ----------
+# Direktmodus ohne Server: Der Player hält auf einer eigenen Partition („SCCACHE“, ext4 – nur Images ab 0.51) die TV-Seite
+# mit allen Dateien seines Kanals und den letzten Datenstand. Chromium zeigt immer http://127.0.0.1:8891/ – ein kleiner
+# Dienst in diesem Agenten liefert Dateien aus der Kopie, holt Daten vom Server und nimmt bei einem Ausfall den letzten
+# Stand (mit „offline“: die Seite zeigt dann eigene Medien oder ein lokales Bild statt der Livestreams). Ist der Server
+# zurück, kommt die nächste Abfrage (alle 15 s) wieder von ihm – ohne Neustart. Durchsagen und Notfallbild gibt es
+# offline nicht. Dateien kommen über den Anzeige-Zugang dieses Geräts; die Liste ist signiert, jede Datei wird gegen
+# ihre SHA-256 geprüft.
+
 CACHE_MARKE = "SCCACHE"
 CACHE = os.environ.get("SC_CACHE", "/run/signagecast-cache")
 OFFLINE_PORT = int(os.environ.get("SC_OFFLINE_PORT", "8891"))

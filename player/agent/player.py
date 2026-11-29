@@ -9,6 +9,8 @@ from .fernnetz import Fernnetz
 from .hotspot import Hotspot
 from .offline import OFFLINE_PORT, Offline
 
+
+# ---------- Player ----------
 class Player:
     def __init__(self, k):
         self.k = k

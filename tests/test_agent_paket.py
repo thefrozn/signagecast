@@ -1,7 +1,7 @@
 # Tests für SignageCast – Player-Agent als eine Datei agent.pyz (seit 0.78.1): reproduzierbar gebaut, vom Server
 # ausgeliefert, vom Agenten und von start.sh geprüft, startbar, Module nicht über ~800 Zeilen.
 # Aufruf im Projektordner:  python3 -m unittest discover -s tests -v   (oder werkzeug/tests.sh)
-import hashlib, io, os, shutil, subprocess, sys, tempfile, unittest, zipfile
+import ast, builtins, hashlib, io, os, shutil, subprocess, sys, tempfile, unittest, zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app"))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -50,6 +50,28 @@ class Paket(unittest.TestCase):
                 with open(os.path.join(ORDNER, n)) as f:
                     self.assertLessEqual(len(f.read().splitlines()), 800, n)
         self.assertFalse(os.path.exists(os.path.join(PLAYER, "agent.py")))
+
+    def test_jeder_name_definiert(self):
+        """Jeder Name, den ein Modul liest, ist dort definiert, importiert, eingebaut oder lokal (seit 0.78.1: bei der
+        Aufteilung fehlten FW_LEER_S/FW_MAX_S in fernwartung.py – erst der Emulator fand es)."""
+        for n in sorted(os.listdir(ORDNER)):
+            if not n.endswith(".py") or n == "__init__.py":
+                continue
+            baum = ast.parse(open(os.path.join(ORDNER, n)).read())
+            bekannt = set(dir(builtins)) | {"__file__", "__name__", "__loader__"}
+            for k in ast.walk(baum):
+                if isinstance(k, ast.Name) and isinstance(k.ctx, (ast.Store, ast.Del)):
+                    bekannt.add(k.id)
+                elif isinstance(k, ast.arg):
+                    bekannt.add(k.arg)
+                elif isinstance(k, (ast.Import, ast.ImportFrom)):
+                    bekannt |= {(a.asname or a.name).split(".")[0] for a in k.names}
+                elif isinstance(k, ast.ExceptHandler) and k.name:
+                    bekannt.add(k.name)
+                elif isinstance(k, (ast.FunctionDef, ast.ClassDef)):
+                    bekannt.add(k.name)
+            gelesen = {k.id for k in ast.walk(baum) if isinstance(k, ast.Name) and isinstance(k.ctx, ast.Load)}
+            self.assertEqual(sorted(gelesen - bekannt), [], n)
 
     def test_pruefen(self):
         roh = A.paket.bauen()

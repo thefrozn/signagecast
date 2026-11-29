@@ -357,6 +357,49 @@ class Fernwartung(unittest.TestCase):
         self.assertEqual(p.terminal.aufrufe, [("schliessen", ("server",), {"melden": False})])
 
 
+class TerminalSitzung(unittest.TestCase):
+    """Fernwartung: Ausgabe der Shell lesen, verschlüsselt senden; Ende bei Leerlauf, Zeitgrenze und beendeter Shell
+    (seit 0.78.1 – der Lese-Faden lief vorher in keinem Test)."""
+    def sitzung(self, **zeiten):
+        import subprocess as sp
+        herr, knecht = os.openpty()
+        kind = sp.Popen(["sleep", "30"], start_new_session=True)    # steht für die Shell (eigene Prozessgruppe)
+        t = A.Terminal.__new__(A.Terminal)
+        t.server, t.sid, t.s = Aufzeichnung(anfrage=(200, b'{"offen": true}')), "ab" * 16, A.fw_schluessel({"schluessel": "11" * 32})
+        t.offen, t.grund, t.start = True, "", time.time()
+        t.eingabe_zeit, t.n_ein, t.n_aus, t.groesse_rev = t.start, 0, 0, 0
+        t.sperre, t.pid, t.fd = __import__("threading").Lock(), kind.pid, herr
+        for k, v in zeiten.items():
+            setattr(t, k, v)
+        self.addCleanup(lambda: (kind.kill(), kind.wait()))
+        return t, knecht
+
+    def gesendet(self, t):
+        return [a[1] for n, a, kw in t.server.aufrufe if n == "anfrage" and a[0] == "/player/terminal/aus"]
+
+    def test_ausgabe_und_ende(self):
+        t, knecht = self.sitzung()
+        os.write(knecht, b"hallo vom pi\n")            # das PTY macht daraus \r\n
+        faden = __import__("threading").Thread(target=t._lesen, daemon=True)
+        faden.start()
+        time.sleep(0.8)
+        os.close(knecht)                                    # Shell beendet: EIO am PTY
+        faden.join(5)
+        self.assertFalse(faden.is_alive())
+        d = self.gesendet(t)
+        self.assertEqual(A.fw_entschluesseln(t.s, d[0]["daten"]), b"hallo vom pi\r\n")
+        self.assertEqual((t.offen, t.grund, d[-1].get("ende")), (False, "beendet", "beendet"))
+
+    def test_leerlauf_und_zeitgrenze(self):
+        for zeiten, grund in (({"eingabe_zeit": time.time() - A.FW_LEER_S - 1}, "leerlauf"),
+                              ({"start": time.time() - A.FW_MAX_S - 1}, "zeitgrenze")):
+            t, knecht = self.sitzung(**zeiten)
+            t._lesen()
+            os.close(knecht)
+            self.assertEqual((t.offen, t.grund), (False, grund))
+            self.assertEqual(self.gesendet(t)[-1].get("ende"), grund)
+
+
 class Direktmodus(unittest.TestCase):
     def test_drei_probleme_eine_stunde_stream(self):
         p = spieler()

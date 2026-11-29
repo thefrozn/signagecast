@@ -309,7 +309,6 @@ def phys_adresse(dev):
     return m.group(1) if m else "1.0.0.0"
 
 
-# ---------- Anzeige: mpv über JSON-IPC ----------
 def datei_hash(pfad):
     try:
         with open(pfad, "rb") as f:

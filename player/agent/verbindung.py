@@ -2,6 +2,8 @@
 import hmac, json, time, urllib.error, urllib.request
 from .basis import VERSION
 
+
+# ---------- Server ----------
 class Server:
     def __init__(self, k):
         self.k, self.versatz = k, 0
@@ -46,6 +48,3 @@ class Server:
         except urllib.error.HTTPError as f:
             return f.code, f.read(), f.headers
 
-
-# ---------- Fernwartung (seit 1.3) ----------
-FW_LEER_S, FW_MAX_S = 600, 3600

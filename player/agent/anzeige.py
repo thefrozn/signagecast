@@ -2,6 +2,8 @@
 import json, os, re, shutil, signal, socket, subprocess, threading, time
 from .basis import LAUF, PC, SOCK, STANDARD_ANZEIGE, glob_liste, lauf, lesen, log
 
+
+# ---------- Anzeige: mpv über JSON-IPC ----------
 class Anzeige:
     def __init__(self):
         self.proc, self.sock, self.puffer, self.antworten, self.nr, self.gestartet = None, None, b"", {}, 0, 0
@@ -405,6 +407,3 @@ def ton_geraet():
     """(Art, Karte, Gerät) aus hdmi_ton(), z. B. ("hdmi", "vc4hdmi0", "0") – oder None (kein HDMI-Ton gefunden)."""
     m = re.match(r"alsa/(hdmi|plughw):CARD=(\w+),DEV=(\d+)$", hdmi_ton())
     return m.groups() if m else None
-
-
-# ---------- Server ----------
