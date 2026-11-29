@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.78.0 (unreleased)
+## v0.78.0 (2026-11-29)
 - **Channels per account:** an account with the role *Content* can be limited to channels – tick them in its row
   under Settings → Accounts & access (only shown with more than one channel). None ticked = all channels, so nothing
   changes for existing accounts.
