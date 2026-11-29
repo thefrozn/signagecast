@@ -20,7 +20,7 @@ Since 0.65 the admin page follows four simple ideas (details for developers: [UI
 - **The menu lists things.** Each menu item is something you create and look after: channels, devices, layouts, data
   sources, media, live videos and radio stations. Click one and you see the list; click an entry and you see its details.
 - **Settings are tiles.** Everything you set up once for the whole server is under **Settings** at the right end of the
-  menu – one tile per topic, each with one sentence and its state (e.g. “connected”, “2 accesses”).
+  menu – one tile per topic, each with one sentence and its state (e.g. “connected”, “2 accounts”).
 - **Actions sit in the header.** **📢 Announcement** and **⚠ Emergency** are always at the top right, on every page.
   The emergency button turns red while an emergency screen is shown.
 - **Rare things are folded away.** Options you seldom need are under “Advanced”; open it only when you need it.
@@ -37,7 +37,7 @@ Since 0.65 the admin page follows four simple ideas (details for developers: [UI
 | **Radio stations** | – | Your stations, suggestions for your location, search by name |
 | **Settings** | tiles | General · Home Assistant · Notifications · **Accounts & access** · AI assistants · Storage locations · Announcement panel · Live videos (nightly search, minutes per stream, daylight, blocked words, YouTube API) · Remote sites · **System** (health, updates incl. the player images for new devices, backup, log) |
 
-**Accounts & access** collects every way to log in to SignageCast: the admin login, the accesses of the announcement
+**Accounts & access** collects every way to log in to SignageCast: the admin login, the accounts of the announcement
 panel, the computers of AI assistants and the webhook key. Keys for other services (Home Assistant token, Telegram,
 SMB/WebDAV passwords, YouTube API key, Tailscale) stay with their connection; the tile links to them.
 

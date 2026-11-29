@@ -31,7 +31,7 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Radio station | Radiosender | An audio stream played as sound. | Radio (for one station / für einen Sender) |
 | Storage location | Speicherort | An SMB/WebDAV/server folder used in file dialogs. | Freigabe, Laufwerk |
 | Remote site | Fernstandort | A place outside the home network reached via Tailscale/Headscale. | VPN |
-| Access | Zugang | A login for a person or computer (panel, AI assistant, admin). Anmeldung für Person oder Computer. | Konto (for machines / für Rechner), Benutzer |
+| Account | Zugang | A login for a person or computer (panel, AI assistant, admin). Anmeldung für Person oder Computer. | Access (EN), Konto (DE, for machines / für Rechner), Benutzer |
 | Backup | Sicherung | Encrypted copy of all settings. | Export |
 | Log | Protokoll | List of changes and events. | Verlauf (page-wide / seitenweit) |
 | History | Verlauf | The log of one thing on its detail page. Protokoll eines einzelnen Dings. | – |
