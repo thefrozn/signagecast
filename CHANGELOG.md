@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.74.0 (unreleased)
+- **Video window from a playlist:** Channels → Video → *Own media from* – a playlist instead of all files marked for the
+  video window, with its durations and time rules (for “own media” and “mixed”).
+- **Clips from a playlist:** new clip source *Playlist* – at the set minutes the playlist plays once (pictures for their
+  duration, videos whole), then the rotation continues. E.g. a short info block at :00 and :30.
+- **Offline copy:** players without the server now also have the videos of their playlists (element, video window,
+  clips, fallback); if space is short they drop out first.
+- **Fallback playlist:** *When nothing plays* names a playlist for times without any valid entry – otherwise the element
+  is hidden as before.
+- **Timeline:** new tab on a playlist – the next 14 days per half hour, gaps light.
+- A playlist used by a channel, a clip or as a fallback cannot be deleted (like one shown by a layout).
+- **MCP:** `save_clip` with source `playlist`; new `set_tv_video` (video source and playlist of a TV).
+- Measured against 0.73.0 (template *Snack bar*): stream 96.3 → 97.3 % CPU, 869 → 870 MB, 25 fps, 0 dropped; direct mode
+  74.0 → 74.4 % CPU, 594 → 593 MB, 60 fps, 0 stutters. 694 → 701 tests.
+
 ## v0.73.0 (2026-11-29)
 - **Media › Playlists – galleries become playlists.** Existing galleries are fixed playlists now, nothing to do; layouts,
   backgrounds and linked storage-location folders keep working.
