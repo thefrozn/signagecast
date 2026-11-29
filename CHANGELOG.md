@@ -1,5 +1,26 @@
 # Changelog
 
+## v0.78.0 (unreleased)
+- **Channels per account:** an account with the role *Content* can be limited to channels – tick them in its row
+  under Settings → Accounts & access (only shown with more than one channel). None ticked = all channels, so nothing
+  changes for existing accounts.
+- A limited account changes only its channels (it cannot add, delete or reorder channels), only layouts no other
+  channel shows (as layout, in the schedule or carousel) and only clips that run only on its channels. Announcement,
+  message, layout override, emergency, TV on/off, reload and device commands go only to its channels – “all channels”
+  becomes *its* channels. Media, playlists, data sources, radio and live videos are shared by all channels and stay
+  allowed. Other channels, locked layouts and clips stay visible with the note *View only*.
+- Checked on 19090 before a request reaches the service (like the roles in 0.77); a refused request gets a clear
+  message. A new channel list ends that account's sessions, also when a backup with another list is restored.
+  Cockpit and *Manage* accounts may do everything.
+- **Tested:** 746 automatic tests (16 new for channel limits). Fresh Proxmox LXC: a *Content* account limited to
+  one of two channels over https on 19090 – own channel, reload and announcements allowed (“all” arrives as its
+  channel), other channel, shared layout, adding a channel and “restart sound” refused; other channel unchanged; admin
+  pages for *Manage* and the limited account without JavaScript errors (*View only* on the other channel and layout).
+  Docker: 0.77.0 image, then the new image on the same volume – `admin` keeps *Manage* without a channel list, login
+  without a name still works, the limit works over http. Measured against 0.77.0 on the same machine, alternating, two
+  runs each: stream 100.1 % CPU / 869 MB (0.77: 99.5 % / 868 MB), 25 fps, no lost frames; direct mode 70.6 % / 593 MB
+  (71.3 % / 589 MB), 60 fps, no stutter over 50 ms.
+
 ## v0.77.0 (2026-11-29)
 - **Roles for admin accounts:** each account on port 19090 has a role – *Manage* (everything), *Content* (channels,
   layouts, playlists, media, clips, data sources, radio, live videos, announcement, message, emergency; TVs on/off)
