@@ -3,7 +3,7 @@
 # den Ordner nachziehen. Bricht etwas mittendrin ab (Ausnahme, Absturz, Stromausfall), bleibt die alte Datei unversehrt.
 # Mehrere Threads, die dieselbe Datei schreiben, warten aufeinander (sonst überschrieben sie sich die .tmp-Datei).
 # Vorbereitung für einen späteren Umstieg auf SQLite: wer speichert, geht nur noch über schreiben()/roh_schreiben().
-# Der Player (player/agent.py) läuft auf einem anderen Gerät und hat dafür seine eigene, gleich arbeitende Funktion.
+# Der Player (player/agent/) läuft auf einem anderen Gerät und hat dafür seine eigene, gleich arbeitende Funktion.
 import json, os, threading
 
 _sperren = {}

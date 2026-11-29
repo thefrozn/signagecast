@@ -27,6 +27,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends mmd
   dosfstools e2fsprogs shim-signed grub-efi-amd64-signed python3 xz-utils ca-certificates gpg >/dev/null
 
 echo "== Debian 13 mit Player"
+python3 "$PLAYER/agent/paket.py" "$A/agent.pyz"        # Agent als eine Datei (seit 0.78.1)
 # Pakete: Kernel + live-boot (startet aus dem squashfs), Netz (NetworkManager, auch Hotspot), Anzeige wie beim Pi
 # (mpv für Stream und Hinweise, cage + Chromium für den Direktmodus), Grafik- und Video-Treiber (VAAPI), Firmware für
 # gängige WLAN-Karten und Grafik, Mikrocode. Kein Desktop, kein SSH.
@@ -41,7 +42,7 @@ PAKETE="linux-image-amd64 live-boot systemd-sysv systemd-timesyncd udev dbus kmo
 mmdebstrap --variant=minbase --architectures=amd64 --components="main contrib non-free non-free-firmware" \
   --include="$(echo $PAKETE | tr ' ' ',')" \
   --customize-hook='mkdir -p "$1/usr/lib/signagecast-player"' \
-  --customize-hook="copy-in $PLAYER/agent.py $PLAYER/start.sh $HIER/medium.sh /usr/lib/signagecast-player/" \
+  --customize-hook="copy-in $A/agent.pyz $PLAYER/start.sh $HIER/medium.sh /usr/lib/signagecast-player/" \
   --customize-hook="copy-in $PLAYER/signagecast-player.service /etc/systemd/system/" \
   --customize-hook="copy-in $PLAYER/tailscale.sh /tmp/" \
   --customize-hook="chroot \"\$1\" /bin/sh -eu < $HIER/einrichten.sh" \

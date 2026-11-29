@@ -260,7 +260,7 @@ A player at another place (office, holiday flat) reaches SignageCast through **T
 
 - The image is the official **Raspberry Pi OS Lite (64 bit)** plus `mpv`, `qrencode`, `overlayroot`, for direct mode
   `chromium`, `cage`, `seatd`, `grim`, `wlr-randr`, and the player
-  (`player/agent.py`), built by GitHub Actions for every release (`player/bauen.sh`). The admin writes the device file
+  (`player/agent/`, on the device one file `agent.pyz` since 0.78.1), built by GitHub Actions for every release (`player/bauen.sh`). The admin writes the device file
   (server address, device key, Wi-Fi) into a placeholder on the boot partition while you download – no mounting, so it
   works in Docker and on a NAS too.
 - **Pull only:** the Pi reports every 15 s to `http://<server>:8890/player/…` and picks up settings and commands. No
@@ -272,6 +272,10 @@ A player at another place (office, holiday flat) reaches SignageCast through **T
   Everything that must survive a restart is in `signagecast.json` on the boot partition. System updates switch
   write protection off for a moment and restart twice.
 - The player software updates itself from your server; a new image is only needed for a new Raspberry Pi OS.
+  Since 0.78.1 the agent is one file `agent.pyz` (Python zipapp): the Pi checks the checksum and every module before
+  it writes the file in one step, and falls back to the built-in agent after three failed starts. **Images before
+  0.78.1** still expect the old single `agent.py` and keep their agent – write a new image once. *The new update path
+  is tested with a simulated Pi, not yet on a real Pi.*
 
 ## If something does not work
 
@@ -558,7 +562,7 @@ Anleitung: [REMOTE.md](REMOTE.md#deutsch-kurz).
 
 - Das Image ist das offizielle **Raspberry Pi OS Lite (64 bit)** mit `mpv`, `qrencode`, `overlayroot`, für den
   Direktmodus `chromium`, `cage`, `seatd`, `grim`, `wlr-randr`, und dem Player
-  (`player/agent.py`), gebaut von GitHub Actions zu jedem Release (`player/bauen.sh`). Die Verwaltung schreibt die
+  (`player/agent/`, auf dem Gerät seit 0.78.1 eine Datei `agent.pyz`), gebaut von GitHub Actions zu jedem Release (`player/bauen.sh`). Die Verwaltung schreibt die
   Gerätedatei (Server-Adresse, Geräteschlüssel, WLAN) beim Herunterladen in einen Platzhalter auf der Boot-Partition –
   ohne Einhängen, darum geht es auch im Docker-Container und auf dem NAS.
 - **Nur Abholen:** Der Pi meldet sich alle 15 s unter `http://<Server>:8890/player/…` und holt Einstellungen und Befehle.
@@ -570,6 +574,10 @@ Anleitung: [REMOTE.md](REMOTE.md#deutsch-kurz).
   schaden nicht. Was einen Neustart überstehen muss, steht in `signagecast.json` auf der Boot-Partition. Systemupdates
   schalten den Schreibschutz kurz aus und starten zweimal neu.
 - Die Player-Software aktualisiert sich von deinem Server; ein neues Image braucht es nur für ein neues Raspberry Pi OS.
+  Seit 0.78.1 ist der Agent eine Datei `agent.pyz` (Python-zipapp): Der Pi prüft Prüfsumme und jedes Modul, bevor er
+  die Datei in einem Schritt schreibt, und nimmt nach drei Fehlstarts den eingebauten Agenten. **Images vor 0.78.1**
+  erwarten noch die alte Einzeldatei `agent.py` und behalten ihren Agenten – einmal ein neues Image schreiben. *Der neue
+  Update-Weg ist mit einem simulierten Pi getestet, noch nicht auf einem echten Pi.*
 
 ## Wenn etwas nicht klappt
 

@@ -6,7 +6,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 python3 -m unittest discover -s tests "$@"
-python3 -m py_compile app/*.py
+python3 -m py_compile app/*.py player/agent/*.py
 if command -v shellcheck >/dev/null 2>&1; then
   shellcheck -S warning install.sh installieren.sh werkzeug/aktualisieren.sh werkzeug/tests.sh render/tv-render.sh docker/start.sh \
     proxmox/ct.sh iso/bauen.sh iso/spaet.sh iso/ersteinrichtung.sh

@@ -439,7 +439,7 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
             PL.datei_ablegen(g, ".log", roh[-300_000:])
             antwort, typ = b'{"ok": true}', "application/json"
         elif pfad == "/player/agent":
-            antwort, typ = open(PL.AGENT, "rb").read(), "text/x-python"
+            antwort, typ = PL.agent_paket()[0], "text/x-python"   # seit 0.78.1 agent.pyz
         elif pfad == "/player/offline":                 # Dateiliste für die Offline-Kopie (seit 0.51)
             antwort, typ = json.dumps(offline_dateien(g) or {"ok": True, "stand": "", "version": VERSION, "grenze_mb": 0, "dateien": []}).encode(), "application/json"
         elif pfad in ("/player/terminal/ein", "/player/terminal/aus"):   # Fernwartung (seit 0.33)

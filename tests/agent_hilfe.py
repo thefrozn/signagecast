@@ -37,3 +37,22 @@ def ersetzt(**werte):
     finally:
         for m, n, w in reversed(alt):
             setattr(m, n, w)
+
+
+class _Weitergabe:
+    """Wie das Modul agent, aber „agent.name = wert“ ersetzt den Namen in jedem Modul des Agenten, das ihn kennt – für die
+    älteren Tests, die Namen direkt am Modul ersetzen (bis 0.78.0 war der Agent eine Datei)."""
+    def __getattr__(self, name):
+        return getattr(lade(), name)
+
+    def __setattr__(self, name, wert):
+        treffer = [m for m in module() if name in vars(m)]
+        if not treffer:
+            raise AttributeError(f"Agent kennt nicht: {name}")
+        for m in treffer:
+            setattr(m, name, wert)
+
+
+def agent():
+    lade()
+    return _Weitergabe()

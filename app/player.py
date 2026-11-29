@@ -16,7 +16,7 @@
 # PC-Player (seit 0.36, experimentell): derselbe Agent auf x86-64-Geräten mit UEFI – eigenes Grundimage (ISO, auch für
 # USB-Sticks), Modell „pc“, Direktmodus als Standard. Browser-Gerät (seit 0.36): kein Agent, nur ein geheimer Link
 # /anzeige/<Schlüssel> für eine beliebige Kiosk-Live-CD oder einen Browser im Vollbild; online = die Seite ruft Daten ab.
-import hashlib, hmac, json, lzma, os, re, secrets, shutil, subprocess, threading, time, urllib.request, zlib
+import hashlib, hmac, importlib.util, json, lzma, os, re, secrets, shutil, subprocess, threading, time, urllib.request, zlib
 import jsondatei as JD
 
 from streams import DATEN
@@ -27,7 +27,7 @@ import speicher as SP
 import offline as OFF
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AGENT = os.path.join(BASIS, "player", "agent.py")
+AGENT_ORDNER = os.path.join(BASIS, "player", "agent")    # seit 0.78.1 Module; ausgeliefert als eine Datei agent.pyz
 DATEI = os.path.join(DATEN, "player.json")
 ORDNER = os.path.join(DATEN, "player")
 GRUND = os.path.join(ORDNER, "basis")
@@ -778,11 +778,42 @@ def ram_knapp_direkt(mb):
     return isinstance(mb, int) and not isinstance(mb, bool) and 0 < mb < RAM_DIREKT_MIN
 
 
+_agent = {"zeichen": None, "roh": b"", "hash": "", "paket": None}
+_agent_sperre = threading.Lock()
+
+
+def agent_paket():
+    """(agent.pyz als Bytes, SHA-256) – gebaut mit player/agent/paket.py, neu nur, wenn sich ein Modul geändert hat
+    (jede Meldung fragt die Prüfsumme ab: hier nur ein stat je Modul). Fehlt der Ordner: (b"", "")."""
+    with _agent_sperre:
+        try:
+            zeichen = []
+            for n in sorted(os.listdir(AGENT_ORDNER)):
+                if n.endswith(".py"):
+                    s = os.stat(os.path.join(AGENT_ORDNER, n))
+                    zeichen.append((n, s.st_mtime_ns, s.st_size))
+            zeichen = tuple(zeichen)
+        except OSError:
+            return b"", ""
+        if zeichen != _agent["zeichen"]:
+            if _agent["paket"] is None:
+                spec = importlib.util.spec_from_file_location("sc_agent_paket", os.path.join(AGENT_ORDNER, "paket.py"))
+                _agent["paket"] = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(_agent["paket"])
+            roh = _agent["paket"].bauen(AGENT_ORDNER)
+            _agent.update(zeichen=zeichen, roh=roh, hash=hashlib.sha256(roh).hexdigest())
+        return _agent["roh"], _agent["hash"]
+
+
 def agent_hash():
-    try:
-        return hashlib.sha256(open(AGENT, "rb").read()).hexdigest()
-    except OSError:
-        return ""
+    return agent_paket()[1]
+
+
+def agent_pyz(version):
+    """Nimmt dieser Agent ein agent.pyz an? Erst ab Agent 2.1 (SignageCast 0.78.1). Ältere erwarten eine einzelne
+    agent.py, würden das Paket bei jeder Meldung laden und verwerfen – sie bekommen kein Update angeboten (neues Image)."""
+    m = re.fullmatch(r"(\d+)\.(\d+)", str(version or ""))
+    return bool(m) and (int(m[1]), int(m[2])) >= (2, 1)
 
 
 def melden(g, bericht, ip, stream, bildschirm):
@@ -812,7 +843,7 @@ def melden(g, bericht, ip, stream, bildschirm):
             "drehung": g["drehung"], "aufloesung": g["aufloesung"], "hwdec": g["hwdec"], "schreibschutz": g["schreibschutz"],
             "bildschirm": bildschirm, "befehle": [{"id": b["id"], "art": b["art"]} for b in offen],
             "wlan": {"rev": g["wlan_soll"]["rev"], "netze": g["wlan_soll"]["netze"]} if g.get("wlan_soll") else None,
-            "agent": agent_hash(), "terminal": FW.fuer_meldung(g) if bericht.get("fernwartung") else None}
+            "agent": agent_hash() if agent_pyz(bericht.get("version")) else "", "terminal": FW.fuer_meldung(g) if bericht.get("fernwartung") else None}
 
 
 def ergebnisse_merken(g, liste):

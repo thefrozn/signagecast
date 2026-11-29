@@ -86,7 +86,8 @@ class Player023(unittest.TestCase):
 
     def test_signatur_wie_agent(self):
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
         PL = self.PL
         g = PL.neu({"name": "Flur"}, set())
         gesendet = {}
@@ -192,7 +193,8 @@ class Direktmodus024(unittest.TestCase):
     def test_schluessel_wie_agent(self):
         import types
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
         PL = self.PL
         g = PL.neu({"name": "Flur", "tv": "tv"}, {"tv"})
         k = {"id": g["id"], "schluessel": g["schluessel"], "server": "http://x:8890"}
@@ -264,7 +266,8 @@ class Direktmodus024(unittest.TestCase):
         a = PL.melden(g, {"modell": "Raspberry Pi 4 Model B Rev 1.5", "ram_mb": 906}, "1.2.3.4", None, None)
         self.assertEqual(a["modus"], "direkt")
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
         alt = agent.lesen
         try:
             agent.lesen = lambda pfad, vorgabe="": "MemTotal:        1897892 kB\nMemFree:  100 kB\n" if pfad == "/proc/meminfo" else alt(pfad, vorgabe)
@@ -277,7 +280,8 @@ class Direktmodus024(unittest.TestCase):
     def test_agent_umschalten_und_rueckfall(self):
         """Agent: Direktmodus startet den Browser statt mpv; drei Abstürze -> eine Stunde Stream; „Player neu“ setzt zurück."""
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
 
         class Falsch:
             def __init__(self):
@@ -346,7 +350,8 @@ class Kopplung025(unittest.TestCase):
         PL.kopplungen.clear()
         PL.koppel_zeiten.clear()
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
         self.agent, self.ordner = agent, d
 
     def test_gruppe_wie_agent(self):
@@ -629,7 +634,8 @@ class PcPlayer036(unittest.TestCase):
 
     def test_agent_pc_erkennung(self):
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
         alt = agent.PC, agent.lesen, agent.glob_liste
         werte = {"/sys/class/dmi/id/sys_vendor": "LENOVO", "/sys/class/dmi/id/product_version": "ThinkCentre M720q",
                  "/sys/class/dmi/id/product_name": "10T7S0A600", "/sys/class/hwmon/hwmon1/name": "coretemp",

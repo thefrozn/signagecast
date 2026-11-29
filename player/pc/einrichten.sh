@@ -1,6 +1,7 @@
 # SignageCast PC-Player – im chroot des Images (von bauen.sh über mmdebstrap aufgerufen, /bin/sh -eu)
 export DEBIAN_FRONTEND=noninteractive
-chmod 755 /usr/lib/signagecast-player/agent.py /usr/lib/signagecast-player/start.sh /usr/lib/signagecast-player/medium.sh
+chmod 644 /usr/lib/signagecast-player/agent.pyz
+chmod 755 /usr/lib/signagecast-player/start.sh /usr/lib/signagecast-player/medium.sh
 chmod 644 /etc/systemd/system/signagecast-player.service
 # Merkmal: dieser Player ist ein PC (der Agent passt Modell, Ausgänge, Ton, Schreibschutz und Updates daran an)
 echo "SignageCast PC-Player (Debian 13 amd64, live)" > /etc/signagecast-pc

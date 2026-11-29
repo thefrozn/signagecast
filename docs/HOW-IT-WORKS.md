@@ -86,7 +86,7 @@ not changed. A test checks that every field `tv_daten()` delivers is also set by
   `/player/melden`; the answer carries a fingerprint of everything their channel needs. When it changes, the player
   asks `/player/offline` (signed like all player answers) for the list – path, size, SHA-256 and rank (0 page, 1 layout
   pictures, 2 gallery/PDF, 3 own media; `app/offline.py`) – and fetches the files through its display access
-  (`/anzeige` cookie, only its own channel). On the player (`player/agent.py`, class `Offline`): partition `SCCACHE`
+  (`/anzeige` cookie, only its own channel). On the player (`player/agent/offline.py`, class `Offline`): partition `SCCACHE`
   (ext4, mounted `noexec`), files stored under their checksum, a local service on `127.0.0.1:8891` that serves the
   copy, passes live data through and, when the server does not answer, returns the last `daten.json` with `offline`
   and `player_offline` set and without streams, clips, radio, announcement, alarm and message. The limit

@@ -52,7 +52,10 @@ cp -L /etc/resolv.conf "$A/root/etc/resolv.conf"
 
 echo "== Player einbauen"
 install -d "$A/root/usr/lib/signagecast-player"
-install -m 755 "$HIER/agent.py" "$HIER/start.sh" "$A/root/usr/lib/signagecast-player/"
+# Agent als eine Datei (seit 0.78.1 zipapp aus player/agent/, reproduzierbar – dieselbe Prüfsumme wie vom Server)
+python3 "$HIER/agent/paket.py" "$A/agent.pyz"
+install -m 644 "$A/agent.pyz" "$A/root/usr/lib/signagecast-player/"
+install -m 755 "$HIER/start.sh" "$A/root/usr/lib/signagecast-player/"
 install -m 644 "$HIER/signagecast-player.service" "$A/root/etc/systemd/system/"
 install -m 644 "$HIER/tailscale.sh" "$A/root/tmp/tailscale.sh"
 chroot "$A/root" /bin/sh -eu <<'CHROOT'

@@ -26,7 +26,8 @@ class Fernwartung033(unittest.TestCase):
 
     def agent(self):
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
         return agent
 
     def test_verschluesselung_wie_agent(self):
@@ -379,8 +380,9 @@ class Offline051(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent, offline, player
-        cls.A, cls.OFF, cls.PL = agent, offline, player
+        import offline, player
+        from agent_hilfe import agent
+        cls.A, cls.OFF, cls.PL = agent(), offline, player
 
     def test_grenze_und_auswahl(self):
         OFF, A = self.OFF, self.A
@@ -649,7 +651,7 @@ class Offline051(unittest.TestCase):
         self.assertEqual(tv.count("offlineKeinSpeicher:"), 2)
         self.assertIn("SCCACHE", lies("player", "bauen.sh"))
         self.assertIn("SCCACHE", lies("player", "pc", "bauen.sh"))
-        self.assertIn('CACHE_MARKE = "SCCACHE"', lies("player", "agent.py"))
+        self.assertIn('CACHE_MARKE = "SCCACHE"', lies("player", "agent", "offline.py"))
 
 
 if __name__ == "__main__":

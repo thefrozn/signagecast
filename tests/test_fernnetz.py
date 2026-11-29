@@ -247,7 +247,8 @@ class Fernnetz041(unittest.TestCase):
         """Agent: tailscaled starten, mit dem Schlüssel aus einer Datei beitreten, Schlüssel löschen, Zustand sichern, melden."""
         import types, stat
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
         o = self.ordner
         bin_ = os.path.join(o, "bin"); os.makedirs(bin_)
         with open(os.path.join(bin_, "tailscaled"), "w") as f:
@@ -320,7 +321,8 @@ elif "up" in a:
         """Agent im Link-Modus: Tag abgelehnt → ohne Tag, Link melden (über das Heimnetz), danach Tailnet; entfernt → abmelden."""
         import types, stat
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
         o = self.ordner
         bin_ = os.path.join(o, "bin"); os.makedirs(bin_)
         with open(os.path.join(bin_, "tailscaled"), "w") as f:
@@ -486,7 +488,8 @@ class Wlan0421(unittest.TestCase):
     """0.42.1: Raspberry Pi OS lässt WLAN im NetworkManager aus, bis eine Region gesetzt ist – der Agent schaltet es ein."""
     def setUp(self):
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "player"))
-        import agent
+        from agent_hilfe import agent as _agent
+        agent = _agent()
         self.agent = agent
 
     def test_funk_an_vor_den_netzen(self):

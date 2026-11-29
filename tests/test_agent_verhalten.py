@@ -32,8 +32,8 @@ class Aufzeichnung:
 
 
 def gueltiger_agent():
-    """Was der Agent als Update annimmt: bis 0.78.0 eine Python-Datei."""
-    return b"print('neu')\n"
+    """Was der Agent als Update annimmt: bis 0.78.0 eine Python-Datei, seit 0.78.1 ein vollständiges agent.pyz."""
+    return A.paket.bauen()
 
 
 def spieler(**k):
