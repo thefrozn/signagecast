@@ -43,7 +43,7 @@ D = [  # ---------- Datendienst: TV-Seite (offen, nur 127.0.0.1) ----------
     ("tv_m_allgemein", "d", "POST", "/meldung/allgemein", {"grund": "x", "ende": True}, "player_tv"),
 ]
 
-for _p in ("status", "einstellungen", "ki", "fernnetz", "alarm", "einspieler", "galerie", "galerie/ordner", "ha/einrichtung",
+for _p in ("status", "einstellungen", "ki", "fernnetz", "alarm", "einspieler", "galerie", "galerie/ordner", "galerie/zeitleiste?id=ab", "ha/einrichtung",
            "ha/entitaeten", "ha/quellen?tv=tv", "ha/test", "layouts/format", "layouts/version?id=standard", "layouts/versionen?id=standard",
            "leistung", "mediathek", "ort/suche?q=Berlin", "player", "protokoll", "pult", "quellen/daten?id=ab", "quellen/status",
            "radio/suche?q=x", "radio/vorschlaege", "sicherung", "sicherungen", "speicher", "speicherorte",

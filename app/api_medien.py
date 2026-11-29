@@ -169,7 +169,7 @@ def einspieler_schleife():
     while True:
         neu = {}
         for x in einst()["einspieler"]:
-            if not x["aktiv"]:
+            if not x["aktiv"] or x["quelle"] == "playlist":   # Playlist (seit 0.74): Dateien liegen schon hier
                 continue
             try:
                 neu[x["id"]] = einspieler_aufloesen(x)
@@ -177,7 +177,7 @@ def einspieler_schleife():
                 neu[x["id"]] = dict(zustand.get("einspieler", {}).get(x["id"], {}), fehler=str(ex)[:200], fehler_m=M.als_dict(ex))
             if x["puffer"] == "vorab":
                 neu[x["id"]] = einspieler_vorladen(x, neu[x["id"]])
-        einspieler_aufraeumen({x["id"] for x in einst()["einspieler"] if x["aktiv"] and x["puffer"] == "vorab"})
+        einspieler_aufraeumen({x["id"] for x in einst()["einspieler"] if x["aktiv"] and x["puffer"] == "vorab" and x["quelle"] != "playlist"})
         zustand["einspieler"] = neu
         einspieler_neu.wait(300)
         einspieler_neu.clear()
@@ -580,6 +580,13 @@ class MedienRouten:
         # seit 0.45: Ordner, Belegung, Grenze
         return self.antwort(200, dict(galerie_stand(), ok=True))
 
+    def get_galerie_zeitleiste(self, pfad, q):
+        # seit 0.74: wann laufen wie viele Einträge (14 Tage, je 30 min)
+        oid = (q.get("id") or [""])[0]
+        if oid not in {o["id"] for o in einst()["galerie"]["ordner"]}:
+            return self.antwort(404, {"ok": False})
+        return self.antwort(200, dict(pl_zeitleiste(oid), ok=True))
+
     def get_galerie_ordner(self, pfad, q):
         oid = (q.get("id") or [""])[0]
         if oid not in {o["id"] for o in einst()["galerie"]["ordner"]}:
@@ -630,9 +637,12 @@ class MedienRouten:
                 if o["id"] == oid:
                     if d.get("art") == "auto" and o.get("quelle"):
                         raise M.Meldung("pl_auto_quelle")
-                    o.update({k: d[k] for k in ("art", "schlagwort", "reihenfolge", "dauer") if k in d})
+                    o.update({k: d[k] for k in ("art", "schlagwort", "reihenfolge", "dauer", "ersatz") if k in d})
         elif a == "loeschen":
             benutzt = [l["name"] for l in einst()["layouts"] if galerie_im_layout(l, oid)]
+            benutzt += [t["name"] for t in einst()["fernseher"] if t.get("medien_playlist") == oid]          # seit 0.74
+            benutzt += [x["name"] for x in einst()["einspieler"] if x.get("playlist") == oid]
+            benutzt += [o["name"] for o in ordner if o.get("ersatz") == oid and o["id"] != oid]
             if benutzt:
                 raise M.Meldung("gal_benutzt", layouts=", ".join(benutzt))
             ordner = [o for o in ordner if o["id"] != oid]
@@ -744,6 +754,7 @@ class MedienRouten:
 
 # Routen: (Methode, Art, Pfad oder Muster, Platz in der ursprünglichen Kette, Bearbeiter-Methode)
 ROUTEN = [
+    ('GET', 'exakt', ['/api/galerie/zeitleiste'], 0, 'get_galerie_zeitleiste'),   # seit 0.74
     ('POST', 'exakt', ['/api/galerie/eintrag'], 0, 'post_galerie_eintrag'),   # seit 0.73
     ('GET', 'exakt', ['/api/mediathek'], 8, 'get_mediathek'),
     ('GET', 'exakt', ['/api/galerie'], 9, 'get_galerie'),
@@ -765,7 +776,7 @@ ROUTEN = [
 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
 from api_speicherorte import abgleich, abgleich_jetzt, abgleich_status   # noqa: E402
-from api_playlists import pl_folien   # noqa: E402
+from api_playlists import pl_folien, pl_zeitleiste   # noqa: E402
 from kern import BILDER, ORTE, einspieler_neu, einst, einst_aussen, zustand   # noqa: E402
 from kette import fernseher_reste_entfernen   # noqa: E402
 from tvseite import datei_mit_range   # noqa: E402

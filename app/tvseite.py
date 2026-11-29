@@ -195,8 +195,11 @@ def tv_daten(tv_id, vorschau_layout=None, entwurf=None, kette=False):
     liste = [x for x in streams.liste if x["kategorie"] not in t["kategorien_aus"]] \
         if v["aktiv"] and t["video"] and hat_video and quelle != "medien" else []
     ok = mt_ok()                                  # seit 0.72: Gültigkeit aus der Mediathek
-    alle_medien = [{"id": m["id"], "name": m["name"], "art": m["art"], "url": f"/medien/{m['datei']}", "dauer_s": m["dauer_s"]}
-                   for m in e["medien"] if m["aktiv"] and ok(m["datei"][:16])] if t["video"] and hat_video else []
+    if t.get("medien_playlist") and pl_ordner(t["medien_playlist"]):   # seit 0.74: eigene Medien aus einer Playlist
+        alle_medien = pl_medien(t["medien_playlist"], ok) if t["video"] and hat_video else []
+    else:
+        alle_medien = [{"id": m["id"], "name": m["name"], "art": m["art"], "url": f"/medien/{m['datei']}", "dauer_s": m["dauer_s"]}
+                       for m in e["medien"] if m["aktiv"] and ok(m["datei"][:16])] if t["video"] and hat_video else []
     medien = alle_medien if quelle != "youtube" else []
     with sperre:
         teil = dict(zustand["ha_teil"])
@@ -204,6 +207,12 @@ def tv_daten(tv_id, vorschau_layout=None, entwurf=None, kette=False):
            if any(x["typ"] == "kalender" and x["optionen"]["entity"] == k for x in layout.get("elemente", []))}
     eins = []
     for x in e["einspieler"]:
+        if x["quelle"] == "playlist":           # seit 0.74: die Playlist läuft einmal durch (Bild mit Dauer, Video ganz)
+            f = pl_medien(x["playlist"], ok) if x["aktiv"] and (not x["fernseher"] or t["id"] in x["fernseher"]) and pl_ordner(x["playlist"]) else []
+            if f:
+                eins.append({"id": x["id"], "name": x["name"], "minuten": x["minuten"], "von": x["von"], "bis": x["bis"], "ton": x["ton"],
+                             "art": "playlist", "folien": f, "stand": "", "vorlauf_s": 0})
+            continue
         a = zustand.get("einspieler", {}).get(x["id"], {})
         if x["aktiv"] and (not x["fernseher"] or t["id"] in x["fernseher"]) and (a.get("url") or a.get("video_id")) \
                 and not (ohne_youtube and a.get("art") == "youtube"):
@@ -363,5 +372,5 @@ def mjpeg_weiterleiten(h, qid):
 from api_kanaele import alarm_fuer, durchsage_fuer, meldung_fuer   # noqa: E402
 from api_layouts import ENTWUERFE, fotograf, webbild_auftrag   # noqa: E402
 from api_medien import GALERIE, PDF_ORDNER, galerie_im_layout, mt_ok   # noqa: E402
-from api_playlists import pl_stand   # noqa: E402
+from api_playlists import pl_medien, pl_ordner, pl_stand   # noqa: E402
 from kern import NETZ, VERSION, einst, fernseher, ha, layout_fuer, met, qn, sperre, streams, wetter_neu, zeit_neu, zustand   # noqa: E402

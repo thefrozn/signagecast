@@ -49,9 +49,9 @@ class Eintrag(unittest.TestCase):
         self.assertEqual(PLY.dauer({"art": "video", "laenge_s": 42, "dauer_s": 5}, o), 42)  # Video: eigene Länge
 
     def test_ordner(self):
-        self.assertEqual(PLY.ordner_pruefen({}), {"art": "fest", "schlagwort": "", "reihenfolge": "name", "dauer": {}})
+        self.assertEqual(PLY.ordner_pruefen({}), {"art": "fest", "schlagwort": "", "reihenfolge": "name", "dauer": {}, "ersatz": ""})   # ersatz seit 0.74
         self.assertEqual(PLY.ordner_pruefen({"art": "auto", "schlagwort": "#Speisekarte", "reihenfolge": "neu", "dauer": {"bild": 15}}),
-                         {"art": "auto", "schlagwort": "speisekarte", "reihenfolge": "neu", "dauer": {"bild": 15}})
+                         {"art": "auto", "schlagwort": "speisekarte", "reihenfolge": "neu", "dauer": {"bild": 15}, "ersatz": ""})
         with self.assertRaises(Meldung):
             PLY.ordner_pruefen({"art": "auto"})                                               # ohne Schlagwort
 
@@ -130,6 +130,66 @@ class AutoPlaylist(unittest.TestCase):
         finally:
             D.zustand["einstellungen"] = alt
             AP._auto_cache.clear()
+
+
+class Stufe074(unittest.TestCase):
+    """Seit 0.74: Ersatz-Playlist, Playlist im Videofenster und als Einspieler, Zeitleiste."""
+
+    def setUp(self):
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from dienst_ganz import D
+        import api_playlists as AP, einstellungen as E
+        self.D, self.AP, self.E = D, AP, E
+        self.alt = D.zustand["einstellungen"]
+        AP._auto_cache.clear()
+        D.zustand["einstellungen"] = E.pruefen(dict(self.alt, medien=[
+            {"id": "med1", "name": "Plakat", "art": "bild", "datei": "e" * 16 + ".jpg", "dauer_s": 10, "aktiv": False},
+            {"id": "med2", "name": "Clip", "art": "video", "datei": "f" * 16 + ".mp4", "dauer_s": 12, "aktiv": False}],
+            mediathek={"dateien": {"e" * 16: {"tags": ["werbung"]}, "f" * 16: {"tags": ["werbung"], "bis": "2000-01-01"}}},
+            galerie={"ordner": [{"id": "leer1", "name": "Leer", "art": "auto", "schlagwort": "gibtsnicht", "ersatz": "werb1"},
+                                {"id": "werb1", "name": "Werbung", "art": "auto", "schlagwort": "werbung", "dauer": {"bild": 7}}]}))
+
+    def tearDown(self):
+        self.D.zustand["einstellungen"] = self.alt
+        self.AP._auto_cache.clear()
+
+    def test_ersatz(self):
+        ok = self.D.mt_ok()
+        f = self.AP.pl_folien("leer1", ok)
+        self.assertEqual([x["u"] for x in f], ["medien/" + "e" * 16 + ".jpg"])          # Ersatz; abgelaufenes Video fehlt
+        self.assertEqual(self.AP.pl_folien("leer1", ok, ersatz=False), [])
+        self.assertEqual(self.AP.pl_folien("leer1", alle=True), [])                       # Offline-Kopie nimmt den Ersatz extra
+
+    def test_medien_und_zeitleiste(self):
+        m = self.AP.pl_medien("werb1", self.D.mt_ok())
+        self.assertEqual([(x["art"], x["url"], x["dauer_s"]) for x in m], [("bild", "/medien/" + "e" * 16 + ".jpg", 7)])
+        z = self.AP.pl_zeitleiste("werb1", tage=2)
+        self.assertEqual((len(z["tage"]), len(z["tage"][0]["werte"]), z["eintraege"]), (2, 48, 2))
+        self.assertTrue(all(w == 1 for t in z["tage"] for w in t["werte"]))            # nur das Bild ist gültig
+        self.assertEqual(self.AP.pl_zeitleiste("leer1", tage=1)["ersatz"], "werb1")
+
+    def test_einstellungen(self):
+        E = self.E
+        e = E.pruefen({"fernseher": [{"id": "tv", "name": "TV", "medien_playlist": "werb1"}],
+                       "einspieler": [{"id": "ep01", "quelle": "playlist", "playlist": "werb1", "minuten": [0]}]})
+        self.assertEqual(e["fernseher"][0]["medien_playlist"], "werb1")
+        self.assertEqual((e["einspieler"][0]["quelle"], e["einspieler"][0]["playlist"], e["einspieler"][0]["url"]), ("playlist", "werb1", ""))
+        with self.assertRaises(E.Fehler):
+            E.pruefen({"einspieler": [{"id": "ep01", "quelle": "playlist"}]})
+        self.assertEqual(E.pruefen({"fernseher": [{"id": "tv", "name": "TV"}]})["fernseher"][0]["medien_playlist"], "")
+
+    def test_tv_daten(self):
+        D = self.D
+        e = D.zustand["einstellungen"]
+        D.zustand["einstellungen"] = self.E.pruefen(dict(e, fernseher=[dict(e["fernseher"][0], id="tv", video=True,
+                                                         video_quelle="medien", medien_playlist="werb1")],
+                                                         einspieler=[{"id": "ep01", "quelle": "playlist", "playlist": "werb1", "minuten": [0]}]))
+        d = D.tv_daten("tv")
+        if d.get("medien") is None:
+            self.skipTest("Videofenster in diesem Layout nicht vorhanden")
+        self.assertEqual([x["url"] for x in d["medien"]], ["/medien/" + "e" * 16 + ".jpg"])
+        ep = [x for x in d["einspieler"] if x["id"] == "ep01"]
+        self.assertTrue(not ep or (ep[0]["art"] == "playlist" and ep[0]["folien"][0]["dauer_s"] == 7))
 
 
 if __name__ == "__main__":

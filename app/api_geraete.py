@@ -48,15 +48,31 @@ def offline_dateien(g):
                         for n in range(1, PDF.seiten(PDF_ORDNER, d) + 1)]
         for oid in galerie_im_layout(l):
             if oid in ordner_da:
-                for f in pl_folien(oid, alle=True):   # seit 0.73 Playlists; Videos darin erst ab 0.74 offline
-                    if not f.get("v"):
-                        ein += [("/" + u, pl_pfad(u), OFF.RANG_GALERIE) for u in (f["u"], f.get("h")) if u and pl_pfad(u)]
+                ein += _pl_offline(oid)
     if t["video"]:
-        ein += [("/medien/" + m["datei"], os.path.join(MEDIEN, m["datei"]), OFF.RANG_MEDIEN) for m in e["medien"] if m["aktiv"]]
+        if t.get("medien_playlist") in ordner_da:   # seit 0.74: eigene Medien des Videofensters aus einer Playlist
+            ein += [(a, p, OFF.RANG_MEDIEN) for a, p, _ in _pl_offline(t["medien_playlist"])]
+        else:
+            ein += [("/medien/" + m["datei"], os.path.join(MEDIEN, m["datei"]), OFF.RANG_MEDIEN) for m in e["medien"] if m["aktiv"]]
+        for x in e["einspieler"]:                  # seit 0.74: Einspieler mit einer Playlist
+            if x["aktiv"] and x["quelle"] == "playlist" and x["playlist"] in ordner_da and (not x["fernseher"] or t["id"] in x["fernseher"]):
+                ein += [(a, p, OFF.RANG_MEDIEN) for a, p, _ in _pl_offline(x["playlist"])]
     dateien = OFF.liste(ein)
     antwort = {"ok": True, "stand": OFF.stand(dateien, VERSION, grenze), "version": VERSION, "grenze_mb": grenze, "dateien": dateien}
     _offline_merker[t["id"]] = (time.time(), antwort)
     return antwort
+
+
+def _pl_offline(oid):
+    """Dateien einer Playlist (und ihrer Ersatz-Playlist) für die Offline-Kopie: Bilder/PDF-Seiten mit Rang Galerie, Videos
+    (seit 0.74) mit Rang Medien – reicht der Platz nicht, fallen sie zuerst weg."""
+    o = next((x for x in einst()["galerie"]["ordner"] if x["id"] == oid), {})
+    aus = []
+    for p in [oid] + ([o["ersatz"]] if o.get("ersatz") and o["ersatz"] != oid else []):
+        for f in pl_folien(p, alle=True):
+            rang = OFF.RANG_MEDIEN if f.get("v") else OFF.RANG_GALERIE
+            aus += [("/" + u, pl_pfad(u), rang) for u in (f["u"], f.get("h")) if u and pl_pfad(u)]
+    return aus
 
 
 def player_hinweise(g):

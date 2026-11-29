@@ -40,8 +40,11 @@ def ordner_pruefen(o, alt=None):
         raise Meldung("pl_schlagwort")
     rf = o.get("reihenfolge", alt.get("reihenfolge", "name"))
     d = o.get("dauer", alt.get("dauer")) or {}
+    ersatz = str(o.get("ersatz", alt.get("ersatz", "")) or "")          # seit 0.74: läuft gerade nichts, diese Playlist
+    if ersatz and not re.fullmatch(r"[a-z0-9]{2,12}", ersatz):
+        ersatz = ""
     return {"art": art, "schlagwort": sw, "reihenfolge": rf if rf in REIHENFOLGEN else "name",
-            "dauer": {k: _sekunden(d.get(k)) for k in ("bild", "pdf") if _sekunden(d.get(k))}}
+            "dauer": {k: _sekunden(d.get(k)) for k in ("bild", "pdf") if _sekunden(d.get(k))}, "ersatz": ersatz}
 
 
 def eintrag_pruefen(d):

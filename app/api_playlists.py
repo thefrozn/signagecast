@@ -4,6 +4,7 @@
 # Teil des Datendienstes – die Importe aus den anderen Teilen stehen am Dateiende.
 import hashlib, json, threading, time
 
+import mediathek as MT
 import playlist as PLY
 
 _auto_cache, _auto_sperre = {}, threading.Lock()
@@ -14,12 +15,42 @@ def pl_ordner(oid):
     return next((o for o in einst()["galerie"]["ordner"] if o["id"] == oid), None)
 
 
-def pl_folien(oid, ok=None, alle=False):
-    """Folien einer Playlist (siehe galerie.Galerie.folien); alle = ohne Gültigkeit und Zeitregel (Offline-Kopie)."""
+def pl_folien(oid, ok=None, alle=False, ersatz=True):
+    """Folien einer Playlist (siehe galerie.Galerie.folien); alle = ohne Gültigkeit und Zeitregel (Offline-Kopie).
+    Läuft gerade nichts, die Folien der Ersatz-Playlist (seit 0.74, eine Stufe – kein Kreis möglich)."""
     o = pl_ordner(oid) or {}
-    if o.get("art") != "auto":
-        return GALERIE.folien(oid, ok, o, alle=alle)
-    return _auto_folien(o, None if alle else ok)
+    f = GALERIE.folien(oid, ok, o, alle=alle) if o.get("art") != "auto" else _auto_folien(o, None if alle else ok)
+    if not f and ersatz and not alle and o.get("ersatz") and o["ersatz"] != oid and pl_ordner(o["ersatz"]):
+        return pl_folien(o["ersatz"], ok, ersatz=False)
+    return f
+
+
+def pl_medien(oid, ok=None):
+    """Seit 0.74: Playlist als eigene Medien des Videofensters (Bild mit Dauer, Video ganz) – Format wie e["medien"]."""
+    return [{"id": f"pl{i}", "name": f["n"], "art": "video" if f.get("v") else "bild", "url": "/" + f["u"],
+             "dauer_s": f.get("d") or 10} for i, f in enumerate(pl_folien(oid, ok))]
+
+
+def pl_zeitleiste(oid, tage=14, schritt_min=30):
+    """Seit 0.74: wie viele Einträge laufen in den nächsten Tagen – je Tag eine Zeile mit einem Wert je schritt_min.
+    Ohne Ersatz-Playlist (Lücken sollen sichtbar sein); gerechnet mit Ortszeit des Servers."""
+    o = pl_ordner(oid) or {}
+    meta = einst()["mediathek"]["dateien"]
+    if o.get("art") == "auto":
+        sw = o.get("schlagwort")
+        posten = [({}, r["id"]) for r in _katalog() if sw and sw in r.get("tags", [])]
+    else:
+        posten = [(e, e["id"]) for e in GALERIE.liste(oid)]
+    import datetime as _dt
+    heute, aus = _dt.date.today(), []
+    for tag in range(tage):
+        d, werte = heute + _dt.timedelta(days=tag), []
+        for s in range(0, 24 * 60, schritt_min):
+            mitte = _dt.datetime.combine(d, _dt.time()) + _dt.timedelta(minutes=s + schritt_min / 2)   # Uhrzeit vor Ort
+            t, ts = mitte.timetuple(), mitte.strftime("%Y-%m-%dT%H:%M")
+            werte.append(sum(1 for e, h in posten if MT.gueltig(meta, h, ts) and PLY.laeuft(e, t)))
+        aus.append({"datum": d.isoformat(), "werte": werte})
+    return {"schritt_min": schritt_min, "tage": aus, "eintraege": len(posten), "ersatz": o.get("ersatz", "")}
 
 
 def pl_stand(oid, ok=None):

@@ -430,6 +430,8 @@ def pruefen(e):
                           # aus = im Stream nur eigene Medien, Fernseher/Player im Direktmodus zeigen YouTube weiter
                           "youtube_im_stream": bool(t.get("youtube_im_stream", True)),
                           "medien_alle": _zahl(t.get("medien_alle", 3), 1, 20, int),
+                          # seit 0.74: eigene Medien im Videofenster aus einer Playlist ("" = alle fürs Videofenster markierten)
+                          "medien_playlist": _text(t.get("medien_playlist") or "", 12, r"([a-z0-9]{2,12})?"),
                           "karussell": {"aktiv": bool((t.get("karussell") or {}).get("aktiv", False)),
                                         "layouts": [x for x in (t.get("karussell") or {}).get("layouts", []) if x in layout_ids][:10],
                                         "minuten": _zahl((t.get("karussell") or {}).get("minuten", 5), 1, 1440, int)}})
@@ -537,13 +539,16 @@ def pruefen(e):
                 continue
             ids.add(eid)
             quelle = x.get("quelle", "tagesschau100")
-            if quelle not in ("tagesschau100", "video", "youtube"):
+            if quelle not in ("tagesschau100", "video", "youtube", "playlist"):   # playlist seit 0.74
                 raise Fehler("e_ep_quelle")
-            url = _text(x.get("url", ""), 500, r"(https?://\S+|[\w-]{11}|UC[\w-]{22})?")
-            if quelle != "tagesschau100" and not url:
+            url = _text(x.get("url", ""), 500, r"(https?://\S+|[\w-]{11}|UC[\w-]{22})?") if quelle != "playlist" else ""
+            pl = _text(x.get("playlist", ""), 12, r"([a-z0-9]{2,12})?") if quelle == "playlist" else ""
+            if quelle == "playlist" and not pl:
+                raise Fehler("e_ep_playlist")
+            if quelle not in ("tagesschau100", "playlist") and not url:
                 raise Fehler("e_ep_adresse")
             minuten = sorted({_zahl(m, 0, 59, int) for m in (x.get("minuten") or [0])})
-            liste.append({"id": eid, "name": _text(x.get("name", "") or quelle, 40), "quelle": quelle, "url": url,
+            liste.append({"id": eid, "name": _text(x.get("name", "") or quelle, 40), "quelle": quelle, "url": url, "playlist": pl,
                           "minuten": minuten, "von": _text(x.get("von", "00:00"), 5, r"([01]\d|2[0-3]):[0-5]\d"),
                           "bis": _text(x.get("bis", "23:59"), 5, r"([01]\d|2[0-3]):[0-5]\d"), "ton": bool(x.get("ton", True)),
                           "fernseher": [str(t)[:12] for t in (x.get("fernseher") or [])][:8], "aktiv": bool(x.get("aktiv", True)),

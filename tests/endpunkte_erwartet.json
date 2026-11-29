@@ -169,6 +169,24 @@
    "typ": "application/json"
   }
  },
+ "get_galerie_zeitleiste": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "get_ha_einrichtung": {
   "mit": {
    "code": 200,

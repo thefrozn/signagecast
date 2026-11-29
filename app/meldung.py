@@ -98,6 +98,7 @@ DE = {
     "e_ortsmuster": "ungültiges Ortsmuster: {m}",
     "e_ep_quelle": "Einspieler: unbekannte Quelle",
     "e_ep_adresse": "Einspieler: Adresse fehlt",
+    "e_ep_playlist": "Einspieler: Playlist wählen",
     "e_medium_art": "Medium: Art bild oder video",
     "e_pult_pw": "Pult-Passwort: mindestens 6 Zeichen",
     "e_bild_gross": "Bild zu groß (höchstens 8 MB)",

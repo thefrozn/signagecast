@@ -77,7 +77,7 @@ class LivePlayer {
     if (j && !this.gespielt["jetzt " + j.nr] && !this.einspieler) {
       const e = this.einspielerListe.find((x) => x.id === j.id);
       this.gespielt["jetzt " + j.nr] = 1;
-      if (e) { this.einspieler = { ...e, start: Date.now() }; window.dispatchEvent(new CustomEvent("einspieler-start", { detail: { ton: e.ton } })); }
+      if (e) this.einspielerStarten(e);
     }
     const ton = d.ton || "aus", laut = d.lautstaerke ?? 70;
     if (ton !== this.ton || laut !== this.lautstaerke) { this.ton = ton; this.lautstaerke = laut; this.tonSetzen(); }
@@ -114,8 +114,35 @@ class LivePlayer {
     return null;
   }
 
+  // Einspieler starten; seit 0.74 kann er eine Playlist sein: ihre Folien laufen als Kette nacheinander (Bild für seine
+  // Dauer, Video ganz), erst nach der letzten gilt der Einspieler als zu Ende.
+  einspielerStarten(e) {
+    if (e.art === "playlist") {
+      if (!(e.folien || []).length) return;
+      this.einspieler = { kette: e.folien.slice(1), knr: 0, kid: e.id, kname: e.name, kton: e.ton, ton: e.ton, start: Date.now() };
+      this.ketteGlied(e.folien[0]);
+    } else this.einspieler = { ...e, start: Date.now() };
+    window.dispatchEvent(new CustomEvent("einspieler-start", { detail: { ton: e.ton } }));
+  }
+
+  ketteGlied(f) {                           // nächstes Glied einer Playlist als Einspieler
+    const k = this.einspieler;
+    Object.assign(k, { id: `${k.kid}-${k.knr}`, name: k.kname, art: f.art === "bild" ? "bild" : "video", url: f.url, dauer_s: f.dauer_s,
+                       start: Date.now() });
+  }
+
   einspielerEnde() {
     if (!this.einspieler) return;
+    const k = this.einspieler;
+    if (k.kette && k.kette.length) {         // Playlist: nächstes Glied statt Ende
+      if (this.video) { this.video.remove(); this.video = null; }
+      if (this.frame) { this.frame.remove(); this.frame = null; }
+      clearInterval(this.einspielerWache);
+      k.knr++;
+      this.ketteGlied(k.kette.shift());
+      this.id = null;
+      return;
+    }
     const ton = this.einspieler.ton;
     this.einspieler = null;
     clearInterval(this.einspielerWache);
@@ -221,10 +248,7 @@ class LivePlayer {
     if (!this.einspieler && !this.aus && this.medienModus === "medien" && this.medien.length && !this.faelligPruefen()) this.medienStart();
     if (!this.einspieler && !this.aus && !this.offline) {
       const e = this.faellig();
-      if (e) {
-        this.einspieler = { ...e, start: Date.now() };
-        window.dispatchEvent(new CustomEvent("einspieler-start", { detail: { ton: e.ton } }));
-      }
+      if (e) this.einspielerStarten(e);
     }
     if (this.einspieler) {
       const e = this.einspieler, laeuft = Date.now() - e.start;
