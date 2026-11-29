@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.74.0
+## v0.74.0 (2026-11-29)
 - **Video window from a playlist:** Channels → Video → *Own media from* – a playlist instead of all files marked for the
   video window, with its durations and time rules (for “own media” and “mixed”).
 - **Clips from a playlist:** new clip source *Playlist* – at the set minutes the playlist plays once (pictures for their
