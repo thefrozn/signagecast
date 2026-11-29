@@ -113,6 +113,18 @@ class Konten(unittest.TestCase):
         self.assertEqual(K.liste()[0]["rolle"], "verwalten")
         self.assertIsNone(K.rolle("niemand"))
 
+    def test_erster_zugang_verwalten(self):
+        with self.assertRaises(Meldung) as f:
+            K.anlegen("gast", "passwort1", rolle="lesen")
+        self.assertEqual(f.exception.code, "k_verwalten")
+        self.assertFalse(K.vorhanden())
+
+    def test_sicherung_ohne_verwalter(self):
+        k = {"name": "gast", "salz": "ab" * 16, "hash": "00", "rolle": "lesen"}
+        self.assertFalse(K.gueltig(json.dumps({"konten": [k]})))
+        self.assertTrue(K.gueltig(json.dumps({"konten": [k, dict(k, name="chef", rolle="verwalten")]})))
+        self.assertTrue(K.gueltig(json.dumps({"konten": [dict(k, rolle=None)]})))    # ohne Rolle (bis 0.76) = verwalten
+
     def test_rollen(self):
         K.anlegen("anna", "passwort1")
         K.anlegen("ben", "passwort2", rolle="inhalte")

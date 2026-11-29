@@ -92,9 +92,9 @@ def _verwalter(konten):
 
 
 def gueltig(roh):
-    """Enthält eine verwaltung.json (z. B. aus einer Sicherung) mindestens ein brauchbares Konto?"""
+    """Enthält eine verwaltung.json (z. B. aus einer Sicherung) mindestens ein brauchbares Konto mit „verwalten“?"""
     try:
-        return bool(_aus_daten(json.loads(roh)))
+        return _verwalter(_aus_daten(json.loads(roh))) > 0
     except ValueError:
         return False
 
@@ -134,7 +134,10 @@ def anlegen(name, pw, start=False, rolle=R.STANDARD):
         konten = _lesen()
         if any(k["name"] == name for k in konten):
             raise Fehler("k_doppelt")
-        _schreiben(konten + [_konto(pw, name, start, rolle)])
+        neu = konten + [_konto(pw, name, start, rolle)]
+        if not _verwalter(neu):
+            raise Fehler("k_verwalten")                   # der erste Zugang muss alles dürfen
+        _schreiben(neu)
     return name
 
 
