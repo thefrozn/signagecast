@@ -513,12 +513,48 @@ It is never shown again. Create a new one and update the senders.
 **So ist die Verwaltung aufgebaut (seit 0.65):** Das Menü zeigt Dinge, die du anlegst und pflegst – Übersicht ·
 Kanäle · Geräte · Layouts · Datenquellen · **Medien** (Dateien, Playlists, Einspieler) · **Live-Videos** (Sammlung,
 Themen) · **Radiosender**. Rechts getrennt stehen die **Einstellungen** als Kacheln: Allgemein, Home Assistant,
-Benachrichtigungen, **Konten & Zugang** (alle Anmeldungen: Verwaltung, seit 0.75 mit benannten Zugängen für die eigene
-Verwaltung auf `https://<IP>:19090`, Pult, KI-Assistenten, Webhook), KI-Assistenten,
+Benachrichtigungen, **Konten & Zugang** (alle Anmeldungen: Verwaltung, Pult, KI-Assistenten, Webhook), KI-Assistenten,
 Speicherorte, Durchsage-Pult, Live-Videos (Nachtsuche, Minuten je Live-Video, YouTube-API), Fernstandorte und **System**
 (Zustand, Updates, Sicherung, Protokoll). Jede Kachel zeigt einen Satz und ihren Zustand. **📢 Durchsage** und
 **⚠ Notfall** sind feste Knöpfe oben rechts; der Notfall-Knopf wird rot, solange ein Notfall-Vollbild läuft. Seltenes
 liegt unter „Erweitert“. Alte Adressen (z. B. `#live`) leiten weiter.
+
+**Zugänge zur Verwaltung (seit 0.75):** Die Verwaltung gibt es zusätzlich mit eigener Anmeldung unter
+`https://<IP>:19090` – dieselbe Oberfläche wie in Cockpit, nur ohne Cockpit drumherum. Ein **Zugang** ist ein Name
+mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht hat. Alle Zugänge dürfen alles
+(Rollen kommen später).
+
+- **Wo:** Einstellungen → Konten & Zugang → Karte *Verwaltung: Zugänge*. Dort stehen die Adresse, ob 19090 läuft,
+  und die Liste der Zugänge.
+- **Zugang hinzufügen:** Name (2–32 Zeichen, Kleinbuchstaben, Ziffern, `.`, `_`, `-`) und Passwort (mindestens 8
+  Zeichen). Großbuchstaben im Namen werden zu Kleinbuchstaben.
+- **Passwort ändern:** beim Zugang *Neues Passwort*. Alle Sitzungen dieses Zugangs enden sofort; wer gerade
+  angemeldet ist, muss sich neu anmelden.
+- **Löschen:** beendet ebenfalls dessen Sitzungen. Den letzten Zugang kannst du nicht löschen – sonst wäre 19090
+  ohne Anmeldung nicht mehr erreichbar.
+- **Anmelden:** auf 19090 mit Name und Passwort. Gibt es nur einen Zugang, reicht das Passwort. Nach 20
+  Fehlversuchen in einer Minute wartet die Anmeldung, bis die Minute um ist (auch mit richtigem Passwort).
+- **Verbindung:** Proxmox-LXC, VM, echter Rechner und ISO mit https und dem selbst ausgestellten Zertifikat von
+  Port 8890 (der Browser warnt beim ersten Mal); wer `http://` eintippt, wird umgeleitet. Docker/Podman mit http –
+  für https einen Reverse-Proxy davorsetzen.
+
+**Was sich je Installation ändert:**
+
+| Installation | 19090 |
+|---|---|
+| Neu installiert (Proxmox-LXC, Debian-Container, VM) | Zugang `tvadmin` mit demselben Startpasswort wie für Cockpit, 19090 läuft sofort |
+| Schon vorhanden (Update auf 0.75) | **nichts ändert sich** – 19090 bleibt aus, bis du in Cockpit den ersten Zugang anlegst |
+| Installations-ISO | wie „schon vorhanden“: 19090 nach dem ersten Zugang |
+| Docker / Podman / NAS | das bisherige Passwort wird zum Zugang `admin`; Anmeldung wie gewohnt ohne Namen, solange es der einzige ist |
+
+Cockpit bleibt in jedem Fall. Das Linux-Passwort von `tvadmin` (Cockpit) und das Passwort des Zugangs `tvadmin`
+(19090) sind getrennt – ändern des einen ändert das andere nicht.
+
+**Passwort eines Zugangs vergessen:** Proxmox/Debian/ISO über Cockpit (9090) anmelden und unter Konten & Zugang ein
+neues Passwort setzen – oder als root `/etc/signagecast/verwaltung.json` löschen und `systemctl restart signagecast`
+(19090 ist dann aus, bis es wieder einen Zugang gibt). Docker/Podman: `docker exec signagecast rm
+/data/config/verwaltung.json`, Container neu starten, neues Startpasswort im Protokoll. Einstellungen und Daten
+bleiben unberührt.
 
 **Seit 0.66:** Kanäle und Geräte zeigen eine Tabelle (Status in Klartext, Verwendung, letzte Änderung, Suche); *Öffnen*
 zeigt Reiter von *Übersicht* (Status, Schnellaktionen) bis *Verlauf* (was mit genau diesem Kanal oder Gerät passiert ist).

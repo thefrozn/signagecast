@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.75.0 (unreleased)
+## v0.75.0 (2026-11-29)
 - **Own admin on all installation types (port 19090):** the admin that Docker/Podman already had now also runs on
   Proxmox LXC, VM and ISO – with **https** (self-signed certificate of port 8890; http is redirected). It starts once
   an account exists. **Existing installations do not change**: you keep logging in through Cockpit; add the first
@@ -14,6 +14,10 @@
 - New endpoints `GET/POST /api/konten` (admin only; no MCP tool on purpose – an AI assistant cannot add admin accounts).
 - Installation ISO: the password from the installer is only stored as a Linux hash, so ISO installations behave like
   existing ones – add the first account in Cockpit.
+- German manual and install guide: full section on admin accounts (where, rules, what changes per installation type,
+  forgotten password).
+- Measured against 0.74.0 (template *Snack bar*, no account so 19090 off): stream 97.3 → 97.8 % CPU, 870 → 853 MB, 25 fps,
+  0 dropped; direct mode 74.0 → 72.0 % CPU, 608 → 603 MB, 60 fps, 0 frames over 50 ms – unchanged within measuring noise.
 
 ## v0.74.0 (2026-11-29)
 - **Video window from a playlist:** Channels → Video → *Own media from* – a playlist instead of all files marked for the

@@ -242,15 +242,24 @@ Container lesbar) aus dem Netz abrufbar.
 
 | Weg | Verwaltung | Stream | Erste Anmeldung |
 |---|---|---|---|
-| Proxmox-LXC bzw. Debian-**Container** | https://&lt;IP&gt;:9090 (Cockpit) | :8888 | `tvadmin` mit **zufälligem Passwort** (seit 0.62), am Ende angezeigt und bis zur Änderung in `/root/signagecast-startpasswort` (Proxmox-Host: `pct exec <ID> -- cat /root/signagecast-startpasswort`) |
-| Debian **VM / echter Rechner** (nativ) | https://&lt;IP&gt;:9090 (Cockpit) | :8888, änderbar mit `SC_STREAM_PORT` | `tvadmin` mit **zufälligem Passwort** (Datei wie oben) – oder dein eigener Cockpit-Benutzer |
-| **Installations-ISO** | https://&lt;IP&gt;:9090 (Cockpit) | :8888 | `tvadmin` mit dem Passwort aus dem Installer |
+| Proxmox-LXC bzw. Debian-**Container** | https://&lt;IP&gt;:9090 (Cockpit), seit 0.75 auch https://&lt;IP&gt;:19090 (eigene Anmeldung) | :8888 | `tvadmin` mit **zufälligem Passwort** (seit 0.62), am Ende angezeigt und bis zur Änderung in `/root/signagecast-startpasswort` (Proxmox-Host: `pct exec <ID> -- cat /root/signagecast-startpasswort`); Neuinstallationen bekommen dazu den Zugang `tvadmin` mit demselben Passwort für 19090 |
+| Debian **VM / echter Rechner** (nativ) | https://&lt;IP&gt;:9090 (Cockpit) und https://&lt;IP&gt;:19090 (wie oben) | :8888, änderbar mit `SC_STREAM_PORT` | `tvadmin` mit **zufälligem Passwort** (Datei wie oben) – oder dein eigener Cockpit-Benutzer |
+| **Installations-ISO** | https://&lt;IP&gt;:9090 (Cockpit); 19090, sobald du einen Zugang anlegst | :8888 | `tvadmin` mit dem Passwort aus dem Installer |
 | **Docker / Podman / NAS** | http://&lt;Host&gt;:**19090** (eigene Anmeldung) | :8888 | zufälliges Passwort im Protokoll des Containers (Zeile „Startpasswort der Verwaltung“) |
 
 **Schon Cockpit installiert?** Bei der nativen Installation fügt sich SignageCast in dein vorhandenes Cockpit ein – es
-kommt nur der Menüpunkt „SignageCast“ dazu, kein zweiter Port, keine zweite Anmeldung, deine Einstellungen bleiben.
+kommt nur der Menüpunkt „SignageCast“ dazu, keine zweite Anmeldung, deine Einstellungen bleiben (Port 19090 kommt nur
+dazu, wenn du Zugänge anlegst).
 Cockpit kann Erweiterungen nicht pro Benutzer ausblenden – wer sich an diesem Cockpit anmelden darf, kann auch
 SignageCast einstellen. Docker/Podman nutzt 19090, weil auf vielen Servern Cockpit schon 9090 belegt.
+
+**Eigene Verwaltung auf 19090 (seit 0.75, alle Installationsarten):** dieselbe Verwaltung mit eigener Anmeldung –
+benannte Zugänge, der Verlauf zeigt, wer was geändert hat. Docker/Podman mit http (https über deinen Reverse-Proxy),
+überall sonst https mit selbst ausgestelltem Zertifikat (dem von Port 8890), http wird umgeleitet. Auf Proxmox-LXC,
+VM und ISO läuft 19090 **erst, wenn es einen Zugang gibt**: Neuinstallationen bekommen `tvadmin`; **bestehende
+Installationen ändern sich nicht** – den ersten Zugang legst du bei Bedarf in Cockpit unter Einstellungen → Konten &
+Zugang an. Cockpit bleibt. Das Linux-Passwort von `tvadmin` und das Passwort des Zugangs auf 19090 sind getrennt.
+Bedienung: [Handbuch](MANUAL.md#deutsch-kurz).
 
 Zum Ausprobieren reicht Docker ohne `/dev/dri` (läuft dann ohne Grafik, neue Geräte im Direktmodus). Wetter und Vorhersage kommen weltweit von MET
 Norway, amtliche Unwetterwarnungen (DWD) gibt es nur für Deutschland.
@@ -265,7 +274,10 @@ Docker `-e SC_PASSWORT=…`).
 **Passwort vergessen:** Proxmox `pct exec <ID> -- passwd tvadmin` · Debian/ISO `passwd tvadmin` als root (ISO: an der
 Konsole als tvadmin anmelden, `sudo passwd tvadmin`) · Docker/Podman/Windows
 `docker exec signagecast rm /data/config/verwaltung.json`, Container neu starten, neues Startpasswort im Protokoll ·
-QNAP/Synology dasselbe über das Terminal des Containers in der Container-App · WSL `wsl -d Debian -u root passwd tvadmin`.
+QNAP/Synology dasselbe über das Terminal des Containers in der Container-App · WSL `wsl -d Debian -u root passwd tvadmin` ·
+Zugang auf 19090 (LXC, VM, ISO): über Cockpit anmelden und unter Einstellungen → Konten & Zugang neu setzen, oder als
+root `/etc/signagecast/verwaltung.json` löschen und `systemctl restart signagecast` (19090 ist dann aus, bis es wieder
+einen Zugang gibt).
 Einstellungen und Daten bleiben dabei unberührt. Details: [Forgot the password?](#forgot-the-password-reset)
 
 **Was die Installation am System ändert** (Debian, Proxmox-Container, ISO): Paketquellen um `contrib non-free
