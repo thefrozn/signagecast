@@ -21,6 +21,7 @@
   <a href="docs/PLAYER.md#deutsch-raspberry-pi-als-player">Player</a> ·
   <a href="docs/MANUAL.md#deutsch-kurz">Handbuch</a> ·
   <a href="docs/HOW-IT-WORKS.md#deutsch-kurz">Technik</a> ·
+  <a href="docs/TESTING.md#deutsch">Tests</a> ·
   <a href="CHANGELOG.md">Änderungen</a> ·
   <a href="README.md">English</a>
 </p>

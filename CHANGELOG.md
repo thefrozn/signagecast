@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.77.0 (unreleased)
+## v0.77.0 (2026-11-29)
 - **Roles for admin accounts:** each account on port 19090 has a role – *Manage* (everything), *Content* (channels,
   layouts, playlists, media, clips, data sources, radio, live videos, announcement, message, emergency; TVs on/off)
   or *Read only* (view everything, change only the own password). Choose it when adding an account or change it in
@@ -11,6 +11,13 @@
   a new role ends that account's sessions (also when a backup with another role is restored).
 - Accounts with *Content* or *Read only* see a note with their role; *Read only* has no announcement/emergency
   buttons, other roles no *+ New device*. Cockpit (system login) stays the rescue way with full rights.
+- New page [docs/TESTING.md](docs/TESTING.md): what is tested automatically and before every release.
+- **Tested:** 730 automatic tests (16 new for roles). Fresh Proxmox LXC: API and admin pages with all three roles
+  over https on 19090 (allowed and refused requests, no JavaScript errors). Docker: 0.76.0 image, then the new image
+  on the same volume – the existing account `admin` gets *Manage*, login without a name still works, the only
+  *Manage* account cannot be downgraded. Measured against 0.76.0 on the same machine: stream 82.0 % CPU / 843 MB
+  (0.76: 89.9 % / 869 MB), 25 fps, no lost frames; direct mode 64.5 % / 576 MB (68.8 % / 588 MB), 60 fps, no
+  stutter over 50 ms.
 
 ## v0.76.0 (2026-11-29)
 - **Cockpit points to the own admin:** as soon as there is an account and port 19090 runs, the Cockpit menu entry

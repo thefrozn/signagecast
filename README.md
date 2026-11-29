@@ -22,6 +22,7 @@
   <a href="docs/MANUAL.md">Manual &amp; FAQ</a> ·
   <a href="docs/MCP.md">AI assistants (MCP)</a> ·
   <a href="docs/HOW-IT-WORKS.md">How it works</a> ·
+  <a href="docs/TESTING.md">Testing</a> ·
   <a href="CHANGELOG.md">Changelog</a> ·
   <a href="README.de.md">Deutsch</a>
 </p>
