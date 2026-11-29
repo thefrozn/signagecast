@@ -1,12 +1,12 @@
 # Changelog
 
-## v0.74.0 (unreleased)
+## v0.74.0
 - **Video window from a playlist:** Channels → Video → *Own media from* – a playlist instead of all files marked for the
   video window, with its durations and time rules (for “own media” and “mixed”).
 - **Clips from a playlist:** new clip source *Playlist* – at the set minutes the playlist plays once (pictures for their
   duration, videos whole), then the rotation continues. E.g. a short info block at :00 and :30.
 - **Offline copy:** players without the server now also have the videos of their playlists (element, video window,
-  clips, fallback); if space is short they drop out first.
+  clips, fallback); if space is short they drop out first. *Not yet tested on a real Pi without the server.*
 - **Fallback playlist:** *When nothing plays* names a playlist for times without any valid entry – otherwise the element
   is hidden as before.
 - **Timeline:** new tab on a playlist – the next 14 days per half hour, gaps light.
