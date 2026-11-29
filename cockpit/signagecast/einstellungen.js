@@ -488,7 +488,7 @@ async function kontenKarte(ziel, umzug = false) {   // umzug: in Cockpit, wenn 1
       ${DOCKER || umzug ? "" : `<p>${esc(Z.kontenServer(url))} · <b>${esc(aktiv ? Z.kontenAktiv : Z.kontenAus)}</b>${aktiv ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>` : ""}</p>`}
       ${umzug ? `<p class="leise">${esc(Z.umzugKonten)}</p>` : ""}
       <div class="liste">${konten.map((k) => listenZeile({ daten: ` data-konto="${esc(k.name)}"`, name: esc(k.name),
-        info: [`<span>${esc(Z.rollen[k.rolle] || k.rolle)}</span>`, ...(k.startpasswort ? [`<span class="leise">${esc(Z.kontoStart)}</span>`] : [])],
+        info: [...(darf ? [] : [`<span>${esc(Z.rollen[k.rolle] || k.rolle)}</span>`]), ...(k.startpasswort ? [`<span class="leise">${esc(Z.kontoStart)}</span>`] : [])],
         aktion: darf ? `<select data-krolle aria-label="${esc(Z.rolle)}">${rollenWahl(k.rolle)}</select>
           <input type="password" data-kpw autocomplete="new-password" minlength="8" placeholder="${esc(Z.kontoPwSetzen)}" class="b150">
           <button class="knopf" data-ksetzen>${esc(T.speichern)}</button>
