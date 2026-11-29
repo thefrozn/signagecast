@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.73.0 (unreleased)
+## v0.73.0 (2026-11-29)
 - **Media › Playlists – galleries become playlists.** Existing galleries are fixed playlists now, nothing to do; layouts,
   backgrounds and linked storage-location folders keep working.
 - **Fixed playlists:** your own entries in your own order – pictures, PDFs and now **videos** from Media › Files. Click
