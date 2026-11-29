@@ -54,6 +54,8 @@ async function einspielerSeite(inhalt) {
         <div class="zeile"><label>${esc(T.epAktiv)}</label>${schalter("aktiv", x.aktiv)}<input type="text" name="name" value="${esc(x.name)}" placeholder="Name"></div>
         <div class="zeile"><label>${esc(T.epQuelle)}</label><select name="quelle" class="breit">${Object.keys(T.epQuelleArt).map((q) => `<option value="${q}" ${q === x.quelle ? "selected" : ""}>${esc(T.epQuelleArt[q])}</option>`).join("")}</select></div>
         <div class="zeile" name="urlZeile"><label>${esc(T.epUrl)}</label><input type="url" name="url" value="${esc(x.url)}"></div>
+        <div class="zeile" name="plZeile"><label>${esc(T.pl.playlist)}</label><select name="playlist" class="breit">${(E.galerie.ordner || []).map((o) =>
+          `<option value="${esc(o.id)}" ${o.id === x.playlist ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select></div>
         <div class="zeile"><label>${esc(T.epMinuten)}</label>${[0, 15, 30, 45].map((m) => `<label><input type="checkbox" name="m${m}" ${x.minuten.includes(m) ? "checked" : ""}> :${String(m).padStart(2, "0")}</label>`).join("")}
           <input type="text" name="andere" value="${esc(andere.join(","))}" placeholder="${esc(T.epAndere)}" class="b150"></div>
         <div class="zeile"><label>${esc(T.epZeit)}</label><input type="time" name="von" value="${esc(x.von)}"> – <input type="time" name="bis" value="${esc(x.bis)}">
@@ -71,10 +73,11 @@ async function einspielerSeite(inhalt) {
           </div></div>`);
       const urlSicht = () => {
         const q = k.querySelector("[name=quelle]").value, p = k.querySelector("[name=puffer]").value;
-        k.querySelector("[name=urlZeile]").style.display = q === "tagesschau100" ? "none" : "";
-        // YouTube lässt sich nicht puffern; Menge nur bei „vorab“, Sekunden nur bei „Vorlauf“
-        k.querySelector("[name=pufferZeile]").style.display = q === "youtube" ? "none" : "";
-        k.querySelector("[name=pufferText]").style.display = q === "youtube" ? "none" : "";
+        k.querySelector("[name=urlZeile]").style.display = q === "tagesschau100" || q === "playlist" ? "none" : "";
+        k.querySelector("[name=plZeile]").style.display = q === "playlist" ? "" : "none";       // seit 0.74
+        // YouTube lässt sich nicht puffern (eine Playlist liegt schon hier); Menge nur bei „vorab“, Sekunden nur bei „Vorlauf“
+        k.querySelector("[name=pufferZeile]").style.display = q === "youtube" || q === "playlist" ? "none" : "";
+        k.querySelector("[name=pufferText]").style.display = q === "youtube" || q === "playlist" ? "none" : "";
         k.querySelector("[name=mengeTeil]").style.display = p === "vorab" ? "" : "none";
         k.querySelector("[name=vorab_mb]").style.display = k.querySelector("[name=menge]").value === "mb" ? "" : "none";
         k.querySelector("[name=vorlaufTeil]").style.display = p === "vorlauf" ? "" : "none";
@@ -103,7 +106,8 @@ async function einspielerSeite(inhalt) {
         const w = (n) => k.querySelector(`[name=${n}]`);
         const minuten = [0, 15, 30, 45].filter((m) => w("m" + m).checked)
           .concat(w("andere").value.split(",").map((x) => parseInt(x, 10)).filter((x) => x >= 0 && x <= 59));
-        return { id: k.dataset.id, name: w("name").value, quelle: w("quelle").value, url: w("url").value.trim(), minuten: minuten.length ? minuten : [0],
+        return { id: k.dataset.id, name: w("name").value, quelle: w("quelle").value, url: w("url").value.trim(), playlist: w("playlist").value,
+                 minuten: minuten.length ? minuten : [0],
                  von: w("von").value, bis: w("bis").value, ton: w("ton").checked, aktiv: w("aktiv").checked,
                  fernseher: E.fernseher.filter((t) => w("tv_" + t.id).checked).map((t) => t.id),
                  puffer: w("puffer").value, vorlauf_s: Number(w("vorlauf_s").value) || 0,
@@ -303,10 +307,23 @@ let GAL_ORDNER = null;                          // offene Galerie (seit 0.66: nu
 let GAL_TEIL = "uebersicht", GAL_SUCHE = "", GAL_PZ = {};
 // Wo eine Galerie verwendet wird: Bausteine „Galerie“ und Layout-Hintergründe (Namen der Layouts)
 const galVerwendung = (id) => E.layouts.filter((l) => (l.hintergrund || {}).art === "galerie" && l.hintergrund.galerie === id
-  || (l.elemente || []).some((x) => x.typ === "galerie" && (x.optionen || {}).ordner === id)).map((l) => l.name);
+  || (l.elemente || []).some((x) => x.typ === "galerie" && (x.optionen || {}).ordner === id)).map((l) => l.name)
+  .concat(E.fernseher.filter((t) => t.medien_playlist === id).map((t) => t.name), E.einspieler.filter((x) => x.playlist === id).map((x) => x.name),
+          ((E.galerie || {}).ordner || []).filter((o) => o.ersatz === id && o.id !== id).map((o) => o.name));   // seit 0.74
 const groesseText = (b) => b >= 1024 ** 3 ? (b / 1024 ** 3).toLocaleString(ORT(), { maximumFractionDigits: 1 }) + " GB"
   : Math.max(0.1, b / 1024 ** 2).toLocaleString(ORT(), { maximumFractionDigits: b < 10 * 1024 ** 2 ? 1 : 0 }) + " MB";
 const gbText = (b) => (b / 1024 ** 3).toLocaleString(ORT(), { maximumFractionDigits: 1 });
+// Zeitleiste (seit 0.74): 14 Tage × 48 halbe Stunden, je Zelle die Zahl laufender Einträge (0 = Lücke)
+async function plZeitleiste(o) {
+  const z = await holen(`/api/galerie/zeitleiste?id=${encodeURIComponent(o.id)}`), ziel = $("#plZl");
+  if (!ziel) return;
+  const ersatz = z.ersatz && ((E.galerie || {}).ordner || []).find((x) => x.id === z.ersatz);
+  const tag = (d) => new Date(d + "T12:00").toLocaleDateString(ORT(), { weekday: "short", day: "numeric", month: "numeric" });
+  ziel.innerHTML = `<div class="zl">${z.tage.map((t) => `<div class="zl-zeile"><span class="zl-tag">${esc(tag(t.datum))}</span><span class="zl-zellen">${t.werte.map((w, i) =>
+    `<span class="zl-z ${w ? "an" : ""}" title="${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"} – ${w}"></span>`).join("")}</span></div>`).join("")}
+    <div class="zl-zeile"><span class="zl-tag"></span><span class="zl-skala">${[0, 6, 12, 18].map((h) => `<span>${h}:00</span>`).join("")}</span></div></div>
+    ${ersatz ? `<p class="leise">${esc(T.pl.zlErsatz(ersatz.name))}</p>` : ""}`;
+}
 // Kurzinfo der Einstellungen eines Eintrags (seit 0.73): Dauer, Zeitraum, Wochentage, Uhrzeit
 const plMarken = (e) => [e.dauer_s ? "⏱ " + T.pl.sek(e.dauer_s) : "", e.ab || e.bis ? "📅" : "",
   e.tage ? e.tage.map((t) => T.pl.tagNamen[t]).join(" ") : "", e.von ? `🕘 ${e.von}–${e.bis_uhr}` : ""].filter(Boolean).map((x) => " · " + esc(x)).join("");
@@ -414,7 +431,7 @@ async function galerieSeite(inhalt) {
       const v = galVerwendung(o.id);
       inhalt.innerHTML = `<div class="zeile"><button class="knopf" id="galZurListe">← ${esc(T.reiter.galerie)}</button></div>
       <div class="karte" id="galKarte"><h2>${esc(o.name)}</h2>
-        ${reiterLeiste("galzu", ["uebersicht", "bilder", "verlauf"], (x) => x === "bilder" ? T.galBilder : D[x])}
+        ${reiterLeiste("galzu", ["uebersicht", "bilder", "zeitleiste", "verlauf"], (x) => x === "bilder" ? T.galBilder : x === "zeitleiste" ? T.pl.zeitleiste : D[x])}
         <div class="g-teil" data-teil="uebersicht"><div class="tabelle-rahmen"><table class="tabelle">
           <tr><td class="leise">${esc(D.status)}</td><td>${esc(T.galAnzahl(o.anzahl))} · ${esc(groesseText(o.bytes || 0))}</td></tr>
           <tr><td class="leise">${esc(D.verwendung)}</td><td>${v.length ? esc(v.join(", ")) : esc(D.nichtVerwendet)}</td></tr>
@@ -430,6 +447,8 @@ async function galerieSeite(inhalt) {
           <div class="zeile"><label for="plDb">${esc(T.pl.dauerBild)}</label><input type="number" id="plDb" class="schmal" min="3" max="3600" value="${(o.dauer || {}).bild || ""}" placeholder="–">
             <label for="plDp">${esc(T.pl.dauerPdf)}</label><input type="number" id="plDp" class="schmal" min="3" max="3600" value="${(o.dauer || {}).pdf || ""}" placeholder="–">
             <span class="leise">${esc(T.pl.dauerLeer)}</span></div>
+          <div class="zeile"><label for="plErsatz">${esc(T.pl.ersatz)}</label><select id="plErsatz"><option value="">${esc(T.pl.ersatzKeins)}</option>${g.ordner.filter((x) => x.id !== o.id).map((x) =>
+            `<option value="${esc(x.id)}" ${o.ersatz === x.id ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
           <div class="zeile"><button class="knopf haupt" id="plOk">${esc(T.speichern)}</button></div></div>
         <div class="g-teil" data-teil="bilder">${o.art === "auto" ? `<p class="leise">${esc(T.pl.autoText)}</p><div id="plAutoListe"></div>` : `
           ${galVerknHtml(o)}
@@ -448,6 +467,7 @@ async function galerieSeite(inhalt) {
               <span class="galname">${esc(e.name)}${e.art === "pdf" ? " · " + esc(T.galSeiten(e.seiten)) : e.art === "video" ? " · ▶ " + esc(T.pl.sek(e.laenge_s)) : ""}${plMarken(e)}</span></div>`).join("")}</div>
             <div class="karte" id="plEintrag" hidden></div>`
           : `<p class="leise">${esc(T.galLeer)}</p>`}`}</div>
+        <div class="g-teil" data-teil="zeitleiste"><p class="leise">${esc(T.pl.zlText)}</p><div id="plZl"></div></div>
         <div class="g-teil" data-teil="verlauf"><div data-verlauf></div></div>
         <div class="loeschen"><p class="leise">${esc(v.length ? D.verwendetVon(v.join(", ")) : D.nichtVerwendet)}</p>
           <button class="knopf gefahr" id="galWeg">${esc(T.galOrdnerWeg)}</button></div></div>`;
@@ -456,6 +476,7 @@ async function galerieSeite(inhalt) {
         inhalt.querySelectorAll(".g-teil").forEach((d) => { d.hidden = d.dataset.teil !== x; });
         reiterMarkieren(inhalt, "galzu", x);
         if (x === "verlauf") verlaufZeichnen(inhalt.querySelector("[data-verlauf]"), "galerie:" + o.id).catch(() => {});
+        if (x === "zeitleiste") plZeitleiste(o).catch(() => {});
       };
       reiterAnbinden(inhalt, "galzu", (x) => teil(x));
       teil(GAL_TEIL);
@@ -503,7 +524,7 @@ async function galerieSeite(inhalt) {
     $("#plArt").onchange = plArtZeigen; plArtZeigen();
     $("#plOk").onclick = (ev) => aktion(ev.target, async () => {      // seit 0.73: Wiedergabe der Playlist
       const d = await senden("/api/galerie/ordner", { aktion: "einstellen", id: o.id, art: $("#plArt").value, schlagwort: $("#plTag").value,
-        reihenfolge: $("#plRf").value, dauer: { bild: Number($("#plDb").value) || null, pdf: Number($("#plDp").value) || null } });
+        reihenfolge: $("#plRf").value, dauer: { bild: Number($("#plDb").value) || null, pdf: Number($("#plDp").value) || null }, ersatz: $("#plErsatz").value });
       E = d.einstellungen; g = d.galerie; await zeichnen();
     });
     if (o.art === "auto") {                       // die Dateien mit dem Schlagwort (nur ansehen – Schlagwörter an der Datei)

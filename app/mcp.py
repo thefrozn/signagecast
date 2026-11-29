@@ -140,7 +140,7 @@ def w_status(a):
 def w_list_tvs(a):
     e = einst()
     return [{"id": t["id"], "name": t["name"], "layout": t["layout"], "zeitplan": t.get("zeitplan") or [],
-             "karussell": t.get("karussell"), "video": t["video"], "video_quelle": t.get("video_quelle"),
+             "karussell": t.get("karussell"), "video": t["video"], "video_quelle": t.get("video_quelle"), "medien_playlist": t.get("medien_playlist", ""),
              "kategorien_aus": t.get("kategorien_aus") or [], "ton": t.get("ton")} for t in e["fernseher"]]
 
 
@@ -756,7 +756,7 @@ def w_run_stream_search_now(a):
 
 
 EP_FELDER = (("name", "name"), ("source", "quelle"), ("url", "url"), ("minutes", "minuten"), ("from", "von"), ("to", "bis"),
-             ("sound", "ton"), ("tvs", "fernseher"), ("active", "aktiv"))
+             ("sound", "ton"), ("tvs", "fernseher"), ("active", "aktiv"), ("playlist", "playlist"))
 
 
 def w_list_clips(a):
@@ -818,6 +818,25 @@ def w_add_radio_station(a):
 def w_remove_radio_station(a):
     post(f"/api/radio/sender/{a['id']}/entfernen", {})
     return {"entfernt": a["id"]}
+
+
+def w_set_tv_video(a):
+    """Seit 0.74: Videofenster eines Kanals – Quelle und eigene Medien (alle markierten Dateien oder eine Playlist)."""
+    def f(t, e):
+        if "source" in a:
+            quelle = {"live": "youtube", "own": "medien", "mixed": "gemischt"}.get(a["source"])
+            if not quelle:
+                raise Fehler("source: live, own or mixed")
+            t["video_quelle"] = quelle
+        if "every" in a:
+            t["medien_alle"] = int(a["every"])
+        if "media_playlist" in a:
+            if a["media_playlist"] and a["media_playlist"] not in {o["id"] for o in e["galerie"]["ordner"]}:
+                raise Fehler("media_playlist: id from list_gallery (empty = all files marked for the video window)")
+            t["medien_playlist"] = a["media_playlist"]
+    t = tv_aendern(a["tv"], f)
+    return {"tv": t["id"], "source": {"youtube": "live", "medien": "own", "gemischt": "mixed"}.get(t.get("video_quelle")),
+            "every": t.get("medien_alle"), "media_playlist": t.get("medien_playlist", "")}
 
 
 def w_set_tv_sound(a):
@@ -981,8 +1000,9 @@ WERKZEUGE = {
     "run_stream_search_now": (w_run_stream_search_now, "Run the automatic stream search now (takes a few minutes).", schema({}), True),
     "list_clips": (w_list_clips, "Clips at fixed times (e.g. tagesschau in 100 seconds on the hour) that interrupt the video window.", schema({}), False),
     "save_clip": (w_save_clip, "Create (no id) or change a clip: source tagesschau100/video/youtube, url (video address or YouTube id/link), "
-                  "minutes (list 0-59), from/to (HH:MM), sound, tvs (empty = all), active.",
-                  schema({"id": S, "name": S, "source": {"type": "string", "enum": ["tagesschau100", "video", "youtube"]}, "url": S,
+                  "or since 0.74 source 'playlist' with playlist (id from list_gallery; plays once: pictures for their duration, videos "
+                  "whole); minutes (list 0-59), from/to (HH:MM), sound, tvs (empty = all), active.",
+                  schema({"id": S, "name": S, "source": {"type": "string", "enum": ["tagesschau100", "video", "youtube", "playlist"]}, "url": S, "playlist": S,
                           "minutes": {"type": "array", "items": I}, "from": S, "to": S, "sound": B, "tvs": TVS, "active": B}), True),
     "delete_clip": (w_delete_clip, "Delete a clip.", schema({"id": S}, ["id"]), True),
     "play_clip_now": (w_play_clip_now, "Show a clip now on its TVs (to test it).", schema({"id": S}, ["id"]), True),
@@ -990,6 +1010,10 @@ WERKZEUGE = {
     "search_radio": (w_search_radio, "Search radio stations by name (radio-browser.info), playable ones only.", schema({"name": S}, ["name"]), False),
     "add_radio_station": (w_add_radio_station, "Add a radio station (stream address is checked).", schema({"name": S, "url": S}, ["url"]), True),
     "remove_radio_station": (w_remove_radio_station, "Remove a radio station.", schema({"id": S}, ["id"]), True),
+    "set_tv_video": (w_set_tv_video, "Since 0.74: video window of a TV – source live (YouTube rotation), own (own media only) or mixed "
+                     "(every N live videos one own medium); media_playlist: play own media from this playlist (id from list_gallery, with "
+                     "durations and time rules) instead of all files marked for the video window ('' = those).",
+                     schema({"tv": S, "source": {"type": "string", "enum": ["live", "own", "mixed"]}, "every": I, "media_playlist": S}, ["tv"]), True),
     "set_tv_sound": (w_set_tv_sound, "Sound of a TV: off, radio (with station id) or cams; volume 0-100.",
                      schema({"tv": S, "sound": {"type": "string", "enum": ["off", "radio", "cams"]}, "station": S, "volume": I}, ["tv"]), True),
     "list_players": (w_list_players, "Raspberry Pi/PC players (read only): online, seconds since the last report, display mode wanted/actual, "

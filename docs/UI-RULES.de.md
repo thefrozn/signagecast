@@ -114,5 +114,5 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
 13. **Medien › Dateien** (seit 0.72) ist die Mediathek: eine Tabelle für alle Bilder, Videos und PDFs; Playlists und das
     Videofenster nutzen diese Dateien.
 14. **Medien › Playlists** (seit 0.73, vorher *Galerien*) ist ein Ding mit Liste und Detailseite (Übersicht mit
-    *Wiedergabe*, Einträge, Verlauf). Dauer und Zeiten eines Eintrags sind Eigenschaften der Playlist, also im Reiter
+    *Wiedergabe*, Einträge, Zeitleiste, Verlauf). Dauer und Zeiten eines Eintrags sind Eigenschaften der Playlist, also im Reiter
     Einträge (Klick auf den Eintrag), nicht an der Datei. Gezeigt wird eine Playlist mit dem Layout-Baustein *Playlist*. Die globale Option *Videos umwandeln* steht unter Einstellungen › System › Zustand.

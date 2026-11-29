@@ -123,7 +123,10 @@ Channels → *Carousel*: tick the layouts and set the minutes. Example: weather 
 ### Own pictures and videos instead of (or between) live cams
 Media → Files → **+ Upload**: choose pictures, videos or PDFs, tick *Where should it play?* (video window and/or
 galleries) and *How long?* (always, until Sunday, 1 week, 1 month or a date; *Start later, tags* for a start date and
-tags). Then Channels → *Video source*: “own media” or “mixed” (every N-th item own media).
+tags). Then Channels → *Video source*: “own media” or “mixed” (every N-th item own media). Since 0.74 *Own media from*
+chooses a **playlist** instead of all files marked for the video window – with its durations and time rules. Under
+Media → Clips the source **Playlist** plays a playlist once at the set minutes (e.g. a short info block at :00 and :30),
+then the rotation continues.
 
 **Validity (since 0.72):** outside *valid from/until* no TV shows the file – not in the video window, not in a gallery,
 not in the PDF element; it reappears by itself when the period starts. **Video conversion:** videos the browser cannot
@@ -324,7 +327,12 @@ In the layout add the element **Playlist (pictures, PDFs, videos)** and choose t
 TVs show the same; videos play muted and in step. New entries and changed times appear without saving the layout. A
 playlist can also be the **background** of a layout (Background → “Playlist (slideshow)”, pictures only). The files stay on
 this server only and are **not part of the backup** (the playlists with their settings are) – keep your originals. Players
-without the server (offline copy) show the pictures and PDFs of a playlist; videos in playlists follow in 0.74.
+without the server (offline copy) show the pictures and PDFs of a playlist and, since 0.74, its videos too (if space is
+short, videos drop out first).
+
+**Since 0.74:** *When nothing plays* (Overview → Playback) names a **fallback playlist** for times when no entry is valid
+– otherwise the element is hidden. The tab **Timeline** shows the next 14 days in half hours: blue = entries play,
+light = gap (then the fallback plays).
 
 ### Storage guard (since 0.45)
 SignageCast never fills its disk. A reserve of **2 GB or 10 % of the disk** (whichever is more) always stays free for
@@ -604,7 +612,10 @@ Dauer je Bild/PDF-Seite für alle Einträge ohne eigene Dauer, leer = Sekunden d
 **Playlist** (oder die Vorlage „Galerie Vollbild“): einpassen (Rand schwarz oder unscharf) oder füllen, Reihenfolge wie in
 der Playlist/Name/neueste/zufällig, überblenden oder direkt – alle Fernseher zeigen dasselbe, Videos stumm und im Takt.
 Auch als **Hintergrund-Diashow** (nur Bilder). Die Dateien kommen nicht in die Sicherung (die Playlists schon); offline
-zeigen Player Bilder und PDFs der Playlists, Videos folgen mit 0.74.
+zeigen Player Bilder und PDFs der Playlists, seit 0.74 auch die Videos. **Seit 0.74:** *Läuft gerade nichts* nennt eine
+Ersatz-Playlist, der Reiter **Zeitleiste** zeigt die nächsten 14 Tage je halbe Stunde (hell = Lücke). Das Videofenster
+eines Kanals kann seine eigenen Medien aus einer Playlist nehmen (*Eigene Medien aus*), ein Einspieler kann eine
+Playlist sein, die zur eingestellten Minute einmal durchläuft.
 **Speicherwächter**: Reserve von 2 GB bzw. 10 % der Platte bleibt immer frei; Uploads werden schon vor dem Übertragen
 abgelehnt, wenn sie nicht passen. **Einstellungen → System → Zustand** zeigt, was wie viel belegt; bei wenig Platz Hinweis unter
 „Zu erledigen“ und Benachrichtigung, ist die Reserve erreicht, sind Uploads gesperrt – alles andere läuft weiter.

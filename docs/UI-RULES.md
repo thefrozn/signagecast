@@ -111,5 +111,5 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
 13. **Media › Files** (since 0.72) is the media library: one table for all pictures, videos and PDFs; playlists and the
     video window use these files.
 14. **Media › Playlists** (since 0.73, before *Galleries*) is a thing with list and detail page (Overview with
-    *Playback*, Entries, History). The duration and times of an entry are properties of the playlist, so they are set
+    *Playback*, Entries, Timeline, History). The duration and times of an entry are properties of the playlist, so they are set
     on its Entries tab (click an entry), not on the file. A playlist is shown by the layout element *Playlist*. A global option (*Convert videos*) lives under Settings › System › Health.

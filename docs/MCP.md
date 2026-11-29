@@ -84,7 +84,8 @@ the container too (port 8890 must be published, as for the panel).
 | `set_playlist`, `add_to_playlist`, `set_playlist_entry` | Since 0.73: create or set up a playlist (fixed or automatic by tag, default durations), add files (also videos), duration/weekdays/time/validity per entry |
 | `list_topics`, `save_topic`, `delete_topic`, `set_tv_topics` | Since 0.60: live video topics with search terms and title words, on/off overall and per TV |
 | `get_video_settings`, `update_video_settings`, `run_stream_search_now` | Since 0.60: rotation (minutes per stream, daytime only, minimum quality) and the automatic stream search |
-| `list_clips`, `save_clip`, `delete_clip`, `play_clip_now` | Since 0.60: clips at fixed times (e.g. *tagesschau in 100 Sekunden*, own video, YouTube) |
+| `list_clips`, `save_clip`, `delete_clip`, `play_clip_now` | Since 0.60: clips at fixed times (e.g. *tagesschau in 100 Sekunden*, own video, YouTube; since 0.74 a playlist that plays once) |
+| `set_tv_video` | Since 0.74: video window of a TV – live, own media or mixed; own media from a playlist instead of all marked files |
 | `list_radio`, `search_radio`, `add_radio_station`, `remove_radio_station`, `set_tv_sound` | Since 0.60: internet radio and the sound of every TV (off, radio, original sound of the cams), volume |
 | `list_players` | Raspberry Pi/PC players, **read only** (since 0.44): online, seconds since the last report, display mode wanted/actual, temperature, hints and the newest remote management entries – no keys, Wi-Fi or IP addresses |
 | `list_pending_devices` | Devices waiting to be accepted (since 0.70: Samsung displays/TVs, TV browsers, Pis with the pairing image) – model, platform, since when; **without the code** |

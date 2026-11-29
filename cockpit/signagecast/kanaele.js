@@ -414,6 +414,8 @@ async function fernseherSeite(inhalt) {
         <div class="zeile"><label>${esc(T.videoZeigen)}</label>${schalter("video", t.video)}</div>
         <div class="zeile"><label>${esc(T.videoQuelle)}</label><select name="video_quelle">${Object.keys(T.videoQuelleArt).map((x) => `<option value="${x}" ${x === (t.video_quelle || "youtube") ? "selected" : ""}>${esc(T.videoQuelleArt[x])}</option>`).join("")}</select>
           <span name="alleTeil"><label>${esc(T.medienAlle)}</label><input type="number" name="medien_alle" min="1" max="20" value="${t.medien_alle || 3}" class="b70"></span></div>
+        <div class="zeile" name="plTeil"><label>${esc(T.pl.medienAus)}</label><select name="medien_playlist"><option value="">${esc(T.pl.medienAlle)}</option>${((E.galerie || {}).ordner || []).map((o) =>
+          `<option value="${esc(o.id)}" ${o.id === t.medien_playlist ? "selected" : ""}>${esc(T.pl.playlist)} „${esc(o.name)}“</option>`).join("")}</select></div>
         ${rechtHinweis("youtube", T.videoRecht)}
         ${t.video_quelle !== "medien" ? rechtHinweis("stream", T.streamRecht) : ""}
         <div class="zeile"><label>${esc(T.ytStream)}</label>${schalter("youtube_im_stream", t.youtube_im_stream !== false)}</div>
@@ -448,7 +450,9 @@ async function fernseherSeite(inhalt) {
       k.querySelector("[name=zeitPlus]").onclick = () => { k.querySelector("[name=zeiten]").insertAdjacentHTML("beforeend", zeitZeile({ von: "23:00", bis: "06:00", layout: "schwarz" })); zeitenAnbinden(); };
       const senderSichtbar = () => { k.querySelector("[name=senderZeile]").style.display = k.querySelector("[name=ton]").value === "radio" ? "" : "none"; };
       k.querySelector("[name=ton]").onchange = senderSichtbar; senderSichtbar();
-      const alleSichtbar = () => { k.querySelector("[name=alleTeil]").style.display = k.querySelector("[name=video_quelle]").value === "gemischt" ? "" : "none"; };
+      const alleSichtbar = () => { const q = k.querySelector("[name=video_quelle]").value;
+        k.querySelector("[name=alleTeil]").style.display = q === "gemischt" ? "" : "none";
+        k.querySelector("[name=plTeil]").style.display = q === "youtube" ? "none" : ""; };   // seit 0.74
       k.querySelector("[name=video_quelle]").onchange = alleSichtbar; alleSichtbar();
       kodierungAnbinden(k, sta);
       k.querySelector("[name=lautstaerke]").oninput = (e) => { k.querySelector("[name=lw]").textContent = e.target.value + " %"; };
@@ -511,7 +515,7 @@ async function fernseherSeite(inhalt) {
                kategorien_aus: katIds().filter((x) => !w("kat_" + x).checked), youtube_im_stream: w("youtube_im_stream").checked, aufloesung: Number(w("aufloesung").value),
                aufnahme: Number(w("aufnahme").value), bitrate_mbit: Number(w("bitrate_mbit").value), codec: w("codec").value, layout: w("layout").value,
                encoder: w("encoder").value, preset: w("preset").value, tune: w("tune").value, bframes: Number(w("bframes").value) || 0,
-               video_quelle: w("video_quelle").value, medien_alle: Number(w("medien_alle").value) || 3, ha_schalten: w("ha_schalten").value.trim(),
+               video_quelle: w("video_quelle").value, medien_alle: Number(w("medien_alle").value) || 3, medien_playlist: w("medien_playlist").value, ha_schalten: w("ha_schalten").value.trim(),
                ha_quelle: w("ha_quelle").value.trim(), ha_oeffnen: w("ha_oeffnen").value, ha_dienst: w("ha_dienst").value.trim(),
                ha_daten: w("ha_daten").value.trim(),
                karussell: { aktiv: w("k_aktiv").checked, minuten: Number(w("k_min").value) || 5,

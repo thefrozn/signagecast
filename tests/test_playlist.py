@@ -192,5 +192,26 @@ class Stufe074(unittest.TestCase):
         self.assertTrue(not ep or (ep[0]["art"] == "playlist" and ep[0]["folien"][0]["dauer_s"] == 7))
 
 
+    def test_offline_kopie_mit_videos(self):
+        """Videos aus der Playlist des Videofensters und eines Einspielers kommen mit (Rang Medien)."""
+        import api_geraete as AG
+        D = self.D
+        e = D.zustand["einstellungen"]
+        meta = dict(e["mediathek"]["dateien"]); meta["f" * 16] = {"tags": ["werbung"]}      # Video jetzt gültig
+        D.zustand["einstellungen"] = self.E.pruefen(dict(e, mediathek={"dateien": meta},
+            fernseher=[dict(e["fernseher"][0], id="tv", video=True, medien_playlist="werb1")],
+            einspieler=[{"id": "ep01", "quelle": "playlist", "playlist": "leer1", "minuten": [0]}]))
+        os.makedirs(D.MEDIEN, exist_ok=True)
+        for n in ("e" * 16 + ".jpg", "f" * 16 + ".mp4"):
+            open(os.path.join(D.MEDIEN, n), "wb").write(b"x" * 100)
+        AG._offline_merker.clear()
+        d = AG.offline_dateien({"id": "g1", "tv": "tv"})
+        self.assertIsNotNone(d)
+        pfade = {x["p"] for x in d["dateien"]}
+        self.assertIn("/medien/" + "f" * 16 + ".mp4", pfade)
+        self.assertIn("/medien/" + "e" * 16 + ".jpg", pfade)
+        AG._offline_merker.clear()
+
+
 if __name__ == "__main__":
     unittest.main()
