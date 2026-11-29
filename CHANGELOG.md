@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.73.0 (unreleased)
+- **Media › Playlists – galleries become playlists.** Existing galleries are fixed playlists now, nothing to do; layouts,
+  backgrounds and linked storage-location folders keep working.
+- **Fixed playlists:** your own entries in your own order – pictures, PDFs and now **videos** from Media › Files. Click
+  an entry to set its **duration**, **valid from/until**, **weekdays** and **time from–to** (also across midnight). An
+  entry plays only if its file is valid as well.
+- **Automatic playlists:** every valid file with a **tag** (e.g. `#menu`), by name, newest first or random – new files
+  with the tag appear by themselves.
+- **Durations:** per entry, per playlist (pictures / PDF pages) or the element's seconds; videos play their own length,
+  muted and in step on all TVs.
+- The layout element is called **Playlist** (pictures, PDFs, videos); as a layout background a playlist shows its pictures.
+- **MCP:** `list_files`, `set_file`, `set_playlist`, `add_to_playlist`, `set_playlist_entry`; `list_gallery` & co. keep
+  their names and show the new settings.
+- Offline copy on players: pictures and PDFs of playlists as before; videos in playlists follow in 0.74.
+- Measured against 0.72.5 (template *Snack bar*): stream 99.3 → 96.3 % CPU, 837 → 869 MB, 25 fps, 0 dropped; direct
+  mode 75.2 → 74.0 % CPU, 589 → 594 MB, 60 fps, 0 stutters. 683 → 694 tests.
+
 ## v0.72.5 (2026-11-28)
 - **Umbau ohne Funktionsänderung (Sprint 0, step 5 of 5): security in one place.** Nothing changes for users – same
   sign-ins, same answers, same limits.
