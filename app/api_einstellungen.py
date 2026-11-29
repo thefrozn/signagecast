@@ -362,11 +362,11 @@ class EinstellungenRouten:
                                   "aktiv": VW.server is not None, "eigene_ip": eigene_ip()})
 
     def post_konten(self, p, d):
-        # seit 0.75: anlegen, Passwort setzen, löschen. Alle Konten sind gleichberechtigt (Rollen später); Sitzungen eines
-        # Kontos enden, wenn sein Passwort neu gesetzt oder es gelöscht wird. Das erste Konto schaltet 19090 ein.
+        # seit 0.75: anlegen, Passwort setzen, löschen; seit 0.77 Rolle setzen (rollen.py). Sitzungen eines Kontos enden,
+        # wenn sein Passwort neu gesetzt, seine Rolle geändert oder es gelöscht wird. Das erste Konto schaltet 19090 ein.
         a, name = d.get("aktion"), str(d.get("name", "")).strip().lower()
         if a == "neu":
-            KO.anlegen(name, str(d.get("passwort", "")))
+            KO.anlegen(name, str(d.get("passwort", "")), rolle=str(d.get("rolle") or "verwalten"))
             if not VW.CONTAINER:
                 VW.einschalten(PultServer.tls)
         elif a == "passwort":
@@ -375,9 +375,12 @@ class EinstellungenRouten:
         elif a == "loeschen":
             KO.loeschen(name)
             VW.abmelden_konto(name)
+        elif a == "rolle":
+            KO.rolle_setzen(name, str(d.get("rolle", "")))
+            VW.abmelden_konto(name)
         else:
             raise E.Fehler("unbekannte Aktion")
-        self.protokoll_detail = {"text": f"{a} {name}"}
+        self.protokoll_detail = {"text": f"{a} {name}" + (f" {d.get('rolle')}" if a in ("neu", "rolle") and d.get("rolle") else "")}
         return {"konten": KO.liste(), "aktiv": VW.server is not None or (not VW.CONTAINER and KO.vorhanden())}
 
     def post_ki_entfernen(self, p, d):

@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.77.0 (unreleased)
+- **Roles for admin accounts:** each account on port 19090 has a role – *Manage* (everything), *Content* (channels,
+  layouts, playlists, media, clips, data sources, radio, live videos, announcement, message, emergency; TVs on/off)
+  or *Read only* (view everything, change only the own password). Choose it when adding an account or change it in
+  its row under Settings → Accounts & access. Accounts from 0.75/0.76 get *Manage* – nothing changes for them.
+- The role is checked on 19090 before a request reaches the service; anything not explicitly allowed for *Content*
+  is *Manage* only, so new endpoints never end up in a weaker role by accident. Downloads with secrets (backup file,
+  AI file, player image) and the remote terminal are *Manage* only. At least one account always keeps *Manage*;
+  a new role ends that account's sessions (also when a backup with another role is restored).
+- Accounts with *Content* or *Read only* see a note with their role; *Read only* has no announcement/emergency
+  buttons, other roles no *+ New device*. Cockpit (system login) stays the rescue way with full rights.
+
 ## v0.76.0 (2026-11-29)
 - **Cockpit points to the own admin:** as soon as there is an account and port 19090 runs, the Cockpit menu entry
   “SignageCast” only shows the address with the button *Open admin* and the card *Admin accounts* (the way to set a

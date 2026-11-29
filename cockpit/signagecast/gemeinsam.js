@@ -159,10 +159,12 @@ function reiterZeichnen() {
   ds.textContent = "📢 " + T.reiter.durchsage;
   ds.classList.toggle("an", aktiv === "durchsage");
   ds.onclick = () => zeigeSeite("durchsage");
+  ds.hidden = ROLLE === "lesen";                                       // seit 0.77: „Nur lesen“ löst nichts aus
   const nf = $("#notfallKnopf");                                       // Notfall als eigener Knopf (seit 0.65), rot solange er läuft
   nf.textContent = "⚠ " + T.reiter.notfall;
   nf.classList.toggle("an", aktiv === "notfall");
   nf.onclick = () => zeigeSeite("notfall");
+  nf.hidden = ROLLE === "lesen";
 }
 // Notfall-Knopf: zeigt, ob gerade ein Notfall-Vollbild läuft (bei jedem Seitenwechsel und nach dem Auslösen/Beenden)
 function notfallStand(jetzt) {
@@ -199,6 +201,7 @@ function hinweiseZeichnen() {
   if (EIGEN) {                          // Container: nur solange das Startpasswort aus dem Protokoll gilt
     fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => {
       if (i.startpasswort) h.appendChild(el(`<div class="hinweis">${esc(T.passwortHinweisContainer)}</div>`));
+      if (ROLLE !== "verwalten") h.appendChild(el(`<div class="hinweis">${esc(T.zg.eigeneRolle(i.benutzer || "", T.zg.rollen[ROLLE] || ROLLE))} – ${esc(T.zg.rollenText[ROLLE] || "")}</div>`));
     }).catch(() => {});
     return;
   }

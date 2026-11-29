@@ -481,27 +481,34 @@ async function einstellungenSeite(inhalt) {
 async function kontenKarte(ziel, umzug = false) {   // umzug: in Cockpit, wenn 19090 läuft (tv.js umgezogen)
   const Z = T.zg, d = await holen("/api/konten");
   const url = `${d.https ? "https" : "http"}://${d.eigene_ip || location.hostname}:${d.port}`;
+  const darf = ROLLE === "verwalten";                // seit 0.77: andere Rollen sehen die Zugänge nur
+  const rollenWahl = (wahl) => Object.keys(Z.rollen).map((r) => `<option value="${r}"${r === wahl ? " selected" : ""}>${esc(Z.rollen[r])}</option>`).join("");
   const zeichnen = (konten, aktiv) => {
     ziel.innerHTML = `<div class="karte"><h2>${esc(Z.konten)}</h2><p class="leise">${esc(Z.kontenText)}</p>
       ${DOCKER || umzug ? "" : `<p>${esc(Z.kontenServer(url))} · <b>${esc(aktiv ? Z.kontenAktiv : Z.kontenAus)}</b>${aktiv ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>` : ""}</p>`}
       ${umzug ? `<p class="leise">${esc(Z.umzugKonten)}</p>` : ""}
       <div class="liste">${konten.map((k) => listenZeile({ daten: ` data-konto="${esc(k.name)}"`, name: esc(k.name),
-        info: k.startpasswort ? [`<span class="leise">${esc(Z.kontoStart)}</span>`] : [],
-        aktion: `<input type="password" data-kpw autocomplete="new-password" minlength="8" placeholder="${esc(Z.kontoPwSetzen)}" class="b150">
+        info: [`<span>${esc(Z.rollen[k.rolle] || k.rolle)}</span>`, ...(k.startpasswort ? [`<span class="leise">${esc(Z.kontoStart)}</span>`] : [])],
+        aktion: darf ? `<select data-krolle aria-label="${esc(Z.rolle)}">${rollenWahl(k.rolle)}</select>
+          <input type="password" data-kpw autocomplete="new-password" minlength="8" placeholder="${esc(Z.kontoPwSetzen)}" class="b150">
           <button class="knopf" data-ksetzen>${esc(T.speichern)}</button>
-          ${konten.length > 1 ? `<button class="knopf gefahr" data-kloeschen>${esc(Z.kontoLoeschen)}</button>` : ""}` })).join("")}</div>
-      <h3>${esc(Z.kontoNeu)}</h3>
+          ${konten.length > 1 ? `<button class="knopf gefahr" data-kloeschen>${esc(Z.kontoLoeschen)}</button>` : ""}` : "" })).join("")}</div>
+      ${darf ? `<h3>${esc(Z.kontoNeu)}</h3>
       <div class="zeile"><label for="kName">${esc(Z.kontoName)}</label><input type="text" id="kName" autocomplete="off" autocapitalize="none" spellcheck="false" class="b150"></div>
       <div class="zeile"><label for="kPw">${esc(Z.kontoPw)}</label><input type="password" id="kPw" autocomplete="new-password" minlength="8"></div>
-      <div class="zeile"><button class="knopf haupt" id="kNeu">${esc(Z.kontoNeu)}</button></div></div>`;
+      <div class="zeile"><label for="kRolle">${esc(Z.rolle)}</label><select id="kRolle">${rollenWahl("verwalten")}</select></div>
+      <ul class="leise">${Object.keys(Z.rollen).map((r) => `<li><b>${esc(Z.rollen[r])}</b>: ${esc(Z.rollenText[r])}</li>`).join("")}</ul>
+      <div class="zeile"><button class="knopf haupt" id="kNeu">${esc(Z.kontoNeu)}</button></div>` : ""}</div>`;
+    if (!darf) return;
     const los = (daten, text) => async (e) => aktion(e.target, async () => {
       const r = await senden("/api/konten", daten());
       zeichnen(r.konten, r.aktiv);
     }, text);
-    $("#kNeu").onclick = los(() => ({ aktion: "neu", name: $("#kName").value, passwort: $("#kPw").value }), Z.kontoAngelegt);
+    $("#kNeu").onclick = los(() => ({ aktion: "neu", name: $("#kName").value, passwort: $("#kPw").value, rolle: $("#kRolle").value }), Z.kontoAngelegt);
     for (const z of ziel.querySelectorAll("[data-konto]")) {
       const n = z.dataset.konto;
       z.querySelector("[data-ksetzen]").onclick = los(() => ({ aktion: "passwort", name: n, passwort: z.querySelector("[data-kpw]").value }), Z.kontoPwGesetzt);
+      z.querySelector("[data-krolle]").onchange = los(() => ({ aktion: "rolle", name: n, rolle: z.querySelector("[data-krolle]").value }), Z.rolleGesetzt);
       const l = z.querySelector("[data-kloeschen]");
       if (l) l.onclick = (e) => { if (confirm(Z.kontoLoeschenFrage(n))) los(() => ({ aktion: "loeschen", name: n }), Z.kontoGeloescht)(e); };
     }
@@ -520,6 +527,7 @@ async function zugangSeite(inhalt) {
   else $("#zgVerw").innerHTML = `<div class="karte"><h2>${esc(Z.verwaltung)}</h2><p>${esc(Z.cockpit)}</p>
       <p class="leise"><a href="https://github.com/thefrozn/signagecast/blob/main/docs/INSTALL.md#forgot-the-password-reset" target="_blank" rel="noopener">${esc(Z.vergessen)}</a></p></div>`;
   await kontenKarte($("#zgKonten"));
+  if (ROLLE !== "verwalten") return;                  // seit 0.77: andere Rollen ändern hier nur ihr eigenes Passwort
   await pultSeite($("#zgPult"), "zugaenge");
   await kiSeite($("#zgKi"), "zugaenge");
   await webhookKarte($("#zgWh"));

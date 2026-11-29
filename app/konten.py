@@ -1,15 +1,17 @@
 # SignageCast – Konten der Verwaltung (seit 0.75). Eine Datei verwaltung.json neben den Einstellungen (Rechte 600):
-#   {"konten": [{"name": "tvadmin", "salz": "…", "hash": "…", "neu": 1764400000, "start": "…"?}]}
+#   {"konten": [{"name": "tvadmin", "salz": "…", "hash": "…", "neu": 1764400000, "rolle": "verwalten", "start": "…"?}]}
 # Passwörter nur als PBKDF2-SHA256 (200 000 Runden, eigenes Salz je Konto). "start" hält das Startpasswort lesbar,
 # bis es geändert ist (Docker: steht bei jedem Start im Protokoll; LXC/nativ: wie /root/signagecast-startpasswort).
 # Ältere Docker-Installationen (bis 0.74) hatten ein einzelnes Passwort {"salz", "hash", "start"?} – das wird beim
 # Lesen zum Konto "admin" (die Datei bleibt, bis sich etwas ändert).
-# Alle Konten sind gleichberechtigt (Rollen kommen später). Ohne Konto ist die eigene Verwaltung außerhalb von
+# Seit 0.77 hat jedes Konto eine Rolle (rollen.py: verwalten, inhalte, lesen); ohne Eintrag gilt „verwalten“ (wie bis
+# 0.76). Es bleibt immer mindestens ein Konto mit „verwalten“. Ohne Konto ist die eigene Verwaltung außerhalb von
 # Docker aus – dann gilt nur Cockpit (bestehende Installationen ändern sich nicht).
 import hashlib, hmac, json, os, re, secrets, threading, time
 
 import einstellungen as E
 import jsondatei as JD
+import rollen as R
 from meldung import Meldung
 
 PFAD = os.path.join(os.path.dirname(E.PFAD), "verwaltung.json")
@@ -20,7 +22,7 @@ _sperre = threading.Lock()
 
 
 class Fehler(Meldung):
-    """Meldung für die Verwaltung (meldung.py: k_name, k_doppelt, k_kurz, k_unbekannt, k_letztes)."""
+    """Meldung für die Verwaltung (meldung.py: k_name, k_doppelt, k_kurz, k_unbekannt, k_letztes, k_rolle, k_verwalten)."""
 
 
 def _hash(pw, salz):
@@ -53,9 +55,9 @@ def _schreiben(konten):
     JD.schreiben(PFAD, {"konten": konten}, 0o600)
 
 
-def _konto(pw, name, start=False):
+def _konto(pw, name, start=False, rolle=R.STANDARD):
     salz = secrets.token_hex(16)
-    k = {"name": name, "salz": salz, "hash": _hash(pw, salz), "neu": int(time.time())}
+    k = {"name": name, "salz": salz, "hash": _hash(pw, salz), "neu": int(time.time()), "rolle": rolle}
     if start:
         k["start"] = pw
     return k
@@ -72,7 +74,21 @@ def vorhanden():
 
 def liste():
     """Für die Verwaltung: Namen ohne Hash/Salz."""
-    return [{"name": k["name"], "neu": k.get("neu", 0), "startpasswort": bool(k.get("start"))} for k in _lesen()]
+    return [{"name": k["name"], "neu": k.get("neu", 0), "startpasswort": bool(k.get("start")), "rolle": _rolle_von(k)} for k in _lesen()]
+
+
+def _rolle_von(k):
+    return k.get("rolle") if R.gueltig(k.get("rolle")) else R.STANDARD
+
+
+def rolle(name):
+    """Rolle eines Kontos (None, wenn es das Konto nicht gibt)."""
+    k = next((k for k in _lesen() if k["name"] == name), None)
+    return _rolle_von(k) if k else None
+
+
+def _verwalter(konten):
+    return sum(1 for k in konten if _rolle_von(k) == "verwalten")
 
 
 def gueltig(roh):
@@ -84,8 +100,8 @@ def gueltig(roh):
 
 
 def abdruck():
-    """Name -> Hash aller Konten (zum Vergleich vor/nach dem Einspielen einer Sicherung)."""
-    return {k["name"]: k["hash"] for k in _lesen()}
+    """Name -> Hash und Rolle aller Konten (zum Vergleich vor/nach dem Einspielen einer Sicherung)."""
+    return {k["name"]: k["hash"] + ":" + _rolle_von(k) for k in _lesen()}
 
 
 def startpasswort():
@@ -107,16 +123,18 @@ def pruefen(name, pw):
     return k["name"] if hmac.compare_digest(_hash(pw, k["salz"]), k["hash"]) else None
 
 
-def anlegen(name, pw, start=False):
+def anlegen(name, pw, start=False, rolle=R.STANDARD):
     name = (name or "").strip().lower()
     if not NAME.fullmatch(name):
         raise Fehler("k_name")
+    if not R.gueltig(rolle):
+        raise Fehler("k_rolle")
     _pruefen_pw(pw)
     with _sperre:
         konten = _lesen()
         if any(k["name"] == name for k in konten):
             raise Fehler("k_doppelt")
-        _schreiben(konten + [_konto(pw, name, start)])
+        _schreiben(konten + [_konto(pw, name, start, rolle)])
     return name
 
 
@@ -127,7 +145,7 @@ def passwort(name, pw):
         i = next((i for i, k in enumerate(konten) if k["name"] == name), None)
         if i is None:
             raise Fehler("k_unbekannt")
-        neu = _konto(pw, name)
+        neu = _konto(pw, name, rolle=_rolle_von(konten[i]))
         neu["neu"] = konten[i].get("neu", 0)
         konten[i] = neu
         _schreiben(konten)
@@ -140,7 +158,24 @@ def loeschen(name):
             raise Fehler("k_unbekannt")
         if len(konten) == 1:
             raise Fehler("k_letztes")                     # das letzte Konto bleibt (sonst wäre die Verwaltung zu)
-        _schreiben([k for k in konten if k["name"] != name])
+        rest = [k for k in konten if k["name"] != name]
+        if not _verwalter(rest):
+            raise Fehler("k_verwalten")                   # einer muss alles dürfen (sonst kommt niemand mehr an die Zugänge)
+        _schreiben(rest)
+
+
+def rolle_setzen(name, rolle):
+    if not R.gueltig(rolle):
+        raise Fehler("k_rolle")
+    with _sperre:
+        konten = _lesen()
+        k = next((k for k in konten if k["name"] == name), None)
+        if k is None:
+            raise Fehler("k_unbekannt")
+        k["rolle"] = rolle
+        if not _verwalter(konten):
+            raise Fehler("k_verwalten")
+        _schreiben(konten)
 
 
 def einrichten_container():

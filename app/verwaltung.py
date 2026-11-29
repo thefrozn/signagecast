@@ -7,12 +7,14 @@
 # Schutz: benannte Konten (konten.py, PBKDF2), Sitzung als Cookie (HttpOnly, SameSite=Strict, bei https Secure); jede
 # Anfrage an den Datendienst braucht zusätzlich den Kopf X-SignageCast: 1 (fremde Seiten können ihn ohne CORS-Freigabe
 # nicht setzen). Den Namen des Kontos gibt sie als X-SignageCast-Benutzer weiter (Verlauf: wer hat was geändert).
+# Seit 0.77 prüft sie vorher die Rolle des Kontos (rollen.py) – was die Rolle nicht darf, reicht sie gar nicht erst weiter.
 # Docker-Startpasswort: SC_PASSWORT oder zufällig – steht dann bei jedem Start im Protokoll (docker logs), bis es
 # geändert ist. Anmeldeversuche bremst zugang.py (20 je Minute und Adresse, 1,5 s nach jedem falschen).
 import html, json, mimetypes, os, secrets, socket, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import konten as K
+import rollen as R
 
 
 class Server(ThreadingHTTPServer):
@@ -77,7 +79,7 @@ window.cockpit = {
   language: navigator.language || "en",
   signagecastEigen: true,                     // ohne Cockpit (eigene Verwaltung)
   signagecastBetrieb: "{BETRIEB}",                // "container" (Docker/Podman) oder "server" (LXC, VM, ISO) – seit 0.75
-  user: () => fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => ({ name: i.benutzer || "" })),
+  user: () => fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => ({ name: i.benutzer || "", rolle: i.rolle || "verwalten" })),
   http(port, opt) {
     const binaer = !!(opt && opt.binary);
     const anfrage = async (methode, pfad, params, inhalt, kopf) => {
@@ -197,12 +199,19 @@ class Bearbeiter(BaseHTTPRequestHandler):
             return self.senden(401, "abgemeldet")
         if self.headers.get("X-SignageCast") != "1":
             return self.senden(403, "Kopf X-SignageCast fehlt")
-        kopf = {"X-SignageCast": "1", "X-SignageCast-Benutzer": self.sitzung()[1]}   # Name aus der Sitzung, nie vom Browser
+        name = self.sitzung()[1]
+        kopf = {"X-SignageCast": "1", "X-SignageCast-Benutzer": name}   # Name aus der Sitzung, nie vom Browser
         if self.headers.get("Content-Type"):
             kopf["Content-Type"] = self.headers["Content-Type"]
         grenze = 420 * 1024 * 1024 if self.path.startswith("/dienst/api/sicherung/zip") else 32 * 1024 * 1024
-        anf = urllib.request.Request(DIENST + self.path[len("/dienst"):], data=self.inhalt(grenze) if self.command == "POST" else None,
-                                     headers=kopf, method=self.command)
+        rolle = K.rolle(name)
+        if rolle != "verwalten" and self.command == "POST" and self.path.startswith("/dienst/api/sicherung/zip"):
+            self.close_connection = True                  # große Sicherung gar nicht erst lesen
+            return self.abgelehnt(rolle)
+        daten = self.inhalt(grenze) if self.command == "POST" else None
+        if not R.erlaubt(rolle, self.command, urllib.parse.urlparse(self.path).path[len("/dienst"):], daten or b""):
+            return self.abgelehnt(rolle)
+        anf = urllib.request.Request(DIENST + self.path[len("/dienst"):], data=daten, headers=kopf, method=self.command)
         try:
             with urllib.request.urlopen(anf, timeout=120) as r:
                 self.senden(r.status, r.read(), r.headers.get("Content-Type") or "application/octet-stream")
@@ -210,6 +219,14 @@ class Bearbeiter(BaseHTTPRequestHandler):
             self.senden(e.code, e.read(), e.headers.get("Content-Type") or "text/plain; charset=utf-8")
         except Exception as e:
             self.senden(502, f"Datendienst nicht erreichbar: {e}")
+
+    def abgelehnt(self, rolle):
+        """Die Rolle darf das nicht (seit 0.77): POST wie die Fehler des Datendienstes (200, ok=false), sonst 403."""
+        de = {"verwalten": "Verwalten", "inhalte": "Inhalte", "lesen": "Nur lesen"}.get(rolle or "", "?")
+        if self.command == "POST":
+            return self.senden(200, json.dumps({"ok": False, "code": "z_rolle", "p": {"rolle": de}, "fehler":
+                               f"Das darf dein Zugang nicht (Rolle „{de}“) / your account's role does not allow this"}), "application/json")
+        return self.senden(403, f"Das darf dein Zugang nicht (Rolle „{de}“) / your account's role does not allow this")
 
     def tvseite(self):
         """TV-Seite für die Live-Vorschau (seit 0.55): nur angemeldet, nur GET, ohne Verwaltungs-Kopf."""
@@ -225,8 +242,12 @@ class Bearbeiter(BaseHTTPRequestHandler):
 
     def strom(self, ziel):
         """Großen Download (Player-Image, seit 0.23) direkt durchreichen, ohne ihn im Speicher zu sammeln."""
-        if not self.sitzung():
+        s = self.sitzung()
+        if not s:
             return self.senden(401, "abgemeldet")
+        rolle = K.rolle(s[1])
+        if not R.erlaubt(rolle, "GET", ziel.split("?")[0]):
+            return self.abgelehnt(rolle)
         try:
             r = urllib.request.urlopen(urllib.request.Request(DIENST + ziel, headers={"X-SignageCast": "1"}), timeout=120)
         except urllib.error.HTTPError as e:
@@ -263,7 +284,8 @@ class Bearbeiter(BaseHTTPRequestHandler):
             if not s:
                 return self.senden(401, "abgemeldet")
             eigen = next((k for k in K.liste() if k["name"] == s[1]), {})
-            return self.senden(200, json.dumps({"startpasswort": bool(eigen.get("startpasswort")), "benutzer": s[1]}), "application/json")
+            return self.senden(200, json.dumps({"startpasswort": bool(eigen.get("startpasswort")), "benutzer": s[1],
+                                                "rolle": eigen.get("rolle") or R.STANDARD}), "application/json")
         if pfad in ("/", "/index.html"):
             if not self.sitzung():
                 return self.senden(200, anmeldeseite(), "text/html; charset=utf-8")

@@ -32,6 +32,7 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Storage location | Speicherort | An SMB/WebDAV/server folder used in file dialogs. | Freigabe, Laufwerk |
 | Remote site | Fernstandort | A place outside the home network reached via Tailscale/Headscale. | VPN |
 | Account | Zugang | A login for a person or computer (panel, AI assistant, admin). Anmeldung für Person oder Computer. | Access (EN), Konto (DE, for machines / für Rechner), Benutzer |
+| Role | Rolle | What an admin account may do (since 0.77): Manage, Content, Read only. Was ein Zugang der Verwaltung darf: Verwalten, Inhalte, Nur lesen. | Rechte (for the panel / für das Pult), Gruppe |
 | Backup | Sicherung | Encrypted copy of all settings. | Export |
 | Log | Protokoll | List of changes and events. | Verlauf (page-wide / seitenweit) |
 | History | Verlauf | The log of one thing on its detail page. Protokoll eines einzelnen Dings. | – |

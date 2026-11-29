@@ -43,14 +43,27 @@ SMB/WebDAV passwords, YouTube API key, Tailscale) stay with their connection; th
 
 **Admin accounts (since 0.75):** under Accounts & access → *Admin: accounts* you add named accounts (name + password,
 at least 8 characters) for the own admin at `https://<IP>:19090` – the same admin without Cockpit; the history shows
-which account changed what. All accounts may do everything (roles come later). Setting a new password ends that
-account's sessions; the last account cannot be deleted. On Proxmox LXC, VM and ISO 19090 runs only once an account
+which account changed what. Setting a new password ends that account's sessions; the last account cannot be deleted. On Proxmox LXC, VM and ISO 19090 runs only once an account
 exists – existing installations keep logging in through Cockpit as before; new installations get `tvadmin` with the
 initial password. Docker/Podman: the former single password becomes the account `admin` (log in without a name as
 long as it is the only account). **Since 0.76** the Cockpit menu entry “SignageCast” only shows the way to 19090
 (button *Open admin*) and the accounts as soon as 19090 runs – that is where you set a new password if one is
 forgotten; without an account everything stays in Cockpit. A backup *with credentials* contains the accounts on every
 installation type (until 0.75 only on Docker); restoring it brings them back and starts 19090.
+
+**Roles (since 0.77):** each admin account has a role – chosen when you add it and changeable in its row:
+
+| Role | May |
+|---|---|
+| **Manage** | everything, including accounts, settings, storage locations, backup, updates, pairing and deleting devices |
+| **Content** | channels, layouts, playlists, media, clips, data sources, radio, live videos, announcement, message, emergency; TVs on/off (screen, reload page) |
+| **Read only** | view everything (including the live preview), change nothing – only the own password |
+
+Accounts from 0.75/0.76 get *Manage*, so nothing changes for them. At least one account always keeps *Manage*
+(it cannot be changed or deleted otherwise). A new role ends that account's sessions. The role is checked on 19090
+before a request reaches the service; what a role may not do is answered with a clear message. Downloads with
+secrets (backup file, AI file, player image) and the remote terminal are *Manage* only. Cockpit is the rescue way
+and may do everything. Panel accounts and AI assistants keep their own rights.
 
 **📢 Announcement**: send an announcement or a ticker to chosen channels. **⚠ Emergency**: trigger and end the
 emergency screen.
@@ -526,8 +539,8 @@ liegt unter „Erweitert“. Alte Adressen (z. B. `#live`) leiten weiter.
 `https://<IP>:19090` – dieselbe Oberfläche wie in Cockpit, nur ohne Cockpit drumherum. **Seit 0.76** ist 19090 die
 Verwaltung, sobald es einen Zugang gibt: der Menüpunkt „SignageCast“ in Cockpit zeigt dann nur noch den Weg dorthin
 (Knopf *Verwaltung öffnen*) und die Zugänge. Ein **Zugang** ist ein Name
-mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht hat. Alle Zugänge dürfen alles
-(Rollen kommen später).
+mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht hat. Was ein Zugang darf, legt seit
+0.77 seine **Rolle** fest.
 
 - **Wo:** Einstellungen → Konten & Zugang → Karte *Verwaltung: Zugänge*. Dort stehen die Adresse, ob 19090 läuft,
   und die Liste der Zugänge.
@@ -537,6 +550,19 @@ mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht 
   angemeldet ist, muss sich neu anmelden.
 - **Löschen:** beendet ebenfalls dessen Sitzungen. Den letzten Zugang kannst du nicht löschen – sonst wäre 19090
   ohne Anmeldung nicht mehr erreichbar.
+- **Rolle (seit 0.77):** beim Hinzufügen wählen, später in der Zeile des Zugangs ändern:
+
+  | Rolle | Darf |
+  |---|---|
+  | **Verwalten** | alles, auch Zugänge, Einstellungen, Speicherorte, Sicherung, Updates, Geräte koppeln und löschen |
+  | **Inhalte** | Kanäle, Layouts, Playlists, Medien, Einspieler, Datenquellen, Radio, Live-Videos, Durchsage, Meldung, Notfall; Fernseher ein/aus (Bildschirm, Seite neu laden) |
+  | **Nur lesen** | alles ansehen (auch die Live-Vorschau), nichts ändern – nur das eigene Passwort |
+
+  Zugänge aus 0.75/0.76 haben *Verwalten* – für sie ändert sich nichts. Mindestens ein Zugang behält immer
+  *Verwalten*. Eine neue Rolle beendet die Sitzungen dieses Zugangs. 19090 prüft die Rolle, bevor eine Anfrage beim
+  Dienst ankommt; was die Rolle nicht darf, beantwortet sie mit einer klaren Meldung. Downloads mit Geheimnissen
+  (Sicherungsdatei, KI-Datei, Player-Image) und das Terminal zu den Geräten gibt es nur mit *Verwalten*. Cockpit ist
+  der Rettungsweg und darf alles. Pult-Zugänge und KI-Assistenten behalten ihre eigenen Rechte.
 - **Anmelden:** auf 19090 mit Name und Passwort. Gibt es nur einen Zugang, reicht das Passwort. Nach 20
   Fehlversuchen in einer Minute wartet die Anmeldung, bis die Minute um ist (auch mit richtigem Passwort).
 - **Verbindung:** Proxmox-LXC, VM, echter Rechner und ISO mit https und dem selbst ausgestellten Zertifikat von

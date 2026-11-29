@@ -162,9 +162,9 @@ async function playerSeite(inhalt, einrichten) {
   const zeichnen = () => {
     if (!einrichten) {
       inhalt.innerHTML = geraetOffen ? `<div class="zeile"><button class="knopf" id="plAlle">← ${esc(T.ding.alleGeraete)}</button></div><div id="plListe"></div>`
-        : `<div class="kopfzeile"><h2>${esc(T.pl.liste)}</h2><button class="knopf" id="plZuEinrichten">+ ${esc(T.pl.neuGeraet)}</button></div><div id="plWartet"></div><div id="plListe"></div>`;
+        : `<div class="kopfzeile"><h2>${esc(T.pl.liste)}</h2>${ROLLE === "verwalten" ? `<button class="knopf" id="plZuEinrichten">+ ${esc(T.pl.neuGeraet)}</button>` : ""}</div><div id="plWartet"></div><div id="plListe"></div>`;
       if (geraetOffen) $("#plAlle").onclick = () => { geraetOffen = null; zeichnen(); };
-      else $("#plZuEinrichten").onclick = () => zeigeSeite("einrichten");
+      else if ($("#plZuEinrichten")) $("#plZuEinrichten").onclick = () => zeigeSeite("einrichten");
       listeZeichnen();
       return;
     }
