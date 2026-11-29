@@ -2,7 +2,8 @@
 
 [Deutsch](UI-RULES.de.md) · [Glossary](GLOSSARY.md) · [Contributing](../CONTRIBUTING.md) · [← README](../README.md)
 
-These rules apply to every new feature in the admin page (Cockpit page `cockpit/signagecast/`). Before you add
+These rules apply to every new feature in the admin page (`cockpit/signagecast/` – served on port 19090 and, while
+there is no admin account, inside Cockpit; with accounts Cockpit only shows the way to 19090). Before you add
 something, answer the decision tree in section 5 and state the answer in the pull request.
 
 ## 0. Where the rules come from

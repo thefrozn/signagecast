@@ -2,7 +2,8 @@
 
 [English](UI-RULES.md) · [Glossar](GLOSSARY.md) · [Mitmachen](../CONTRIBUTING.md) · [← README](../README.de.md)
 
-Diese Regel gilt für jede neue Funktion in der Verwaltung (Cockpit-Seite `cockpit/signagecast/`). Wer etwas hinzufügt,
+Diese Regel gilt für jede neue Funktion in der Verwaltung (`cockpit/signagecast/` – läuft auf Port 19090 und, solange
+es keinen Zugang gibt, in Cockpit; mit Zugängen zeigt Cockpit nur den Weg zu 19090). Wer etwas hinzufügt,
 beantwortet vorher den Entscheidungsbaum in Punkt 5 und nennt die Antwort im Pull Request.
 
 ## 0. Vorbilder
