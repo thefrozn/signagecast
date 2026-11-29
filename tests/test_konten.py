@@ -9,6 +9,8 @@ from dienst_ganz import D        # noqa: E402,F401  (lädt den Dienst samt Querv
 import konten as K              # noqa: E402
 import verwaltung as VW         # noqa: E402
 import zugang as ZG             # noqa: E402
+import api_sicherung as AS       # noqa: E402
+import sicherung as SI           # noqa: E402
 from meldung import Meldung     # noqa: E402
 
 
@@ -149,6 +151,50 @@ class Anmeldung(unittest.TestCase):
         finally:
             VW.DIENST = alt
             z.shutdown()
+
+
+class Sicherung076(unittest.TestCase):
+    """Seit 0.76: Die Sicherung mit Zugangsdaten nimmt die Zugänge auf allen Installationsarten mit (bis 0.75 nur Docker)."""
+
+    def setUp(self):
+        self.alt, self.ein = K.PFAD, VW.einschalten
+        K.PFAD = os.path.join(tempfile.mkdtemp(), "verwaltung.json")
+        self.gestartet = []
+        VW.einschalten = lambda tls=None: self.gestartet.append(1) or True
+        VW.sitzungen.clear()
+
+    def tearDown(self):
+        K.PFAD, VW.einschalten = self.alt, self.ein
+        VW.sitzungen.clear()
+
+    @unittest.skipIf(SI.pyzipper is None, "python3-pyzipper fehlt")
+    def test_zip_mit_zugaengen(self):
+        K.anlegen("anna", "passwort1")
+        self.assertFalse(AS.CONTAINER)
+        pw = "Correct-Horse#Battery9"
+        self.assertIn("verwaltung.json", SI.lesen(AS.sicherung_zip(True, pw), pw))
+        self.assertNotIn("verwaltung.json", SI.lesen(AS.sicherung_zip(False), None))   # ohne Zugangsdaten: nie
+
+    def test_einspielen(self):
+        K.anlegen("anna", "passwort1")
+        K.anlegen("ben", "passwort2")
+        roh = open(K.PFAD, "rb").read()
+        K.passwort("anna", "anderes99")
+        K.loeschen("ben")
+        K.anlegen("carl", "passwort3")
+        VW.sitzungen.update({"s1": (0, "anna"), "s2": (0, "carl"), "s3": (0, "ben")})
+        AS.zugaenge_einspielen(roh)
+        self.assertEqual([k["name"] for k in K.liste()], ["anna", "ben"])
+        self.assertEqual(K.pruefen("anna", "passwort1"), "anna")
+        self.assertEqual(sorted(VW.sitzungen), [])            # anna: anderes Passwort, carl: weg -> Sitzungen enden
+        self.assertEqual(oct(os.stat(K.PFAD).st_mode & 0o777), "0o600")
+        self.assertEqual(self.gestartet, [1])                  # außerhalb von Docker: 19090 einschalten
+        VW.sitzungen["s4"] = (0, "ben")
+        AS.zugaenge_einspielen(roh)                            # unverändert: Sitzung bleibt
+        self.assertIn("s4", VW.sitzungen)
+        AS.zugaenge_einspielen(b'{"konten": []}')               # unbrauchbar: bleibt wie es ist
+        AS.zugaenge_einspielen(b"kaputt")
+        self.assertEqual([k["name"] for k in K.liste()], ["anna", "ben"])
 
 
 class Https(unittest.TestCase):

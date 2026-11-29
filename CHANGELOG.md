@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.76.0 (unreleased)
+- **Cockpit points to the own admin:** as soon as there is an account and port 19090 runs, the Cockpit menu entry
+  “SignageCast” only shows the address with the button *Open admin* and the card *Admin accounts* (the way to set a
+  new password if one is forgotten). Everything else is used on 19090. Without an account – existing installations
+  that never added one – nothing changes. Installer messages now name 19090 first.
+- **Backups contain the accounts on every installation type:** a backup *with credentials* now includes the admin
+  accounts (hashes only) on Proxmox LXC, VM and ISO as well, not only on Docker. Restoring brings them back and starts
+  19090; sessions of accounts that are gone or have another password end. A file without a usable account is ignored.
+- Code: the flag of the admin page for “runs on 19090” is now called `EIGEN` instead of `CONTAINER` (it was true on
+  LXC with accounts too, not only in Docker).
+
 ## v0.75.0 (2026-11-29)
 - **Own admin on all installation types (port 19090):** the admin that Docker/Podman already had now also runs on
   Proxmox LXC, VM and ISO – with **https** (self-signed certificate of port 8890; http is redirected). It starts once

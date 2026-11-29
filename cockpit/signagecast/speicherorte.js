@@ -1,6 +1,6 @@
 // SignageCast – Speicherorte (seit 0.48): Einstellungen → Speicherorte, der gemeinsame Dateidialog „Aus Speicherort“
 // und ein Knopf neben jedem Dateifeld der Verwaltung. Nutzt die Hilfsfunktionen aus tv.js (holen, senden, aktion, esc,
-// el, $, schalter, melden, E, T, CONTAINER).
+// el, $, schalter, melden, E, T, EIGEN).
 //
 // Zwei Wege für eine gewählte Datei:
 //  - klein (CSV, Playlist, Layout, Bild für den Hintergrund …): der Server liest sie (höchstens 25 MB) und der Browser

@@ -120,7 +120,7 @@ async function verbindung(inhalt, teil = "ha") {
       <div class="zeile"><button class="knopf haupt" id="bnOk">${esc(T.speichern)}</button></div><div id="bnLetzte" class="leise"></div></div>
     <div class="karte" data-teil="ha"><h2>${esc(T.anleitung)}</h2>${T.anleitungText(info.eigene_ip).map((z) => `<p>${esc(z)}</p>`).join("")}
       <pre>${esc(yaml)}</pre><p>${esc(T.anleitungEnde)}</p></div>
-    ${CONTAINER ? `<div class="karte" data-teil="zugang"><h2>${esc(T.verwaltungTitel)}</h2>
+    ${EIGEN ? `<div class="karte" data-teil="zugang"><h2>${esc(T.verwaltungTitel)}</h2>
       <div class="zeile"><label>${esc(T.pwAlt)}</label><input type="password" id="pwAlt" autocomplete="current-password"></div>
       <div class="zeile"><label>${esc(T.pwNeu)}</label><input type="password" id="pwNeu" autocomplete="new-password" minlength="8"></div>
       <div class="zeile"><button class="knopf haupt" id="pwOk">${esc(T.pwAendern)}</button>
@@ -144,7 +144,7 @@ async function verbindung(inhalt, teil = "ha") {
     if (l.length) $("#bnLetzte").textContent = T.bnLetzte + ": " + l.slice(0, 3).map((x) => `${x.zeit} ${x.betreff}` +
       Object.entries(x.ergebnis).map(([k, f]) => ` · ${k} ${f ? "✗ " + f : "✓"}`).join("")).join(" | ");
   }).catch(() => {});
-  if (CONTAINER) $("#pwOk").onclick = (e) => aktion(e.target, async () => {
+  if (EIGEN) $("#pwOk").onclick = (e) => aktion(e.target, async () => {
     const r = await fetch("/verwaltung/passwort", { method: "POST", credentials: "same-origin",
       headers: { "X-SignageCast": "1", "Content-Type": "application/json" },
       body: JSON.stringify({ alt: $("#pwAlt").value, neu: $("#pwNeu").value }) });
@@ -478,12 +478,13 @@ async function einstellungenSeite(inhalt) {
 
 // Konten der eigenen Verwaltung (seit 0.75): benannte Konten für Port 19090 – im Container die einzige Anmeldung, sonst
 // zusätzlich zu Cockpit (aus, solange es kein Konto gibt). Passwort setzen beendet die Sitzungen dieses Kontos.
-async function kontenKarte(ziel) {
+async function kontenKarte(ziel, umzug = false) {   // umzug: in Cockpit, wenn 19090 läuft (tv.js umgezogen)
   const Z = T.zg, d = await holen("/api/konten");
   const url = `${d.https ? "https" : "http"}://${d.eigene_ip || location.hostname}:${d.port}`;
   const zeichnen = (konten, aktiv) => {
     ziel.innerHTML = `<div class="karte"><h2>${esc(Z.konten)}</h2><p class="leise">${esc(Z.kontenText)}</p>
-      ${DOCKER ? "" : `<p>${esc(Z.kontenServer(url))} · <b>${esc(aktiv ? Z.kontenAktiv : Z.kontenAus)}</b>${aktiv ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>` : ""}</p>`}
+      ${DOCKER || umzug ? "" : `<p>${esc(Z.kontenServer(url))} · <b>${esc(aktiv ? Z.kontenAktiv : Z.kontenAus)}</b>${aktiv ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>` : ""}</p>`}
+      ${umzug ? `<p class="leise">${esc(Z.umzugKonten)}</p>` : ""}
       <div class="liste">${konten.map((k) => listenZeile({ daten: ` data-konto="${esc(k.name)}"`, name: esc(k.name),
         info: k.startpasswort ? [`<span class="leise">${esc(Z.kontoStart)}</span>`] : [],
         aktion: `<input type="password" data-kpw autocomplete="new-password" minlength="8" placeholder="${esc(Z.kontoPwSetzen)}" class="b150">
@@ -515,7 +516,7 @@ async function zugangSeite(inhalt) {
   inhalt.innerHTML = `<div id="zgVerw"></div><div id="zgKonten"></div><div id="zgPult"></div><div id="zgKi"></div><div id="zgWh"></div>
     <div class="karte"><h2>${esc(Z.andere)}</h2><p class="leise">${esc(Z.andereText)}</p>
       <ul>${Object.entries(Z.dienste).map(([k, t]) => `<li><a href="#${k}">${esc(t)}</a></li>`).join("")}</ul></div>`;
-  if (CONTAINER) await verbindung($("#zgVerw"), "zugang");
+  if (EIGEN) await verbindung($("#zgVerw"), "zugang");
   else $("#zgVerw").innerHTML = `<div class="karte"><h2>${esc(Z.verwaltung)}</h2><p>${esc(Z.cockpit)}</p>
       <p class="leise"><a href="https://github.com/thefrozn/signagecast/blob/main/docs/INSTALL.md#forgot-the-password-reset" target="_blank" rel="noopener">${esc(Z.vergessen)}</a></p></div>`;
   await kontenKarte($("#zgKonten"));

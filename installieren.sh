@@ -209,14 +209,16 @@ IP=$(hostname -I | awk '{print $1}')
 echo
 echo "Fertig (Version $(cat /opt/signagecast/VERSION))."
 [ -n "${UMZUG:-}" ] && echo "  Alte Installation „TV-Stream“ übernommen. Der frühere Systembenutzer „tv“ wird nicht mehr gebraucht."
-echo "  Verwaltung:  https://$IP:9090   (Benutzer tvadmin$([ -n "${COCKPIT_DA:-}" ] && echo " – oder dein Cockpit-Benutzer; SignageCast ist ein neuer Menüpunkt"))"
-if [ -f /etc/signagecast/verwaltung.json ]; then
-  echo "               https://$IP:19090  (eigene Verwaltung ohne Cockpit, Zugang$([ -n "${NEUER_ADMIN:-}" ] && echo " tvadmin, gleiches Passwort"))"
+if [ -f /etc/signagecast/verwaltung.json ]; then   # seit 0.76: mit Zugang ist 19090 die Verwaltung, Cockpit zeigt den Weg dorthin
+  echo "  Verwaltung:  https://$IP:19090  (Zugang$([ -n "${NEUER_ADMIN:-}" ] && echo " tvadmin"))"
+  echo "  System:      https://$IP:9090   (Cockpit, Benutzer tvadmin$([ -n "${COCKPIT_DA:-}" ] && echo " oder dein Cockpit-Benutzer") – zeigt den Weg zur Verwaltung und die Zugänge)"
+else
+  echo "  Verwaltung:  https://$IP:9090   (Benutzer tvadmin$([ -n "${COCKPIT_DA:-}" ] && echo " – oder dein Cockpit-Benutzer; SignageCast ist ein neuer Menüpunkt"))"
 fi
 if [ -n "${NEUER_ADMIN:-}" ]; then
   if [ -n "${SC_PASSWORT:-}" ]; then echo "  Passwort für tvadmin: das vorgegebene (SC_PASSWORT)."
   else echo "  Startpasswort für tvadmin: $STARTPW"
-       echo "  (nachlesen: cat /root/signagecast-startpasswort – bitte nach dem ersten Anmelden ändern: Konten → tvadmin oder passwd tvadmin)"; fi
+       echo "  (nachlesen: cat /root/signagecast-startpasswort – bitte nach dem ersten Anmelden ändern: Zugang in der Verwaltung unter Einstellungen → Konten & Zugang, Cockpit mit passwd tvadmin)"; fi
 fi
 echo "  Stream (TV): http://$IP:$PORT/tv   (weitere Fernseher: http://$IP:$PORT/<kennung>)"
 echo "  Danach in der Verwaltung unter „Einstellungen → Home Assistant“ Home Assistant einrichten (Anleitung steht dort)."

@@ -112,14 +112,17 @@ or with [`compose.yaml`](../compose.yaml): `docker compose up -d`. Podman: the s
 | **Docker / Podman / NAS** | **http://&lt;host&gt;:19090** (own login, no Cockpit) | `http://<host>:8888/<tv>` | random password in the container log (or `SC_PASSWORT`) |
 
 - **Cockpit already installed?** On a native installation SignageCast integrates into your existing Cockpit: it only
-  adds the menu entry **“SignageCast”** (files in `/usr/share/cockpit/signagecast`) – no second port, no second login,
-  your Cockpit settings stay untouched, and the system pages (services, logs, updates) remain available.
+  adds the menu entry **“SignageCast”** (files in `/usr/share/cockpit/signagecast`), your Cockpit settings stay
+  untouched, and the system pages (services, logs, updates) remain available. Port 19090 with its own login comes
+  along once an account exists (new installation: `tvadmin`).
   Note: Cockpit cannot hide an extension per user – everyone who may log in to this Cockpit can also configure SignageCast.
 - **Own admin on 19090 (since 0.75, all installation types):** the same admin with its own login – named accounts,
   the history shows who changed what. Docker/Podman: http (put TLS in front with your reverse proxy); everywhere else
   https with a self-signed certificate (the one of port 8890), http is redirected. On Proxmox LXC, VM and ISO it runs
   **only once an account exists**: new installations get `tvadmin`; on **existing installations nothing changes** –
-  add the first account under **Settings → Accounts & access** (in Cockpit) when you want it. Cockpit keeps working.
+  add the first account under **Settings → Accounts & access** (in Cockpit) when you want it. Since 0.76 the Cockpit
+  entry **“SignageCast”** then only shows the way to 19090 and the accounts (to set a new password if one is
+  forgotten); Cockpit's system pages stay. Without an account everything stays in Cockpit.
   Changing the Linux password of `tvadmin` does not change the account on 19090 (and vice versa).
 - **Why 19090?** Many servers already run Cockpit on 9090. With host networking (recommended for
   rootless Podman) both would collide. Change it with `SC_VERWALTUNG_PORT`, the stream port with `SC_STREAM_PORT`.
@@ -248,8 +251,8 @@ Container lesbar) aus dem Netz abrufbar.
 | **Docker / Podman / NAS** | http://&lt;Host&gt;:**19090** (eigene Anmeldung) | :8888 | zufälliges Passwort im Protokoll des Containers (Zeile „Startpasswort der Verwaltung“) |
 
 **Schon Cockpit installiert?** Bei der nativen Installation fügt sich SignageCast in dein vorhandenes Cockpit ein – es
-kommt nur der Menüpunkt „SignageCast“ dazu, keine zweite Anmeldung, deine Einstellungen bleiben (Port 19090 kommt nur
-dazu, wenn du Zugänge anlegst).
+kommt nur der Menüpunkt „SignageCast“ dazu, deine Einstellungen bleiben. Port 19090 mit eigener Anmeldung kommt dazu,
+sobald es einen Zugang gibt (Neuinstallation: `tvadmin`).
 Cockpit kann Erweiterungen nicht pro Benutzer ausblenden – wer sich an diesem Cockpit anmelden darf, kann auch
 SignageCast einstellen. Docker/Podman nutzt 19090, weil auf vielen Servern Cockpit schon 9090 belegt.
 
@@ -258,7 +261,9 @@ benannte Zugänge, der Verlauf zeigt, wer was geändert hat. Docker/Podman mit h
 überall sonst https mit selbst ausgestelltem Zertifikat (dem von Port 8890), http wird umgeleitet. Auf Proxmox-LXC,
 VM und ISO läuft 19090 **erst, wenn es einen Zugang gibt**: Neuinstallationen bekommen `tvadmin`; **bestehende
 Installationen ändern sich nicht** – den ersten Zugang legst du bei Bedarf in Cockpit unter Einstellungen → Konten &
-Zugang an. Cockpit bleibt. Das Linux-Passwort von `tvadmin` und das Passwort des Zugangs auf 19090 sind getrennt.
+Zugang an. Seit 0.76 zeigt der Cockpit-Menüpunkt „SignageCast“ dann nur noch den Weg zu 19090 und die Zugänge (dort
+setzt du ein vergessenes Passwort neu); die Systemseiten von Cockpit bleiben. Ohne Zugang bleibt alles in Cockpit.
+Das Linux-Passwort von `tvadmin` und das Passwort des Zugangs auf 19090 sind getrennt.
 Bedienung: [Handbuch](MANUAL.md#deutsch-kurz).
 
 Zum Ausprobieren reicht Docker ohne `/dev/dri` (läuft dann ohne Grafik, neue Geräte im Direktmodus). Wetter und Vorhersage kommen weltweit von MET

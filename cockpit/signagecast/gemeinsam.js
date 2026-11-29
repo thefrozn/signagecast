@@ -196,7 +196,7 @@ function hinweiseZeichnen() {
   h.innerHTML = "";
   let weg = false;
   try { weg = localStorage.getItem("signagecast-pw-hinweis") === "weg"; } catch (_) { /* egal */ }
-  if (CONTAINER) {                          // Container: nur solange das Startpasswort aus dem Protokoll gilt
+  if (EIGEN) {                          // Container: nur solange das Startpasswort aus dem Protokoll gilt
     fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => {
       if (i.startpasswort) h.appendChild(el(`<div class="hinweis">${esc(T.passwortHinweisContainer)}</div>`));
     }).catch(() => {});
@@ -273,7 +273,7 @@ const LADEN = { "/api/player/image": "/laden/player-image", "/api/ki/datei": "/l
 function herunterladen(pfad, abfrage, datei, typ) {
   const q = new URLSearchParams(abfrage).toString();
   let url;
-  if (CONTAINER) url = LADEN[pfad] + "?" + q;
+  if (EIGEN) url = LADEN[pfad] + "?" + q;
   else {
     const opt = { payload: "http-stream2", address: "127.0.0.1", port: 8080, method: "GET", path: pfad + "?" + q,
                   headers: { "X-SignageCast": "1" }, binary: "raw",

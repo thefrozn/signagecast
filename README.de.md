@@ -257,8 +257,9 @@ Kern mehr je Kanal, solange jemand zuschaut), und die Verwaltung weist darauf hi
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/thefrozn/signagecast/main/proxmox/ct.sh)"
 ```
 
-Danach die Verwaltung öffnen – **https://&lt;IP&gt;:9090** (Proxmox/Debian, Benutzer `tvadmin`) oder
-**http://&lt;Host&gt;:19090** (Docker/NAS, Passwort im Container-Protokoll) –, dem kurzen Assistenten folgen und am
+Danach die Verwaltung öffnen – **https://&lt;IP&gt;:19090** (Proxmox/Debian, Zugang `tvadmin` mit dem Startpasswort;
+Installations-ISO: Cockpit unter https://&lt;IP&gt;:9090) oder **http://&lt;Host&gt;:19090** (Docker/NAS, Passwort im
+Container-Protokoll) –, dem kurzen Assistenten folgen und am
 Fernseher **http://&lt;IP&gt;:8888/tv** öffnen.
 
 ## Grundsätze

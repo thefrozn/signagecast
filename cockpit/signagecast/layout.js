@@ -81,7 +81,7 @@ let VORSCHAU = null;      // Werte für die Vorschau
 // Adressen: in Cockpit externe Kanäle (gleicher Ursprung, kein Kopf X-SignageCast), im Docker-Betrieb /tvseite/.
 window.SC_VORSCHAU = {
   param: "",
-  adr: (p) => (CONTAINER ? "/tvseite" + p : "/cockpit/channel/" + cockpit.transport.csrf_token + "?" + window.btoa(JSON.stringify(
+  adr: (p) => (EIGEN ? "/tvseite" + p : "/cockpit/channel/" + cockpit.transport.csrf_token + "?" + window.btoa(JSON.stringify(
     { payload: "http-stream2", address: "127.0.0.1", port: 8080, method: "GET", path: p, headers: {}, binary: "raw", external: {} }))),
 };
 let EIG_REITER = "inhalt";  // seit 0.59: Reiter der Baustein-Eigenschaften (Inhalt, Aussehen, Wann)

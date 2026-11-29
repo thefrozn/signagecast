@@ -47,7 +47,10 @@ which account changed what. All accounts may do everything (roles come later). S
 account's sessions; the last account cannot be deleted. On Proxmox LXC, VM and ISO 19090 runs only once an account
 exists – existing installations keep logging in through Cockpit as before; new installations get `tvadmin` with the
 initial password. Docker/Podman: the former single password becomes the account `admin` (log in without a name as
-long as it is the only account).
+long as it is the only account). **Since 0.76** the Cockpit menu entry “SignageCast” only shows the way to 19090
+(button *Open admin*) and the accounts as soon as 19090 runs – that is where you set a new password if one is
+forgotten; without an account everything stays in Cockpit. A backup *with credentials* contains the accounts on every
+installation type (until 0.75 only on Docker); restoring it brings them back and starts 19090.
 
 **📢 Announcement**: send an announcement or a ticker to chosen channels. **⚠ Emergency**: trigger and end the
 emergency screen.
@@ -520,7 +523,9 @@ Speicherorte, Durchsage-Pult, Live-Videos (Nachtsuche, Minuten je Live-Video, Yo
 liegt unter „Erweitert“. Alte Adressen (z. B. `#live`) leiten weiter.
 
 **Zugänge zur Verwaltung (seit 0.75):** Die Verwaltung gibt es zusätzlich mit eigener Anmeldung unter
-`https://<IP>:19090` – dieselbe Oberfläche wie in Cockpit, nur ohne Cockpit drumherum. Ein **Zugang** ist ein Name
+`https://<IP>:19090` – dieselbe Oberfläche wie in Cockpit, nur ohne Cockpit drumherum. **Seit 0.76** ist 19090 die
+Verwaltung, sobald es einen Zugang gibt: der Menüpunkt „SignageCast“ in Cockpit zeigt dann nur noch den Weg dorthin
+(Knopf *Verwaltung öffnen*) und die Zugänge. Ein **Zugang** ist ein Name
 mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht hat. Alle Zugänge dürfen alles
 (Rollen kommen später).
 
@@ -537,17 +542,24 @@ mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht 
 - **Verbindung:** Proxmox-LXC, VM, echter Rechner und ISO mit https und dem selbst ausgestellten Zertifikat von
   Port 8890 (der Browser warnt beim ersten Mal); wer `http://` eintippt, wird umgeleitet. Docker/Podman mit http –
   für https einen Reverse-Proxy davorsetzen.
+- **Cockpit (seit 0.76):** Läuft 19090, zeigt der Menüpunkt „SignageCast“ eine Karte mit der Adresse und dem Knopf
+  *Verwaltung öffnen*, darunter die Karte *Verwaltung: Zugänge* – der Rettungsweg, wenn ein Passwort vergessen ist.
+  Alles andere (Kanäle, Geräte, Einstellungen …) bedienst du auf 19090. Gibt es keinen Zugang oder startet 19090 nicht,
+  bleibt die volle Verwaltung in Cockpit.
+- **Sicherung:** Eine Sicherung *mit Zugangsdaten* enthält die Zugänge (nur als Hash) – seit 0.76 auf allen
+  Installationsarten, bis 0.75 nur bei Docker. Beim Einspielen kommen sie zurück und 19090 startet; Sitzungen von
+  Zugängen, die danach fehlen oder ein anderes Passwort haben, enden.
 
 **Was sich je Installation ändert:**
 
 | Installation | 19090 |
 |---|---|
-| Neu installiert (Proxmox-LXC, Debian-Container, VM) | Zugang `tvadmin` mit demselben Startpasswort wie für Cockpit, 19090 läuft sofort |
+| Neu installiert (Proxmox-LXC, Debian-Container, VM) | Zugang `tvadmin` mit demselben Startpasswort wie für Cockpit, 19090 läuft sofort; Cockpit zeigt den Weg dorthin |
 | Schon vorhanden (Update auf 0.75) | **nichts ändert sich** – 19090 bleibt aus, bis du in Cockpit den ersten Zugang anlegst |
 | Installations-ISO | wie „schon vorhanden“: 19090 nach dem ersten Zugang |
 | Docker / Podman / NAS | das bisherige Passwort wird zum Zugang `admin`; Anmeldung wie gewohnt ohne Namen, solange es der einzige ist |
 
-Cockpit bleibt in jedem Fall. Das Linux-Passwort von `tvadmin` (Cockpit) und das Passwort des Zugangs `tvadmin`
+Cockpit bleibt in jedem Fall – für das System und als Rettungsweg für die Zugänge. Das Linux-Passwort von `tvadmin` (Cockpit) und das Passwort des Zugangs `tvadmin`
 (19090) sind getrennt – ändern des einen ändert das andere nicht.
 
 **Passwort eines Zugangs vergessen:** Proxmox/Debian/ISO über Cockpit (9090) anmelden und unter Konten & Zugang ein

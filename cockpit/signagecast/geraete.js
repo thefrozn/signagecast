@@ -106,7 +106,7 @@ async function terminalOeffnen(g) {
   let wer = "";
   try { wer = cockpit.user ? ((await cockpit.user()) || {}).name || "" : ""; } catch (_) { wer = ""; }
   try {
-    sid = (await senden(pfad("start"), { spalten: term.cols, zeilen: term.rows, wer: wer || (CONTAINER ? "verwaltung" : "cockpit") })).sid;
+    sid = (await senden(pfad("start"), { spalten: term.cols, zeilen: term.rows, wer: wer || (EIGEN ? "verwaltung" : "cockpit") })).sid;
   } catch (e) {
     gelb(e.message);
     return schliessen("unbekannt");

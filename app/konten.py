@@ -33,6 +33,10 @@ def _lesen():
             d = json.load(f)
     except (OSError, ValueError):
         d = None
+    return _aus_daten(d)
+
+
+def _aus_daten(d):
     if not isinstance(d, dict):
         return []
     if "konten" in d:
@@ -69,6 +73,19 @@ def vorhanden():
 def liste():
     """Für die Verwaltung: Namen ohne Hash/Salz."""
     return [{"name": k["name"], "neu": k.get("neu", 0), "startpasswort": bool(k.get("start"))} for k in _lesen()]
+
+
+def gueltig(roh):
+    """Enthält eine verwaltung.json (z. B. aus einer Sicherung) mindestens ein brauchbares Konto?"""
+    try:
+        return bool(_aus_daten(json.loads(roh)))
+    except ValueError:
+        return False
+
+
+def abdruck():
+    """Name -> Hash aller Konten (zum Vergleich vor/nach dem Einspielen einer Sicherung)."""
+    return {k["name"]: k["hash"] for k in _lesen()}
 
 
 def startpasswort():

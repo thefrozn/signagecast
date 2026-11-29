@@ -90,7 +90,7 @@ textarea { width: 100%; min-height: 120px; font-family: ui-monospace, monospace;
 button.knopf, label.knopf, a.knopf { font: inherit; border: 1px solid var(--linie); background: var(--karte); color: var(--text); border-radius: 8px;
   padding: 8px 14px; min-height: 40px; cursor: pointer; }
 a.knopf { display: inline-flex; align-items: center; text-decoration: none; }   /* Link als Knopf (seit 0.49) */
-button.knopf.haupt, label.knopf.haupt { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+button.knopf.haupt, label.knopf.haupt, a.knopf.haupt { background: var(--akzent); border-color: var(--akzent); color: #fff; }
 button.knopf.gefahr { color: var(--schlecht); }
 button.knopf:disabled { opacity: .5; cursor: default; }
 /* Schalter */

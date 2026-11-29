@@ -42,8 +42,8 @@ def sicherung(mit_geheimnissen=False):
 
 
 def sicherung_zip(mit_geheimnissen, passwort=None):
-    """Komplette Sicherung als ZIP: sicherung.json (wie bisher) + Bilder + Verlauf (+ Passwort der Verwaltung im Docker-
-    Betrieb). Mit Zugangsdaten nur mit starkem Passwort (AES-256)."""
+    """Komplette Sicherung als ZIP: sicherung.json (wie bisher) + Bilder + Verlauf (+ Zugänge der Verwaltung, seit
+    0.76 auf allen Installationsarten). Mit Zugangsdaten nur mit starkem Passwort (AES-256)."""
     if mit_geheimnissen and not passwort:
         raise M.Meldung("sich_geheim_ohne_pw")
     if passwort:
@@ -79,9 +79,8 @@ def sicherung_zip(mit_geheimnissen, passwort=None):
             continue
         summe += g
         dateien[f"medien/{m['datei']}"] = open(p, "rb").read()
-    vw = os.path.join(os.path.dirname(E.PFAD), "verwaltung.json")
-    if mit_geheimnissen and CONTAINER and os.path.exists(vw):
-        dateien["verwaltung.json"] = open(vw, "rb").read()
+    if mit_geheimnissen and os.path.exists(KO.PFAD):  # seit 0.76 überall (bis 0.75 nur Docker): Zugänge, nur als Hash
+        dateien["verwaltung.json"] = open(KO.PFAD, "rb").read()
     dateien["manifest.json"] = json.dumps({"art": S.ART, "version": VERSION, "erstellt": time.strftime("%Y-%m-%d %H:%M"),
                                            "mit_geheimnissen": bool(mit_geheimnissen), "verschluesselt": bool(passwort),
                                            "medien_ausgelassen": ausgelassen,
@@ -125,10 +124,25 @@ def sicherung_zip_einspielen(roh, passwort=None, mit_strikes=True):
         PROTOKOLL.einspielen(dateien["protokoll.json"])
     if "layout-versionen.json" in dateien:
         VERSIONEN.einspielen(dateien["layout-versionen.json"])
-    if "verwaltung.json" in dateien and CONTAINER:
-        vw = os.path.join(os.path.dirname(E.PFAD), "verwaltung.json")
-        JD.roh_schreiben(vw, dateien["verwaltung.json"], 0o600)
+    if "verwaltung.json" in dateien:
+        zugaenge_einspielen(dateien["verwaltung.json"])
     return json.loads(dateien["manifest.json"])
+
+
+def zugaenge_einspielen(roh):
+    """Zugänge der eigenen Verwaltung aus einer Sicherung (seit 0.76 auf allen Installationsarten). Eine Sitzung bleibt nur,
+    wenn ihr Zugang vorher und nachher mit demselben Passwort besteht; außerhalb von Docker startet 19090, falls nötig.
+    Eine Datei ohne brauchbares Konto bleibt liegen (sonst wäre die Verwaltung danach zu)."""
+    if not KO.gueltig(roh):
+        return
+    vorher = KO.abdruck()
+    JD.roh_schreiben(KO.PFAD, roh, 0o600)
+    nachher = KO.abdruck()
+    for name in set(vorher) | {n for _, n in list(VW.sitzungen.values())}:
+        if name not in vorher or nachher.get(name) != vorher[name]:
+            VW.abmelden_konto(name)
+    if not CONTAINER:
+        VW.einschalten(PultServer.tls)
 
 
 def sicherung_schleife():
@@ -259,5 +273,7 @@ ROUTEN = [
 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
 from api_medien import MEDIEN, PDF_ORDNER   # noqa: E402
-from kern import BILDER, CONTAINER, ORTE, PROTOKOLL, TODO, VERSION, VERSIONEN, bn_behalten, bn_geheim, einst, neu_liste, pult_behalten, qn, streams, zustand   # noqa: E402
+import konten as KO   # noqa: E402
+import verwaltung as VW   # noqa: E402
+from kern import BILDER, CONTAINER, ORTE, PultServer, PROTOKOLL, TODO, VERSION, VERSIONEN, bn_behalten, bn_geheim, einst, neu_liste, pult_behalten, qn, streams, zustand   # noqa: E402
 from kette import render_schreiben   # noqa: E402

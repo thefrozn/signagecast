@@ -75,7 +75,7 @@ ERSATZ = """// Ersatz für die zwei Cockpit-Funktionen, die die Verwaltung nutzt
 "use strict";
 window.cockpit = {
   language: navigator.language || "en",
-  signagecastContainer: true,                     // ohne Cockpit (eigene Verwaltung)
+  signagecastEigen: true,                     // ohne Cockpit (eigene Verwaltung)
   signagecastBetrieb: "{BETRIEB}",                // "container" (Docker/Podman) oder "server" (LXC, VM, ISO) – seit 0.75
   user: () => fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => ({ name: i.benutzer || "" })),
   http(port, opt) {

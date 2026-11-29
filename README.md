@@ -248,8 +248,9 @@ channel while someone is watching), and the admin page points this out.
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/thefrozn/signagecast/main/proxmox/ct.sh)"
 ```
 
-Then open the admin – **https://&lt;IP&gt;:9090** (Proxmox/Debian, user `tvadmin`) or **http://&lt;host&gt;:19090**
-(Docker/NAS, password in the container log) – follow the short assistant and open **http://&lt;IP&gt;:8888/tv** on the TV.
+Then open the admin – **https://&lt;IP&gt;:19090** (Proxmox/Debian, account `tvadmin` with the initial password;
+installation ISO: Cockpit on https://&lt;IP&gt;:9090) or **http://&lt;host&gt;:19090** (Docker/NAS, password in the
+container log) – follow the short assistant and open **http://&lt;IP&gt;:8888/tv** on the TV.
 
 ## Principles
 

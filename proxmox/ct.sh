@@ -79,12 +79,12 @@ echo
 gruen "SignageCast is ready in container $CTID."
 STARTPW=$(pct exec "$CTID" -- cat /root/signagecast-startpasswort 2>/dev/null || true)
 if [ -n "$STARTPW" ]; then
-  echo "  Admin:  https://$ADR:9090   (user tvadmin, initial password: $STARTPW – please change it)"
-  echo "          https://$ADR:19090  (own admin without Cockpit since 0.75: account tvadmin, same password)"
+  echo "  Admin:  https://$ADR:19090  (account tvadmin, initial password: $STARTPW – please change it)"
+  echo "  System: https://$ADR:9090   (Cockpit, user tvadmin, same password – shows the way to the admin and the accounts)"
   echo "          read it again later: pct exec $CTID -- cat /root/signagecast-startpasswort"
 else
-  echo "  Admin:  https://$ADR:9090   (user tvadmin, the password you set with SC_PASSWORT)"
-  echo "          https://$ADR:19090  (own admin without Cockpit since 0.75: account tvadmin, same password)"
+  echo "  Admin:  https://$ADR:19090  (account tvadmin, the password you set with SC_PASSWORT)"
+  echo "  System: https://$ADR:9090   (Cockpit, user tvadmin, same password – shows the way to the admin and the accounts)"
 fi
 echo "  TV:     http://$ADR:8888/tv  (open in the TV browser)"
 echo "  Next:   in the admin page open “Connection” and follow the Home Assistant guide."

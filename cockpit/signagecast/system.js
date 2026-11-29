@@ -71,7 +71,7 @@ async function todoZeichnen(s) {
   if (E.sicherung.plan === "aus") neu("tipp", T.todo.sicherung, "sicherung", "sicherung", "tipp");
   const B = E.benachrichtigung;
   if (!B.telegram.aktiv && !B.email.aktiv && !B.ha.aktiv) neu("tipp", T.todo.benachrichtigung, "benachrichtigung", "benachrichtigung", "tipp");
-  if (CONTAINER) {                          // Sicherheitslücke: nicht ausblendbar (kein key)
+  if (EIGEN) {                          // Sicherheitslücke: nicht ausblendbar (kein key)
     try { if ((await (await fetch("/verwaltung/info", { credentials: "same-origin" })).json()).startpasswort) neu("warn", T.todo.passwort, "zugang"); } catch (_) { /* egal */ }
   }
   const ziel = $("#todo");
