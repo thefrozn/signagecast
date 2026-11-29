@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.76.0 (unreleased)
+## v0.76.0 (2026-11-29)
 - **Cockpit points to the own admin:** as soon as there is an account and port 19090 runs, the Cockpit menu entry
   “SignageCast” only shows the address with the button *Open admin* and the card *Admin accounts* (the way to set a
   new password if one is forgotten). Everything else is used on 19090. Without an account – existing installations
@@ -8,6 +8,9 @@
 - **Backups contain the accounts on every installation type:** a backup *with credentials* now includes the admin
   accounts (hashes only) on Proxmox LXC, VM and ISO as well, not only on Docker. Restoring brings them back and starts
   19090; sessions of accounts that are gone or have another password end. A file without a usable account is ignored.
+- English term aligned with the glossary: **account** instead of “access” for logins (panel, AI assistants, admin).
+- Measured against 0.75.0 on the test container: stream and direct mode unchanged within noise (CPU 89.9 vs 97.8 %,
+  direct 68.8 vs 72.0 %, no lost frames); service memory 42–54 MB on both versions.
 - Code: the flag of the admin page for “runs on 19090” is now called `EIGEN` instead of `CONTAINER` (it was true on
   LXC with accounts too, not only in Docker).
 
