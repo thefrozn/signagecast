@@ -41,6 +41,14 @@ Since 0.65 the admin page follows four simple ideas (details for developers: [UI
 panel, the computers of AI assistants and the webhook key. Keys for other services (Home Assistant token, Telegram,
 SMB/WebDAV passwords, YouTube API key, Tailscale) stay with their connection; the tile links to them.
 
+**Admin accounts (since 0.75):** under Accounts & access → *Admin: accounts* you add named accounts (name + password,
+at least 8 characters) for the own admin at `https://<IP>:19090` – the same admin without Cockpit; the history shows
+which account changed what. All accounts may do everything (roles come later). Setting a new password ends that
+account's sessions; the last account cannot be deleted. On Proxmox LXC, VM and ISO 19090 runs only once an account
+exists – existing installations keep logging in through Cockpit as before; new installations get `tvadmin` with the
+initial password. Docker/Podman: the former single password becomes the account `admin` (log in without a name as
+long as it is the only account).
+
 **📢 Announcement**: send an announcement or a ticker to chosen channels. **⚠ Emergency**: trigger and end the
 emergency screen.
 
@@ -505,7 +513,8 @@ It is never shown again. Create a new one and update the senders.
 **So ist die Verwaltung aufgebaut (seit 0.65):** Das Menü zeigt Dinge, die du anlegst und pflegst – Übersicht ·
 Kanäle · Geräte · Layouts · Datenquellen · **Medien** (Dateien, Playlists, Einspieler) · **Live-Videos** (Sammlung,
 Themen) · **Radiosender**. Rechts getrennt stehen die **Einstellungen** als Kacheln: Allgemein, Home Assistant,
-Benachrichtigungen, **Konten & Zugang** (alle Anmeldungen: Verwaltung, Pult, KI-Assistenten, Webhook), KI-Assistenten,
+Benachrichtigungen, **Konten & Zugang** (alle Anmeldungen: Verwaltung, seit 0.75 mit benannten Zugängen für die eigene
+Verwaltung auf `https://<IP>:19090`, Pult, KI-Assistenten, Webhook), KI-Assistenten,
 Speicherorte, Durchsage-Pult, Live-Videos (Nachtsuche, Minuten je Live-Video, YouTube-API), Fernstandorte und **System**
 (Zustand, Updates, Sicherung, Protokoll). Jede Kachel zeigt einen Satz und ihren Zustand. **📢 Durchsage** und
 **⚠ Notfall** sind feste Knöpfe oben rechts; der Notfall-Knopf wird rot, solange ein Notfall-Vollbild läuft. Seltenes

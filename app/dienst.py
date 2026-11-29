@@ -2,8 +2,8 @@
 # SignageCast – Datendienst. Liefert die TV-Seite (www/) und ihre Daten, führt die Streamliste, sucht neue Streams,
 # misst die Qualität (Wache) und bietet der Verwaltung (Cockpit-Erweiterung) eine kleine API.
 # Lauscht nur auf 127.0.0.1:8080 – von außen ist nur der fertige Videostream (MediaMTX) und Cockpit erreichbar.
-# Im Docker-/Podman-Container (SC_BETRIEB=container) gibt es kein Cockpit: dann liefert verwaltung.py die Verwaltung
-# selbst aus (eigene Anmeldung, Port SC_VERWALTUNG_PORT) und reicht ihre Anfragen hierher weiter.
+# Die eigene Verwaltung (verwaltung.py, Port 19090) reicht ihre Anfragen hierher weiter: im Docker-/Podman-Container
+# (SC_BETRIEB=container, kein Cockpit) immer und per http, sonst seit 0.75 per https, sobald es ein Konto gibt.
 # Nur Python-Standardbibliothek.
 # Seit 0.72.2 ist diese Datei nur noch der Einstieg (Start der Schleifen und Server); der Dienst selbst steht in
 # kern.py, tvseite.py, kette.py, webhook.py, http_basis.py und je Ding der UI-Regel in api_*.py.
@@ -71,9 +71,11 @@ def main():
         threading.Thread(target=webhook_server.serve_forever, daemon=True).start()
     except OSError as f:
         print(f"Webhook-Port {WEBHOOK_PORT} nicht verfügbar: {f}", flush=True)
-    if os.environ.get("SC_VERWALTUNG_PORT"):
-        import verwaltung
-        threading.Thread(target=verwaltung.starten, args=(int(os.environ["SC_VERWALTUNG_PORT"]),), daemon=True).start()
+    import verwaltung
+    if os.environ.get("SC_BETRIEB") == "container":   # Docker/Podman: immer, http (TLS macht ein Reverse-Proxy)
+        threading.Thread(target=verwaltung.starten, daemon=True).start()
+    else:                                             # seit 0.75: https auf 19090, sobald es ein Konto gibt
+        verwaltung.einschalten(PultServer.tls)
     for ziel in (ha_schleife, streams_schleife, vorab_schleife, suche_schleife, cpu_schleife, kalender_schleife, einspieler_schleife, update_schleife,
                  wetter_schleife, zeit_schleife, qn.schleife, verlauf_ha_schleife, sicherung_schleife,
                  update_auto_schleife, unwetter_schleife, benachrichtigung_schleife, fotograf.schleife,

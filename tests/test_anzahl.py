@@ -1,7 +1,7 @@
 # Seit 0.72.3 (Sprint 0, Ziel 3): Die Zahl der Tests darf nicht sinken – beim Aufteilen oder Umbauen geht keiner verloren.
 import os, unittest
 
-MINDESTENS = 700          # Stand 0.74 ohne diesen Test; nur erhöhen, nie senken
+MINDESTENS = 711          # Stand 0.75 ohne diesen Test; nur erhöhen, nie senken
 
 
 class Anzahl(unittest.TestCase):

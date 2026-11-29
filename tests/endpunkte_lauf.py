@@ -93,7 +93,7 @@ D.zustand["einstellungen"] = E.pruefen(dict(D.einst(), fernseher=[{"id": "tv", "
                                             webhook={"aktiv": True, "token": "W" * 32},
                                             pult={"zugaenge": [{"id": "abcd", "name": "Empfang", "meldung": True, "layout": True,
                                                                 "schalten": True, "alarm": True}]}))
-VW.einrichten()
+VW.K.einrichten_container()      # wie Docker: ein Konto (seit 0.75 benannte Konten)
 server = {"d": D.Server(("127.0.0.1", PORT_D), D.Bearbeiter), "w": D.PultServer(("127.0.0.1", 0), D.WebhookBearbeiter),
           "v": VW.Server(("127.0.0.1", 0), VW.Bearbeiter)}
 for s in server.values():
@@ -144,7 +144,7 @@ def zugang(art, mit, pfad, roh, kopf):
                                             "sha256").hexdigest() if mit else "0" * 64})
     elif art == "sitzung" and mit:
         k = "s" * 43
-        VW.sitzungen[k] = time.time() + 3600
+        VW.sitzungen[k] = (time.time() + 3600, "admin")   # seit 0.75: (Ablauf, Konto)
         kopf["Cookie"] = "sc_sitzung=" + k
     if art == "sitzung":
         kopf["X-SignageCast"] = "1"          # schickt die Oberfläche der Docker-Verwaltung immer mit

@@ -10,12 +10,14 @@
 #   geraet        /player/…: signierte Anfrage eines Players (Schlüssel des Geräts, Zeit ± 5 min)
 #   anzeige_link  /anzeige/<Schlüssel>: Anzeige-Schlüssel eines Geräts
 #   anzeige       Direktmodus über das Cookie sc_anzeige: nur der eigene Kanal, nur Dateien der TV-Seite, nur seine Kameras
+# Bremse auch für die Anmeldung an der eigenen Verwaltung (verwaltung.py, seit 0.75).
 # Bewusst offen: TV-Seite und Meldungen der TV-Seite an 127.0.0.1:8080, Leistungstest, Kopplungsseiten, Pult-Anmeldung.
 # Abgelehnt wird mit Abgelehnt(code, antwort, pause, kopf) – der Bearbeiter antwortet damit (Pause = Bremse gegen Raten).
 import hmac, re, time, urllib.parse
 
 webhook_versuche = {}                             # IP -> [Zeitpunkte] (höchstens 20 Anfragen je Minute)
 tv_koppel_versuche = {}                           # seit 0.70: IP -> [Zeitpunkte] der Kopplungsseite (Nachfragen alle 3 s)
+verwaltung_versuche = {}                          # seit 0.75: IP -> [Zeitpunkte] der Anmeldung an der eigenen Verwaltung
 KI_FEHLVERSUCHE = {}                              # IP -> [Zeitpunkte] falscher Schlüssel/Code (höchstens 10 je Minute)
 # Recht je Pult-Aktion: (Pfad, Methode oder None = jede) -> (Recht, Fehlercode in der Antwort?)
 PULT_RECHTE = {("/pult/alarm", None): ("alarm", False), ("/pult/meldung", "POST"): ("meldung", True),
@@ -74,6 +76,11 @@ def bremse(handler, art, pfad=""):
         # für sie 120 (seit 0.38), sonst 20
         grenze = 120 if pfad.startswith("/pult/") and pfad != "/pult/anmelden" and pult_zugang(handler) else 20
         if len(liste) >= grenze:
+            raise Abgelehnt(429, {"ok": False, "fehler": "zu viele Anfragen"})
+    elif art == "verwaltung":                     # Anmeldung an der eigenen Verwaltung (Port 19090, seit 0.75)
+        liste = [t for t in verwaltung_versuche.get(ip, []) if jetzt - t < 60]
+        verwaltung_versuche[ip] = (liste + [jetzt])[-100:]
+        if len(liste) >= 20:
             raise Abgelehnt(429, {"ok": False, "fehler": "zu viele Anfragen"})
     elif art == "tv_koppeln":
         liste = [t for t in tv_koppel_versuche.get(ip, []) if jetzt - t < 60]

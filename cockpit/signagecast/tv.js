@@ -8,8 +8,9 @@ const KOPF = { "X-SignageCast": "1", "Content-Type": "application/json" };
 try { if (cockpit.user) cockpit.user().then((u) => { if (u && /^[\w.@ -]{1,40}$/.test(u.name || "")) KOPF["X-SignageCast-Benutzer"] = u.name; }).catch(() => {}); } catch (_) { /* egal */ }
 const dienst = cockpit.http(8080, { address: "127.0.0.1" });
 const dienstBinaer = cockpit.http(8080, { address: "127.0.0.1", binary: true });
-const CONTAINER = !!cockpit.signagecastContainer;
-const hostSync = () => CONTAINER ? T.hostSync.replace(" (Proxmox)", "") : T.hostSync;   // im Container ist der Host selten Proxmox
+const CONTAINER = !!cockpit.signagecastContainer;                       // ohne Cockpit (eigene Verwaltung, Port 19090)
+const DOCKER = CONTAINER && cockpit.signagecastBetrieb !== "server";    // seit 0.75: 19090 gibt es auch auf LXC/VM/ISO
+const hostSync = () => DOCKER ? T.hostSync.replace(" (Proxmox)", "") : T.hostSync;   // im Container ist der Host selten Proxmox
 const IMAGE = "ghcr.io/thefrozn/signagecast:latest";
 const SEITEN = { uebersicht, fernseher: fernseherSeite, player: (i) => playerSeite(i, false), einrichten: (i) => playerSeite(i, true), layout: layoutSeite, quellen: quellenSeite,
                  medien: mitOrte(medienSeite), galerie: mitOrte(galerieSeite), einspieler: einspielerSeite,

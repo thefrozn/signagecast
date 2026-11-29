@@ -66,7 +66,7 @@ async function todoZeichnen(s) {
     const f = TODO_WARN[w.key.split(":")[0]];
     if (f) { const [text, seite] = f(w); neu("warn", text, seite, w.key === "speicher" && w.stufe === "rot" ? null : w.key, "warn"); }   // voll: nicht ausblendbar
   }
-  if (s.neue_version) neu("info", T.todo.update(s.neue_version), CONTAINER ? "uebersicht" : "updates", "update:" + s.neue_version, "update");
+  if (s.neue_version) neu("info", T.todo.update(s.neue_version), DOCKER ? "uebersicht" : "updates", "update:" + s.neue_version, "update");
   if (s.kodierung && s.kodierung.art === "software") neu("info", T.todo.software, "uebersicht", "software", "tipp");
   if (E.sicherung.plan === "aus") neu("tipp", T.todo.sicherung, "sicherung", "sicherung", "tipp");
   const B = E.benachrichtigung;
@@ -114,7 +114,7 @@ async function uebersicht(inhalt) {
       <div class="karte"><h2>${esc(T.aufgaben)}</h2><div id="aufgaben"></div>
         <div class="zeile"><button class="knopf" id="sNeu">${esc(T.seiteNeu)}</button>
           <button class="knopf" id="kNeu">${esc(T.ketteNeu)}</button><button class="knopf" id="lNeu">${esc(T.listeNeu)}</button></div>
-        <p class="leise">${esc(CONTAINER ? T.systemSeitenContainer : T.systemSeiten)}</p>
+        <p class="leise">${esc(DOCKER ? T.systemSeitenContainer : T.systemSeiten)}</p>
         <p class="leise"><a href="https://github.com/thefrozn/signagecast" target="_blank" rel="noopener">${esc(T.projektseite)}</a> ·
           <a href="https://github.com/thefrozn/signagecast/issues" target="_blank" rel="noopener">${esc(T.fehlerMelden)}</a></p></div>
     </div>`;
@@ -160,7 +160,7 @@ async function uebersicht(inhalt) {
       (s.kodierung.art === "software" ? `<br><span class="warn">${esc(T.kodierungSoftware)}</span>` : "")]);
     const hinweis = $("#updateHinweis");
     if (hinweis) hinweis.innerHTML = s.neue_version ? `<div class="karte warn"><b>${esc(T.neueVersion(s.neue_version))}</b>
-      ${CONTAINER ? `<p class="leise">${esc(T.updateTextContainer)}</p><pre>docker pull ${IMAGE}\ndocker compose up -d   # oder: docker rm -f signagecast &amp;&amp; docker run …</pre>`
+      ${DOCKER ? `<p class="leise">${esc(T.updateTextContainer)}</p><pre>docker pull ${IMAGE}\ndocker compose up -d   # oder: docker rm -f signagecast &amp;&amp; docker run …</pre>`
         : `<pre>curl -fsSL https://raw.githubusercontent.com/thefrozn/signagecast/main/install.sh | sh</pre><p class="leise">${esc(T.updateText)}</p>`}
       <p class="leise"><a href="${esc(s.projekt)}/releases" target="_blank" rel="noopener">${esc(T.aenderungen)}</a></p></div>` : "";
     todoZeichnen(s);

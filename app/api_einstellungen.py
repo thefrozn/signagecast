@@ -8,6 +8,7 @@ import benachrichtigung as BN
 import durchsage as DS
 import einstellungen as E
 import kizugang as KZ
+import konten as KO
 import layouts as L
 import meldung as M
 import quellen as Q
@@ -355,6 +356,30 @@ class EinstellungenRouten:
             a["schluessel"] = geheim               # nur dieses eine Mal – gespeichert ist nur der Prüfwert
         return a
 
+    def get_konten(self, p, q):
+        # seit 0.75: Konten der eigenen Verwaltung (Port 19090) – Namen, nie Hash oder Passwort
+        return self.antwort(200, {"ok": True, "konten": KO.liste(), "port": VW.PORT, "https": not VW.CONTAINER,
+                                  "aktiv": VW.server is not None, "eigene_ip": eigene_ip()})
+
+    def post_konten(self, p, d):
+        # seit 0.75: anlegen, Passwort setzen, löschen. Alle Konten sind gleichberechtigt (Rollen später); Sitzungen eines
+        # Kontos enden, wenn sein Passwort neu gesetzt oder es gelöscht wird. Das erste Konto schaltet 19090 ein.
+        a, name = d.get("aktion"), str(d.get("name", "")).strip().lower()
+        if a == "neu":
+            KO.anlegen(name, str(d.get("passwort", "")))
+            if not VW.CONTAINER:
+                VW.einschalten(PultServer.tls)
+        elif a == "passwort":
+            KO.passwort(name, str(d.get("passwort", "")))
+            VW.abmelden_konto(name)
+        elif a == "loeschen":
+            KO.loeschen(name)
+            VW.abmelden_konto(name)
+        else:
+            raise E.Fehler("unbekannte Aktion")
+        self.protokoll_detail = {"text": f"{a} {name}"}
+        return {"konten": KO.liste(), "aktiv": VW.server is not None or (not VW.CONTAINER and KO.vorhanden())}
+
     def post_ki_entfernen(self, p, d):
         x = KI.entfernen(str(d.get("id", "")))
         KI_DATEIEN.pop(str(d.get("id", "")), None)
@@ -384,6 +409,8 @@ ROUTEN = [
     ('POST', 'exakt', ['/api/fernnetz/anmelden'], 44, 'post_fernnetz_anmelden'),
     ('POST', 'exakt', ['/api/ki/neu'], 46, 'post_ki_neu'),
     ('POST', 'exakt', ['/api/ki/entfernen'], 47, 'post_ki_entfernen'),
+    ('GET', 'exakt', ['/api/konten'], 0, 'get_konten'),          # seit 0.75
+    ('POST', 'exakt', ['/api/konten'], 0, 'post_konten'),        # seit 0.75
 ]
 
 
@@ -394,3 +421,4 @@ from api_system import eigene_ip, geaenderte_dinge, update_status, updates_moegl
 from kern import FERN, HLS_PORT, KI, NETZ, PROJEKT, PROTOKOLL, PultServer, VERSION, VERSIONEN, bn_behalten, einspieler_neu, einst, einst_aussen, fern, fern_sicher, ha, neu_liste, pult_behalten, qn, streams, tailscale_anmelden, tailscale_hier, wetter_neu, zeit_neu, zustand   # noqa: E402
 from kette import dup_hoch, dup_stand, ff_fortschritt, kette_laeuft, kette_neu_starten, kette_pids, render_schreiben   # noqa: E402
 from webhook import WEBHOOK_PORT   # noqa: E402
+import verwaltung as VW   # noqa: E402

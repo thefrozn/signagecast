@@ -24,7 +24,7 @@ before reporting – the problem may already be fixed.
 |---|---|---|---|
 | 8080 | Data service (TV page, admin API) | **127.0.0.1 only** | admin API: header `X-SignageCast: 1` (sent only by Cockpit and the Docker admin); TV page and its files open |
 | 9090 | Cockpit (admin, LXC/server) | home network | Cockpit sign-in (Linux account) |
-| 19090 | Docker admin (`app/verwaltung.py`, Docker/Podman only) | home network | own password (start password in the container log until changed), session cookie |
+| 19090 | Own admin (`app/verwaltung.py`): Docker/Podman (http) and, since 0.75, LXC/VM/ISO (https, only once an account exists) | home network | named accounts (PBKDF2), session cookie (HttpOnly, SameSite=Strict, Secure on https); Docker start password in the container log until changed; 20 login attempts per minute and address |
 | 8890 | Devices, webhook, announcement panel, MCP | home network (remote sites via Tailscale/Headscale) | per path, see below |
 | 8888 | MediaMTX: video stream for the TVs | home network | none (the stream is meant for the screens) |
 | 9222 + n | Chromium DevTools of the render chain | **127.0.0.1 only** | none |
@@ -56,7 +56,7 @@ und was ein Angreifer tun könnte. Die Behebung kommt als neue Version.
 **Unterstützte Versionen:** nur die **neueste Version**. Aktualisieren unter *Einstellungen › System › Updates* (ein Klick
 oder automatisch).
 
-**Ports:** Datendienst 8080 und die DevTools der Render-Kette nur an 127.0.0.1; Cockpit 9090 bzw. Docker-Verwaltung 19090
-mit eigener Anmeldung; 8890 für Geräte, Webhook, Durchsage-Pult und MCP – jede Anfrage prüft eine Stelle
+**Ports:** Datendienst 8080 und die DevTools der Render-Kette nur an 127.0.0.1; Cockpit 9090 und die eigene Verwaltung
+19090 (Docker per http, sonst seit 0.75 per https und erst, wenn es einen Zugang gibt) mit eigener Anmeldung; 8890 für Geräte, Webhook, Durchsage-Pult und MCP – jede Anfrage prüft eine Stelle
 (`app/zugang.py`) je Pfad (Schlüssel, Sitzung mit Rechten, signierte Anfragen); 8888 ist der Videostream für die
 Fernseher. Die Tabellen oben gelten genauso.

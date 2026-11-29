@@ -137,7 +137,7 @@ PROTOKOLL_PFADE = {                                # Pfad -> Kennung der Aktion 
     "/api/pult/probe": "probedurchsage", "/api/player/neu": "player_neu", "/api/player/koppeln": "player_koppeln", "/api/player/ablehnen": "player_ablehnen",
     "/api/player/einstellungen": "player_einstellungen", "/api/player/wlan-vergessen": "player_wlan", "/api/player/sammel-image": "player_image",
     "/api/meldung": "meldung", "/api/layout-vorrang": "layout", "/api/durchsage": "durchsage",
-    "/api/ki/neu": "ki_neu", "/api/ki/entfernen": "ki_entfernen",
+    "/api/ki/neu": "ki_neu", "/api/ki/entfernen": "ki_entfernen", "/api/konten": "konten",
     "/api/galerie/ordner": "galerie_ordner", "/api/galerie/loeschen": "galerie_loeschen", "/api/galerie/ordnen": "galerie_ordnen",
     "/api/galerie/umbenennen": "galerie_umbenennen",
     "/api/speicherorte": "speicherorte", "/api/speicherorte/holen": "medien_neu", "/api/galerie/abgleichen": "galerie_abgleichen",

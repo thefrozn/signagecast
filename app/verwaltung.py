@@ -1,33 +1,65 @@
-# SignageCast – Verwaltung ohne Cockpit (Docker/Podman). Liefert dieselbe Verwaltungsseite wie die Cockpit-Erweiterung
-# aus und ersetzt die zwei Cockpit-Funktionen, die sie braucht (cockpit.http, cockpit.language), durch einen kleinen
+# SignageCast – eigene Verwaltung (Port 19090). Liefert dieselbe Verwaltungsseite wie die Cockpit-Erweiterung aus und
+# ersetzt die Cockpit-Funktionen, die sie braucht (cockpit.http, cockpit.language, cockpit.user), durch einen kleinen
 # Ersatz (/base1/cockpit.js). Anfragen an /dienst/… reicht sie an den Datendienst (127.0.0.1:8080) weiter.
-# Schutz: ein Passwort (PBKDF2), Sitzung als Cookie (HttpOnly, SameSite=Strict); jede Anfrage an den Datendienst
-# braucht zusätzlich den Kopf X-SignageCast: 1 (fremde Seiten können ihn ohne CORS-Freigabe nicht setzen).
-# Startpasswort: SC_PASSWORT oder zufällig – steht dann bei jedem Start im Protokoll (docker logs), bis es geändert ist.
-import hashlib, hmac, json, mimetypes, os, secrets, sys, threading, time, urllib.error, urllib.parse, urllib.request
-import jsondatei as JD
+# Bis 0.74 nur im Docker-/Podman-Betrieb (http); seit 0.75 auf allen Installationsarten – außerhalb von Docker mit https
+# (selbst erzeugtes Zertifikat des Pult-Ports) und erst, wenn es ein Konto gibt (bestehende Installationen ändern sich
+# nicht; das erste Konto legt man in Cockpit unter Einstellungen › Konten & Zugang an).
+# Schutz: benannte Konten (konten.py, PBKDF2), Sitzung als Cookie (HttpOnly, SameSite=Strict, bei https Secure); jede
+# Anfrage an den Datendienst braucht zusätzlich den Kopf X-SignageCast: 1 (fremde Seiten können ihn ohne CORS-Freigabe
+# nicht setzen). Den Namen des Kontos gibt sie als X-SignageCast-Benutzer weiter (Verlauf: wer hat was geändert).
+# Docker-Startpasswort: SC_PASSWORT oder zufällig – steht dann bei jedem Start im Protokoll (docker logs), bis es
+# geändert ist. Anmeldeversuche bremst zugang.py (20 je Minute und Adresse, 1,5 s nach jedem falschen).
+import html, json, mimetypes, os, secrets, socket, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-import einstellungen as E
+import konten as K
 
 
 class Server(ThreadingHTTPServer):
     """Wie ThreadingHTTPServer, aber ohne Traceback, wenn der Browser die Verbindung abbricht (z. B. eine lange Anfrage
-    beim Beenden einer Kette) – das ist normal (seit 0.32.1). Andere Fehler werden wie bisher protokolliert."""
+    beim Beenden einer Kette) – das ist normal (seit 0.32.1). Andere Fehler werden wie bisher protokolliert.
+    Mit tls (seit 0.75, außerhalb von Docker) nur https; wer http spricht, bekommt eine Weiterleitung auf https."""
+    tls = None
+    daemon_threads = True
+
     def handle_error(self, request, client_address):
         if isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError)):
             return
         super().handle_error(request, client_address)
 
+    def finish_request(self, request, client_address):
+        if not self.tls:
+            return super().finish_request(request, client_address)
+        try:
+            request.settimeout(120)
+            if request.recv(1, socket.MSG_PEEK) != b"\x16":          # kein TLS-Handshake: auf https umleiten
+                kopf = request.recv(4096).decode("latin-1", "replace")
+                host = next((z.split(":", 1)[1].strip() for z in kopf.split("\r\n") if z.lower().startswith("host:")), "")
+                host = host if all(c.isalnum() or c in ".-:[]" for c in host) and host else "localhost"
+                request.sendall(f"HTTP/1.1 301 Moved Permanently\r\nLocation: https://{host}/\r\nContent-Length: 0\r\n"
+                                "Connection: close\r\n\r\n".encode())
+                return
+            request = self.tls.wrap_socket(request, server_side=True)
+        except (OSError, ValueError):
+            return
+        try:
+            self.RequestHandlerClass(request, client_address, self)
+        finally:
+            try:
+                request.close()
+            except OSError:
+                pass
+
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEITE = os.environ.get("SC_VERWALTUNG_DATEIEN", os.path.join(BASIS, "cockpit", "signagecast"))
-PW_DATEI = os.path.join(os.path.dirname(E.PFAD), "verwaltung.json")
+CONTAINER = os.environ.get("SC_BETRIEB") == "container"
+PORT = int(os.environ.get("SC_VERWALTUNG_PORT") or 19090)
 DIENST = f"http://127.0.0.1:{os.environ.get('SC_PORT', '8080')}"
 LADEN = {"/laden/player-image": "/api/player/image", "/laden/ki-datei": "/api/ki/datei",
          "/laden/sicherung": "/api/sicherung/datei", "/laden/ablage": "/api/ablage"}
 SITZUNG_S = 30 * 86400
-sitzungen = {}                 # Kennung -> Ablaufzeit (nur im Speicher: Neustart = neu anmelden)
+sitzungen = {}                 # Kennung -> (Ablaufzeit, Kontoname) (nur im Speicher: Neustart = neu anmelden)
 sperre = threading.Lock()
 
 # seit 0.45.1 ohne 'unsafe-inline' für Styles – wie Cockpit; Breiten usw. über Klassen bzw. element.style im Skript
@@ -43,7 +75,9 @@ ERSATZ = """// Ersatz für die zwei Cockpit-Funktionen, die die Verwaltung nutzt
 "use strict";
 window.cockpit = {
   language: navigator.language || "en",
-  signagecastContainer: true,
+  signagecastContainer: true,                     // ohne Cockpit (eigene Verwaltung)
+  signagecastBetrieb: "{BETRIEB}",                // "container" (Docker/Podman) oder "server" (LXC, VM, ISO) – seit 0.75
+  user: () => fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => ({ name: i.benutzer || "" })),
   http(port, opt) {
     const binaer = !!(opt && opt.binary);
     const anfrage = async (methode, pfad, params, inhalt, kopf) => {
@@ -66,53 +100,47 @@ ANMELDUNG = """<!DOCTYPE html>
 <body><header><h1>SignageCast</h1></header>
 <main id="inhalt"><div class="karte anmeldung">
 <form method="post" action="/anmelden">
+<div class="zeile"><label for="name">Zugang / Account</label></div>
+<div class="zeile"><input type="text" id="name" name="name" autocomplete="username" autocapitalize="none" spellcheck="false" value="{NAME}" {NAME_PFLICHT}></div>
 <div class="zeile"><label for="pw">Passwort / Password</label></div>
 <div class="zeile"><input type="password" id="pw" name="passwort" autofocus autocomplete="current-password" required></div>
 <div class="zeile"><button class="knopf haupt" type="submit">Anmelden / Log in</button></div>
 {FEHLER}
-<p class="leise">Startpasswort: <code>docker logs signagecast</code> (bzw. podman logs) · Initial password: see the container log.</p>
+{HILFE}
 </form></div></main></body></html>
 """
 
 
-def _hash(pw, salz):
-    return hashlib.pbkdf2_hmac("sha256", pw.encode(), bytes.fromhex(salz), 200_000).hex()
+HILFE_DOCKER = ('<p class="leise">Startpasswort (Zugang <code>admin</code>): <code>docker logs signagecast</code> (bzw. podman logs) '
+                '· Initial password (account <code>admin</code>): see the container log.</p>')
+HILFE_SERVER = ('<p class="leise">Zugänge legt man in der Verwaltung unter Einstellungen › Konten &amp; Zugang an (auch über Cockpit, '
+                'Port 9090) · Accounts: Settings › Accounts &amp; access.</p>')
 
 
-def _lesen():
-    try:
-        return json.load(open(PW_DATEI))
-    except (OSError, ValueError):
-        return None
-
-
-def _schreiben(d):
-    JD.schreiben(PW_DATEI, d, 0o600)
-
-
-def passwort_setzen(pw, start=False):
-    salz = secrets.token_hex(16)
-    d = {"salz": salz, "hash": _hash(pw, salz)}
-    if start:
-        d["start"] = pw          # Startpasswort bleibt lesbar (Datei 600), damit es bei jedem Start im Protokoll steht
-    _schreiben(d)
+def anmeldeseite(fehler="", name=""):
+    eins = len(K.liste()) == 1
+    return (ANMELDUNG.replace("{FEHLER}", fehler).replace("{NAME}", html.escape(name))
+            .replace("{NAME_PFLICHT}", "" if eins else "required")
+            .replace("{HILFE}", HILFE_DOCKER if CONTAINER else HILFE_SERVER))
 
 
 def einrichten():
-    d = _lesen()
-    if not d:
-        pw = os.environ.get("SC_PASSWORT") or secrets.token_urlsafe(9)
-        passwort_setzen(pw, start=not os.environ.get("SC_PASSWORT"))
-        d = _lesen()
-    if d.get("start"):
+    """Docker/Podman: ohne Konto eines anlegen und das Startpasswort ins Protokoll schreiben, bis es geändert ist."""
+    if not CONTAINER:
+        return
+    K.einrichten_container()
+    pw = K.startpasswort()
+    if pw:
         # zweisprachig: die NAS-Anleitungen verweisen auf „Startpasswort der Verwaltung“
-        print(f"SignageCast – Startpasswort der Verwaltung / initial admin password: {d['start']}  "
+        print(f"SignageCast – Startpasswort der Verwaltung (Zugang admin) / initial admin password (account admin): {pw}  "
               "(ändern unter Einstellungen → Konten & Zugang / change it under Settings → Accounts & access)", flush=True)
 
 
-def passwort_ok(pw):
-    d = _lesen() or {}
-    return bool(d) and hmac.compare_digest(_hash(pw, d["salz"]), d["hash"])
+def abmelden_konto(name, ausser=None):
+    """Alle Sitzungen eines Kontos beenden (Passwort geändert, Konto gelöscht) – bis auf die eigene."""
+    with sperre:
+        for k in [k for k, (_, n) in sitzungen.items() if n == name and k != ausser]:
+            del sitzungen[k]
 
 
 class Bearbeiter(BaseHTTPRequestHandler):
@@ -127,9 +155,9 @@ class Bearbeiter(BaseHTTPRequestHandler):
             k, _, v = teil.strip().partition("=")
             if k == "sc_sitzung":
                 with sperre:
-                    ablauf = sitzungen.get(v)
-                    if ablauf and ablauf > time.time():
-                        return v
+                    x = sitzungen.get(v)
+                    if x and x[0] > time.time():
+                        return v, x[1]
         return None
 
     def senden(self, code, inhalt=b"", art="text/plain; charset=utf-8", kopf=None, tv=False):
@@ -169,7 +197,7 @@ class Bearbeiter(BaseHTTPRequestHandler):
             return self.senden(401, "abgemeldet")
         if self.headers.get("X-SignageCast") != "1":
             return self.senden(403, "Kopf X-SignageCast fehlt")
-        kopf = {"X-SignageCast": "1"}
+        kopf = {"X-SignageCast": "1", "X-SignageCast-Benutzer": self.sitzung()[1]}   # Name aus der Sitzung, nie vom Browser
         if self.headers.get("Content-Type"):
             kopf["Content-Type"] = self.headers["Content-Type"]
         grenze = 420 * 1024 * 1024 if self.path.startswith("/dienst/api/sicherung/zip") else 32 * 1024 * 1024
@@ -229,14 +257,16 @@ class Bearbeiter(BaseHTTPRequestHandler):
         if pfad.startswith("/tvseite/"):
             return self.tvseite()
         if pfad == "/base1/cockpit.js":
-            return self.senden(200, ERSATZ, "application/javascript; charset=utf-8")
+            return self.senden(200, ERSATZ.replace("{BETRIEB}", "container" if CONTAINER else "server"), "application/javascript; charset=utf-8")
         if pfad == "/verwaltung/info":
-            if not self.sitzung():
+            s = self.sitzung()
+            if not s:
                 return self.senden(401, "abgemeldet")
-            return self.senden(200, json.dumps({"startpasswort": bool((_lesen() or {}).get("start"))}), "application/json")
+            eigen = next((k for k in K.liste() if k["name"] == s[1]), {})
+            return self.senden(200, json.dumps({"startpasswort": bool(eigen.get("startpasswort")), "benutzer": s[1]}), "application/json")
         if pfad in ("/", "/index.html"):
             if not self.sitzung():
-                return self.senden(200, ANMELDUNG.replace("{FEHLER}", ""), "text/html; charset=utf-8")
+                return self.senden(200, anmeldeseite(), "text/html; charset=utf-8")
             return self.datei("index.html")
         self.datei(pfad)
 
@@ -247,30 +277,39 @@ class Bearbeiter(BaseHTTPRequestHandler):
         if pfad.startswith("/dienst/"):
             return self.weiterreichen()
         if pfad == "/anmelden":
-            try:
-                pw = urllib.parse.parse_qs(self.inhalt(4096).decode()).get("passwort", [""])[0]
+            try:                                              # erst lesen – sonst bricht die Verbindung bei 429 ab
+                f = urllib.parse.parse_qs(self.inhalt(4096).decode())
             except ValueError:
-                pw = ""
-            if pw and passwort_ok(pw):
+                f = {}
+            try:
+                ZG.bremse(self, "verwaltung")                 # 20 Versuche je Minute und Adresse (seit 0.75)
+            except ZG.Abgelehnt as a:
+                return self.senden(a.code, anmeldeseite('<p class="schlecht">Zu viele Versuche – bitte eine Minute warten / '
+                                                         'Too many attempts – please wait a minute</p>'), "text/html; charset=utf-8")
+            name, pw = f.get("name", [""])[0], f.get("passwort", [""])[0]
+            konto = K.pruefen(name, pw)
+            if konto:
                 kennung = secrets.token_urlsafe(32)
                 with sperre:
                     jetzt = time.time()
-                    for k in [k for k, a in sitzungen.items() if a < jetzt]:
+                    for k in [k for k, (a, _) in sitzungen.items() if a < jetzt]:
                         del sitzungen[k]
-                    sitzungen[kennung] = jetzt + SITZUNG_S
+                    sitzungen[kennung] = (jetzt + SITZUNG_S, konto)
+                sicher = "; Secure" if self.server.tls else ""
                 return self.senden(303, "", kopf={"Location": "/", "Set-Cookie":
-                                   f"sc_sitzung={kennung}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SITZUNG_S}"})
+                                   f"sc_sitzung={kennung}; Path=/; HttpOnly; SameSite=Strict; Max-Age={SITZUNG_S}{sicher}"})
             time.sleep(1.5)          # Raten bremsen
-            return self.senden(401, ANMELDUNG.replace("{FEHLER}", '<p class="schlecht">Falsches Passwort / Wrong password</p>'),
+            return self.senden(401, anmeldeseite('<p class="schlecht">Zugang oder Passwort falsch / Wrong account or password</p>', name),
                                "text/html; charset=utf-8")
         if pfad == "/abmelden":
             k = self.sitzung()
             if k:
                 with sperre:
-                    sitzungen.pop(k, None)
+                    sitzungen.pop(k[0], None)
             return self.senden(303, "", kopf={"Location": "/", "Set-Cookie": "sc_sitzung=; Path=/; Max-Age=0"})
         if pfad == "/verwaltung/passwort":
-            if not self.sitzung():
+            s = self.sitzung()
+            if not s:
                 return self.senden(401, "abgemeldet")
             if self.headers.get("X-SignageCast") != "1":
                 return self.senden(403, "Kopf X-SignageCast fehlt")
@@ -279,20 +318,47 @@ class Bearbeiter(BaseHTTPRequestHandler):
             except ValueError:
                 d = {}
             alt, neu = str(d.get("alt", "")), str(d.get("neu", ""))
-            if not passwort_ok(alt):
+            if K.pruefen(s[1], alt) != s[1]:
                 time.sleep(1.5)
                 return self.senden(200, json.dumps({"ok": False, "fehler": "altes Passwort falsch"}), "application/json")
-            if len(neu) < 8:
+            try:
+                K.passwort(s[1], neu)
+            except K.Fehler:
                 return self.senden(200, json.dumps({"ok": False, "fehler": "mindestens 8 Zeichen"}), "application/json")
-            passwort_setzen(neu)
-            eigene = self.sitzung()
-            with sperre:                       # andere Sitzungen abmelden, diese behalten
-                for k in [k for k in sitzungen if k != eigene]:
-                    del sitzungen[k]
+            abmelden_konto(s[1], ausser=s[0])  # andere Sitzungen dieses Kontos abmelden, diese behalten
             return self.senden(200, json.dumps({"ok": True}), "application/json")
         self.senden(404, "nicht gefunden")
 
 
-def starten(port):
+_laeuft = threading.Lock()
+server = None
+
+
+def starten(port=PORT, tls=None):
+    """Verwaltung starten (blockiert). tls = ssl.SSLContext (außerhalb von Docker) oder None (http)."""
+    global server
     einrichten()
-    Server(("0.0.0.0", port), Bearbeiter).serve_forever()
+    try:
+        srv = Server(("0.0.0.0", port), Bearbeiter)
+    except OSError as f:
+        print(f"Verwaltung: Port {port} nicht verfügbar ({f})", flush=True)
+        return
+    srv.tls = tls
+    server = srv
+    print(f"Verwaltung auf Port {port} ({'https' if tls else 'http'})", flush=True)
+    srv.serve_forever()
+
+
+def einschalten(tls=None):
+    """Außerhalb von Docker: einmal starten, sobald es ein Konto gibt (beim Start des Dienstes und nach dem ersten
+    angelegten Konto). Gibt True zurück, wenn die Verwaltung läuft oder gerade gestartet wurde."""
+    if not K.vorhanden():
+        return False
+    with _laeuft:
+        if server is None and not getattr(einschalten, "gestartet", False):
+            einschalten.gestartet = True
+            threading.Thread(target=starten, args=(PORT, tls), daemon=True).start()
+    return True
+
+
+import zugang as ZG   # noqa: E402  (unten: zugang braucht kern, kern nicht verwaltung)

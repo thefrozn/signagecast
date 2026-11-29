@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.75.0 (unreleased)
+- **Own admin on all installation types (port 19090):** the admin that Docker/Podman already had now also runs on
+  Proxmox LXC, VM and ISO – with **https** (self-signed certificate of port 8890; http is redirected). It starts once
+  an account exists. **Existing installations do not change**: you keep logging in through Cockpit; add the first
+  account under Settings → Accounts & access when you want it. New installations get the account `tvadmin` with the
+  initial password. Cockpit keeps working in parallel.
+- **Named admin accounts:** add, set a password, delete (the last one stays). Each account logs in with name and
+  password; the history shows which account changed what (taken from the session, not from the browser). A new
+  password ends that account's sessions. Docker: the former single password becomes the account `admin` – logging in
+  without a name still works while it is the only account.
+- Logins on 19090 are limited to 20 per minute and address (and slowed by 1.5 s after a wrong password).
+- New endpoints `GET/POST /api/konten` (admin only; no MCP tool on purpose – an AI assistant cannot add admin accounts).
+- Installation ISO: the password from the installer is only stored as a Linux hash, so ISO installations behave like
+  existing ones – add the first account in Cockpit.
+
 ## v0.74.0 (2026-11-29)
 - **Video window from a playlist:** Channels → Video → *Own media from* – a playlist instead of all files marked for the
   video window, with its durations and time rules (for “own media” and “mixed”).

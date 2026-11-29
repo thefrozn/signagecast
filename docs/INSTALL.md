@@ -106,16 +106,22 @@ or with [`compose.yaml`](../compose.yaml): `docker compose up -d`. Podman: the s
 
 | Installation | Admin | TV stream | Initial login |
 |---|---|---|---|
-| Proxmox LXC (`ct.sh`) or Debian **container** | **https://&lt;IP&gt;:9090** (Cockpit) | `http://<IP>:8888/<tv>` | user `tvadmin` with a **random password** shown at the end (since 0.62), readable in `/root/signagecast-startpasswort` until you change it |
-| Debian **VM / real computer** (`install.sh`, “native”) | **https://&lt;IP&gt;:9090** (Cockpit) | `http://<IP>:8888/<tv>`, other port with `SC_STREAM_PORT` | user `tvadmin` with a **random password** shown at the end (file as above) – or your own Cockpit user |
-| **Installation ISO** | **https://&lt;IP&gt;:9090** (Cockpit) | `http://<IP>:8888/<tv>` | user `tvadmin` with the password you chose in the installer |
+| Proxmox LXC (`ct.sh`) or Debian **container** | **https://&lt;IP&gt;:9090** (Cockpit) and, since 0.75, **https://&lt;IP&gt;:19090** (own login) | `http://<IP>:8888/<tv>` | user `tvadmin` with a **random password** shown at the end (since 0.62), readable in `/root/signagecast-startpasswort` until you change it; new installations get the account `tvadmin` with the same password on 19090 |
+| Debian **VM / real computer** (`install.sh`, “native”) | **https://&lt;IP&gt;:9090** (Cockpit) and **https://&lt;IP&gt;:19090** (as above) | `http://<IP>:8888/<tv>`, other port with `SC_STREAM_PORT` | user `tvadmin` with a **random password** shown at the end (file as above) – or your own Cockpit user |
+| **Installation ISO** | **https://&lt;IP&gt;:9090** (Cockpit); 19090 after you add an account | `http://<IP>:8888/<tv>` | user `tvadmin` with the password you chose in the installer |
 | **Docker / Podman / NAS** | **http://&lt;host&gt;:19090** (own login, no Cockpit) | `http://<host>:8888/<tv>` | random password in the container log (or `SC_PASSWORT`) |
 
 - **Cockpit already installed?** On a native installation SignageCast integrates into your existing Cockpit: it only
   adds the menu entry **“SignageCast”** (files in `/usr/share/cockpit/signagecast`) – no second port, no second login,
   your Cockpit settings stay untouched, and the system pages (services, logs, updates) remain available.
   Note: Cockpit cannot hide an extension per user – everyone who may log in to this Cockpit can also configure SignageCast.
-- **Why 19090 for Docker/Podman?** Many servers already run Cockpit on 9090. With host networking (recommended for
+- **Own admin on 19090 (since 0.75, all installation types):** the same admin with its own login – named accounts,
+  the history shows who changed what. Docker/Podman: http (put TLS in front with your reverse proxy); everywhere else
+  https with a self-signed certificate (the one of port 8890), http is redirected. On Proxmox LXC, VM and ISO it runs
+  **only once an account exists**: new installations get `tvadmin`; on **existing installations nothing changes** –
+  add the first account under **Settings → Accounts & access** (in Cockpit) when you want it. Cockpit keeps working.
+  Changing the Linux password of `tvadmin` does not change the account on 19090 (and vice versa).
+- **Why 19090?** Many servers already run Cockpit on 9090. With host networking (recommended for
   rootless Podman) both would collide. Change it with `SC_VERWALTUNG_PORT`, the stream port with `SC_STREAM_PORT`.
 - **Why a random password?** `tvadmin` is a Linux account that can log in to Cockpit (with a terminal). A known
   default password would be a risk – since 0.62 also in containers. `SC_PASSWORT=…` sets your own (at least 8 characters).
@@ -143,6 +149,7 @@ or with [`compose.yaml`](../compose.yaml): `docker compose up -d`. Podman: the s
 |---|---|
 | **Proxmox LXC** | on the Proxmox host: `pct exec <ID> -- passwd tvadmin` |
 | **Debian / installation ISO** | as root on the computer (console or SSH): `passwd tvadmin` – on the ISO log in at the console as `tvadmin` and run `sudo passwd tvadmin`; if that password is lost too, boot the Debian rescue mode from the installation stick |
+| **Own admin on 19090** (LXC, VM, ISO) | log in through Cockpit (9090) and set a new password under **Settings → Accounts & access**; or delete `/etc/signagecast/verwaltung.json` and restart `signagecast` (19090 is then off until you add an account) |
 | **Docker / Podman** | `docker exec signagecast rm /data/config/verwaltung.json && docker restart signagecast` – a new random initial password is then in `docker logs signagecast` (or start with `-e SC_PASSWORT=…` before the restart). Podman: the same with `podman` |
 | **QNAP / Synology** | Container Station / Container Manager → container **signagecast** → **Terminal** (or *Execute command*): `rm /data/config/verwaltung.json`, then restart the container and read the new password in its **log** |
 | **Windows (Docker Desktop)** | PowerShell: `docker exec signagecast rm /data/config/verwaltung.json; docker restart signagecast; docker logs signagecast` |
@@ -267,7 +274,7 @@ Cockpit …), MediaMTX nach `/opt/mediamtx`, Benutzer `signagecast` (ohne Anmeld
 `/opt/signagecast`, `/etc/signagecast`, `/var/lib/signagecast`, `/var/lib/signagecast-aktualisierung`,
 `/usr/share/cockpit/signagecast`, `/usr/local/bin/signagecast-mcp`, systemd-Dienste `signagecast`,
 `signagecast-mediamtx`, `signagecast-aktualisieren`, `signagecast-startpasswort` (bei HDMI `signagecast-hdmi` + seatd),
-Cockpit eingeschaltet, Ports 9090/8888/8890. Keine Firewall-Regeln, kein SSH-Server, keine sudo-Rechte. Tailscale nur auf
+Cockpit eingeschaltet, Ports 9090/8888/8890 (seit 0.75 auch 19090, sobald es einen Zugang gibt). Keine Firewall-Regeln, kein SSH-Server, keine sudo-Rechte. Tailscale nur auf
 Wunsch aus der Verwaltung. Docker/NAS/Windows: nur Image, Container und Volume. Vollständige Liste:
 [What the installation changes](#what-the-installation-changes-on-the-system).
 

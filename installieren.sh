@@ -129,6 +129,13 @@ if ! id tvadmin >/dev/null 2>&1; then
   NEUER_ADMIN=1
 fi
 usermod -aG systemd-journal tvadmin
+# Eigene Verwaltung (seit 0.75, https://<IP>:19090): Neuinstallation = Zugang tvadmin mit demselben Startpasswort.
+# Bestehende Installationen bekommen keinen Zugang – dort bleibt alles wie bisher, bis man unter Einstellungen › Konten &
+# Zugang selbst einen anlegt. Das Passwort geht über stdin, nie über die Befehlszeile (Prozessliste).
+if [ -n "${NEUER_ADMIN:-}" ] && [ ! -f /etc/signagecast/verwaltung.json ]; then
+  printf '%s' "$STARTPW" | runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json \
+    python3 -c 'import sys; sys.path.insert(0, "/opt/signagecast/app"); import konten; konten.anlegen("tvadmin", sys.stdin.read())'
+fi
 
 echo "== Dienste"
 install -m 644 /opt/signagecast/render/signagecast.service /etc/systemd/system/signagecast.service
@@ -203,6 +210,9 @@ echo
 echo "Fertig (Version $(cat /opt/signagecast/VERSION))."
 [ -n "${UMZUG:-}" ] && echo "  Alte Installation „TV-Stream“ übernommen. Der frühere Systembenutzer „tv“ wird nicht mehr gebraucht."
 echo "  Verwaltung:  https://$IP:9090   (Benutzer tvadmin$([ -n "${COCKPIT_DA:-}" ] && echo " – oder dein Cockpit-Benutzer; SignageCast ist ein neuer Menüpunkt"))"
+if [ -f /etc/signagecast/verwaltung.json ]; then
+  echo "               https://$IP:19090  (eigene Verwaltung ohne Cockpit, Zugang$([ -n "${NEUER_ADMIN:-}" ] && echo " tvadmin, gleiches Passwort"))"
+fi
 if [ -n "${NEUER_ADMIN:-}" ]; then
   if [ -n "${SC_PASSWORT:-}" ]; then echo "  Passwort für tvadmin: das vorgegebene (SC_PASSWORT)."
   else echo "  Startpasswort für tvadmin: $STARTPW"

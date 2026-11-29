@@ -43,7 +43,7 @@ D = [  # ---------- Datendienst: TV-Seite (offen, nur 127.0.0.1) ----------
     ("tv_m_allgemein", "d", "POST", "/meldung/allgemein", {"grund": "x", "ende": True}, "player_tv"),
 ]
 
-for _p in ("status", "einstellungen", "ki", "fernnetz", "alarm", "einspieler", "galerie", "galerie/ordner", "galerie/zeitleiste?id=ab", "ha/einrichtung",
+for _p in ("status", "einstellungen", "ki", "fernnetz", "alarm", "einspieler", "galerie", "galerie/ordner", "galerie/zeitleiste?id=ab", "konten", "ha/einrichtung",
            "ha/entitaeten", "ha/quellen?tv=tv", "ha/test", "layouts/format", "layouts/version?id=standard", "layouts/versionen?id=standard",
            "leistung", "mediathek", "ort/suche?q=Berlin", "player", "protokoll", "pult", "quellen/daten?id=ab", "quellen/status",
            "radio/suche?q=x", "radio/vorschlaege", "sicherung", "sicherungen", "speicher", "speicherorte",
@@ -58,7 +58,7 @@ for _p, _k in (("einstellungen", "@einstellungen"), ("ablage", {"name": "a.txt",
                ("bilder", {}), ("csv/analysieren", {"text": "a;b\n1;2"}), ("durchsage", {"text": "Hallo", "fernseher": ["tv"]}),
                ("fernnetz/anmelden", {}), ("fernnetz", {}), ("fernnetz/pruefen", {}), ("fernseher/nach-einschalten", {"tv": "tv"}),
                ("fernseher/schalten", {"tv": "tv", "an": True}), ("galerie/abgleichen", {"id": "ab"}), ("galerie/ordner", {"name": "Test"}), ("galerie/eintrag", {"ordner": "ab", "id": "x"}),
-               ("kategorien/loeschen", {"id": "xx"}), ("ki/neu", {"name": "Neu", "art": "code", "recht": "lesen"}), ("ki/entfernen", {"id": "xx"}),
+               ("kategorien/loeschen", {"id": "xx"}), ("ki/neu", {"name": "Neu", "art": "code", "recht": "lesen"}), ("ki/entfernen", {"id": "xx"}), ("konten", {"aktion": "loeschen", "name": "gibtsnicht"}),
                ("layouts/pruefen", {"text": "{}"}), ("layouts/wiederherstellen", {"id": "standard", "version": 1}),
                ("layout-vorrang", {"fernseher": ["tv"], "layout": "standard", "minuten": 5}), ("leistung/test", {"tv": "tv"}),
                ("liste/neu", {}), ("mediathek/datei", {"h": H16, "name": "x"}), ("mediathek/loeschen", {"h": H16}),
