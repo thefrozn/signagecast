@@ -542,7 +542,7 @@ async function apiKarte(ziel) {
       ${ergebnis ? `<div class="karte"><h3>✓ ${esc(A.fertig(ergebnis.name))}</h3>
         <div class="zeile"><textarea readonly rows="2" class="mono" id="apiToken">${esc(ergebnis.token)}</textarea><button class="knopf" id="apiKopieren">${esc(A.kopieren)}</button></div>
         <p class="warn">⚠ ${esc(A.einmal)}</p><p class="leise">${esc(A.aufruf)}</p>
-        <textarea readonly rows="2" class="mono">${esc(`curl -k -H "Authorization: Bearer ${ergebnis.token}" ${url}/status`)}</textarea></div>` : ""}
+        <div class="zeile"><textarea readonly rows="2" class="mono">${esc(`curl -k -H "Authorization: Bearer ${ergebnis.token}" ${url}/status`)}</textarea></div></div>` : ""}
       <h3>${esc(A.tokens)}</h3>
       ${d.tokens.length ? `<div class="tabelle-rahmen"><table class="tabelle"><thead><tr><th>${esc(A.name)}</th><th>${esc(A.recht)}</th><th>${esc(A.zuletzt)}</th><th></th></tr></thead><tbody>
         ${d.tokens.map((x) => `<tr><td><b>${esc(x.name)}</b><br><span class="leise mono">${esc(x.anfang)}…</span> <span class="leise">· ${esc(A.erstellt)} ${esc(x.erstellt)}</span></td>
