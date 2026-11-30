@@ -71,8 +71,8 @@ class Uebernahme(Umgebung):
         self.assertTrue(DB.aktiv())
         self.assertEqual((DB.zustand["uebernahme"], DB.zustand["integritaet"]), ("", ""))
         for n in ("protokoll.json", "layout-versionen.json", "ki-zugaenge.json", os.path.join("galerie", "eintraege.json")):
-            self.assertFalse(os.path.exists(os.path.join(self.daten, n)), n)
-            self.assertTrue(os.path.exists(os.path.join(self.daten, n + ".vor-sqlite")), n)
+            p = os.path.join(self.daten, n)                  # seit 0.81 kopiert, nicht umbenannt (Rückweg auf 0.78)
+            self.assertEqual(open(p, "rb").read(), open(p + ".vor-sqlite", "rb").read(), n)
         self.assertTrue(os.path.exists(K.PFAD + ".vor-sqlite"))
         self.assertEqual(json.load(open(K.PFAD)), U.MERKDATEI)          # Merkdatei ohne Geheimnisse
         datei = json.load(open(E.PFAD))                      # einstellungen.json: ohne die umgezogenen Teile
@@ -102,7 +102,38 @@ class Uebernahme(Umgebung):
         p = PR.Protokoll(os.path.join(self.daten, "protokoll.json"))
         p.eintragen("carl", "verwaltung", "x")
         self.assertEqual(DB.protokoll_lesen()[-1]["wer"], "carl")
-        self.assertFalse(os.path.exists(os.path.join(self.daten, "protokoll.json")))
+        self.assertEqual(len(json.load(open(os.path.join(self.daten, "protokoll.json")))["eintraege"]), 1)   # alte Datei bleibt beim Stand der Übernahme
+
+    def test_rueckweg_dateien_aus_079_zurueck(self):
+        """0.79/0.80 hatten umbenannt: 0.81 legt die alten Dateien aus der .vor-sqlite-Sicherung wieder an."""
+        self.json_bestand()
+        U.beim_start(self.daten)
+        p = U.pfade(self.daten)
+        for k in U.RUECKWEG:
+            os.remove(p[k])                                  # so sah es nach 0.79 aus
+        self.assertFalse(U.beim_start(self.daten))
+        for k in U.RUECKWEG:
+            self.assertEqual(open(p[k], "rb").read(), open(p[k] + ".vor-sqlite", "rb").read(), k)
+
+    def test_zurueck_auf_078_loescht_keine_playlist_bilder(self):
+        """Nachgestellt: Update auf 0.81 (Übernahme), dann „Zurück auf vorige Version“ 0.78 – sie kennt keine Datenbank,
+        bekommt die Einstellungen von vor dem Update zurück (Sicherung des Updates) und räumt beim Start auf."""
+        self.json_bestand()
+        datei = os.path.join(self.daten, "galerie", "dateien", H1 + ".jpg")
+        os.makedirs(os.path.dirname(datei))
+        open(datei, "wb").write(b"jpg")
+        einst_vor_update = open(E.PFAD, "rb").read()
+        U.beim_start(self.daten)
+        # 0.78: keine Datenbank, Einstellungen von vor dem Update
+        DB.schliessen()
+        DB._v["pfad"] = os.path.join(self.t, "gibt-es-nicht", "signagecast.db")
+        open(E.PFAD, "wb").write(einst_vor_update)
+        self.assertFalse(DB.aktiv())
+        g = GAL.Galerie(os.path.join(self.daten, "galerie"))
+        self.assertEqual([e["id"] for e in g.liste("pl1")], [H1])
+        g.aufraeumen({o["id"] for o in E.laden()["galerie"]["ordner"]}, alter_s=0)
+        self.assertTrue(os.path.exists(datei))
+        self.assertEqual(len(PR.Protokoll(os.path.join(self.daten, "protokoll.json")).liste()), 1)
 
     def test_notweg_verwaltung_json_loeschen(self):
         """Wie bis 0.78 dokumentiert: verwaltung.json löschen und neu starten setzt die Zugänge zurück; Docker legt danach

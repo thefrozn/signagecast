@@ -4,8 +4,16 @@
 - **Clips from playlists also run offline:** on a player showing its offline copy (server gone) and on the server
   when the internet is gone, a clip whose source is a **playlist** still starts at its minutes – its files are local
   (on the player in the offline copy since 0.74). A clip that is due comes before the next own medium, as online.
-  Clips from the net (tagesschau, YouTube, video address) still do not start offline. Nothing to set up.
-- **Tested:** 842 automatic tests (4 new for the places in the TV page). TV page in Chromium with “internet gone”: the
+  Clips from the net (tagesschau, YouTube, video address) still do not start offline. Nothing to set up. On players this needs
+  agent 2.2 (comes from the server by itself).
+- **Fix – going back to 0.78 after 0.79/0.80:** the move to the database in 0.79 renamed the old files (log, layout
+  versions, AI computers, playlist entries) to `*.vor-sqlite`. *Settings → System → Updates → Back to previous version*
+  (or an automatic step back after a failed update) to 0.78 then found no playlist entries, and 0.78 **deleted the
+  pictures of all playlists** while tidying up at start. Since 0.81 these files keep their old name (copied, not
+  renamed), and on the first start 0.81 copies back the ones 0.79/0.80 had renamed. Only installations that went from
+  0.78 straight to 0.79 or 0.80 and then back to 0.78 were affected; after updating to 0.81 the way back is safe.
+- **Tested:** 845 automatic tests (7 new: the places in the TV page, playlist clips in the agent's offline data, the
+  way back to 0.78 keeps playlist pictures, files from 0.79/0.80 copied back). TV page in Chromium with “internet gone”: the
   YouTube clip did not start, the playlist clip ran with its bar and then the own media went on, no JavaScript errors.
   {EMU} {MESSUNG}
 

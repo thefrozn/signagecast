@@ -10,6 +10,12 @@
 # entfernt). einstellungen.json bleibt die Datei der übrigen Einstellungen: ihre vollständige Fassung wird als
 # einstellungen.json.vor-sqlite kopiert, danach steht sie ohne die beiden Teile da. Bricht es nach der Transaktion ab,
 # gilt die Datenbank (die Module lesen dort, sobald die Marke gesetzt ist) – nichts geht verloren.
+#
+# Rückweg auf 0.78 (seit 0.81): Die Dateien unter DATEN (Protokoll, Layout-Versionen, KI-Zugänge, Einträge der Playlists)
+# bleiben unter ihrem alten Namen stehen – kopiert, nicht umbenannt. Ein „Zurück auf vorige Version“ auf 0.78 findet sie
+# so mit dem Stand der Übernahme (= Stand des Updates, wie die Einstellungen, die das Zurück wiederherstellt). 0.79/0.80
+# hatten umbenannt; 0.78 sah dann keine Einträge und löschte beim Aufräumen alle Bilddateien der Playlists. Fehlt eine
+# solche Datei, kopiert beim_start() sie aus der .vor-sqlite-Sicherung zurück. Die Module lesen sie nicht mehr.
 import json, os, shutil
 
 import datenbank as DB
@@ -79,8 +85,28 @@ def _ablegen(p, einstellungen_neu):
         elif k == "konten":                    # nie ohne Datei (sonst hielte der nächste Start sie für gelöscht)
             shutil.copy2(q, q + ENDUNG)
             JD.schreiben(q, MERKDATEI, 0o600, ensure_ascii=False, indent=1)
-        else:
-            os.replace(q, q + ENDUNG)
+        else:                                  # kopieren, nicht umbenennen (Rückweg auf 0.78, seit 0.81)
+            shutil.copy2(q, q + ENDUNG)
+
+
+RUECKWEG = ("protokoll", "versionen", "ki", "eintraege")
+
+
+def rueckweg_sichern(p):
+    """Seit 0.81: Dateien, die 0.79/0.80 umbenannt hatten, aus der .vor-sqlite-Sicherung zurückkopieren (für ein Zurück
+    auf 0.78). -> Liste der zurückgeholten Namen."""
+    zurueck = []
+    for k in RUECKWEG:
+        q = p[k]
+        if not os.path.exists(q) and os.path.exists(q + ENDUNG):
+            try:
+                shutil.copy2(q + ENDUNG, q)
+                zurueck.append(os.path.basename(q))
+            except OSError as f:
+                print("Datenbank: Rückweg-Datei nicht angelegt –", f, flush=True)
+    if zurueck:
+        print("Datenbank: für ein Zurück auf 0.78 wieder angelegt:", ", ".join(zurueck), flush=True)
+    return zurueck
 
 
 def merkdatei_pruefen():
@@ -107,6 +133,7 @@ def beim_start(daten):
     DB.integritaet_pruefen()
     if DB.aktiv():
         merkdatei_pruefen()
+        rueckweg_sichern(pfade(daten))
         return False
     p = pfade(daten)
     try:
