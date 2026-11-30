@@ -142,6 +142,16 @@ if [ -n "${NEUER_ADMIN:-}" ] && ! konten_da; then
   printf '%s' "$STARTPW" | runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json \
     python3 -c 'import sys; sys.path.insert(0, "/opt/signagecast/app"); import konten; konten.anlegen("tvadmin", sys.stdin.read())'
 fi
+# Installations-ISO (seit 0.81.1): tvadmin hat der Debian-Installer angelegt; sein Passwort gilt auch auf 19090 – der
+# Installer hat dafür nur Salz und Hash hinterlegt (SC_ZUGANG_DATEI, nur root). Datei danach immer löschen.
+if [ -n "${SC_ZUGANG_DATEI:-}" ] && [ -f "$SC_ZUGANG_DATEI" ]; then
+  if ! konten_da; then
+    runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json \
+      python3 -c 'import json, sys; sys.path.insert(0, "/opt/signagecast/app"); import konten; konten.anlegen_mit_hash(json.load(sys.stdin))' \
+      < "$SC_ZUGANG_DATEI" || echo "Zugang tvadmin für 19090 nicht angelegt – unter Einstellungen › Konten & Zugang nachholen."
+  fi
+  rm -f "$SC_ZUGANG_DATEI"
+fi
 
 echo "== Dienste"
 install -m 644 /opt/signagecast/render/signagecast.service /etc/systemd/system/signagecast.service

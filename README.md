@@ -250,7 +250,7 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/thefrozn/signagecast/mai
 ```
 
 Then open the admin – **https://&lt;IP&gt;:19090** (Proxmox/Debian, account `tvadmin` with the initial password;
-installation ISO: Cockpit on https://&lt;IP&gt;:9090) or **http://&lt;host&gt;:19090** (Docker/NAS, password in the
+installation ISO: account `tvadmin` with the password from the installer) or **http://&lt;host&gt;:19090** (Docker/NAS, password in the
 container log) – follow the short assistant and open **http://&lt;IP&gt;:8888/tv** on the TV.
 
 ## Principles

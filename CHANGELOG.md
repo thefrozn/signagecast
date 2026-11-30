@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.81.1 (unreleased)
+- **Fix – installation ISO without the own admin on 19090:** since 0.75 a computer set up from the installation ISO got
+  no account on 19090 – the installer had already created the user `tvadmin`, so the setup treated it like an existing
+  installation, and the admin was only reachable through Cockpit (9090); the login screen also pointed there. Now the
+  password chosen in the installer is also the account `tvadmin` on 19090, which runs right away; login screen and the
+  “ready” message show 19090. The installer keeps only the hash of the password for this (as the accounts store it),
+  never the password itself on the disk, and removes it after the first start. Passwords shorter than 8 characters
+  (the minimum for accounts; the Debian installer accepts any length) are asked again once – the new one also applies
+  to the login on the computer. Already installed ISO computers: nothing changes; add an account under *Accounts &
+  access* as before.
+
 ## v0.81.0 (2026-11-30)
 - **Clips from playlists also run offline:** on a player showing its offline copy (server gone) and on the server
   when the internet is gone, a clip whose source is a **playlist** still starts at its minutes – its files are local

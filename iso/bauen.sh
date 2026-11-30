@@ -45,7 +45,7 @@ curl -fsSL -o "$A/$N" "$QUELLE/$N"
 echo "== SignageCast und Startmenü"
 mkdir -p "$A/neu/signagecast" "$A/neu/boot/grub" "$A/neu/isolinux"
 tar -czf "$A/neu/signagecast/signagecast.tar.gz" -C "$REPO" --exclude=.git --exclude=__pycache__ --exclude=./out --exclude=./tests .
-cp "$HIER/preseed.cfg" "$HIER/vorlagen" "$HIER/spaet.sh" "$A/neu/signagecast/"
+cp "$HIER/preseed.cfg" "$HIER/vorlagen" "$HIER/spaet.sh" "$HIER/vorher.sh" "$A/neu/signagecast/"
 ARGS="auto=true priority=critical preseed/file=/cdrom/signagecast/preseed.cfg"
 DE="locale=de_DE.UTF-8 keyboard-configuration/xkb-keymap=de"
 EN="locale=en_US.UTF-8 keyboard-configuration/xkb-keymap=us"

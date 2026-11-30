@@ -52,11 +52,13 @@ Raspberry Pi Imager, Rufus in DD mode, Ventoy) and start the computer from it �
 
 1. Choose **SignageCast installieren (Deutsch)** or **Install SignageCast (English)**.
 2. Only if there is no cable: Wi-Fi name and key.
-3. A **password for the user `tvadmin`** – that is the admin login later.
+3. A **password for the user `tvadmin`** (at least 8 characters) – that is the admin login later (account `tvadmin`
+   on 19090) and the login on the computer itself.
 4. **Confirm that the disk is erased** – the whole disk is used.
 5. **Show the picture on this computer via HDMI too?** – “Yes” if a TV or monitor is connected to this computer.
 6. After the restart SignageCast installs itself (a few minutes, needs internet). The screen then shows the admin
-   address: **https://&lt;IP&gt;:9090**, user `tvadmin`.
+   address: **https://&lt;IP&gt;:19090**, account `tvadmin` with the password from step 3 (since 0.81.1; before, only
+   Cockpit on 9090 until you added an account).
 
 It is the official Debian 13 netinst (signature checked when the ISO is built) with preset answers – partitioning,
 boot loader, drivers and Secure Boot are done by the Debian installer. No SSH server; the admin's terminal (Cockpit)
@@ -108,7 +110,7 @@ or with [`compose.yaml`](../compose.yaml): `docker compose up -d`. Podman: the s
 |---|---|---|---|
 | Proxmox LXC (`ct.sh`) or Debian **container** | **https://&lt;IP&gt;:9090** (Cockpit) and, since 0.75, **https://&lt;IP&gt;:19090** (own login) | `http://<IP>:8888/<tv>` | user `tvadmin` with a **random password** shown at the end (since 0.62), readable in `/root/signagecast-startpasswort` until you change it; new installations get the account `tvadmin` with the same password on 19090 |
 | Debian **VM / real computer** (`install.sh`, “native”) | **https://&lt;IP&gt;:9090** (Cockpit) and **https://&lt;IP&gt;:19090** (as above) | `http://<IP>:8888/<tv>`, other port with `SC_STREAM_PORT` | user `tvadmin` with a **random password** shown at the end (file as above) – or your own Cockpit user |
-| **Installation ISO** | **https://&lt;IP&gt;:9090** (Cockpit); 19090 after you add an account | `http://<IP>:8888/<tv>` | user `tvadmin` with the password you chose in the installer |
+| **Installation ISO** | **https://&lt;IP&gt;:19090** (own login, since 0.81.1) and **https://&lt;IP&gt;:9090** (Cockpit) | `http://<IP>:8888/<tv>` | user and account `tvadmin` with the password you chose in the installer (the installer keeps only its hash for 19090) |
 | **Docker / Podman / NAS** | **http://&lt;host&gt;:19090** (own login, no Cockpit) | `http://<host>:8888/<tv>` | random password in the container log (or `SC_PASSWORT`) |
 
 - **Cockpit already installed?** On a native installation SignageCast integrates into your existing Cockpit: it only

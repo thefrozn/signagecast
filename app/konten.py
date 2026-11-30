@@ -177,6 +177,22 @@ def anlegen(name, pw, start=False, rolle=R.STANDARD):
     return name
 
 
+def anlegen_mit_hash(daten):
+    """Ersten Zugang aus dem Installations-ISO anlegen (seit 0.81.1): der Installer kennt das Passwort, speichert aber
+    nur Salz und Hash (iso/zugang-hash.py, gleiche Runden). Nur wenn es noch keinen Zugang gibt; Rolle Verwalten."""
+    name = (daten.get("name") or "").strip().lower()
+    salz, h = str(daten.get("salz") or ""), str(daten.get("hash") or "")
+    if not NAME.fullmatch(name):
+        raise Fehler("k_name")
+    if daten.get("runden") != RUNDEN or not re.fullmatch(r"[0-9a-f]{32}", salz) or not re.fullmatch(r"[0-9a-f]{64}", h):
+        raise Fehler("k_kurz")
+    with _sperre:
+        if _lesen():
+            raise Fehler("k_doppelt")
+        _schreiben([{"name": name, "salz": salz, "hash": h, "neu": int(time.time()), "rolle": R.STANDARD}])
+    return name
+
+
 def passwort(name, pw):
     _pruefen_pw(pw)
     with _sperre:

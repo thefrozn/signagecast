@@ -370,7 +370,15 @@ class Hdmi052(unittest.TestCase):
         v = lies("iso", "vorlagen")
         self.assertIn("Template: signagecast/hdmi", v)
         self.assertIn("Description-de.UTF-8:", v)
-        self.assertIn("SC_HDMI=1 sh installieren.sh", lies("iso", "ersteinrichtung.sh"))
+        self.assertIn('SC_HDMI=1 SC_ZUGANG_DATEI="$Q/zugang" sh installieren.sh', lies("iso", "ersteinrichtung.sh"))
+        # seit 0.81.1: Zugang auf 19090 mit dem Installer-Passwort – festgehalten vor 06user-setup, nur der Hash auf Platte
+        self.assertIn("/usr/lib/finish-install.d/05signagecast", p)
+        self.assertIn("Template: signagecast/passwort", v)
+        s = lies("iso", "spaet.sh")
+        self.assertIn("iso/zugang-hash.py < /tmp/signagecast-passwort", s)
+        self.assertIn("rm -f /tmp/signagecast-passwort", s)
+        self.assertIn(":19090", s)
+        self.assertIn('"$HIER/vorher.sh"', lies("iso", "bauen.sh"))
         self.assertIn("VALIDSIG $CD_SCHLUESSEL", lies("iso", "bauen.sh"))
         self.assertIn("-boot_image any replay", lies("iso", "bauen.sh"))
 

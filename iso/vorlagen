@@ -9,3 +9,17 @@ Description-de.UTF-8: Bild auch an diesem Rechner per HDMI zeigen?
  SignageCast kann einen Kanal direkt auf einem Fernseher oder Monitor zeigen, der an diesem Rechner hängt – ohne zweites Gerät.
  .
  „Nein“ für einen reinen Server (die Fernseher bekommen dann den Stream oder haben einen eigenen Player). Das lässt sich jederzeit in der Verwaltung unter „+ Neues Gerät“ und „Geräte“ ändern.
+
+Template: signagecast/passwort
+Type: password
+Description: New password for tvadmin (at least 8 characters)
+ The password you chose is shorter than 8 characters. The SignageCast admin needs at least 8. The new password is used for the admin and for logging in on this computer.
+Description-de.UTF-8: Neues Passwort für tvadmin (mindestens 8 Zeichen)
+ Das gewählte Passwort ist kürzer als 8 Zeichen. Die SignageCast-Verwaltung braucht mindestens 8. Das neue Passwort gilt für die Verwaltung und für die Anmeldung an diesem Rechner.
+
+Template: signagecast/passwort-nochmal
+Type: password
+Description: Repeat the new password
+ Please enter the same password again.
+Description-de.UTF-8: Neues Passwort wiederholen
+ Bitte dasselbe Passwort noch einmal eingeben.

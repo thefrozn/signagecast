@@ -45,7 +45,7 @@ SMB/WebDAV passwords, YouTube API key, Tailscale) stay with their connection; th
 at least 8 characters) for the own admin at `https://<IP>:19090` – the same admin without Cockpit; the history shows
 which account changed what. Setting a new password ends that account's sessions; the last account cannot be deleted. On Proxmox LXC, VM and ISO 19090 runs only once an account
 exists – existing installations keep logging in through Cockpit as before; new installations get `tvadmin` with the
-initial password. Docker/Podman: the former single password becomes the account `admin` (log in without a name as
+initial password (installation ISO since 0.81.1: with the password chosen in the installer). Docker/Podman: the former single password becomes the account `admin` (log in without a name as
 long as it is the only account). **Since 0.76** the Cockpit menu entry “SignageCast” only shows the way to 19090
 (button *Open admin*) and the accounts as soon as 19090 runs – that is where you set a new password if one is
 forgotten; without an account everything stays in Cockpit. A backup *with credentials* contains the accounts on every
@@ -606,7 +606,7 @@ mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht 
 |---|---|
 | Neu installiert (Proxmox-LXC, Debian-Container, VM) | Zugang `tvadmin` mit demselben Startpasswort wie für Cockpit, 19090 läuft sofort; Cockpit zeigt den Weg dorthin |
 | Schon vorhanden (Update auf 0.75) | **nichts ändert sich** – 19090 bleibt aus, bis du in Cockpit den ersten Zugang anlegst |
-| Installations-ISO | wie „schon vorhanden“: 19090 nach dem ersten Zugang |
+| Installations-ISO | seit 0.81.1 Zugang `tvadmin` mit dem Passwort aus dem Installer, 19090 läuft sofort (0.75–0.81.0: wie „schon vorhanden“) |
 | Docker / Podman / NAS | das bisherige Passwort wird zum Zugang `admin`; Anmeldung wie gewohnt ohne Namen, solange es der einzige ist |
 
 Cockpit bleibt in jedem Fall – für das System und als Rettungsweg für die Zugänge. Das Linux-Passwort von `tvadmin` (Cockpit) und das Passwort des Zugangs `tvadmin`

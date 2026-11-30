@@ -8,7 +8,8 @@ SC_HDMI_START=0
 [ -f "$Q/antworten" ] && . "$Q/antworten"
 echo "== SignageCast wird eingerichtet / setting up SignageCast (einige Minuten / a few minutes)"
 for _ in $(seq 1 60); do getent hosts deb.debian.org >/dev/null 2>&1 && break; sleep 5; done
-if ! (cd "$Q" && SC_HDMI=1 sh installieren.sh); then
+# Zugang tvadmin auf 19090: Hash aus dem Installer (spaet.sh) – installieren.sh legt ihn an und löscht die Datei
+if ! (cd "$Q" && SC_HDMI=1 SC_ZUGANG_DATEI="$Q/zugang" sh installieren.sh); then
   echo "== Einrichtung fehlgeschlagen / setup failed – neuer Versuch beim nächsten Start / retry on next boot"
   exit 1
 fi
@@ -22,4 +23,4 @@ rm -f /etc/systemd/system/signagecast-ersteinrichtung.service
 rm -rf "$Q"
 IP=$(hostname -I | awk '{print $1}')
 echo
-echo "== SignageCast ist bereit / is ready:  https://$IP:9090   (tvadmin + Passwort aus der Installation / password from setup)"
+echo "== SignageCast ist bereit / is ready:  https://$IP:19090   (tvadmin + Passwort aus der Installation / password from setup)"
