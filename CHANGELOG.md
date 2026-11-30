@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.81.1 (unreleased)
+## v0.81.1 (2026-11-30)
 - **Fix – installation ISO without the own admin on 19090:** since 0.75 a computer set up from the installation ISO got
   no account on 19090 – the installer had already created the user `tvadmin`, so the setup treated it like an existing
   installation, and the admin was only reachable through Cockpit (9090); the login screen also pointed there. Now the
@@ -10,6 +10,15 @@
   (the minimum for accounts; the Debian installer accepts any length) are asked again once – the new one also applies
   to the login on the computer. Already installed ISO computers: nothing changes; add an account under *Accounts &
   access* as before.
+- **Tested:** 850 automatic tests (3 new: the installer's hash gives the account with the same password, only when there
+  is no account yet, damaged data refused). Installation ISO of this version in a VM with Secure Boot, installed like a
+  user (German, password, erase disk, HDMI yes): the first start set up SignageCast, the account `tvadmin` logs in on
+  19090 with the installer password (a wrong one is refused), the HDMI device exists, only ports 8888/8890/9090/19090
+  are open. PC player image of this version in a VM with Secure Boot: paired, direct mode, offline copy complete, power
+  cut survived. Proxmox LXC 0.81.0 → this version and back, Docker update and backups, admin pages at 1280/390 px and the
+  live API, Pi image 0.81.0 in the ARM64 emulator against this version: all as before.
+  Measured against 0.81.0 on the same machine, alternating, two runs each: stream 98.7 % CPU / 868 MB (0.81.0: 100.5 % /
+  865 MB), 25 fps, no lost frames; direct mode 79.2 % / 586 MB (81.2 % / 580 MB), 60 fps, no stutter over 50 ms.
 
 ## v0.81.0 (2026-11-30)
 - **Clips from playlists also run offline:** on a player showing its offline copy (server gone) and on the server

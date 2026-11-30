@@ -4,7 +4,7 @@ What is checked before a version is published, and where you can see the results
 
 ## 1. Automatic tests – on every push (public)
 
-- `sh werkzeug/tests.sh` runs all Python tests in [`tests/`](../tests) (since 0.81: 847 tests), compiles every module
+- `sh werkzeug/tests.sh` runs all Python tests in [`tests/`](../tests) (since 0.81.1: 850 tests), compiles every module
   and checks the shell scripts with shellcheck. Run it yourself in a checkout; it needs only `python3` (plus
   `python3-pyzipper` for the backup tests).
 - [`tests/endpunkte_erwartet.json`](../tests/endpunkte_erwartet.json) records the answer of **every API endpoint**
@@ -27,18 +27,20 @@ These run by hand on fresh test instances (not on a production system) and are s
 | **Feature test** | The new feature over the real API/ports, including what must be refused (e.g. a role that may not change something). Test accounts use random passwords and are deleted afterwards. |
 | **Consumption** | [`werkzeug/leistung_messen.py`](../werkzeug/leistung_messen.py) measures CPU and memory of the render chain and lost frames, in **stream** and **direct** mode, against the previous version on the same machine. If it is worse (more than 10 % CPU/memory, new lost frames, lower frame rate), the version is **not** published. |
 | **Pi image in an emulator** (since 0.78.1) | When the player changes: the released Pi image runs in an ARM64 virtual machine (QEMU) against a test server – first start, agent update, power cut, direct mode, offline copy with the server stopped. No Pi hardware there (HDMI, CEC, Wi-Fi, video decoding), so it does not replace a real Pi. |
+| **Installation ISO and PC player** (since 0.81.1) | The ISO of the new version is installed in a VM with Secure Boot like a user would (language, password, erase disk, HDMI); afterwards from outside: login on 19090 with the installer password, version, HDMI device, only the expected ports open. The PC player image of the new version boots in a VM with Secure Boot against a test server: pairing, direct mode, offline copy, power cut. Not a replacement for real hardware (graphics/decoding, HDMI sound, Wi-Fi). |
 | **Signed release** | `release.sh` builds the package and SBOM, signs them with minisign, and afterwards downloads them again from GitHub and verifies the signature. |
 
 Things that could not be tested on real hardware are marked as *untested* in the CHANGELOG or manual.
 
 ## Deutsch
 
-- **Automatisch bei jedem Push (öffentlich):** `sh werkzeug/tests.sh` – alle Python-Tests in `tests/` (seit 0.81:
-  847), Übersetzbarkeit, shellcheck; dazu `tests/endpunkte_erwartet.json` mit der Antwort jedes API-Wegs. Läuft auf
+- **Automatisch bei jedem Push (öffentlich):** `sh werkzeug/tests.sh` – alle Python-Tests in `tests/` (seit 0.81.1:
+  850), Übersetzbarkeit, shellcheck; dazu `tests/endpunkte_erwartet.json` mit der Antwort jedes API-Wegs. Läuft auf
   GitHub Actions samt Probestart des Container-Images; die Protokolle sind öffentlich.
 - **Vor jedem Release auf frischen Test-Instanzen:** Update von der Vorversion (Proxmox-LXC und Docker auf demselben
   Datenträger), Browser-Test ohne JavaScript-Fehler, Test der neuen Funktion über die echten Ports (auch was abgelehnt
   werden muss), Messung von Stream- und Direktmodus gegen die Vorversion – ist sie schlechter, wird nicht
-  veröffentlicht –, bei Änderungen am Player das Pi-Image in einem ARM64-Emulator (ersetzt keinen echten Pi), signiertes
+  veröffentlicht –, bei Änderungen am Player das Pi-Image in einem ARM64-Emulator (ersetzt keinen echten Pi), seit 0.81.1 das
+  Installations-ISO (Installation wie ein Nutzer in einer VM mit Secure Boot) und das PC-Player-Image in einer VM, signiertes
   Release mit Gegenprobe. Ergebnis je Version im CHANGELOG unter **Tested:**.
 - Was nicht auf echter Hardware geprüft werden konnte, steht als *ungetestet* im CHANGELOG oder Handbuch.
