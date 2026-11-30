@@ -4,20 +4,26 @@
 - **Clips from playlists also run offline:** on a player showing its offline copy (server gone) and on the server
   when the internet is gone, a clip whose source is a **playlist** still starts at its minutes – its files are local
   (on the player in the offline copy since 0.74). A clip that is due comes before the next own medium, as online.
-  Clips from the net (tagesschau, YouTube, video address) still do not start offline. Nothing to set up. On players this needs
-  agent 2.2 (comes from the server by itself).
+  Clips from the net (tagesschau, YouTube, video address) still do not start offline. Nothing to set up. On players
+  this needs agent 2.2 (comes from the server by itself).
 - **Fix – going back to 0.78 after 0.79/0.80:** the move to the database in 0.79 renamed the old files (log, layout
   versions, AI computers, playlist entries) to `*.vor-sqlite`. *Settings → System → Updates → Back to previous version*
   (or an automatic step back after a failed update) to 0.78 then found no playlist entries, and 0.78 **deleted the
   pictures of all playlists** while tidying up at start (also when 0.79/0.80 had saved the settings without playlists).
   Since 0.81 the old files keep their name (copied, not renamed), `einstellungen.json` and the playlist entries are
   written in full alongside the database (the database stays authoritative), and the first start of 0.81 restores what
-  0.79/0.80 had renamed or shortened. Only installations that went from 0.78 straight to 0.79 or 0.80 and then back to 0.78 were affected; after updating to 0.81 the way back is safe.
+  0.79/0.80 had renamed or shortened. Only installations that went from 0.78 straight to 0.79 or 0.80 and then back
+  to 0.78 were affected; after updating to 0.81 the way back is safe.
 - **Tested:** 847 automatic tests (9 new: the places in the TV page, playlist clips in the agent's offline data, the
   way back to 0.78 – with and without the update's settings backup, with a playlist added after the update – keeps
   playlist pictures, files and settings from 0.79/0.80 restored). TV page in Chromium with “internet gone”: the
   YouTube clip did not start, the playlist clip ran with its bar and then the own media went on, no JavaScript errors.
-  {EMU} {MESSUNG}
+  Real Pi image in the ARM64 emulator with its offline copy and the server stopped: the playlist clip started at its
+  minute after the running medium (needed agent 2.2 – the agent had dropped all clips from its offline data, found
+  there). Proxmox LXC: fresh 0.78.1 with a playlist, update to this version without settings backup, a new playlist,
+  then *Back to previous version* to 0.78.1 – both playlists, their entries and pictures kept.
+  Measured against 0.80.0 on the same machine, alternating, two runs each: stream 91.8 % CPU / 860 MB (0.80.0: 92.4 % /
+  863 MB), 25 fps, no lost frames; direct mode 70.2 % / 589 MB (72.4 % / 595 MB), 60 fps, no stutter over 50 ms.
 
 ## v0.80.0 (2026-11-30)
 - **REST API for your own programs** (`/api/v1` on the admin port 19090, **https only**): the same scope as the MCP
