@@ -45,7 +45,7 @@ class Grundlagen(Basis):
             DB.MIGRATIONEN.append("CREATE TABLE probe (x INTEGER); INSERT INTO probe VALUES (7)")
             DB.VERSION = len(DB.MIGRATIONEN)
             DB.oeffnen(self.p)
-            self.assertEqual(DB._lesen("PRAGMA user_version")[0][0], 2)
+            self.assertEqual(DB._lesen("PRAGMA user_version")[0][0], len(alt) + 1)
             self.assertEqual(DB._lesen("SELECT x FROM probe")[0][0], 7)
             DB.oeffnen(self.p)                                # zweites Öffnen: nichts doppelt
             self.assertEqual(DB._lesen("SELECT COUNT(*) FROM probe")[0][0], 1)
@@ -64,12 +64,29 @@ class Grundlagen(Basis):
                 DB.oeffnen(self.p)
             DB.schliessen()
             con = sqlite3.connect(self.p)
-            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], 1)
+            self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], len(alt))
             self.assertEqual(con.execute("SELECT COUNT(*) FROM sqlite_master WHERE name = 'halb'").fetchone()[0], 0)
             con.close()
         finally:
             DB.MIGRATIONEN[:] = alt
             DB.VERSION = len(alt)
+
+    def test_datenbank_aus_079_wird_nachgezogen(self):
+        """Eine Datenbank mit Schema 1 (0.79.0) bekommt beim Öffnen die späteren Schritte; ihre Daten bleiben."""
+        DB.schliessen()
+        os.remove(self.p)
+        for e in ("-wal", "-shm"):
+            if os.path.exists(self.p + e):
+                os.remove(self.p + e)
+        con = sqlite3.connect(self.p)
+        con.executescript(DB.MIGRATIONEN[0] + "; PRAGMA user_version=1;")
+        con.execute("INSERT INTO konto (name, pos, daten) VALUES ('anna', 0, '{\"name\": \"anna\"}')")
+        con.commit()
+        con.close()
+        DB.oeffnen(self.p)
+        self.assertEqual(DB._lesen("PRAGMA user_version")[0][0], DB.VERSION)
+        self.assertEqual(DB.konten_lesen(), [{"name": "anna"}])
+        self.assertEqual(DB.api_tokens_lesen(), [])
 
     def test_neueres_schema_abgelehnt(self):
         DB.schliessen()

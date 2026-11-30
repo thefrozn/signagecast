@@ -48,6 +48,30 @@
    "typ": "application/json"
   }
  },
+ "get_api-zugang": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "an",
+    "eigene_ip",
+    "ok",
+    "port",
+    "rechte",
+    "tokens",
+    "verfuegbar"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "get_einspieler": {
   "mit": {
    "code": 200,
@@ -1191,6 +1215,28 @@
     "ok"
    ],
    "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_api_zugang": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "at_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
    "typ": "application/json"
   },
   "ohne": {

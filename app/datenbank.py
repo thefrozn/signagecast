@@ -9,6 +9,7 @@
 #   mediathek_datei     Katalog der Mediathek (vorher einstellungen.json › mediathek.dateien)
 #   playlist            Playlists = Ordner der Galerie (vorher einstellungen.json › galerie.ordner)
 #   playlist_eintrag    Einträge der Playlists (vorher DATEN/galerie/eintraege.json)
+#   api_token           Tokens der öffentlichen API /api/v1 (seit 0.80, neu – nur SHA-256), Schalter in meta "api_an"
 # Jeder Datensatz steht als JSON in einer Spalte „daten“ – so bleiben die Formen der Module (und damit alle Antworten
 # der API) genau wie bisher; Tabellen, Schlüssel und Reihenfolge („pos“) sorgen für Transaktionen und Ordnung.
 #
@@ -37,9 +38,13 @@ MIGRATIONEN = [
     CREATE TABLE playlist (id TEXT PRIMARY KEY, pos INTEGER NOT NULL, daten TEXT NOT NULL);
     CREATE TABLE playlist_eintrag (playlist TEXT NOT NULL, pos INTEGER NOT NULL, daten TEXT NOT NULL, PRIMARY KEY (playlist, pos));
     """,
+    # 2 (0.80.0): API-Tokens der öffentlichen API (nur SHA-256 der Tokens); der Schalter „API an“ steht in meta
+    """
+    CREATE TABLE api_token (id TEXT PRIMARY KEY, pos INTEGER NOT NULL, daten TEXT NOT NULL);
+    """,
 ]
 VERSION = len(MIGRATIONEN)
-GEHEIM = ("konto", "ki_zugang")              # nur in Sicherungen „mit Zugangsdaten“
+GEHEIM = ("konto", "ki_zugang", "api_token")  # nur in Sicherungen „mit Zugangsdaten“
 MARKE = "json_uebernommen"
 
 _sperre = threading.RLock()
@@ -297,6 +302,26 @@ def eintraege_lesen():
 def eintraege_schreiben(d):
     with transaktion() as con:
         _eintraege(con, d)
+
+
+def api_tokens_lesen():
+    return _liste_lesen("api_token")
+
+
+def api_tokens_schreiben(liste):
+    with transaktion() as con:
+        _liste(con, "api_token", "id", liste)
+
+
+def meta_lesen(schluessel, standard=None):
+    z = _lesen("SELECT wert FROM meta WHERE schluessel = ?", (schluessel,))
+    return z[0][0] if z else standard
+
+
+def meta_schreiben(schluessel, wert):
+    with transaktion() as con:
+        con.execute("INSERT INTO meta (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert",
+                    (schluessel, str(wert)))
 
 
 # ---------- Sicherung ----------

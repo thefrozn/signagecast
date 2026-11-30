@@ -7,6 +7,8 @@ from streams import DATEN
 import benachrichtigung as BN
 import durchsage as DS
 import einstellungen as E
+import apitoken as AT
+import datenbank as DB
 import kizugang as KZ
 import konten as KO
 import layouts as L
@@ -361,6 +363,38 @@ class EinstellungenRouten:
         return self.antwort(200, {"ok": True, "konten": KO.liste(), "port": VW.PORT, "https": not VW.CONTAINER,
                                   "aktiv": VW.server is not None, "eigene_ip": eigene_ip()})
 
+    def get_api_zugang(self, p, q):
+        # seit 0.80: öffentliche API /api/v1 – Schalter und Tokens (nur Verwalten, rollen.py). Docker: nur http → keine API.
+        return self.antwort(200, {"ok": True, "an": AT.an(), "tokens": AT.liste(), "verfuegbar": not VW.CONTAINER and DB.aktiv(),
+                                  "port": VW.PORT, "eigene_ip": eigene_ip(), "rechte": list(AT.RECHTE)})
+
+    def post_api_zugang(self, p, d):
+        try:
+            return self._api_zugang(d)
+        except AT.Fehler as f:
+            raise M.Meldung(str(f), n=AT.MAX) from None
+
+    def _api_zugang(self, d):
+        a, erg = d.get("aktion"), {}
+        if VW.CONTAINER:
+            raise M.Meldung("at_https")
+        if a == "an":
+            AT.schalten(bool(d.get("wert")))
+            if AT.an():
+                VW.einschalten(PultServer.tls)
+            self.protokoll_detail = {"text": "an" if AT.an() else "aus"}
+        elif a == "neu":
+            t, token = AT.neu(d.get("name"), d.get("recht"), d.get("ablauf"))
+            erg = {"neu": t, "token": token}                  # nur dieses eine Mal
+            self.protokoll_detail = {"text": f"neu {t['name']} {t['recht']}"}
+        elif a == "entfernen":
+            n = next((t["name"] for t in AT.liste() if t["id"] == d.get("id")), "")
+            AT.entfernen(str(d.get("id", "")))
+            self.protokoll_detail = {"text": f"entfernt {n}"}
+        else:
+            raise E.Fehler("unbekannte Aktion")
+        return dict(erg, an=AT.an(), tokens=AT.liste())
+
     def post_konten(self, p, d):
         # seit 0.75: anlegen, Passwort setzen, löschen; seit 0.77 Rolle setzen (rollen.py), seit 0.78 Kanäle. Sitzungen eines Kontos enden,
         # wenn sein Passwort neu gesetzt, seine Rolle geändert oder es gelöscht wird. Das erste Konto schaltet 19090 ein.
@@ -417,6 +451,8 @@ ROUTEN = [
     ('POST', 'exakt', ['/api/ki/neu'], 46, 'post_ki_neu'),
     ('POST', 'exakt', ['/api/ki/entfernen'], 47, 'post_ki_entfernen'),
     ('GET', 'exakt', ['/api/konten'], 0, 'get_konten'),          # seit 0.75
+    ('GET', 'exakt', ['/api/api-zugang'], 0, 'get_api_zugang'),  # seit 0.80
+    ('POST', 'exakt', ['/api/api-zugang'], 0, 'post_api_zugang'),
     ('POST', 'exakt', ['/api/konten'], 0, 'post_konten'),        # seit 0.75
 ]
 

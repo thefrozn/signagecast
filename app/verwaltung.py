@@ -301,8 +301,21 @@ class Bearbeiter(BaseHTTPRequestHandler):
                     break
                 self.wfile.write(teil)
 
+    def api(self):
+        """Öffentliche API /api/v1 (seit 0.80): eigene Prüfstelle (api_v1.pruefen), keine Sitzung, keine Cookies."""
+        import api_v1 as API
+        try:
+            roh = self.inhalt(API.MAX_KOERPER) if self.command not in ("GET", "HEAD") else b""
+        except ValueError:
+            self.close_connection = True
+            return self.senden(413, json.dumps({"fehler": {"code": "zu_gross", "text": "Anfrage zu groß"}}), "application/json")
+        status, antwort, kopf = API.bearbeiten(self.command, self.path, self.headers, roh, bool(self.server.tls), self.client_address[0])
+        self.senden(status, json.dumps(antwort, ensure_ascii=False), "application/json; charset=utf-8", kopf=kopf)
+
     def do_GET(self):
         pfad = urllib.parse.urlparse(self.path).path
+        if pfad.startswith("/api/v1/"):
+            return self.api()
         if pfad in LADEN:                            # echte Downloads (Player-Image, seit 0.40.1 auch .mcpb und Sicherung)
             return self.strom(LADEN[pfad] + "?" + urllib.parse.urlparse(self.path).query)
         if pfad.startswith("/dienst/"):
@@ -327,8 +340,17 @@ class Bearbeiter(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
+    def do_PUT(self):
+        if urllib.parse.urlparse(self.path).path.startswith("/api/v1/"):
+            return self.api()
+        self.senden(405, "Methode nicht erlaubt")
+
+    do_PATCH = do_DELETE = do_PUT
+
     def do_POST(self):
         pfad = urllib.parse.urlparse(self.path).path
+        if pfad.startswith("/api/v1/"):
+            return self.api()
         if pfad.startswith("/dienst/"):
             return self.weiterreichen()
         if pfad == "/anmelden":
@@ -407,7 +429,8 @@ def starten(port=PORT, tls=None):
 def einschalten(tls=None):
     """Außerhalb von Docker: einmal starten, sobald es ein Konto gibt (beim Start des Dienstes und nach dem ersten
     angelegten Konto). Gibt True zurück, wenn die Verwaltung läuft oder gerade gestartet wurde."""
-    if not K.vorhanden():
+    import apitoken as AT
+    if not K.vorhanden() and not AT.an():               # seit 0.80 auch für die öffentliche API (https)
         return False
     with _laeuft:
         if server is None and not getattr(einschalten, "gestartet", False):
