@@ -8,8 +8,11 @@
 # 0.76). Es bleibt immer mindestens ein Konto mit „verwalten“. Seit 0.78 kann ein Konto mit „inhalte“ eine Kanal-Liste
 # haben ("kanaele": ["tv", …], leer oder fehlt = alle Kanäle). Ohne Konto ist die eigene Verwaltung außerhalb von
 # Docker aus – dann gilt nur Cockpit (bestehende Installationen ändern sich nicht).
+# Seit 0.79 stehen die Konten in der Datenbank (datenbank.py, Tabelle konto), sobald die JSON-Dateien übernommen sind;
+# verwaltung.json bleibt danach als verwaltung.json.vor-sqlite liegen. Form der Einträge unverändert.
 import hashlib, hmac, json, os, re, secrets, threading, time
 
+import datenbank as DB
 import einstellungen as E
 import jsondatei as JD
 import rollen as R
@@ -31,6 +34,8 @@ def _hash(pw, salz):
 
 
 def _lesen():
+    if DB.aktiv():
+        return _aus_daten({"konten": DB.konten_lesen()})
     try:
         with open(PFAD, encoding="utf-8") as f:
             d = json.load(f)
@@ -53,7 +58,26 @@ def _aus_daten(d):
 
 
 def _schreiben(konten):
-    JD.schreiben(PFAD, {"konten": konten}, 0o600)
+    if DB.aktiv():
+        DB.konten_schreiben(konten)
+    else:
+        JD.schreiben(PFAD, {"konten": konten}, 0o600)
+
+
+def einspielen_roh(roh):
+    """Konten aus einer Sicherung (Inhalt wie verwaltung.json) übernehmen – seit 0.79 in die Datenbank, sonst in die Datei
+    wie bisher (unverändert, Byte für Byte)."""
+    if DB.aktiv():
+        with _sperre:
+            _schreiben(_aus_daten(json.loads(roh)))
+    else:
+        JD.roh_schreiben(PFAD, roh, 0o600)
+
+
+def als_bytes():
+    """Die Konten wie früher die Datei verwaltung.json (für die Sicherung „mit Zugangsdaten“); b"" ohne Konten."""
+    konten = _lesen()
+    return json.dumps({"konten": konten}).encode() if konten else b""
 
 
 def _konto(pw, name, start=False, rolle=R.STANDARD):

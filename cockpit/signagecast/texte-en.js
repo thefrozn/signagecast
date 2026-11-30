@@ -285,6 +285,8 @@ Object.assign(TEXTE, {
             player: (n) => `Device “${n}” is not responding`,
             geraetWartet: (n, m) => n === 1 ? `New device waiting (${m}) – accept it under Devices` : `${n} new devices waiting – accept them under Devices`, update: (v) => `New version ${v} available`, ha: "Home Assistant is not reachable", wetter: "Weather could not be loaded",
             sicherung: "Automatic backup is switched off", sicherungFehler: "Last automatic backup failed",
+            datenbank: (g) => `Database: check at start failed (${g}) – restore a backup`,
+            datenbankUmzug: (g) => `Database: existing data not moved (${g}) – SignageCast keeps working with the previous files`,
             benachrichtigung: "No notification set up yet (e.g. on failure)", bnFehler: "A notification could not be sent",
             software: "No graphics unit found – stream mode encodes on the CPU, direct mode needs less", passwort: "Change the initial password",
             bildrate: (n) => `“${n}” stutters: too few frames/s – run the performance test`,

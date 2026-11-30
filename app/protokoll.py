@@ -8,7 +8,9 @@
 # Layout-Versionen: Vor jeder Änderung eines Layouts wird die alte Fassung aufgehoben (je Layout höchstens
 # VERSIONEN_MAX), auch beim Löschen – so lässt sich ein gelöschtes Layout zurückholen (höchstens GELOESCHT_MAX).
 # Datei /var/lib/signagecast/layout-versionen.json. Beide Dateien sind Teil der Sicherung.
+# Seit 0.79 liegen beide in der Datenbank (datenbank.py), sobald die JSON-Dateien übernommen sind; bis dahin wie oben.
 import copy, json, os, re, threading, time
+import datenbank as DB
 import jsondatei as JD
 
 MAX = 500
@@ -38,8 +40,12 @@ def wer_pruefen(w, rueckfall="Verwaltung"):
 class Protokoll:
     def __init__(self, pfad):
         self.pfad, self.sperre = pfad, threading.Lock()
-        d = _laden(pfad, {})
-        self.eintraege = [x for x in (d.get("eintraege") or []) if isinstance(x, dict)][-MAX:]
+        self.laden()
+
+    def laden(self):
+        roh = DB.protokoll_lesen() if DB.aktiv() else _laden(self.pfad, {}).get("eintraege") or []
+        with self.sperre:
+            self.eintraege = [x for x in roh if isinstance(x, dict)][-MAX:]
 
     def eintragen(self, wer, quelle, aktion, detail="", laenge=200, dinge=None):
         """quelle: verwaltung | pult | webhook | system. aktion: Kennung (die Verwaltung übersetzt sie). detail: kurzer Text.
@@ -53,8 +59,11 @@ class Protokoll:
             self.eintraege.append(x)
             del self.eintraege[:-MAX]
             try:
-                _schreiben(self.pfad, {"eintraege": self.eintraege})
-            except OSError as f:                 # Protokoll darf nie eine Änderung verhindern
+                if DB.aktiv():                   # seit 0.79: ein Eintrag statt der ganzen Datei
+                    DB.protokoll_anhaengen(x, MAX)
+                else:
+                    _schreiben(self.pfad, {"eintraege": self.eintraege})
+            except DB.FEHLER as f:     # Protokoll darf nie eine Änderung verhindern
                 print("Protokoll:", f, flush=True)
 
     def liste(self, n=MAX, ding=None):
@@ -86,7 +95,10 @@ class Protokoll:
         with self.sperre:
             alt = [x for x in (d.get("eintraege") or []) if isinstance(x, dict) and isinstance(x.get("zeit"), str)]
             self.eintraege = sorted(alt + self.eintraege, key=lambda x: x["zeit"])[-MAX:]
-            _schreiben(self.pfad, {"eintraege": self.eintraege})
+            if DB.aktiv():
+                DB.protokoll_ersetzen(self.eintraege)
+            else:
+                _schreiben(self.pfad, {"eintraege": self.eintraege})
 
 
 def _gleich(a, b):
@@ -96,12 +108,23 @@ def _gleich(a, b):
 class Versionen:
     def __init__(self, pfad):
         self.pfad, self.sperre = pfad, threading.Lock()
-        d = _laden(pfad, {})
-        self.layouts = {k: v for k, v in (d.get("layouts") or {}).items() if isinstance(v, list)}
-        self.geloescht = {k: v for k, v in (d.get("geloescht") or {}).items() if isinstance(v, (int, float))}
+        self.laden()
+
+    def laden(self):
+        if DB.aktiv():
+            layouts, geloescht = DB.versionen_lesen()
+        else:
+            d = _laden(self.pfad, {})
+            layouts, geloescht = d.get("layouts") or {}, d.get("geloescht") or {}
+        with self.sperre:
+            self.layouts = {k: v for k, v in layouts.items() if isinstance(v, list)}
+            self.geloescht = {k: v for k, v in geloescht.items() if isinstance(v, (int, float))}
 
     def _speichern(self):
-        _schreiben(self.pfad, {"layouts": self.layouts, "geloescht": self.geloescht})
+        if DB.aktiv():
+            DB.versionen_schreiben(self.layouts, self.geloescht)
+        else:
+            _schreiben(self.pfad, {"layouts": self.layouts, "geloescht": self.geloescht})
 
     def merken(self, alt, neu, wer):
         """alt/neu: Listen geprüfter Layouts. Geänderte und gelöschte Layouts: alte Fassung aufheben.
@@ -134,7 +157,7 @@ class Versionen:
             if geaendert or weg:
                 try:
                     self._speichern()
-                except OSError as f:
+                except DB.FEHLER as f:
                     print("Layout-Versionen:", f, flush=True)
         return geaendert, weg, [l["name"] for l in neu if l["id"] not in alt_ids]
 

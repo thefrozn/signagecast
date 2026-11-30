@@ -1,0 +1,353 @@
+# SignageCast – Datenbank (seit 0.79): eine SQLite-Datei im Datenverzeichnis (signagecast.db, Rechte 600). Das ist das
+# EINZIGE Modul, das SQL spricht; alle anderen rufen die Funktionen hier auf.
+#
+# In der Datenbank liegen (seit 0.79; alles andere bleibt JSON):
+#   protokoll           Änderungsprotokoll (vorher protokoll.json)
+#   layout, layout_version   Layout-Versionen und gelöschte Layouts (vorher layout-versionen.json)
+#   konto               Zugänge der Verwaltung auf 19090 (vorher verwaltung.json)
+#   ki_zugang           verbundene Computer für KI-Assistenten (vorher ki-zugaenge.json)
+#   mediathek_datei     Katalog der Mediathek (vorher einstellungen.json › mediathek.dateien)
+#   playlist            Playlists = Ordner der Galerie (vorher einstellungen.json › galerie.ordner)
+#   playlist_eintrag    Einträge der Playlists (vorher DATEN/galerie/eintraege.json)
+# Jeder Datensatz steht als JSON in einer Spalte „daten“ – so bleiben die Formen der Module (und damit alle Antworten
+# der API) genau wie bisher; Tabellen, Schlüssel und Reihenfolge („pos“) sorgen für Transaktionen und Ordnung.
+#
+# Betrieb: WAL (Lesen blockiert Schreiben nicht, ein Absturz verliert höchstens die laufende Transaktion), Fremdschlüssel
+# an, synchronous=NORMAL (in WAL sicher gegen Absturz des Programms), busy_timeout für den zweiten Prozess (Verwaltung
+# 19090). Eine Verbindung je Prozess, Zugriffe unter einer Sperre. Schema mit Versionsnummer (PRAGMA user_version) und
+# schrittweisen Migrationen (MIGRATIONEN) – spätere Releases hängen Schritte an, nie ändern.
+# Beim Start: integrity_check; scheitert sie, steht das unter zustand["integritaet"] (Übersicht › Zu erledigen).
+# Übernahme der JSON-Dateien: uebernehmen() in EINER Transaktion; erst danach gilt aktiv() (Marke in meta).
+import contextlib, json, os, sqlite3, tempfile, threading
+
+DATEN = os.environ.get("SC_DATEN", "/var/lib/signagecast")
+NAME = "signagecast.db"
+
+MIGRATIONEN = [
+    # 1 (0.79.0): erste Fassung
+    """
+    CREATE TABLE meta (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL);
+    CREATE TABLE protokoll (nr INTEGER PRIMARY KEY AUTOINCREMENT, zeit TEXT NOT NULL, daten TEXT NOT NULL);
+    CREATE TABLE layout (id TEXT PRIMARY KEY, geloescht INTEGER);
+    CREATE TABLE layout_version (layout_id TEXT NOT NULL REFERENCES layout(id) ON DELETE CASCADE, nr INTEGER NOT NULL,
+                                 daten TEXT NOT NULL, PRIMARY KEY (layout_id, nr));
+    CREATE TABLE konto (name TEXT PRIMARY KEY, pos INTEGER NOT NULL, daten TEXT NOT NULL);
+    CREATE TABLE ki_zugang (id TEXT PRIMARY KEY, pos INTEGER NOT NULL, daten TEXT NOT NULL);
+    CREATE TABLE mediathek_datei (h TEXT PRIMARY KEY, daten TEXT NOT NULL);
+    CREATE TABLE playlist (id TEXT PRIMARY KEY, pos INTEGER NOT NULL, daten TEXT NOT NULL);
+    CREATE TABLE playlist_eintrag (playlist TEXT NOT NULL, pos INTEGER NOT NULL, daten TEXT NOT NULL, PRIMARY KEY (playlist, pos));
+    """,
+]
+VERSION = len(MIGRATIONEN)
+GEHEIM = ("konto", "ki_zugang")              # nur in Sicherungen „mit Zugangsdaten“
+MARKE = "json_uebernommen"
+
+_sperre = threading.RLock()
+_v = {"con": None, "pfad": None, "pid": None, "aktiv": False}
+zustand = {"integritaet": "", "uebernahme": ""}     # Text = Problem (Übersicht), leer = in Ordnung
+
+
+class Fehler(Exception):
+    pass
+
+
+FEHLER = (sqlite3.Error, Fehler, OSError)       # für die anderen Module: „Speichern ging schief“ ohne sqlite3 zu kennen
+
+
+def pfad():
+    return _v["pfad"] or os.path.join(DATEN, NAME)
+
+
+def _oeffnen(p):
+    neu = not os.path.exists(p)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    if neu:                                   # Rechte 600 schon beim Anlegen (Konten-Hashes)
+        os.close(os.open(p, os.O_CREAT | os.O_WRONLY, 0o600))
+    con = sqlite3.connect(p, timeout=10, isolation_level=None, check_same_thread=False)
+    con.execute("PRAGMA journal_mode=WAL")
+    con.execute("PRAGMA synchronous=NORMAL")
+    con.execute("PRAGMA foreign_keys=ON")
+    con.execute("PRAGMA busy_timeout=10000")
+    return con
+
+
+def _migrieren(con):
+    """Schritt für Schritt bis VERSION, jeder Schritt in einer eigenen Transaktion."""
+    ist = con.execute("PRAGMA user_version").fetchone()[0]
+    if ist > VERSION:
+        raise Fehler(f"Datenbank-Schema {ist} ist neuer als diese Version ({VERSION})")
+    for nr in range(ist, VERSION):
+        con.execute("BEGIN IMMEDIATE")
+        try:
+            if con.execute("PRAGMA user_version").fetchone()[0] != nr:   # ein anderer Prozess war schneller
+                con.execute("ROLLBACK")
+                continue
+            for befehl in MIGRATIONEN[nr].split(";"):
+                if befehl.strip():
+                    con.execute(befehl)
+            con.execute(f"PRAGMA user_version={nr + 1}")
+            con.execute("COMMIT")
+        except BaseException:
+            con.execute("ROLLBACK")
+            raise
+
+
+def verbindung():
+    with _sperre:
+        if _v["con"] is None or _v["pid"] != os.getpid():
+            con = _oeffnen(pfad())
+            _migrieren(con)
+            _v.update(con=con, pid=os.getpid(), aktiv=False)
+        return _v["con"]
+
+
+def oeffnen(p=None):
+    """Neu öffnen, wahlweise an einem anderen Ort (Tests). Schließt eine offene Verbindung."""
+    with _sperre:
+        schliessen()
+        _v["pfad"] = p
+        return verbindung()
+
+
+def schliessen():
+    with _sperre:
+        if _v["con"] is not None and _v["pid"] == os.getpid():
+            try:
+                _v["con"].close()
+            except sqlite3.Error:
+                pass
+        _v.update(con=None, pid=None, aktiv=False)
+
+
+@contextlib.contextmanager
+def transaktion():
+    """Schreiben: alles oder nichts. BEGIN IMMEDIATE holt die Schreibsperre gleich (kein Abbruch mitten drin)."""
+    with _sperre:
+        con = verbindung()
+        con.execute("BEGIN IMMEDIATE")
+        try:
+            yield con
+        except BaseException:
+            con.execute("ROLLBACK")
+            raise
+        con.execute("COMMIT")
+
+
+def _lesen(sql, werte=()):
+    with _sperre:
+        return verbindung().execute(sql, werte).fetchall()
+
+
+def integritaet_pruefen():
+    """integrity_check und Fremdschlüssel; Ergebnis in zustand["integritaet"] ("" = in Ordnung)."""
+    try:
+        r = [z[0] for z in _lesen("PRAGMA integrity_check")]
+        fk = _lesen("PRAGMA foreign_key_check")
+        text = "" if r == ["ok"] and not fk else "; ".join(r[:3] + [f"Fremdschlüssel: {len(fk)}"] * bool(fk))[:300]
+    except (sqlite3.Error, Fehler, OSError) as f:
+        text = str(f)[:300] or type(f).__name__
+    zustand["integritaet"] = text
+    return text
+
+
+def aktiv():
+    """Sind die JSON-Daten übernommen? Erst dann lesen und schreiben die Module hier (sonst wie bisher ihre JSON-Datei)."""
+    if _v["aktiv"] and _v["pid"] == os.getpid():
+        return True
+    try:
+        if not os.path.exists(pfad()):
+            return False
+        ja = bool(_lesen("SELECT 1 FROM meta WHERE schluessel = ?", (MARKE,)))
+    except (sqlite3.Error, Fehler, OSError):
+        return False
+    _v["aktiv"] = ja
+    return ja
+
+
+def _j(x):
+    return json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+
+
+def _laden(t):
+    return json.loads(t)
+
+
+# ---------- Übernahme der JSON-Dateien (beim ersten Start von 0.79) ----------
+def uebernehmen(d):
+    """d: {"protokoll": [...], "layouts": {...}, "geloescht": {...}, "konten": [...], "ki": [...], "mediathek": {...},
+    "playlists": [...], "eintraege": {...}} – alles in EINER Transaktion, danach die Marke. Scheitert etwas, bleibt die
+    Datenbank wie vorher (Rollback), die JSON-Dateien bleiben unberührt."""
+    with transaktion() as con:
+        if con.execute("SELECT 1 FROM meta WHERE schluessel = ?", (MARKE,)).fetchone():
+            return False
+        _protokoll(con, d.get("protokoll") or [])
+        _versionen(con, d.get("layouts") or {}, d.get("geloescht") or {})
+        _liste(con, "konto", "name", d.get("konten") or [])
+        _liste(con, "ki_zugang", "id", d.get("ki") or [])
+        _mediathek(con, d.get("mediathek") or {})
+        _liste(con, "playlist", "id", d.get("playlists") or [])
+        _eintraege(con, d.get("eintraege") or {})
+        con.execute("INSERT INTO meta (schluessel, wert) VALUES (?, ?)", (MARKE, d.get("stand", "")))
+    _v["aktiv"] = True
+    return True
+
+
+# ---------- Bereiche ----------
+def _protokoll(con, liste):
+    con.execute("DELETE FROM protokoll")
+    con.executemany("INSERT INTO protokoll (zeit, daten) VALUES (?, ?)", [(x.get("zeit", ""), _j(x)) for x in liste])
+
+
+def protokoll_lesen():
+    return [_laden(z[0]) for z in _lesen("SELECT daten FROM protokoll ORDER BY nr")]
+
+
+def protokoll_anhaengen(eintrag, hoechstens):
+    with transaktion() as con:
+        con.execute("INSERT INTO protokoll (zeit, daten) VALUES (?, ?)", (eintrag.get("zeit", ""), _j(eintrag)))
+        con.execute("DELETE FROM protokoll WHERE nr <= (SELECT MAX(nr) FROM protokoll) - ?", (hoechstens,))
+
+
+def protokoll_ersetzen(liste):
+    with transaktion() as con:
+        _protokoll(con, liste)
+
+
+def _versionen(con, layouts, geloescht):
+    con.execute("DELETE FROM layout")                     # löscht die Versionen mit (Fremdschlüssel)
+    for lid in sorted(set(layouts) | set(geloescht)):
+        con.execute("INSERT INTO layout (id, geloescht) VALUES (?, ?)", (lid, geloescht.get(lid)))
+        con.executemany("INSERT INTO layout_version (layout_id, nr, daten) VALUES (?, ?, ?)",
+                        [(lid, i, _j(v)) for i, v in enumerate(layouts.get(lid) or [])])
+
+
+def versionen_lesen():
+    layouts, geloescht = {}, {}
+    for lid, g in _lesen("SELECT id, geloescht FROM layout"):
+        if g is not None:
+            geloescht[lid] = g
+    for lid, daten in _lesen("SELECT layout_id, daten FROM layout_version ORDER BY layout_id, nr"):
+        layouts.setdefault(lid, []).append(_laden(daten))
+    return layouts, geloescht
+
+
+def versionen_schreiben(layouts, geloescht):
+    with transaktion() as con:
+        _versionen(con, layouts, geloescht)
+
+
+def _liste(con, tabelle, schluessel, liste):
+    con.execute(f"DELETE FROM {tabelle}")
+    con.executemany(f"INSERT INTO {tabelle} ({schluessel}, pos, daten) VALUES (?, ?, ?)",
+                    [(x[schluessel], i, _j(x)) for i, x in enumerate(liste)])
+
+
+def _liste_lesen(tabelle):
+    return [_laden(z[0]) for z in _lesen(f"SELECT daten FROM {tabelle} ORDER BY pos")]
+
+
+def konten_lesen():
+    return _liste_lesen("konto")
+
+
+def konten_schreiben(liste):
+    with transaktion() as con:
+        _liste(con, "konto", "name", liste)
+
+
+def ki_lesen():
+    return _liste_lesen("ki_zugang")
+
+
+def ki_schreiben(liste):
+    with transaktion() as con:
+        _liste(con, "ki_zugang", "id", liste)
+
+
+def _mediathek(con, dateien):
+    con.execute("DELETE FROM mediathek_datei")
+    con.executemany("INSERT INTO mediathek_datei (h, daten) VALUES (?, ?)", [(h, _j(v)) for h, v in dateien.items()])
+
+
+def _eintraege(con, d):
+    con.execute("DELETE FROM playlist_eintrag")
+    con.executemany("INSERT INTO playlist_eintrag (playlist, pos, daten) VALUES (?, ?, ?)",
+                    [(oid, i, _j(e)) for oid, liste in d.items() for i, e in enumerate(liste)])
+
+
+def einstellungen_lesen():
+    """Die Teile der Einstellungen aus der Datenbank: (mediathek.dateien, galerie.ordner)."""
+    dateien = {h: _laden(t) for h, t in _lesen("SELECT h, daten FROM mediathek_datei ORDER BY h")}
+    return dateien, _liste_lesen("playlist")
+
+
+def einstellungen_schreiben(dateien, ordner):
+    with transaktion() as con:
+        _mediathek(con, dateien)
+        _liste(con, "playlist", "id", ordner)
+
+
+def eintraege_lesen():
+    d = {}
+    for oid, daten in _lesen("SELECT playlist, daten FROM playlist_eintrag ORDER BY playlist, pos"):
+        d.setdefault(oid, []).append(_laden(daten))
+    return d
+
+
+def eintraege_schreiben(d):
+    with transaktion() as con:
+        _eintraege(con, d)
+
+
+# ---------- Sicherung ----------
+def sicherung_bytes(mit_geheimnissen):
+    """Kopie der laufenden Datenbank über die Backup-API von sqlite3 (nie die Datei selbst kopieren); ohne Zugangsdaten
+    sind konto und ki_zugang leer. Rückgabe: Inhalt der Kopie (eine Datei, ohne WAL)."""
+    with tempfile.TemporaryDirectory() as t:
+        ziel = os.path.join(t, NAME)
+        kopie = sqlite3.connect(ziel, isolation_level=None)
+        try:
+            with _sperre:
+                verbindung().backup(kopie)
+            if not mit_geheimnissen:
+                for tab in GEHEIM:
+                    kopie.execute(f"DELETE FROM {tab}")
+            kopie.execute("VACUUM")
+        finally:
+            kopie.close()
+        with open(ziel, "rb") as f:
+            return f.read()
+
+
+def aus_sicherung(roh):
+    """Bereiche aus einer Sicherungs-Datenbank (Bytes) lesen – geprüft, ältere Schemata auf den Stand gebracht, nur in
+    einer Kopie (die laufende Datenbank bleibt unberührt). Neueres Schema → Fehler."""
+    with tempfile.TemporaryDirectory() as t:
+        p = os.path.join(t, NAME)
+        with open(p, "wb") as f:
+            f.write(roh)
+        try:
+            con = sqlite3.connect(p, isolation_level=None)
+        except sqlite3.Error as f:
+            raise Fehler(f"Sicherung: Datenbank unlesbar ({f})") from None
+        try:
+            if con.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+                raise Fehler("Sicherung: Datenbank beschädigt")
+            _migrieren(con)
+            lies = lambda sql: con.execute(sql).fetchall()          # noqa: E731
+            layouts, geloescht = {}, {}
+            for lid, g in lies("SELECT id, geloescht FROM layout"):
+                if g is not None:
+                    geloescht[lid] = g
+            for lid, daten in lies("SELECT layout_id, daten FROM layout_version ORDER BY layout_id, nr"):
+                layouts.setdefault(lid, []).append(_laden(daten))
+            return {"protokoll": [_laden(z[0]) for z in lies("SELECT daten FROM protokoll ORDER BY nr")],
+                    "layouts": layouts, "geloescht": geloescht,
+                    "konten": [_laden(z[0]) for z in lies("SELECT daten FROM konto ORDER BY pos")],
+                    "ki": [_laden(z[0]) for z in lies("SELECT daten FROM ki_zugang ORDER BY pos")],
+                    "mediathek": {h: _laden(d) for h, d in lies("SELECT h, daten FROM mediathek_datei ORDER BY h")},
+                    "playlists": [_laden(z[0]) for z in lies("SELECT daten FROM playlist ORDER BY pos")]}
+        except sqlite3.Error as f:
+            raise Fehler(f"Sicherung: Datenbank unlesbar ({f})") from None
+        finally:
+            con.close()

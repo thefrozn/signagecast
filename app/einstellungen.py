@@ -2,6 +2,7 @@
 # Datei: /etc/signagecast/einstellungen.json (Benutzer signagecast, Rechte 600). Unbekannte Schlüssel werden verworfen,
 # fehlende mit Standardwerten ergänzt – so übersteht die Datei auch Updates mit neuen Optionen.
 import copy, json, os, re
+import datenbank as DB
 import jsondatei as JD
 import hardware as HW
 import layouts as L
@@ -690,18 +691,36 @@ def zusammenfuehren(alt, neu):
     return erg
 
 
+def _aus_db(d):
+    """Seit 0.79: Mediathek-Katalog (mediathek.dateien) und Playlists (galerie.ordner) stehen in der Datenbank, sobald
+    die JSON-Dateien übernommen sind – hier wieder an ihren Platz, die Form der Einstellungen bleibt dieselbe."""
+    if isinstance(d, dict) and DB.aktiv():
+        dateien, ordner = DB.einstellungen_lesen()
+        d = dict(d, mediathek=dict(d.get("mediathek") or {}, dateien=dateien), galerie=dict(d.get("galerie") or {}, ordner=ordner))
+    return d
+
+
 def laden():
     try:
         with open(PFAD) as f:
             d = json.load(f)
         if isinstance(d, dict):
             d.setdefault("assistent_fertig", True)
-        return pruefen(d)
+        return pruefen(_aus_db(d))
     except (FileNotFoundError, Fehler):
-        return pruefen(copy.deepcopy(STANDARD))       # baut u. a. das Layout „Standard“ – sonst fehlt der TV-Seite ein Layout
+        return pruefen(_aus_db(copy.deepcopy(STANDARD)))   # baut u. a. das Layout „Standard“ – sonst fehlt der TV-Seite ein Layout
+
+
+def ohne_db_teile(e):
+    """Die Einstellungen ohne die Teile, die in der Datenbank stehen (so steht es in einstellungen.json)."""
+    return dict(e, mediathek=dict(e["mediathek"], dateien={}), galerie=dict(e["galerie"], ordner=[]))
 
 
 def speichern(e):
     e = pruefen(e)
-    JD.schreiben(PFAD, e, 0o600, ensure_ascii=False, indent=1)
+    if DB.aktiv():          # erst die Datenbank, dann die Datei: bricht es dazwischen ab, liest laden() die Datenbank
+        DB.einstellungen_schreiben(e["mediathek"]["dateien"], e["galerie"]["ordner"])
+        JD.schreiben(PFAD, ohne_db_teile(e), 0o600, ensure_ascii=False, indent=1)
+    else:
+        JD.schreiben(PFAD, e, 0o600, ensure_ascii=False, indent=1)
     return e

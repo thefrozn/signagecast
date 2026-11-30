@@ -132,7 +132,14 @@ usermod -aG systemd-journal tvadmin
 # Eigene Verwaltung (seit 0.75, https://<IP>:19090): Neuinstallation = Zugang tvadmin mit demselben Startpasswort.
 # Bestehende Installationen bekommen keinen Zugang – dort bleibt alles wie bisher, bis man unter Einstellungen › Konten &
 # Zugang selbst einen anlegt. Das Passwort geht über stdin, nie über die Befehlszeile (Prozessliste).
-if [ -n "${NEUER_ADMIN:-}" ] && [ ! -f /etc/signagecast/verwaltung.json ]; then
+# Gibt es schon Zugänge? Seit 0.79 stehen sie in der Datenbank (verwaltung.json nur bis zur Übernahme) – darum fragen
+# wir das Modul selbst, nicht nach der Datei.
+konten_da() {
+  [ -f /etc/signagecast/verwaltung.json ] && return 0
+  runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json SC_DATEN=/var/lib/signagecast \
+    python3 -c 'import sys; sys.path.insert(0, "/opt/signagecast/app"); import konten; sys.exit(0 if konten.vorhanden() else 1)' 2>/dev/null
+}
+if [ -n "${NEUER_ADMIN:-}" ] && ! konten_da; then
   printf '%s' "$STARTPW" | runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json \
     python3 -c 'import sys; sys.path.insert(0, "/opt/signagecast/app"); import konten; konten.anlegen("tvadmin", sys.stdin.read())'
 fi
@@ -209,7 +216,7 @@ IP=$(hostname -I | awk '{print $1}')
 echo
 echo "Fertig (Version $(cat /opt/signagecast/VERSION))."
 [ -n "${UMZUG:-}" ] && echo "  Alte Installation „TV-Stream“ übernommen. Der frühere Systembenutzer „tv“ wird nicht mehr gebraucht."
-if [ -f /etc/signagecast/verwaltung.json ]; then   # seit 0.76: mit Zugang ist 19090 die Verwaltung, Cockpit zeigt den Weg dorthin
+if konten_da; then   # seit 0.76: mit Zugang ist 19090 die Verwaltung, Cockpit zeigt den Weg dorthin
   echo "  Verwaltung:  https://$IP:19090  (Zugang$([ -n "${NEUER_ADMIN:-}" ] && echo " tvadmin"))"
   echo "  System:      https://$IP:9090   (Cockpit, Benutzer tvadmin$([ -n "${COCKPIT_DA:-}" ] && echo " oder dein Cockpit-Benutzer") – zeigt den Weg zur Verwaltung und die Zugänge)"
 else

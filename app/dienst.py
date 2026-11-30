@@ -30,8 +30,21 @@ from webhook import WEBHOOK_PORT, WebhookBearbeiter   # noqa: E402
 from http_basis import Bearbeiter   # noqa: E402
 
 
+def datenbank_start():
+    """Seit 0.79: Datenbank prüfen und beim ersten Start die JSON-Dateien übernehmen (umzug.py). Wurde übernommen,
+    lesen die Teile, die ihre Daten schon beim Import geladen haben, neu aus der Datenbank."""
+    import umzug, kern, api_medien, einstellungen as E
+    if umzug.beim_start(DATEN):
+        kern.PROTOKOLL.laden()
+        kern.VERSIONEN.laden()
+        kern.KI.laden()
+        api_medien.GALERIE.laden()
+        zustand["einstellungen"] = E.laden()
+
+
 def main():
     os.makedirs(DATEN, exist_ok=True)
+    datenbank_start()
     render_schreiben(einst())
     zeitzone_setzen()
     PL.hdmi_erststart([t["id"] for t in einst()["fernseher"]], "Dieser Rechner (HDMI)" if einst().get("sprache") != "en" else "This computer (HDMI)")

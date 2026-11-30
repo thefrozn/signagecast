@@ -3,6 +3,7 @@
 # ihre Namen – die Importe dafür stehen am Dateiende, damit sich die Teile im Kreis importieren dürfen.
 import base64, json, os, re, time
 from streams import DATEN, ID
+import datenbank as DB
 import einstellungen as E
 import jsondatei as JD
 import meldung as M
@@ -79,8 +80,12 @@ def sicherung_zip(mit_geheimnissen, passwort=None):
             continue
         summe += g
         dateien[f"medien/{m['datei']}"] = open(p, "rb").read()
-    if mit_geheimnissen and os.path.exists(KO.PFAD):  # seit 0.76 überall (bis 0.75 nur Docker): Zugänge, nur als Hash
-        dateien["verwaltung.json"] = open(KO.PFAD, "rb").read()
+    if mit_geheimnissen:                         # seit 0.76 überall (bis 0.75 nur Docker): Zugänge, nur als Hash
+        roh = open(KO.PFAD, "rb").read() if not DB.aktiv() and os.path.exists(KO.PFAD) else KO.als_bytes()
+        if roh:
+            dateien["verwaltung.json"] = roh
+    if DB.aktiv():                               # seit 0.79: die Datenbank, kopiert über die Backup-API von sqlite3
+        dateien["signagecast.db"] = DB.sicherung_bytes(mit_geheimnissen)
     dateien["manifest.json"] = json.dumps({"art": S.ART, "version": VERSION, "erstellt": time.strftime("%Y-%m-%d %H:%M"),
                                            "mit_geheimnissen": bool(mit_geheimnissen), "verschluesselt": bool(passwort),
                                            "medien_ausgelassen": ausgelassen,
@@ -120,12 +125,24 @@ def sicherung_zip_einspielen(roh, passwort=None, mit_strikes=True):
         qn.verlauf.speichern()
     if "todo.json" in dateien:
         TODO.einspielen(dateien["todo.json"])
-    if "protokoll.json" in dateien:                # seit 0.38: Einträge der Sicherung und eigene zusammen
-        PROTOKOLL.einspielen(dateien["protokoll.json"])
-    if "layout-versionen.json" in dateien:
-        VERSIONEN.einspielen(dateien["layout-versionen.json"])
-    if "verwaltung.json" in dateien:
-        zugaenge_einspielen(dateien["verwaltung.json"])
+    teile = None
+    if "signagecast.db" in dateien:                # seit 0.79: Protokoll, Versionen und Zugänge aus der Datenbank der Sicherung
+        try:
+            teile = DB.aus_sicherung(dateien["signagecast.db"])
+        except DB.Fehler as f:                     # dann die JSON-Fassungen daneben (stehen in jeder Sicherung)
+            print("Sicherung:", f, flush=True)
+    if teile is not None:
+        PROTOKOLL.einspielen(json.dumps({"eintraege": teile["protokoll"]}).encode())
+        VERSIONEN.einspielen(json.dumps({"layouts": teile["layouts"], "geloescht": teile["geloescht"]}).encode())
+        if teile["konten"]:
+            zugaenge_einspielen(json.dumps({"konten": teile["konten"]}).encode())
+    else:
+        if "protokoll.json" in dateien:            # seit 0.38: Einträge der Sicherung und eigene zusammen
+            PROTOKOLL.einspielen(dateien["protokoll.json"])
+        if "layout-versionen.json" in dateien:
+            VERSIONEN.einspielen(dateien["layout-versionen.json"])
+        if "verwaltung.json" in dateien:
+            zugaenge_einspielen(dateien["verwaltung.json"])
     return json.loads(dateien["manifest.json"])
 
 
@@ -136,7 +153,7 @@ def zugaenge_einspielen(roh):
     if not KO.gueltig(roh):
         return
     vorher = KO.abdruck()
-    JD.roh_schreiben(KO.PFAD, roh, 0o600)
+    KO.einspielen_roh(roh)
     nachher = KO.abdruck()
     for name in set(vorher) | {n for _, n in list(VW.sitzungen.values())}:
         if name not in vorher or nachher.get(name) != vorher[name]:

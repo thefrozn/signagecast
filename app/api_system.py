@@ -6,6 +6,7 @@ from streams import DATEN
 import einstellungen as E
 import meldung as M
 import player as PL
+import datenbank as DB
 import protokoll as PR
 import quellen as Q
 import speicher as SP
@@ -246,6 +247,10 @@ def todo_warnungen(e):
     wartet = PL.wartend()                                  # seit 0.70: Gerät zeigt einen Code und wartet aufs Annehmen
     if wartet:
         w.append({"key": "geraet_wartet", "anzahl": len(wartet), "modell": wartet[-1]["modell"]})
+    if DB.zustand["integritaet"]:                          # seit 0.79: Prüfung der Datenbank beim Start
+        w.append({"key": "datenbank", "grund": DB.zustand["integritaet"]})
+    if DB.zustand["uebernahme"]:                           # seit 0.79: JSON-Dateien nicht übernommen (alles bleibt wie bisher)
+        w.append({"key": "datenbank_umzug", "grund": DB.zustand["uebernahme"]})
     if (zustand.get("sicherung_auto") or {}).get("fehler") or (zustand.get("sicherung_auto") or {}).get("ziel_ok") is False:
         w.append({"key": "sicherung_fehler"})
     if any(any((x.get("ergebnis") or {}).values()) for x in melder.letzte or []):
@@ -359,7 +364,7 @@ def speicher_bericht():
     """Einstellungen → System → Speicher (seit 0.45): Lage des Datenverzeichnisses und Belegung je Bereich (höchstens einmal je Minute gezählt)."""
     bereiche = {"galerie": os.path.join(DATEN, "galerie"), "medien": MEDIEN, "pdf": PDF_ORDNER, "bilder": BILDER,
                 "sicherungen": SICHERUNGEN, "einspieler": EINSPIELER, "quelldateien": Q.DATEIEN,
-                "player": PL.ORDNER, "protokolle": [os.path.join(DATEN, "wache"), os.path.join(DATEN, "protokoll.json")]}
+                "player": PL.ORDNER, "protokolle": [os.path.join(DATEN, "wache"), os.path.join(DATEN, "protokoll.json")] + [os.path.join(DATEN, "signagecast.db" + e) for e in ("", "-wal")]}
     return {"lage": SP.lage(DATEN), "bereiche": SP.belegung(bereiche), "pfad": DATEN}
 
 

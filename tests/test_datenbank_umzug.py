@@ -1,0 +1,223 @@
+# Tests für SignageCast – Umzug in die Datenbank (seit 0.79): Übernahme der JSON-Dateien beim Start (alles oder nichts),
+# Module lesen und schreiben danach dort, Sicherung von 0.78 (JSON) auf 0.79 und von 0.79 (Datenbank) auf ein frisches
+# System, Meldung in der Übersicht, kein anderes Modul spricht SQL.
+# Aufruf im Projektordner:  python3 -m unittest discover -s tests -v   (oder werkzeug/tests.sh)
+import json, os, re, shutil, sys, tempfile, unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+os.environ.setdefault("SC_EINSTELLUNGEN", os.path.join(tempfile.mkdtemp(), "einstellungen.json"))
+os.environ.setdefault("SC_DATEN", tempfile.mkdtemp())
+from dienst_ganz import D        # noqa: E402,F401  (lädt den Dienst samt Querverweisen)
+import api_sicherung as AS       # noqa: E402
+import api_system as SYS         # noqa: E402
+import datenbank as DB           # noqa: E402
+import einstellungen as E        # noqa: E402
+import galerie as GAL            # noqa: E402
+import kizugang as KZ            # noqa: E402
+import konten as K               # noqa: E402
+import protokoll as PR           # noqa: E402
+import sicherung as SI           # noqa: E402
+import umzug as U                # noqa: E402
+import verwaltung as VW          # noqa: E402
+
+APP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
+H1, H2 = "0123456789abcdef", "fedcba9876543210"
+
+
+class Umgebung(unittest.TestCase):
+    """Eigenes Datenverzeichnis, eigene Einstellungen, eigene Datenbank – danach alles wie vorher."""
+    def setUp(self):
+        self.t = tempfile.mkdtemp()
+        self.daten, etc = os.path.join(self.t, "daten"), os.path.join(self.t, "etc")
+        os.makedirs(os.path.join(self.daten, "galerie"))
+        os.makedirs(etc)
+        self.alt = (E.PFAD, K.PFAD, DB._v["pfad"])
+        DB.schliessen()
+        E.PFAD, K.PFAD = os.path.join(etc, "einstellungen.json"), os.path.join(etc, "verwaltung.json")
+        DB._v["pfad"] = os.path.join(self.daten, "signagecast.db")
+
+    def tearDown(self):
+        DB.schliessen()
+        E.PFAD, K.PFAD, DB._v["pfad"] = self.alt
+        DB.zustand.update(integritaet="", uebernahme="")
+        shutil.rmtree(self.t, ignore_errors=True)
+
+    def json_bestand(self):
+        """Ein Bestand wie bei 0.78 – geschrieben von den Modulen selbst (noch ohne Datenbank)."""
+        self.assertFalse(DB.aktiv())
+        e = E.STANDARD | {"mediathek": {"umwandeln": False, "dateien": {H1: {"name": "Plakat", "tags": ["angebote"], "ab": "", "bis": ""}}},
+                          "galerie": {"grenze_gb": 3, "ordner": [{"id": "pl1", "name": "Fenster"}, {"id": "pl2", "name": "Theke"}]}}
+        self.e = E.speichern(e)
+        p = PR.Protokoll(os.path.join(self.daten, "protokoll.json"))
+        p.eintragen("anna", "verwaltung", "layout_neu", "Start", dinge=["layout:standard"])
+        v = PR.Versionen(os.path.join(self.daten, "layout-versionen.json"))
+        l = self.e["layouts"][0]
+        v.merken([l], [dict(l, name="Neu")], "anna")
+        K.anlegen("anna", "passwort1")
+        K.anlegen("ben", "passwort2", rolle="inhalte")
+        ki = KZ.Zugaenge(os.path.join(self.daten, "ki-zugaenge.json"))
+        ki.neu("Laptop", "code", "lesen")
+        g = GAL.Galerie(os.path.join(self.daten, "galerie"))
+        g.daten = {"pl1": [{"id": H1, "name": "Plakat", "art": "bild", "datei": H1 + ".jpg", "seiten": 1, "zeit": 1, "bytes": 5}]}
+        g._speichern()
+        return {"einst": E.laden(), "protokoll": p.liste(), "versionen": v.liste(l["id"]), "konten": K.liste(),
+                "ki": ki.liste(), "eintraege": g.liste("pl1")}
+
+
+class Uebernahme(Umgebung):
+    def test_alles_kommt_an_und_bleibt_gleich(self):
+        vorher = self.json_bestand()
+        self.assertTrue(U.beim_start(self.daten))
+        self.assertTrue(DB.aktiv())
+        self.assertEqual((DB.zustand["uebernahme"], DB.zustand["integritaet"]), ("", ""))
+        for n in ("protokoll.json", "layout-versionen.json", "ki-zugaenge.json", os.path.join("galerie", "eintraege.json")):
+            self.assertFalse(os.path.exists(os.path.join(self.daten, n)), n)
+            self.assertTrue(os.path.exists(os.path.join(self.daten, n + ".vor-sqlite")), n)
+        self.assertTrue(os.path.exists(K.PFAD + ".vor-sqlite"))
+        self.assertFalse(os.path.exists(K.PFAD))
+        datei = json.load(open(E.PFAD))                      # einstellungen.json: ohne die umgezogenen Teile
+        self.assertEqual((datei["mediathek"]["dateien"], datei["galerie"]["ordner"]), ({}, []))
+        self.assertEqual(json.load(open(E.PFAD + ".vor-sqlite"))["galerie"]["ordner"], vorher["einst"]["galerie"]["ordner"])
+        # dieselben Daten, jetzt aus der Datenbank
+        l = vorher["einst"]["layouts"][0]["id"]
+        self.assertEqual(E.laden(), vorher["einst"])
+        self.assertEqual(PR.Protokoll(os.path.join(self.daten, "protokoll.json")).liste(), vorher["protokoll"])
+        self.assertEqual(PR.Versionen(os.path.join(self.daten, "layout-versionen.json")).liste(l), vorher["versionen"])
+        self.assertEqual(K.liste(), vorher["konten"])
+        self.assertTrue(K.pruefen("anna", "passwort1") if hasattr(K, "pruefen") else K.anmelden("anna", "passwort1"))
+        self.assertEqual(KZ.Zugaenge(os.path.join(self.daten, "ki-zugaenge.json")).liste(), vorher["ki"])
+        self.assertEqual(GAL.Galerie(os.path.join(self.daten, "galerie")).liste("pl1"), vorher["eintraege"])
+        self.assertFalse(U.beim_start(self.daten))           # zweiter Start: nichts mehr zu tun
+
+    def test_danach_wird_dort_geschrieben(self):
+        self.json_bestand()
+        U.beim_start(self.daten)
+        e = E.speichern(E.zusammenfuehren(E.laden(), {"galerie": {"ordner": [{"id": "pl9", "name": "Neu"}]}}))
+        self.assertEqual([o["id"] for o in DB.einstellungen_lesen()[1]], ["pl9"])
+        self.assertEqual(json.load(open(E.PFAD))["galerie"]["ordner"], [])
+        self.assertEqual(E.laden()["galerie"]["ordner"], e["galerie"]["ordner"])
+        K.anlegen("carl", "passwort3")
+        self.assertIn("carl", [k["name"] for k in DB.konten_lesen()])
+        self.assertFalse(os.path.exists(K.PFAD))
+        p = PR.Protokoll(os.path.join(self.daten, "protokoll.json"))
+        p.eintragen("carl", "verwaltung", "x")
+        self.assertEqual(DB.protokoll_lesen()[-1]["wer"], "carl")
+        self.assertFalse(os.path.exists(os.path.join(self.daten, "protokoll.json")))
+
+    def test_unlesbare_datei_nichts_uebernommen(self):
+        self.json_bestand()
+        with open(os.path.join(self.daten, "ki-zugaenge.json"), "w") as f:
+            f.write("{kaputt")
+        vorher = {n: open(os.path.join(r, n), "rb").read() for r, _, ns in os.walk(self.t) for n in ns if n.endswith(".json")}
+        self.assertFalse(U.beim_start(self.daten))
+        self.assertFalse(DB.aktiv())
+        self.assertIn("ki-zugaenge.json", DB.zustand["uebernahme"])
+        nachher = {n: open(os.path.join(r, n), "rb").read() for r, _, ns in os.walk(self.t) for n in ns if n.endswith(".json")}
+        self.assertEqual(nachher, vorher)                    # alter Zustand vollständig erhalten
+        self.assertFalse([n for _, _, ns in os.walk(self.t) for n in ns if n.endswith(".vor-sqlite")])
+        self.assertEqual([k["name"] for k in K.liste()], ["anna", "ben"])     # Module arbeiten weiter mit den Dateien
+        w = SYS.todo_warnungen(E.laden()) if SYS.todo_warnungen.__code__.co_argcount else SYS.todo_warnungen()
+        self.assertIn("datenbank_umzug", [x["key"] for x in w])
+
+    def test_abbruch_nach_der_transaktion(self):
+        """Transaktion durch, dann bricht das Umbenennen ab (Strom weg): die Datenbank gilt, nichts fehlt."""
+        vorher = self.json_bestand()
+        alt = U._ablegen
+        U._ablegen = lambda p, neu: (_ for _ in ()).throw(OSError("Strom weg"))
+        try:
+            self.assertTrue(U.beim_start(self.daten))
+        finally:
+            U._ablegen = alt
+        self.assertTrue(os.path.exists(E.PFAD) and os.path.exists(K.PFAD))
+        self.assertEqual(E.laden(), vorher["einst"])         # Datei noch vollständig, Datenbank hat dieselben Teile
+        self.assertEqual(K.liste(), vorher["konten"])
+
+    def test_integritaet_gemeldet(self):
+        self.json_bestand()
+        U.beim_start(self.daten)
+        DB.zustand["integritaet"] = "row 3 missing from index"
+        w = SYS.todo_warnungen(E.laden()) if SYS.todo_warnungen.__code__.co_argcount else SYS.todo_warnungen()
+        self.assertIn({"key": "datenbank", "grund": "row 3 missing from index"}, w)
+
+
+@unittest.skipIf(SI.pyzipper is None, "python3-pyzipper fehlt")
+class Sicherung(Umgebung):
+    PW = "Correct-Horse#Battery9"
+
+    def setUp(self):
+        super().setUp()
+        self.ein = VW.einschalten
+        VW.einschalten = lambda tls=None: True
+        self.einst = AS.zustand["einstellungen"]
+        self.vorher = set(os.listdir(AS.DATEN))           # Einspielen legt Dateien im gemeinsamen Datenverzeichnis an
+        self.objekte = (AS.PROTOKOLL.pfad, AS.VERSIONEN.pfad)
+        AS.PROTOKOLL.pfad = os.path.join(self.daten, "protokoll.json")
+        AS.VERSIONEN.pfad = os.path.join(self.daten, "layout-versionen.json")
+
+    def tearDown(self):
+        VW.einschalten = self.ein
+        AS.zustand["einstellungen"] = self.einst
+        for n in set(os.listdir(AS.DATEN)) - self.vorher:
+            p = os.path.join(AS.DATEN, n)
+            shutil.rmtree(p) if os.path.isdir(p) else os.remove(p)
+        AS.PROTOKOLL.pfad, AS.VERSIONEN.pfad = self.objekte
+        super().tearDown()
+        AS.PROTOKOLL.laden()
+        AS.VERSIONEN.laden()
+
+    def test_078_auf_079(self):
+        """Eine Sicherung ohne Datenbank (wie 0.78) auf einem System mit Datenbank einspielen."""
+        self.json_bestand()
+        AS.PROTOKOLL.laden()
+        AS.VERSIONEN.laden()
+        AS.zustand["einstellungen"] = E.laden()
+        zip_alt = AS.sicherung_zip(True, self.PW)
+        self.assertNotIn("signagecast.db", SI.lesen(zip_alt, self.PW))
+        self.start()
+        K.loeschen("ben")
+        AS.sicherung_zip_einspielen(zip_alt, self.PW)
+        self.assertEqual([k["name"] for k in DB.konten_lesen()], ["anna", "ben"])
+        self.assertTrue(any(x["wer"] == "anna" for x in DB.protokoll_lesen()))
+        self.assertTrue(DB.versionen_lesen()[0])
+
+    def start(self):
+        """Wie dienst.datenbank_start(): übernehmen, dann lesen die Teile neu (auch die Einstellungen im Speicher)."""
+        U.beim_start(self.daten)
+        AS.PROTOKOLL.laden()
+        AS.VERSIONEN.laden()
+        AS.zustand["einstellungen"] = E.laden()
+
+    def test_079_auf_frisches_system(self):
+        self.json_bestand()
+        self.start()
+        zip_neu = AS.sicherung_zip(True, self.PW)
+        inhalt = SI.lesen(zip_neu, self.PW)
+        self.assertIn("signagecast.db", inhalt)
+        self.assertEqual([k["name"] for k in DB.aus_sicherung(inhalt["signagecast.db"])["konten"]], ["anna", "ben"])
+        ohne = SI.lesen(AS.sicherung_zip(False), None)
+        self.assertEqual(DB.aus_sicherung(ohne["signagecast.db"])["konten"], [])          # ohne Zugangsdaten: keine Konten
+        einst_vorher, protokoll_vorher = E.laden(), DB.protokoll_lesen()
+        # frisches System: neues Datenverzeichnis, leere Einstellungen, Umzug ohne Dateien
+        self.tearDown()
+        self.setUp()
+        self.start()
+        self.assertEqual(DB.konten_lesen(), [])
+        AS.sicherung_zip_einspielen(zip_neu, self.PW)
+        self.assertEqual([k["name"] for k in DB.konten_lesen()], ["anna", "ben"])
+        self.assertEqual([x["wer"] for x in DB.protokoll_lesen() if x["wer"] == "anna"], [x["wer"] for x in protokoll_vorher if x["wer"] == "anna"])
+        self.assertTrue(DB.versionen_lesen()[0])
+        e = E.laden()
+        self.assertEqual((e["mediathek"]["dateien"], e["galerie"]["ordner"]),
+                         (einst_vorher["mediathek"]["dateien"], einst_vorher["galerie"]["ordner"]))
+
+
+class NurEinModulSprichtSQL(unittest.TestCase):
+    def test_sql_nur_in_datenbank_py(self):
+        muster = re.compile(r"\bimport sqlite3\b|\b(SELECT|INSERT INTO|DELETE FROM|CREATE TABLE|UPDATE \w+ SET|PRAGMA)\b")
+        for n in sorted(os.listdir(APP)):
+            if n.endswith(".py") and n != "datenbank.py":
+                self.assertIsNone(muster.search(open(os.path.join(APP, n), encoding="utf-8").read()), n)
+
+
+if __name__ == "__main__":
+    unittest.main()

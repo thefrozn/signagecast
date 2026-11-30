@@ -9,6 +9,7 @@
 #
 # Keine Computer = keine Verbindung möglich (/mcp antwortet 404).
 import hashlib, json, os, re, secrets, threading, time
+import datenbank as DB
 import jsondatei as JD
 
 MAX = 20
@@ -32,16 +33,27 @@ class Zugaenge:
         self.sperre = threading.Lock()
         self.liste_ = []
         self.geschrieben = 0
-        try:
-            with open(pfad) as f:
-                d = json.load(f)
-            if isinstance(d, list):
-                self.liste_ = [x for x in d if isinstance(x, dict) and x.get("id")]
-        except (OSError, ValueError):
-            pass
+        self.laden()
+
+    def laden(self):
+        """Seit 0.79 aus der Datenbank (Tabelle ki_zugang), sobald die JSON-Dateien übernommen sind."""
+        d = []
+        if DB.aktiv():
+            d = DB.ki_lesen()
+        else:
+            try:
+                with open(self.pfad) as f:
+                    d = json.load(f)
+            except (OSError, ValueError):
+                pass
+        with self.sperre:
+            self.liste_ = [x for x in d if isinstance(x, dict) and x.get("id")] if isinstance(d, list) else []
 
     def _speichern(self):
-        JD.schreiben(self.pfad, self.liste_, 0o600, ensure_ascii=False)
+        if DB.aktiv():
+            DB.ki_schreiben(self.liste_)
+        else:
+            JD.schreiben(self.pfad, self.liste_, 0o600, ensure_ascii=False)
         self.geschrieben = time.time()
 
     def vorhanden(self):

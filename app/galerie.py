@@ -14,6 +14,7 @@
 # Gleicher Inhalt = gleiche Prüfsumme: liegt ein Bild in zwei Ordnern, gibt es die Datei nur einmal.
 # Die Bilder kommen nicht in die Sicherung (die ZIP entsteht im Arbeitsspeicher, Gigabytes wären zu viel).
 import hashlib, json, os, re, shutil, subprocess, threading, time
+import datenbank as DB
 import jsondatei as JD
 
 from meldung import Meldung
@@ -136,14 +137,26 @@ class Galerie:
         self.index = os.path.join(wurzel, "eintraege.json")
         self.sperre = threading.RLock()
         self.umwandeln = threading.Lock()      # immer nur eine Umwandlung gleichzeitig (CPU der Fernseher geht vor)
-        try:
-            with open(self.index) as f:
-                d = json.load(f)
+        self.laden()
+
+    def laden(self):
+        """Seit 0.79 aus der Datenbank (Tabelle playlist_eintrag), sobald die JSON-Dateien übernommen sind."""
+        d = {}
+        if DB.aktiv():
+            d = DB.eintraege_lesen()
+        else:
+            try:
+                with open(self.index) as f:
+                    d = json.load(f)
+            except (OSError, ValueError):
+                pass
+        with self.sperre:
             self.daten = {k: v for k, v in d.items() if ORDNER_ID.fullmatch(k) and isinstance(v, list)} if isinstance(d, dict) else {}
-        except (OSError, ValueError):
-            self.daten = {}
 
     def _speichern(self):
+        if DB.aktiv():
+            DB.eintraege_schreiben(self.daten)
+            return
         os.makedirs(self.wurzel, exist_ok=True)
         JD.schreiben(self.index, self.daten, ensure_ascii=False)
 

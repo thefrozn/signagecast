@@ -288,6 +288,8 @@ const TEXTE = {
             player: (n) => `Gerät „${n}“ meldet sich nicht`,
             geraetWartet: (n, m) => n === 1 ? `Neues Gerät wartet (${m}) – unter Geräte annehmen` : `${n} neue Geräte warten – unter Geräte annehmen`, update: (v) => `Neue Version ${v} verfügbar`, ha: "Home Assistant ist nicht erreichbar", wetter: "Wetter konnte nicht geladen werden",
             sicherung: "Automatische Sicherung ist ausgeschaltet", sicherungFehler: "Letzte automatische Sicherung fehlgeschlagen",
+            datenbank: (g) => `Datenbank: Prüfung beim Start fehlgeschlagen (${g}) – Sicherung einspielen`,
+            datenbankUmzug: (g) => `Datenbank: bisherige Daten nicht übernommen (${g}) – SignageCast arbeitet weiter mit den bisherigen Dateien`,
             benachrichtigung: "Noch keine Benachrichtigung eingerichtet (z. B. bei Ausfall)", bnFehler: "Benachrichtigung konnte nicht gesendet werden",
             software: "Keine Grafikeinheit erkannt – der Streammodus kodiert per CPU, sparsamer ist der Direktmodus", passwort: "Startpasswort ändern",
             bildrate: (n) => `„${n}“ ruckelt: zu wenige Bilder/s – Leistungstest starten`,
