@@ -1,5 +1,30 @@
 # Changelog
 
+## v0.78.1 (2026-11-30)
+- **Player agent split into modules** (no new function): `player/agent.py` (2383 lines) is now the package
+  `player/agent/` – basis, display, connection, remote maintenance, remote site, hotspot, offline copy, player, start
+  (none over 620 lines). On the device the agent is **one file `agent.pyz`** (Python zipapp, standard library): the
+  server builds it reproducibly from the modules (same code = same checksum), the images contain the same file.
+- Agent update: the Pi checks the checksum and that every module in the file compiles, then writes it in one step –
+  after a power cut there are never half old, half new modules. `start.sh` lets the built-in agent check the updated
+  one (`--pruefen`); after three failed starts it uses the built-in agent as before. Agent version 2.1.
+- **Images before 0.78.1** expect a single `agent.py`; the server no longer offers them the new agent (it would be
+  downloaded and rejected every 15 s). Write a new image once.
+- Documented: clips do not start while a player shows its offline copy – also not clips from a playlist whose files
+  are in the copy (unchanged behaviour, so far not written down).
+- **Tested:** 789 automatic tests (42 new: 30 for the agent's behaviour, written before the split, 12 for `agent.pyz`,
+  the remote terminal and that every agent module only reads defined names). Fresh Proxmox LXC, 0.78.0 updated to this
+  version; simulated Pi with the real `agent.pyz` and `start.sh` (update, restart, fallback with a broken file and after
+  three failed starts, no offer to agent 2.0 – 15 of 15). **Real Pi image in an ARM64 emulator** (QEMU, Debian arm64
+  kernel – no Pi firmware, HDMI, CEC or Wi-Fi): first start with write protection, agent update from the server and
+  after a power cut the updated agent, direct mode with a playlist (picture and video) in the video window and as a
+  clip, server stopped → page keeps running, cold start without server → page from the offline copy, server back →
+  online without restart; the emulator found an error from the split (remote terminal stopped with `NameError`),
+  fixed before release. Docker: 0.78.0 image, then the new image on the same volume – `admin` keeps its password, no
+  errors in the log, the agent is offered to 2.1 only and served as `agent.pyz`. Test build of the Pi and PC images. Measured against 0.78.0 on the same machine,
+  alternating, two runs each: stream 92.6 % CPU / 870 MB (0.78.0: 91.3 % / 865 MB), 25 fps, no lost frames; direct
+  mode 69.9 % / 596 MB (68.3 % / 589 MB), 60 fps, no stutter over 50 ms. *Not yet on a real Pi (none available).*
+
 ## v0.78.0 (2026-11-29)
 - **Channels per account:** an account with the role *Content* can be limited to channels – tick them in its row
   under Settings → Accounts & access (only shown with more than one channel). None ticked = all channels, so nothing

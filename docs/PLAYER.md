@@ -108,7 +108,8 @@ from the Pi's HDMI.
 ## Offline copy (since 0.51)
 
 > **Status:** tested on the PC player. On the **Raspberry Pi it has not been tested on real hardware yet** (0.51.0) –
-> only the image, its partitions and the agent were checked. Please report what you see.
+> only the image, its partitions and the agent were checked. Since 0.78.1 also in an ARM64 emulator with the real Pi
+> image (playlist with picture and video, server stopped, cold start, server back without restart). Please report what you see.
 
 A player in direct mode keeps showing its page when the **server or the network fails** – also after a cold start
 without any connection. It needs an **image created with 0.51 or newer**: only those have the extra partition
@@ -123,6 +124,8 @@ says *not possible – create a new image*.
   is gone, now triggered by the player itself.
 - **Announcements, tickers sent by webhook and the emergency screen do not work offline.** They need the server; one
   that was showing when the connection broke is hidden.
+- **Clips do not start offline** – none at all, also not clips from a playlist whose files are in the copy.
+  The video window keeps its own media or playlist.
 - **Symbol:** while the player shows the copy, a crossed-out globe stands at the top right.
 - **Back online:** the page asks every 15 s; the next answer comes from the server again – changes arrive within a
   minute, without a restart and without the page reloading (it only rebuilds when the layout changed).
@@ -275,7 +278,7 @@ A player at another place (office, holiday flat) reaches SignageCast through **T
   Since 0.78.1 the agent is one file `agent.pyz` (Python zipapp): the Pi checks the checksum and every module before
   it writes the file in one step, and falls back to the built-in agent after three failed starts. **Images before
   0.78.1** still expect the old single `agent.py` and keep their agent – write a new image once. *The new update path
-  is tested with a simulated Pi, not yet on a real Pi.*
+  is tested with the real Pi image in an ARM64 emulator (QEMU, no Pi hardware), not yet on a real Pi.*
 
 ## If something does not work
 
@@ -403,7 +406,8 @@ Durchsagen, Gong) kommt aus dem HDMI des Pi.
 ## Offline-Kopie (seit 0.51)
 
 > **Stand:** auf dem PC-Player getestet. Auf dem **Raspberry Pi noch nicht auf echter Hardware getestet** (0.51.0) –
-> geprüft sind nur das Image, seine Partitionen und der Agent. Rückmeldungen sind willkommen.
+> geprüft sind nur das Image, seine Partitionen und der Agent. Seit 0.78.1 außerdem in einem ARM64-Emulator mit dem
+> echten Pi-Image (Playlist mit Bild und Video, Server gestoppt, Kaltstart, Server zurück ohne Neustart). Rückmeldungen sind willkommen.
 
 Ein Player im Direktmodus zeigt seine Seite weiter, wenn der **Server oder das Netz ausfällt** – auch nach einem
 Kaltstart ganz ohne Verbindung. Dafür braucht er ein **Image ab 0.51**: Nur diese haben die zusätzliche Partition
@@ -418,6 +422,8 @@ auf ihrer Karte steht *nicht möglich – dafür ein neues Image erstellen*.
   Server auslöst, wenn das Internet weg ist; jetzt löst sie der Player selbst aus.
 - **Durchsagen, Meldungen per Webhook und der Notfallbildschirm funktionieren offline nicht.** Sie brauchen den
   Server; was beim Abbruch gerade zu sehen war, wird ausgeblendet.
+- **Einspieler starten offline nicht** – gar keine, auch nicht aus einer Playlist, deren Dateien in der Kopie liegen.
+  Das Videofenster zeigt weiter eigene Medien bzw. die Playlist.
 - **Symbol:** Solange der Player die Kopie zeigt, steht oben rechts eine durchgestrichene Weltkugel.
 - **Wieder verbunden:** Die Seite fragt alle 15 s; die nächste Antwort kommt wieder vom Server – Änderungen sind
   innerhalb einer Minute da, ohne Neustart und ohne dass die Seite neu lädt (sie baut nur bei geändertem Layout neu).
@@ -577,7 +583,8 @@ Anleitung: [REMOTE.md](REMOTE.md#deutsch-kurz).
   Seit 0.78.1 ist der Agent eine Datei `agent.pyz` (Python-zipapp): Der Pi prüft Prüfsumme und jedes Modul, bevor er
   die Datei in einem Schritt schreibt, und nimmt nach drei Fehlstarts den eingebauten Agenten. **Images vor 0.78.1**
   erwarten noch die alte Einzeldatei `agent.py` und behalten ihren Agenten – einmal ein neues Image schreiben. *Der neue
-  Update-Weg ist mit einem simulierten Pi getestet, noch nicht auf einem echten Pi.*
+  Update-Weg ist mit dem echten Pi-Image in einem ARM64-Emulator getestet (QEMU, ohne Pi-Hardware), noch nicht auf
+  einem echten Pi.*
 
 ## Wenn etwas nicht klappt
 
