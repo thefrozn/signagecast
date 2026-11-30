@@ -156,9 +156,13 @@ class Galerie:
     def _speichern(self):
         if DB.aktiv():
             DB.eintraege_schreiben(self.daten)
-            return
         os.makedirs(self.wurzel, exist_ok=True)
-        JD.schreiben(self.index, self.daten, ensure_ascii=False)
+        try:                    # seit 0.81 auch mit Datenbank: für ein „Zurück“ auf 0.78 (sonst löscht es die Bilder)
+            JD.schreiben(self.index, self.daten, ensure_ascii=False)
+        except OSError as f:
+            if not DB.aktiv():
+                raise
+            print("Galerie: eintraege.json nicht geschrieben –", f, flush=True)
 
     def liste(self, oid):
         with self.sperre:

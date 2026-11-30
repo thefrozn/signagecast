@@ -720,7 +720,7 @@ def speichern(e):
     e = pruefen(e)
     if DB.aktiv():          # erst die Datenbank, dann die Datei: bricht es dazwischen ab, liest laden() die Datenbank
         DB.einstellungen_schreiben(e["mediathek"]["dateien"], e["galerie"]["ordner"])
-        JD.schreiben(PFAD, ohne_db_teile(e), 0o600, ensure_ascii=False, indent=1)
-    else:
-        JD.schreiben(PFAD, e, 0o600, ensure_ascii=False, indent=1)
+    # Die Datei bleibt vollständig (seit 0.81): maßgeblich ist die Datenbank, aber ein „Zurück“ auf 0.78 (kennt keine
+    # Datenbank) braucht Playlists und Mediathek hier – sonst räumt es die Bilder der Playlists weg.
+    JD.schreiben(PFAD, e, 0o600, ensure_ascii=False, indent=1)
     return e

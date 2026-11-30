@@ -74,9 +74,10 @@ not changed. A test checks that every field `tv_daten()` delivers is also set by
   their data shapes, so no API answer changed. WAL mode, foreign keys on, schema version in `PRAGMA user_version` with
   step-by-step migrations, `integrity_check` at every start (a failure shows under *To do*). On the first start of 0.79
   `app/umzug.py` moves the JSON files in **one** transaction; the old files stay as `*.vor-sqlite` (removed one release
-  later at the earliest). Since 0.81 the files under the data directory also keep their old name (copied, not renamed),
-  so “Back to previous version” to 0.78 finds them; 0.79/0.80 had renamed them, and 0.78 then deleted the playlist
-  pictures while tidying up – 0.81 copies them back from `*.vor-sqlite` at start. If a file cannot be read, nothing is moved and SignageCast keeps working with the files
+  later at the earliest). Since 0.81 the old files keep their name (copied, not renamed), and `einstellungen.json`
+  and `galerie/eintraege.json` are written in full alongside the database (which stays authoritative), so “Back to
+  previous version” to 0.78 finds them; 0.79/0.80 had renamed or shortened them, and 0.78 then deleted the playlist
+  pictures while tidying up – 0.81 restores them at start. If a file cannot be read, nothing is moved and SignageCast keeps working with the files
   (message under *To do*). `verwaltung.json` stays as a small marker without secrets – deleting it and restarting still
   resets the accounts (forgotten password). Backups contain a copy made with SQLite's backup API (without accounts and
   AI computers unless “with credentials”); restoring prefers it over the JSON files next to it.

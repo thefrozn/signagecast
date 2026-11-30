@@ -7,8 +7,8 @@
 # Ablauf: alle Dateien lesen – ist eine vorhanden, aber unlesbar, wird NICHTS übernommen (Meldung in der Übersicht, die
 # Module arbeiten weiter mit ihren Dateien). Sonst alles in EINER Transaktion in die Datenbank (datenbank.uebernehmen);
 # erst danach bleiben die alten Dateien als <name>.vor-sqlite liegen (Sicherung, frühestens ein Release später
-# entfernt). einstellungen.json bleibt die Datei der übrigen Einstellungen: ihre vollständige Fassung wird als
-# einstellungen.json.vor-sqlite kopiert, danach steht sie ohne die beiden Teile da. Bricht es nach der Transaktion ab,
+# entfernt). einstellungen.json bekommt eine Sicherung einstellungen.json.vor-sqlite; seit 0.81 bleibt sie vollständig
+# (0.79/0.80 hatten Playlists und Mediathek dort herausgenommen). Bricht es nach der Transaktion ab,
 # gilt die Datenbank (die Module lesen dort, sobald die Marke gesetzt ist) – nichts geht verloren.
 #
 # Rückweg auf 0.78 (seit 0.81): Die Dateien unter DATEN (Protokoll, Layout-Versionen, KI-Zugänge, Einträge der Playlists)
@@ -73,15 +73,13 @@ def lesen(p):
             "eintraege": {k: v for k, v in eg.items() if isinstance(v, list)}}
 
 
-def _ablegen(p, einstellungen_neu):
+def _ablegen(p):
     """Nach der Transaktion: alte Dateien als .vor-sqlite; einstellungen.json ohne die umgezogenen Teile."""
     for k, q in p.items():
         if not os.path.exists(q):
             continue
-        if k == "einstellungen":
+        if k == "einstellungen":               # seit 0.81 bleibt sie vollständig (Rückweg auf 0.78)
             shutil.copy2(q, q + ENDUNG)
-            if einstellungen_neu is not None:
-                JD.schreiben(q, einstellungen_neu, 0o600, ensure_ascii=False, indent=1)
         elif k == "konten":                    # nie ohne Datei (sonst hielte der nächste Start sie für gelöscht)
             shutil.copy2(q, q + ENDUNG)
             JD.schreiben(q, MERKDATEI, 0o600, ensure_ascii=False, indent=1)
@@ -94,9 +92,23 @@ RUECKWEG = ("protokoll", "versionen", "ki", "eintraege")
 
 def rueckweg_sichern(p):
     """Seit 0.81: Dateien, die 0.79/0.80 umbenannt hatten, aus der .vor-sqlite-Sicherung zurückkopieren (für ein Zurück
-    auf 0.78). -> Liste der zurückgeholten Namen."""
+    auf 0.78); Einträge der Playlists und die vollständigen Einstellungen aus der Datenbank schreiben (0.79/0.80 hatten
+    die Einstellungen ohne Playlists und Mediathek gespeichert). -> Liste der zurückgeholten Namen."""
     zurueck = []
+    try:
+        roh = _json(p["einstellungen"], dict)
+        if roh is not None and not (roh.get("galerie") or {}).get("ordner") and DB.einstellungen_lesen()[1]:
+            E.speichern(E.laden())                 # schreibt sie vollständig (Datenbank bleibt maßgeblich)
+            zurueck.append(os.path.basename(p["einstellungen"]))
+        if not os.path.exists(p["eintraege"]) or _json(p["eintraege"], dict) != DB.eintraege_lesen():
+            os.makedirs(os.path.dirname(p["eintraege"]), exist_ok=True)
+            JD.schreiben(p["eintraege"], DB.eintraege_lesen(), ensure_ascii=False)
+            zurueck.append(os.path.basename(p["eintraege"]))
+    except (Unlesbar, OSError, E.Fehler) + DB.FEHLER as f:
+        print("Datenbank: Rückweg-Dateien nicht geschrieben –", f, flush=True)
     for k in RUECKWEG:
+        if k == "eintraege":
+            continue
         q = p[k]
         if not os.path.exists(q) and os.path.exists(q + ENDUNG):
             try:
@@ -138,16 +150,13 @@ def beim_start(daten):
     p = pfade(daten)
     try:
         d = lesen(p)
-        roh = _json(p["einstellungen"], dict)
-        neu = None if roh is None else dict(roh, mediathek=dict(roh.get("mediathek") or {}, dateien={}),
-                                             galerie=dict(roh.get("galerie") or {}, ordner=[]))
         DB.uebernehmen(d)
     except (Unlesbar, KeyError, TypeError, ValueError, AttributeError) + DB.FEHLER as f:
         DB.zustand["uebernahme"] = str(f)[:300] or type(f).__name__
         print("Datenbank: Übernahme der JSON-Dateien gescheitert, alles bleibt wie bisher –", DB.zustand["uebernahme"], flush=True)
         return False
     try:
-        _ablegen(p, neu)
+        _ablegen(p)
     except OSError as f:                       # Datenbank gilt schon; die alten Dateien bleiben dann eben liegen
         print("Datenbank: alte Dateien nicht umbenannt –", f, flush=True)
     if not os.path.exists(KO.PFAD):            # ohne Zugänge vor der Übernahme: Merkdatei gleich anlegen

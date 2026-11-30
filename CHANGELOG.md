@@ -9,11 +9,13 @@
 - **Fix – going back to 0.78 after 0.79/0.80:** the move to the database in 0.79 renamed the old files (log, layout
   versions, AI computers, playlist entries) to `*.vor-sqlite`. *Settings → System → Updates → Back to previous version*
   (or an automatic step back after a failed update) to 0.78 then found no playlist entries, and 0.78 **deleted the
-  pictures of all playlists** while tidying up at start. Since 0.81 these files keep their old name (copied, not
-  renamed), and on the first start 0.81 copies back the ones 0.79/0.80 had renamed. Only installations that went from
-  0.78 straight to 0.79 or 0.80 and then back to 0.78 were affected; after updating to 0.81 the way back is safe.
-- **Tested:** 845 automatic tests (7 new: the places in the TV page, playlist clips in the agent's offline data, the
-  way back to 0.78 keeps playlist pictures, files from 0.79/0.80 copied back). TV page in Chromium with “internet gone”: the
+  pictures of all playlists** while tidying up at start (also when 0.79/0.80 had saved the settings without playlists).
+  Since 0.81 the old files keep their name (copied, not renamed), `einstellungen.json` and the playlist entries are
+  written in full alongside the database (the database stays authoritative), and the first start of 0.81 restores what
+  0.79/0.80 had renamed or shortened. Only installations that went from 0.78 straight to 0.79 or 0.80 and then back to 0.78 were affected; after updating to 0.81 the way back is safe.
+- **Tested:** 847 automatic tests (9 new: the places in the TV page, playlist clips in the agent's offline data, the
+  way back to 0.78 – with and without the update's settings backup, with a playlist added after the update – keeps
+  playlist pictures, files and settings from 0.79/0.80 restored). TV page in Chromium with “internet gone”: the
   YouTube clip did not start, the playlist clip ran with its bar and then the own media went on, no JavaScript errors.
   {EMU} {MESSUNG}
 

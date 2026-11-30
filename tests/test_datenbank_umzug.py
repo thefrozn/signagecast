@@ -75,8 +75,8 @@ class Uebernahme(Umgebung):
             self.assertEqual(open(p, "rb").read(), open(p + ".vor-sqlite", "rb").read(), n)
         self.assertTrue(os.path.exists(K.PFAD + ".vor-sqlite"))
         self.assertEqual(json.load(open(K.PFAD)), U.MERKDATEI)          # Merkdatei ohne Geheimnisse
-        datei = json.load(open(E.PFAD))                      # einstellungen.json: ohne die umgezogenen Teile
-        self.assertEqual((datei["mediathek"]["dateien"], datei["galerie"]["ordner"]), ({}, []))
+        datei = json.load(open(E.PFAD))                      # seit 0.81 vollständig (Rückweg auf 0.78), maßgeblich ist die Datenbank
+        self.assertEqual(datei["galerie"]["ordner"], vorher["einst"]["galerie"]["ordner"])
         self.assertEqual(json.load(open(E.PFAD + ".vor-sqlite"))["galerie"]["ordner"], vorher["einst"]["galerie"]["ordner"])
         # dieselben Daten, jetzt aus der Datenbank
         l = vorher["einst"]["layouts"][0]["id"]
@@ -94,7 +94,7 @@ class Uebernahme(Umgebung):
         U.beim_start(self.daten)
         e = E.speichern(E.zusammenfuehren(E.laden(), {"galerie": {"ordner": [{"id": "pl9", "name": "Neu"}]}}))
         self.assertEqual([o["id"] for o in DB.einstellungen_lesen()[1]], ["pl9"])
-        self.assertEqual(json.load(open(E.PFAD))["galerie"]["ordner"], [])
+        self.assertEqual([o["id"] for o in json.load(open(E.PFAD))["galerie"]["ordner"]], ["pl9"])     # Datei wird mitgeschrieben
         self.assertEqual(E.laden()["galerie"]["ordner"], e["galerie"]["ordner"])
         K.anlegen("carl", "passwort3")
         self.assertIn("carl", [k["name"] for k in DB.konten_lesen()])
@@ -134,6 +134,39 @@ class Uebernahme(Umgebung):
         g.aufraeumen({o["id"] for o in E.laden()["galerie"]["ordner"]}, alter_s=0)
         self.assertTrue(os.path.exists(datei))
         self.assertEqual(len(PR.Protokoll(os.path.join(self.daten, "protokoll.json")).liste()), 1)
+
+    def test_zurueck_ohne_sicherung_mit_neuer_playlist(self):
+        """Update per install.sh (keine Sicherung der Einstellungen), danach eine neue Playlist, dann zurück auf 0.78:
+        alte und neue Playlist samt Bildern bleiben (Dateien werden mitgeschrieben)."""
+        self.json_bestand()
+        U.beim_start(self.daten)
+        E.speichern(E.zusammenfuehren(E.laden(), {"galerie": {"ordner": E.laden()["galerie"]["ordner"] + [{"id": "pl9", "name": "Neu"}]}}))
+        g = GAL.Galerie(os.path.join(self.daten, "galerie"))
+        g.daten["pl9"] = [{"id": H2, "name": "Neu", "art": "bild", "datei": H2 + ".jpg", "seiten": 1, "zeit": 2, "bytes": 3}]
+        g._speichern()
+        dateien = os.path.join(self.daten, "galerie", "dateien")
+        os.makedirs(dateien)
+        for h in (H1, H2):
+            open(os.path.join(dateien, h + ".jpg"), "wb").write(b"jpg")
+        DB.schliessen()                                      # 0.78: keine Datenbank, Einstellungen wie sie sind
+        DB._v["pfad"] = os.path.join(self.t, "gibt-es-nicht", "signagecast.db")
+        alt = GAL.Galerie(os.path.join(self.daten, "galerie"))
+        self.assertEqual(sorted(alt.daten), ["pl1", "pl9"])
+        alt.aufraeumen({o["id"] for o in E.laden()["galerie"]["ordner"]}, alter_s=0)
+        self.assertTrue(all(os.path.exists(os.path.join(dateien, h + ".jpg")) for h in (H1, H2)))
+
+    def test_gekuerzte_einstellungen_aus_079_werden_vollstaendig(self):
+        self.json_bestand()
+        U.beim_start(self.daten)
+        voll = E.laden()
+        d = json.load(open(E.PFAD))                          # so hatte 0.79 sie gespeichert
+        d["galerie"]["ordner"], d["mediathek"]["dateien"] = [], {}
+        open(E.PFAD, "w").write(json.dumps(d))
+        os.remove(os.path.join(self.daten, "galerie", "eintraege.json"))
+        U.beim_start(self.daten)
+        d = json.load(open(E.PFAD))
+        self.assertEqual((d["galerie"]["ordner"], d["mediathek"]["dateien"]), (voll["galerie"]["ordner"], voll["mediathek"]["dateien"]))
+        self.assertEqual(json.load(open(os.path.join(self.daten, "galerie", "eintraege.json"))), DB.eintraege_lesen())
 
     def test_notweg_verwaltung_json_loeschen(self):
         """Wie bis 0.78 dokumentiert: verwaltung.json löschen und neu starten setzt die Zugänge zurück; Docker legt danach
@@ -176,7 +209,7 @@ class Uebernahme(Umgebung):
         """Transaktion durch, dann bricht das Umbenennen ab (Strom weg): die Datenbank gilt, nichts fehlt."""
         vorher = self.json_bestand()
         alt = U._ablegen
-        U._ablegen = lambda p, neu: (_ for _ in ()).throw(OSError("Strom weg"))
+        U._ablegen = lambda p: (_ for _ in ()).throw(OSError("Strom weg"))
         try:
             self.assertTrue(U.beim_start(self.daten))
         finally:
