@@ -74,7 +74,7 @@ class Uebernahme(Umgebung):
             self.assertFalse(os.path.exists(os.path.join(self.daten, n)), n)
             self.assertTrue(os.path.exists(os.path.join(self.daten, n + ".vor-sqlite")), n)
         self.assertTrue(os.path.exists(K.PFAD + ".vor-sqlite"))
-        self.assertFalse(os.path.exists(K.PFAD))
+        self.assertEqual(json.load(open(K.PFAD)), U.MERKDATEI)          # Merkdatei ohne Geheimnisse
         datei = json.load(open(E.PFAD))                      # einstellungen.json: ohne die umgezogenen Teile
         self.assertEqual((datei["mediathek"]["dateien"], datei["galerie"]["ordner"]), ({}, []))
         self.assertEqual(json.load(open(E.PFAD + ".vor-sqlite"))["galerie"]["ordner"], vorher["einst"]["galerie"]["ordner"])
@@ -98,11 +98,33 @@ class Uebernahme(Umgebung):
         self.assertEqual(E.laden()["galerie"]["ordner"], e["galerie"]["ordner"])
         K.anlegen("carl", "passwort3")
         self.assertIn("carl", [k["name"] for k in DB.konten_lesen()])
-        self.assertFalse(os.path.exists(K.PFAD))
+        self.assertEqual(json.load(open(K.PFAD)), U.MERKDATEI)
         p = PR.Protokoll(os.path.join(self.daten, "protokoll.json"))
         p.eintragen("carl", "verwaltung", "x")
         self.assertEqual(DB.protokoll_lesen()[-1]["wer"], "carl")
         self.assertFalse(os.path.exists(os.path.join(self.daten, "protokoll.json")))
+
+    def test_notweg_verwaltung_json_loeschen(self):
+        """Wie bis 0.78 dokumentiert: verwaltung.json löschen und neu starten setzt die Zugänge zurück; Docker legt danach
+        wieder „admin“ mit Startpasswort an."""
+        self.json_bestand()
+        U.beim_start(self.daten)
+        self.assertFalse(U.beim_start(self.daten))           # Neustart mit Merkdatei: nichts passiert
+        self.assertEqual([k["name"] for k in K.liste()], ["anna", "ben"])
+        os.remove(K.PFAD)
+        U.beim_start(self.daten)
+        self.assertEqual(K.liste(), [])
+        self.assertEqual(json.load(open(K.PFAD)), U.MERKDATEI)
+        self.assertFalse(K.vorhanden())
+        K.einrichten_container()
+        self.assertEqual([k["name"] for k in K.liste()], ["admin"])
+        self.assertTrue(K.startpasswort())
+
+    def test_ohne_zugaenge_merkdatei_ohne_konten(self):
+        self.assertFalse(DB.aktiv())
+        U.beim_start(self.daten)
+        self.assertEqual(json.load(open(K.PFAD)), U.MERKDATEI)
+        self.assertFalse(K.vorhanden())                      # Installer fragt das Modul: keine Zugänge
 
     def test_unlesbare_datei_nichts_uebernommen(self):
         self.json_bestand()

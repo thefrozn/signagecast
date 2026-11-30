@@ -45,6 +45,13 @@ Wrong keys and passwords are slowed down (1 s) and limited per address (20 reque
 panels). The list of all endpoints with their sign-in is in [`tests/endpunkte_liste.py`](tests/endpunkte_liste.py); a test
 calls each of them without a valid sign-in and expects a refusal (`tests/test_endpunkte.py`, `tests/test_zugang.py`).
 
+## Stored secrets (since 0.79)
+
+Account passwords (PBKDF2-SHA256) and the keys of connected AI computers (SHA-256 only) are kept in the database
+`/var/lib/signagecast/signagecast.db` (Docker: `/data/signagecast.db`), file mode 600, owner `signagecast` – like the JSON
+files before. Backups contain them only *with credentials* (password-protected ZIP); a backup without credentials has
+empty account tables. After the move the old files stay as `*.vor-sqlite` (600) for one release.
+
 ---
 
 # Sicherheit (Deutsch)
@@ -52,6 +59,11 @@ calls each of them without a valid sign-in and expects a refusal (`tests/test_en
 **Lücke melden:** bitte vertraulich über **[Report a vulnerability](https://github.com/thefrozn/signagecast/security/advisories/new)**
 (private Meldung bei GitHub), nicht als öffentliches Issue. Hilfreich sind Version, Betriebsart, Schritte zum Nachstellen
 und was ein Angreifer tun könnte. Die Behebung kommt als neue Version.
+
+**Gespeicherte Geheimnisse (seit 0.79):** Passwörter der Zugänge (PBKDF2-SHA256) und Schlüssel der KI-Computer (nur
+SHA-256) stehen in der Datenbank `/var/lib/signagecast/signagecast.db` (Docker: `/data/signagecast.db`, Rechte 600, wie
+vorher die JSON-Dateien). In Sicherungen nur *mit Zugangsdaten*; die alten Dateien bleiben ein Release lang als
+`*.vor-sqlite` (600) liegen.
 
 **Unterstützte Versionen:** nur die **neueste Version**. Aktualisieren unter *Einstellungen › System › Updates* (ein Klick
 oder automatisch).

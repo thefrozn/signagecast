@@ -18,6 +18,12 @@ import jsondatei as JD
 import konten as KO
 
 ENDUNG = ".vor-sqlite"
+# verwaltung.json bleibt als Merkdatei ohne Geheimnisse stehen: Der dokumentierte Notweg „verwaltung.json löschen und
+# neu starten“ (Passwort vergessen; INSTALL.md, MANUAL.md) setzt die Zugänge weiter zurück – fehlt die Datei beim Start,
+# leert beim_start() die Zugänge in der Datenbank (Docker legt danach wie bisher „admin“ mit neuem Startpasswort an).
+MERKDATEI = {"zugaenge": "datenbank", "hinweis": "Seit SignageCast 0.79 stehen die Zugänge in signagecast.db. Diese Datei "
+             "löschen und SignageCast neu starten setzt alle Zugänge zurück (wie bisher). / Since 0.79 the accounts are in "
+             "signagecast.db. Deleting this file and restarting resets all accounts (as before)."}
 
 
 def pfade(daten):
@@ -70,8 +76,24 @@ def _ablegen(p, einstellungen_neu):
             shutil.copy2(q, q + ENDUNG)
             if einstellungen_neu is not None:
                 JD.schreiben(q, einstellungen_neu, 0o600, ensure_ascii=False, indent=1)
+        elif k == "konten":                    # nie ohne Datei (sonst hielte der nächste Start sie für gelöscht)
+            shutil.copy2(q, q + ENDUNG)
+            JD.schreiben(q, MERKDATEI, 0o600, ensure_ascii=False, indent=1)
         else:
             os.replace(q, q + ENDUNG)
+
+
+def merkdatei_pruefen():
+    """Fehlt verwaltung.json (gelöscht, um die Zugänge zurückzusetzen), die Zugänge in der Datenbank leeren; danach die
+    Merkdatei wieder anlegen."""
+    if not DB.aktiv() or os.path.exists(KO.PFAD):
+        return False
+    weg = bool(DB.konten_lesen())
+    if weg:
+        DB.konten_schreiben([])
+        print("Verwaltung: verwaltung.json fehlte – Zugänge zurückgesetzt", flush=True)
+    JD.schreiben(KO.PFAD, MERKDATEI, 0o600, ensure_ascii=False, indent=1)
+    return weg
 
 
 def beim_start(daten):
@@ -84,6 +106,7 @@ def beim_start(daten):
         return False
     DB.integritaet_pruefen()
     if DB.aktiv():
+        merkdatei_pruefen()
         return False
     p = pfade(daten)
     try:
@@ -100,6 +123,11 @@ def beim_start(daten):
         _ablegen(p, neu)
     except OSError as f:                       # Datenbank gilt schon; die alten Dateien bleiben dann eben liegen
         print("Datenbank: alte Dateien nicht umbenannt –", f, flush=True)
+    if not os.path.exists(KO.PFAD):            # ohne Zugänge vor der Übernahme: Merkdatei gleich anlegen
+        try:
+            JD.schreiben(KO.PFAD, MERKDATEI, 0o600, ensure_ascii=False, indent=1)
+        except OSError:
+            pass
     n = {k: len(v) for k, v in d.items()}
     print(f"Datenbank: JSON-Dateien übernommen {n}", flush=True)
     return True

@@ -68,6 +68,16 @@ not changed. A test checks that every field `tv_daten()` delivers is also set by
 - **Change log and layout versions (since 0.38):** `/var/lib/signagecast/protokoll.json` (last 500 entries, kind and
   area only) and `layout-versionen.json` (10 per layout, 10 deleted layouts); both are in backups. The Cockpit user
   name is sent along for the log only – access is decided by Cockpit as before.
+- **Database (since 0.79):** `/var/lib/signagecast/signagecast.db` (SQLite from the Python standard library, 600) holds
+  the change log, layout versions, admin accounts (19090), connected AI computers, the media library catalogue,
+  playlists and their entries – everything else stays JSON. Only `app/datenbank.py` speaks SQL; the other modules keep
+  their data shapes, so no API answer changed. WAL mode, foreign keys on, schema version in `PRAGMA user_version` with
+  step-by-step migrations, `integrity_check` at every start (a failure shows under *To do*). On the first start of 0.79
+  `app/umzug.py` moves the JSON files in **one** transaction; the old files stay as `*.vor-sqlite` (removed one release
+  later at the earliest). If a file cannot be read, nothing is moved and SignageCast keeps working with the files
+  (message under *To do*). `verwaltung.json` stays as a small marker without secrets – deleting it and restarting still
+  resets the accounts (forgotten password). Backups contain a copy made with SQLite's backup API (without accounts and
+  AI computers unless “with credentials”); restoring prefers it over the JSON files next to it.
 - **MCP server (since 0.39):** `/usr/local/bin/signagecast-mcp` → `app/mcp.py`, JSON-RPC over stdio, started by the
   assistant via SSH (or `docker exec -i`). It only calls the local admin API (127.0.0.1:8080) and offers content tools
   – no system functions. Preview pictures: `/api/vorschau/bild` runs a short-lived headless Chromium on
@@ -76,8 +86,8 @@ not changed. A test checks that every field `tv_daten()` delivers is also set by
   of each connection – `0x16` (TLS handshake) → https with a self-made certificate (`/var/lib/signagecast/tls/`, EC
   P-256, 10 years, `openssl` once), otherwise http as before. `POST /mcp` (Streamable HTTP, JSON answers, `202` for
   notifications, `GET` → 405) runs `mcp.verarbeiten()` in the service process with `Authorization: Bearer <key>`;
-  `app/kizugang.py` keeps the connected computers in `ki-zugaenge.json` (600, only SHA-256 of keys and codes, not in
-  backups). Claude Desktop gets an `.mcpb` (ZIP: `manifest.json`, `server/index.js` = `app/mcp_bruecke.js`,
+  `app/kizugang.py` keeps the connected computers in `ki-zugaenge.json` (since 0.79 in the database; 600, only SHA-256
+  of keys and codes, not restored from backups). Claude Desktop gets an `.mcpb` (ZIP: `manifest.json`, `server/index.js` = `app/mcp_bruecke.js`,
   `server/verbindung.json` with URL, certificate and a one-time code); the bridge pins the certificate (`ca`), swaps
   the code at `POST /mcp/koppeln` for a key and keeps it in `~/.signagecast/mcp-<id>.json` (600). Wrong keys/codes:
   1 s delay, 10 per minute and address → 429. Requests with `Origin` → 403. Right *lesen* → only tools without

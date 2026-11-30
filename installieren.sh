@@ -135,7 +135,6 @@ usermod -aG systemd-journal tvadmin
 # Gibt es schon Zugänge? Seit 0.79 stehen sie in der Datenbank (verwaltung.json nur bis zur Übernahme) – darum fragen
 # wir das Modul selbst, nicht nach der Datei.
 konten_da() {
-  [ -f /etc/signagecast/verwaltung.json ] && return 0
   runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json SC_DATEN=/var/lib/signagecast \
     python3 -c 'import sys; sys.path.insert(0, "/opt/signagecast/app"); import konten; sys.exit(0 if konten.vorhanden() else 1)' 2>/dev/null
 }
