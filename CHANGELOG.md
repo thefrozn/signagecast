@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.80.0 (2026-11-30)
+- **REST API for your own programs** (`/api/v1` on the admin port 19090, **https only**): the same scope as the MCP
+  server – channels, layouts and versions, templates, ticker, layout override, announcements, media library, own media,
+  playlists, data sources, live videos and topics, clips, radio, players (read only), accepting devices, change log.
+  Same exceptions as MCP: no emergency screen, updates, backups, player commands, accounts, credentials or secrets.
+  Every endpoint calls the same function as the MCP tool – no second set of rules. Guide with three examples:
+  [docs/API.md](docs/API.md).
+- Uniform: resources as nouns, JSON, answers `{"daten": …}`, lists in pages (`?seite=&pro_seite=`), errors always
+  `{"fehler": {"code", "text"}}` with a fitting HTTP status. Description generated from the code:
+  `/api/v1/openapi.json` (OpenAPI 3.1).
+- **API tokens** under Settings → Accounts & access, as their own kind of access next to the AI assistants: name,
+  *read only* or *read and write*, optional expiry, revocable at once, stored only as SHA-256, shown once. Every request
+  passes one checkpoint (https, API switched on, token valid and not expired, right, at most 120 requests per minute per
+  token, wrong tokens slowed per address); the change log shows “API &lt;token name&gt;”.
+- The API is **off** on new and existing installations; switch it on under Accounts & access. Not in the Docker
+  container (19090 speaks http there; the switch says so). Tokens are kept in the database (schema step 2, added on
+  the first start) and are not part of backups without credentials.
+- **Tested:** 838 automatic tests (24 new: every endpoint with a valid, missing, expired and read-only token; every
+  endpoint from the OpenAPI file; checkpoint, pages, error form, tokens; schema step from a 0.79 database). Live on a
+  Proxmox LXC over https with the real service: off → 404, tokens, read/write/read-only/expired, ticker sent and ended,
+  layout set, “API &lt;name&gt;” in the log, all 18 reading endpoints of the OpenAPI file 200, preview picture, revoke;
+  admin page: switch, token shown once, revoke, no JavaScript errors. Docker: 0.79.0 image → new image on the same
+  volume (playlists kept, schema step 2), API not offered (404, switch refused). Measured against 0.79.0 on the same
+  machine, alternating, four runs each (the first two looked 5 % higher, the next two did not – spread 95–111 %):
+  stream 105.7 % CPU / 871 MB (0.79.0: 102.7 % / 862 MB), 25 fps, no lost frames; direct mode 72.5 % (82.8 %), 60 fps,
+  no stutter over 50 ms.
+
 ## v0.79.0 (2026-11-30)
 - **Database (SQLite) for selected data:** the change log, layout versions, admin accounts (19090), connected AI
   computers, the media library catalogue, playlists and their entries now live in one file
