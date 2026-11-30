@@ -69,14 +69,21 @@ def offline_auswahl(dateien, grenze_bytes):
 
 def offline_fassung(d, da, jetzt=None):
     """Letzter Datenstand für die Seite, wenn der Server nicht antwortet: ohne alles, was das Netz braucht (Livestreams,
-    Einspieler, Radio) und ohne Durchsage, Alarm und Meldung – die könnten längst vorbei sein. `da(adresse)` sagt, ob
-    eine Datei in der Kopie liegt (eigene Medien, die nicht hineinpassten, fallen weg)."""
+    Einspieler aus dem Netz, Radio) und ohne Durchsage, Alarm und Meldung – die könnten längst vorbei sein. `da(adresse)`
+    sagt, ob eine Datei in der Kopie liegt (eigene Medien, die nicht hineinpassten, fallen weg). Seit 2.2 (SignageCast
+    0.81) bleiben Einspieler aus Playlists – mit den Folien, die in der Kopie liegen (ohne eine: ganz weg)."""
     jetzt = time.time() if jetzt is None else jetzt
     d = dict(d)
     medien = lambda liste: [m for m in liste or [] if isinstance(m, dict) and da(str(m.get("url") or ""))]
     e = dict(d.get("ersatz") or {})
     e["medien"] = medien(e.get("medien"))
-    d.update(offline=True, player_offline=True, ersatz=e, medien=medien(d.get("medien")), streams=[], einspieler=[],
+    eins = []
+    for x in d.get("einspieler") or []:
+        if isinstance(x, dict) and x.get("art") == "playlist":
+            f = [s for s in x.get("folien") or [] if isinstance(s, dict) and da(str(s.get("url") or ""))]
+            if f:
+                eins.append(dict(x, folien=f))
+    d.update(offline=True, player_offline=True, ersatz=e, medien=medien(d.get("medien")), streams=[], einspieler=eins,
              einspieler_jetzt=None, vorrang=None, radio=None, durchsage=None, alarm=None, meldung_extern=None, fernwartung=False,
              zeit=int(jetzt), jetzt_lokal=time.strftime("%Y-%m-%dT%H:%M", time.localtime(jetzt)))
     return d

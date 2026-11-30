@@ -433,6 +433,16 @@ class Offline051(unittest.TestCase):
         self.assertEqual(d["alarm"]["text"], "Feuer")                                                     # Vorlage unverändert
         self.assertNotIn("player_offline", json.dumps(__import__("dienst_ganz").D.tv_daten("tv")))             # das Feld setzt nie der Server
 
+    def test_offline_fassung_playlist_einspieler(self):
+        """Seit Agent 2.2 (0.81): Einspieler aus Playlists bleiben offline – nur mit Folien, die in der Kopie liegen."""
+        d = {"einspieler": [{"id": "e1", "art": "playlist", "minuten": [0], "folien": [{"url": "/galerie/a.jpg", "art": "bild"},
+                                                                                       {"url": "/medien/fehlt.mp4", "art": "video"}]},
+                            {"id": "e2", "art": "playlist", "folien": [{"url": "/medien/fehlt.mp4"}]},
+                            {"id": "e3", "url": "https://tagesschau.example/v.mp4"}, {"id": "e4", "art": "youtube"}, "kaputt"]}
+        f = self.A.offline_fassung(d, lambda a: a == "/galerie/a.jpg", 1_800_000_000)
+        self.assertEqual(f["einspieler"], [{"id": "e1", "art": "playlist", "minuten": [0], "folien": [{"url": "/galerie/a.jpg", "art": "bild"}]}])
+        self.assertEqual(len(d["einspieler"][0]["folien"]), 2)                                            # Vorlage unverändert
+
     def test_einstellung_und_alte_daten(self):
         PL = self.PL
         alt = dict(PL.daten)

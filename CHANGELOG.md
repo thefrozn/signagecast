@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.81.0 (2026-11-30)
+- **Clips from playlists also run offline:** on a player showing its offline copy (server gone) and on the server
+  when the internet is gone, a clip whose source is a **playlist** still starts at its minutes – its files are local
+  (on the player in the offline copy since 0.74). A clip that is due comes before the next own medium, as online.
+  Clips from the net (tagesschau, YouTube, video address) still do not start offline. Nothing to set up.
+- **Tested:** 842 automatic tests (4 new for the places in the TV page). TV page in Chromium with “internet gone”: the
+  YouTube clip did not start, the playlist clip ran with its bar and then the own media went on, no JavaScript errors.
+  {EMU} {MESSUNG}
+
 ## v0.80.0 (2026-11-30)
 - **REST API for your own programs** (`/api/v1` on the admin port 19090, **https only**): the same scope as the MCP
   server – channels, layouts and versions, templates, ticker, layout override, announcements, media library, own media,
