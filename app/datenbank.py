@@ -10,6 +10,7 @@
 #   playlist            Playlists = Ordner der Galerie (vorher einstellungen.json › galerie.ordner)
 #   playlist_eintrag    Einträge der Playlists (vorher DATEN/galerie/eintraege.json)
 #   api_token           Tokens der öffentlichen API /api/v1 (seit 0.80, neu – nur SHA-256), Schalter in meta "api_an"
+#   kanalgruppe         Kanalgruppen (seit 0.82, neu): benannte Auswahl von Kanälen – vererben nichts
 # Jeder Datensatz steht als JSON in einer Spalte „daten“ – so bleiben die Formen der Module (und damit alle Antworten
 # der API) genau wie bisher; Tabellen, Schlüssel und Reihenfolge („pos“) sorgen für Transaktionen und Ordnung.
 #
@@ -42,8 +43,19 @@ MIGRATIONEN = [
     """
     CREATE TABLE api_token (id TEXT PRIMARY KEY, pos INTEGER NOT NULL, daten TEXT NOT NULL);
     """,
+    # 3 (0.82.0): Kanalgruppen (gruppen.py) – Name und Kanäle; für Sammelaktionen, Rechte und Ziele
+    """
+    CREATE TABLE kanalgruppe (id TEXT PRIMARY KEY, pos INTEGER NOT NULL, daten TEXT NOT NULL);
+    """,
 ]
 VERSION = len(MIGRATIONEN)
+# Rückbau je Schritt (seit 0.82): eine ältere Version lehnt eine Datenbank mit neuerem Schema ab. „Zurück auf vorige
+# Version“ (werkzeug/aktualisieren.sh, läuft mit DIESER Fassung) baut deshalb vorher bis auf deren Schema zurück –
+# nur Tabellen, die es dort nicht gibt. Jeder neue Schritt in MIGRATIONEN braucht hier seinen Rückbau.
+RUECKBAU = {
+    2: "DROP TABLE IF EXISTS api_token;",
+    3: "DROP TABLE IF EXISTS kanalgruppe;",
+}
 GEHEIM = ("konto", "ki_zugang", "api_token")  # nur in Sicherungen „mit Zugangsdaten“
 MARKE = "json_uebernommen"
 
@@ -95,6 +107,25 @@ def _migrieren(con):
         except BaseException:
             con.execute("ROLLBACK")
             raise
+
+
+def rueckbau(ziel):
+    """Schema auf den Stand ziel (Anzahl Schritte der älteren Version) zurückbauen. Nur bei angehaltenem Dienst."""
+    con = verbindung()
+    ist = con.execute("PRAGMA user_version").fetchone()[0]
+    with _sperre:
+        for nr in range(ist, ziel, -1):
+            con.execute("BEGIN IMMEDIATE")
+            try:
+                for befehl in RUECKBAU[nr].split(";"):
+                    if befehl.strip():
+                        con.execute(befehl)
+                con.execute(f"PRAGMA user_version={nr - 1}")
+                con.execute("COMMIT")
+            except BaseException:
+                con.execute("ROLLBACK")
+                raise
+    return ist
 
 
 def verbindung():
@@ -313,6 +344,15 @@ def api_tokens_schreiben(liste):
         _liste(con, "api_token", "id", liste)
 
 
+def gruppen_lesen():
+    return _liste_lesen("kanalgruppe")
+
+
+def gruppen_schreiben(liste):
+    with transaktion() as con:
+        _liste(con, "kanalgruppe", "id", liste)
+
+
 def meta_lesen(schluessel, standard=None):
     z = _lesen("SELECT wert FROM meta WHERE schluessel = ?", (schluessel,))
     return z[0][0] if z else standard
@@ -371,7 +411,8 @@ def aus_sicherung(roh):
                     "konten": [_laden(z[0]) for z in lies("SELECT daten FROM konto ORDER BY pos")],
                     "ki": [_laden(z[0]) for z in lies("SELECT daten FROM ki_zugang ORDER BY pos")],
                     "mediathek": {h: _laden(d) for h, d in lies("SELECT h, daten FROM mediathek_datei ORDER BY h")},
-                    "playlists": [_laden(z[0]) for z in lies("SELECT daten FROM playlist ORDER BY pos")]}
+                    "playlists": [_laden(z[0]) for z in lies("SELECT daten FROM playlist ORDER BY pos")],
+                    "gruppen": [_laden(z[0]) for z in lies("SELECT daten FROM kanalgruppe ORDER BY pos")]}
         except sqlite3.Error as f:
             raise Fehler(f"Sicherung: Datenbank unlesbar ({f})") from None
         finally:

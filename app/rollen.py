@@ -6,6 +6,10 @@
 # Seit 0.78 kann ein Zugang mit „inhalte“ auf einzelne Kanäle beschränkt sein (Kanal-Liste, leer = alle): Er ändert dann
 # nur diese Kanäle, nur Layouts und Einspieler, die ausschließlich dort laufen, und schickt Aktionen nur dorthin.
 # Gemeinsame Inhalte (Medien, Playlists, Datenquellen, Radio, Live-Videos) bleiben ihm erlaubt; fremde Kanäle sieht er.
+# Seit 0.82 auch auf Kanalgruppen (gruppen.py): seine Kanäle = einzeln genannte plus die Kanäle seiner Gruppen, bei jeder
+# Anfrage neu gerechnet (konten.beschraenkung). Fremde Gruppen sieht er nicht (die Verwaltung schickt seine Gruppen mit,
+# der Datendienst filtert die Liste) und kann sie weder für Sammelaktionen noch als Ziel nutzen. Gruppen anlegen, ändern
+# und löschen darf nur „verwalten“ – Gruppen bestimmen Rechte.
 # Geprüft wird in der eigenen Verwaltung (verwaltung.py), bevor sie eine Anfrage an den Datendienst weiterreicht – sie
 # kennt das Konto aus der Sitzung. Der Datendienst selbst (127.0.0.1:8080) bleibt nur lokal erreichbar; Cockpit (Anmeldung
 # mit dem Systemkonto) ist der Rettungsweg und darf alles. Grundsatz: Was hier nicht ausdrücklich erlaubt ist, darf nur
@@ -31,6 +35,7 @@ INHALTE = [re.compile(m) for m in (
     r"/api/quellen/(datei|curl|test|jetzt)", r"/api/csv/analysieren",
     r"/api/radio/(sender|playlist)", r"/api/radio/sender/[a-z0-9]{4,12}(/entfernen)?",
     r"/api/einspieler/[a-z0-9]{4,12}/jetzt",
+    r"/api/gruppen/sammel",
 )]
 # Bereiche von POST /api/einstellungen, die „inhalte“ ändern darf (alle übrigen nur „verwalten“)
 INHALTE_BEREICHE = {"fernseher", "layouts", "einspieler", "quellen", "kategorien", "galerie", "mediathek", "medien", "radio",
@@ -85,14 +90,23 @@ def _einspieler_frei(x, eigen):
     return bool(x.get("fernseher")) and set(x["fernseher"]) <= eigen
 
 
-def kanal_rechte(kanaele, pfad, roh, lage):
+def kanal_rechte(kanaele, pfad, roh, lage, gruppen=()):
     """Zusätzliche Prüfung für „inhalte“ mit Kanal-Liste (nur POST, nachdem erlaubt() schon ja gesagt hat).
+    kanaele: erlaubte Kanäle (seit 0.82 samt denen der Gruppen; leer = keiner), gruppen: die Gruppen des Zugangs.
     lage: einst() -> geprüfte Einstellungen, geraet_tv(gid) -> Kanal eines Geräts, alarm_tvs() -> Ziele des laufenden
     Notfall-Vollbilds (None = keins, [] = alle). Ergebnis (erlaubt, koerper) – „an alle“ wird zu „an meine Kanäle“."""
     eigen = set(kanaele)
     d = _json(roh)
     if not isinstance(d, dict):
         return False, roh
+    if pfad == "/api/gruppen/sammel":                   # seit 0.82: nur eigene Gruppen
+        return str(d.get("gruppe", "")) in set(gruppen), roh
+    gr = d.get("gruppen") if pfad in ZIEL_LISTE else None
+    if gr:                                              # seit 0.82: Ziel Gruppen – nur eigene, dazu nur eigene Kanäle
+        if not isinstance(gr, list) or not {str(x) for x in gr} <= set(gruppen):
+            return False, roh
+        ziel = d.get("fernseher") or []
+        return isinstance(ziel, list) and {str(x) for x in ziel} <= eigen, roh
     e = lage.einst()
     alle = [t["id"] for t in e["fernseher"]]
     alle_eigen = set(alle) <= eigen

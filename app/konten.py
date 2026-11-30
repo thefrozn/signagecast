@@ -100,17 +100,38 @@ def vorhanden():
 def liste():
     """Für die Verwaltung: Namen ohne Hash/Salz."""
     return [{"name": k["name"], "neu": k.get("neu", 0), "startpasswort": bool(k.get("start")), "rolle": _rolle_von(k),
-             "kanaele": _kanaele_von(k)} for k in _lesen()]
+             "kanaele": _kanaele_von(k), "gruppen": _gruppen_von(k)} for k in _lesen()]
 
 
 def _kanaele_von(k):
     return R.kanaele_gueltig(k.get("kanaele")) if _rolle_von(k) == "inhalte" else []
 
 
+def _gruppen_von(k):
+    import gruppen as GR
+    return GR.ids_gueltig(k.get("gruppen")) if _rolle_von(k) == "inhalte" else []
+
+
 def rechte(name):
-    """(Rolle, Kanal-Liste) eines Kontos – (None, []) ohne Konto; die Liste gilt nur für „inhalte“ (leer = alle)."""
+    """(Rolle, Kanal-Liste) eines Kontos – (None, []) ohne Konto; die Liste gilt nur für „inhalte“ (leer = alle).
+    Nur die einzeln genannten Kanäle – für die Rechte selbst gilt beschraenkung() (seit 0.82 mit Gruppen)."""
     k = next((k for k in _lesen() if k["name"] == name), None)
     return (_rolle_von(k), _kanaele_von(k)) if k else (None, [])
+
+
+def beschraenkung(name):
+    """(Rolle, Kanäle, Gruppen) eines Kontos für die Rechte (seit 0.82). Kanäle = None: nicht beschränkt (alle);
+    sonst die Menge aus den einzeln genannten Kanälen und den Kanälen seiner Gruppen – bei jeder Anfrage neu gerechnet,
+    ein später in eine Gruppe aufgenommener Kanal gehört also gleich dazu. Eine leere Menge heißt: kein Kanal (nie alle).
+    Ohne Konto: (None, None, [])."""
+    import gruppen as GR
+    k = next((k for k in _lesen() if k["name"] == name), None)
+    if not k:
+        return None, None, []
+    kan, gr = _kanaele_von(k), _gruppen_von(k)
+    if not kan and not gr:
+        return _rolle_von(k), None, []
+    return _rolle_von(k), set(kan) | set(GR.kanaele_von(gr)), gr
 
 
 def _rolle_von(k):
@@ -246,6 +267,26 @@ def kanaele_setzen(name, liste):
             raise Fehler("k_kanaele")
         k["kanaele"] = R.kanaele_gueltig(liste)
         _schreiben(konten)
+
+
+def gruppen_setzen(name, liste):
+    """Gruppen-Liste eines Kontos mit „inhalte“ (seit 0.82; höchstens 8). Kanäle und Gruppen zusammen bilden die
+    Beschränkung; beide leer = alle Kanäle. Bei anderen Rollen gibt es keine Liste."""
+    import gruppen as GR
+    with _sperre:
+        konten = _lesen()
+        k = next((k for k in konten if k["name"] == name), None)
+        if k is None:
+            raise Fehler("k_unbekannt")
+        if _rolle_von(k) != "inhalte":
+            raise Fehler("k_kanaele")
+        k["gruppen"] = GR.ids_gueltig(liste)
+        _schreiben(konten)
+
+
+def gruppe_verwendet(gid):
+    """Namen der Zugänge, die auf diese Gruppe beschränkt sind (Hinweis beim Löschen, Spalte „Verwendung“)."""
+    return [k["name"] for k in _lesen() if gid in _gruppen_von(k)]
 
 
 def einrichten_container():

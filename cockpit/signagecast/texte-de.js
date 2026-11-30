@@ -6,7 +6,7 @@
 // ---------- Texte ----------
 const TEXTE = {
   de: {
-    reiter: { uebersicht: "Übersicht", fernseher: "Kanäle", player: "Geräte", einrichten: "+ Neues Gerät", layout: "Layouts", quellen: "Datenquellen", live: "Übersicht", streams: "Sammlung", kategorien: "Themen", automatik: "Live-Videos", radio: "Radiosender", einspieler: "Einspieler", anzeige: "Anzeige",
+    reiter: { uebersicht: "Übersicht", fernseher: "Kanäle", gruppen: "Gruppen", player: "Geräte", einrichten: "+ Neues Gerät", layout: "Layouts", quellen: "Datenquellen", live: "Übersicht", streams: "Sammlung", kategorien: "Themen", automatik: "Live-Videos", radio: "Radiosender", einspieler: "Einspieler", anzeige: "Anzeige",
               video: "Regeln", suche: "Live-Video-Suche", verbindung: "Verbindung", medien: "Dateien", updates: "Updates", sicherung: "Sicherung",
               allgemein: "Allgemein", ha: "Home Assistant", benachrichtigung: "Benachrichtigungen", zugang: "Konten & Zugang", leistung: "Leistung", zustand: "Zustand", pult: "Durchsage-Pult", durchsage: "Durchsage", notfall: "Notfall", einstellungen: "Einstellungen", protokoll: "Protokoll", ki: "KI-Assistenten", fern: "Fernstandorte", galerie: "Playlists", speicher: "Speicher", speicherorte: "Speicherorte" },
     pu: { titel: "Durchsage-Pult", text: "Eine eigene Seite, z. B. für die Rezeption: nur Meldungen und Durchsagen an ausgewählte Kanäle – keine Einstellungen. Adresse:",
@@ -241,6 +241,17 @@ const TEXTE = {
           vscodeWin: "Windows-PowerShell verschluckt Anführungszeichen – dort besser den Eintrag in die mcp.json kopieren:",
           kopieren: "Kopieren", kopiert: "Kopiert", anleitung: "Anleitung (auch Verbindung per SSH)" },
     // Gerüst je Ding (seit 0.66, docs/UI-RULES.md Punkt 2): Liste, Detail mit Übersicht → Fachreitern → Verlauf, Löschen unten
+    gr: { text: "Eine Kanalgruppe ist eine benannte Auswahl von Kanälen, z. B. „Wartezimmer“ oder „Standort Nord“. Sie vererbt nichts: Sie dient für Sammelaktionen, um Zugänge mit der Rolle „Inhalte“ auf Kanäle zu beschränken und als Ziel für Durchsage, Laufschrift und Notfall-Vollbild.",
+          neu: "Neue Gruppe", keine: "Noch keine Gruppen.", keineDb: "Gruppen brauchen die Datenbank – sie ist nicht bereit (siehe Übersicht › Zu erledigen).",
+          kanaele: "Kanäle", kanaeleN: (n) => n === 1 ? "1 Kanal" : `${n} Kanäle`, keinKanal: "keine Kanäle", rechte: (l) => `Rechte: ${l}`,
+          zugaenge: (n) => n === 1 ? "Rechte bei 1 Zugang" : `Rechte bei ${n} Zugängen`, nichtVerwendet: "nicht für Rechte verwendet",
+          name: "Name der Gruppe", sammel: "Sammelaktionen", sammelText: "Schreibt eine Einstellung in jeden Kanal der Gruppe. Danach gilt sie am einzelnen Kanal – spätere Änderungen an einem Kanal betreffen nur ihn, Kanäle, die später in die Gruppe kommen, bekommen nichts.",
+          art: "Was", arten: { layout: "Layout", zeitplan: "Zeitplan", video: "Videoquelle / Playlist", ton: "Ton" },
+          vorschau: "Vorschau", anwenden: "Anwenden", betrifft: (n, l) => `Betrifft ${n === 1 ? "1 Kanal" : n + " Kanäle"}: ${l}`,
+          frage: (n, g) => `Auf ${n === 1 ? "1 Kanal" : n + " Kanäle"} der Gruppe „${g}“ anwenden? Die bisherige Einstellung dieser Kanäle wird überschrieben.`,
+          erledigt: (n) => `Auf ${n === 1 ? "1 Kanal" : n + " Kanäle"} angewendet.`, zeitplanLeer: "Kein Eintrag = Zeitplan in allen Kanälen der Gruppe entfernen.",
+          wegFrage: (g) => `Gruppe „${g}“ löschen? Die Kanäle bleiben.`, wegRechte: (l) => `Achtung: Die Zugänge ${l} sind auf diese Gruppe beschränkt – nach dem Löschen dürfen sie deren Kanäle nicht mehr ändern (sie bekommen nicht alle Kanäle).`,
+          ziel: "Gruppen", nurAnsehen: "Gruppen anlegen, ändern und löschen darf nur ein Zugang mit der Rolle „Verwalten“.", geloescht: "(gelöschte Gruppe)" },
     ding: { uebersicht: "Übersicht", verlauf: "Verlauf", suchen: "Suchen …", name: "Name", status: "Status", verwendung: "Verwendung",
             zuletzt: "Letzte Änderung", oeffnen: "Öffnen", keine: "Keine Treffer.", loeschen: "Löschen", erweitert: "Erweitert",
             verwendetVon: (l) => `Wird noch verwendet: ${l}.`, nichtVerwendet: "Wird nirgends verwendet.", online: "online", offline: "offline",
@@ -255,6 +266,7 @@ const TEXTE = {
                        kategorien: "Themen", standort: "Standort", anzeige: "Anzeige", ha: "Home Assistant", benachrichtigung: "Benachrichtigungen",
                        sicherung: "Sicherung", pult: "Durchsage-Pult", alarm: "Notfall-Vollbild", webhook: "Webhook", stream: "Stream", sprache: "Sprache", updates: "Updates" },
             aktion: { einstellungen: "Einstellungen gespeichert", webhook_neu: "neuer Webhook-Schlüssel", medien_neu: "Medium hochgeladen", medien_loeschen: "Medium gelöscht",
+                      gruppe_neu: "Kanalgruppe angelegt", gruppe_aendern: "Kanalgruppe geändert", gruppe_loeschen: "Kanalgruppe gelöscht", gruppe_sammel: "Sammelaktion für eine Kanalgruppe",
                       galerie_neu: "Datei in die Playlist geladen", galerie_ordner: "Playlist geändert", galerie_loeschen: "Einträge aus der Playlist gelöscht",
                       galerie_ordnen: "Playlist neu sortiert", galerie_umbenennen: "Eintrag der Playlist umbenannt", speicherorte: "Speicherorte geändert", galerie_abgleichen: "Abgleich der Playlist gestartet", galerie_eintrag: "Eintrag der Playlist eingestellt",
                       schalten: "Fernseher geschaltet", nach_einschalten: "Quelle/Seite am Fernseher ausprobiert", update: "Update angefordert",
@@ -321,6 +333,7 @@ const TEXTE = {
           kanaele: "Kanäle", kanaeleAlle: "alle Kanäle", kanaeleGesetzt: "Kanäle gespeichert – angemeldete Sitzungen dieses Zugangs sind beendet",
           kanaeleText: "Bei „Inhalte“ lässt sich ein Zugang auf Kanäle beschränken (keiner gewählt = alle). Er ändert dann nur diese Kanäle, Layouts und Einspieler, die nur dort laufen, und schickt Durchsagen nur dorthin. Medien, Playlists, Datenquellen, Radio und Live-Videos teilen sich alle Kanäle – die darf er weiter ändern.",
           nurKanaele: (n) => `nur ${n}`,
+          gruppenText: "Seit 0.82 auch auf Kanalgruppen (Kanäle › Gruppen): Ein Kanal, der später in eine seiner Gruppen kommt, gehört gleich dazu; eine gelöschte Gruppe nimmt ihm deren Kanäle.",
           kanalFremd: "Nur ansehen – dein Zugang ist auf andere Kanäle beschränkt.",
           layoutFremd: "Nur ansehen – dieses Layout zeigt auch ein Kanal, für den dein Zugang nicht freigegeben ist.",
           einspielerFremd: "Nur ansehen – dieser Einspieler läuft auch auf Kanälen, für die dein Zugang nicht freigegeben ist.",

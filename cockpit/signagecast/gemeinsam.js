@@ -95,7 +95,7 @@ const mitOrte = (f) => async (i) => {
 // Bereiche (seit 0.17; seit 0.65 nach docs/UI-RULES.md): Hauptpunkte sind Dinge, höchstens zwei Ebenen, Adresse je Seite als #<seite>.
 // Die Einstellungen stehen getrennt am Ende und öffnen eine Kachelseite (KACHELN); Durchsage und Notfall sind Knöpfe im Kopf.
 // Die Kennungen der Seiten (#fernseher = Kanäle, #automatik = Einstellungen → Live-Videos …) bleiben gleich, alte leitet ALT weiter.
-const BEREICHE = [["uebersicht", ["uebersicht"]], ["fernseher", ["fernseher"]], ["player", ["player"]], ["layout", ["layout"]],
+const BEREICHE = [["uebersicht", ["uebersicht"]], ["fernseher", ["fernseher", "gruppen"]], ["player", ["player"]], ["layout", ["layout"]],
                   ["quellen", ["quellen"]], ["medien", ["medien", "galerie", "einspieler"]], ["live", ["streams", "kategorien"]],
                   ["radio", ["radio"]], ["einstellungen", ["einstellungen"]]];
 const NEBEN = ["durchsage", "notfall"];                                // Seiten ohne Menüpunkt (Knöpfe im Kopf)
@@ -123,7 +123,7 @@ function reiterZeichnen() {
     nav.appendChild(k);
   }
   const anker = { benachrichtigung: "#get-notified-when-something-breaks", medien: "#own-pictures-and-videos-instead-of-or-between-live-cams",
-                  fernseher: "#show-something-different-at-night", pult: "#announcements-from-the-reception",
+                  fernseher: "#show-something-different-at-night", gruppen: "#channel-groups-since-082", pult: "#announcements-from-the-reception",
                   durchsage: "#announcements-from-the-reception", notfall: "#announcements-from-the-reception", galerie: "#show-a-folder-of-pictures-gallery-since-045",
                   speicherorte: "#pictures-and-files-from-a-nas-or-cloud-storage-locations-since-048",
                   streams: "#live-videos-overview-collection-automation-since-056",
@@ -183,6 +183,7 @@ function zeigeSeite(k) {
   if (k === "player") geraetOffen = null;                              // seit 0.66 ebenso „Geräte“
   if (k === "galerie") GAL_ORDNER = null;                              // … und „Galerien“
   if (k === "einspieler") EP_OFFEN = null;
+  if (k === "gruppen") GR_OFFEN = null;                                // seit 0.82: Kanäle › Gruppen zeigt die Liste
   aktiv = k;
   merk[bereichVon(k)[0]] = k;
   if (location.hash !== "#" + k) history.replaceState(null, "", "#" + k);
@@ -201,7 +202,7 @@ function hinweiseZeichnen() {
   if (EIGEN) {                          // Container: nur solange das Startpasswort aus dem Protokoll gilt
     fetch("/verwaltung/info", { credentials: "same-origin" }).then((r) => r.json()).then((i) => {
       if (i.startpasswort) h.appendChild(el(`<div class="hinweis">${esc(T.passwortHinweisContainer)}</div>`));
-      if (ROLLE !== "verwalten") h.appendChild(el(`<div class="hinweis">${esc(T.zg.eigeneRolle(i.benutzer || "", T.zg.rollen[ROLLE] || ROLLE))} – ${esc(T.zg.rollenText[ROLLE] || "")}${KANAELE.length ? " – " + esc(T.zg.nurKanaele(kanalNamen(KANAELE))) : ""}</div>`));
+      if (ROLLE !== "verwalten") h.appendChild(el(`<div class="hinweis">${esc(T.zg.eigeneRolle(i.benutzer || "", T.zg.rollen[ROLLE] || ROLLE))} – ${esc(T.zg.rollenText[ROLLE] || "")}${KANAELE.length ? " – " + esc(T.zg.nurKanaele(kanalNamen(KANAELE.filter((x) => x !== "-")) || T.gr.keinKanal)) : ""}</div>`));
     }).catch(() => {});
     return;
   }
@@ -215,7 +216,7 @@ function hinweiseZeichnen() {
 // Dateien im Browser-Cache). Alle 2 min die Version des Dienstes prüfen; ändert sie sich, Hinweis mit „Neu laden“ – kein
 // automatisches Neuladen, damit Eingaben nicht verloren gehen. Der Knopf holt die Dateien am Cache vorbei und lädt neu.
 let VERSION_START = null;
-const VERWALTUNG_DATEIEN = ["tv.css", "layout.js", "csvimport.js", "quellen.js", "speicherorte.js", "live.js", "tv.js", "index.html"];
+const VERWALTUNG_DATEIEN = ["tv.css", "gruppen.js", "layout.js", "csvimport.js", "quellen.js", "speicherorte.js", "live.js", "tv.js", "index.html"];
 function versionPruefen() {
   holen("/api/status").then((s) => {
     if (!s || !s.version) return;

@@ -175,12 +175,15 @@ curl -X POST http://${esc(info.eigene_ip || location.hostname)}:${esc(info.port)
 // Senden wie am Pult, aber mit den Rechten der Verwaltung: Durchsage in der Bildmitte, Laufschrift, Notfall-Vollbild.
 // Stimme, Vorlagen und Zugänge stehen unter Einstellungen → Durchsage-Pult.
 async function durchsageSeite(inhalt, teil = "durchsage") {        // seit 0.65: teil "durchsage" (mit Laufschrift) oder "notfall"
-  const [info, al] = await Promise.all([holen("/api/pult"), holen("/api/alarm")]);
+  const [info, al, gr] = await Promise.all([holen("/api/pult"), holen("/api/alarm"), holen("/api/gruppen").catch(() => ({ gruppen: [] }))]);
+  const gruppen = gr.gruppen || [];                                  // seit 0.82: auch an Kanalgruppen (beschränkt: nur seine)
   const P = E.pult, A = E.alarm, D = T.ds;
   const stimme = !!(info.stimmen[P.stimme] || {}).bereit;
   const eigene = E.fernseher.filter((t) => eigenerKanal(t.id));      // seit 0.78: beschränkter Zugang wählt nur seine Kanäle
-  const kanaele = (name) => eigene.length < 2 ? "" : `<div class="zeile">${eigene.map((t) => `<label class="abstand-r"><input type="checkbox" name="${name}" value="${esc(t.id)}"> ${esc(t.name)}</label>`).join("")}</div>
-      <p class="leise">${esc(D.keinerAlle)}</p>`;
+  const kanaele = (name) => (eigene.length < 2 && !gruppen.length ? "" : `<div class="zeile">${eigene.length < 2 ? "" : eigene.map((t) => `<label class="abstand-r"><input type="checkbox" name="${name}" value="${esc(t.id)}"> ${esc(t.name)}</label>`).join("")}</div>
+      ${gruppen.length ? `<div class="zeile"><span class="leise abstand-r">${esc(T.gr.ziel)}:</span>${gruppen.map((g) => `<label class="abstand-r"><input type="checkbox" name="${name}Gr" value="${esc(g.id)}"> ${esc(g.name)}</label>`).join("")}</div>` : ""}
+      <p class="leise">${esc(D.keinerAlle)}</p>`);
+  const ziel = (name) => ({ fernseher: gewaehlt(name), gruppen: gewaehlt(name + "Gr") });
   const gewaehlt = (name) => [...inhalt.querySelectorAll(`[name=${name}]:checked`)].map((c) => c.value);
   const zeichnen = () => {
     inhalt.innerHTML = teil === "notfall" ? notfallHtml() : `<div class="karte"><h2>${esc(D.durchsage)}</h2><p class="leise">${esc(D.durchsageText)}</p>
@@ -206,7 +209,7 @@ async function durchsageSeite(inhalt, teil = "durchsage") {        // seit 0.65:
         ${al.jetzt ? `<p class="schlecht"><b>${esc(T.al.laeuft(al.jetzt.zeit, al.jetzt.von))}:</b> ${esc(al.jetzt.text)}</p>` : ""}
         ${A.vorlagen.length ? `<div class="zeile"><select id="alVorlage" class="breit">${A.vorlagen.map((v, i) => `<option value="${i}">${esc(v)}</option>`).join("")}</select></div>` : ""}
         <input type="text" id="alEigen" class="voll640" maxlength="200" placeholder="${esc(D.eigenerText)}">
-        <div class="zeile"><select id="alTv"><option value="">${esc(KANAELE.length ? T.zg.nurKanaele(kanalNamen(eigene.map((t) => t.id))) : T.al.alle)}</option>${eigene.length < 2 && KANAELE.length ? "" : eigene.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select>
+        <div class="zeile"><select id="alTv"><option value="">${esc(KANAELE.length ? T.zg.nurKanaele(kanalNamen(eigene.map((t) => t.id))) : T.al.alle)}</option>${eigene.length < 2 && KANAELE.length ? "" : eigene.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}${gruppen.map((g) => `<option value="g:${esc(g.id)}">${esc(T.gr.ziel)}: ${esc(g.name)}</option>`).join("")}</select>
           <button class="knopf gefahr" id="alAn">${esc(T.al.an)}</button><button class="knopf" id="alAus" ${al.jetzt ? "" : "disabled"}>${esc(T.al.aus)}</button></div></div>
       <p class="leise">${esc(D.einstellungen)} <a href="#pult">${esc(T.bereiche.einstellungen)} → ${esc(T.reiter.pult)}</a></p>`;
   const durchsageKnoepfe = () => {
@@ -214,23 +217,24 @@ async function durchsageSeite(inhalt, teil = "durchsage") {        // seit 0.65:
     $("#dsSenden").onclick = (e) => {
       const text = $("#dsText").value.trim();
       if (!text) { melden(D.keinText, true); return; }
-      aktion(e.target, () => senden("/api/durchsage", { text, fernseher: gewaehlt("dsTv"), dauer_s: Number($("#dsDauer").value) || P.dauer_s,
+      aktion(e.target, () => senden("/api/durchsage", { text, ...ziel("dsTv"), dauer_s: Number($("#dsDauer").value) || P.dauer_s,
                                                        vorlesen: $("#dsVorlesen").checked }), D.gesendet);
     };
     $("#lfSenden").onclick = (e) => {
       const text = $("#lfText").value.trim();
       if (!text) { melden(D.keinText, true); return; }
-      aktion(e.target, () => senden("/api/meldung", { text, fernseher: gewaehlt("lfTv"), dauer_s: Number($("#lfDauer").value),
+      aktion(e.target, () => senden("/api/meldung", { text, ...ziel("lfTv"), dauer_s: Number($("#lfDauer").value),
                                                      stil: $("#lfWarn").checked ? "warnung" : "info" }), D.laufAn);
     };
-    $("#lfAus").onclick = (e) => aktion(e.target, () => senden("/api/meldung", { aus: true, fernseher: gewaehlt("lfTv") }), D.laufBeendet);
+    $("#lfAus").onclick = (e) => aktion(e.target, () => senden("/api/meldung", { aus: true, ...ziel("lfTv") }), D.laufBeendet);
   };
   const notfallKnoepfe = () => {
     $("#alAn").onclick = (e) => {
       const text = $("#alEigen").value.trim() || ($("#alVorlage") ? A.vorlagen[Number($("#alVorlage").value)] : "") || "";
       if (!text) { melden(D.keinText, true); return; }
       if (!confirm(T.al.wirklich + "\n\n" + text)) return;
-      aktion(e.target, async () => { const r = await senden("/api/alarm", { text, fernseher: $("#alTv").value ? [$("#alTv").value] : [] });
+      aktion(e.target, async () => { const w = $("#alTv").value;
+        const r = await senden("/api/alarm", w.startsWith("g:") ? { text, gruppen: [w.slice(2)] } : { text, fernseher: w ? [w] : [] });
         al.jetzt = r.jetzt; notfallStand(al.jetzt); zeichnen(); }, T.al.ausgeloest);
     };
     $("#alAus").onclick = (e) => aktion(e.target, async () => { await senden("/api/alarm", { aus: true }); al.jetzt = null; notfallStand(null); zeichnen(); }, T.al.beendet);

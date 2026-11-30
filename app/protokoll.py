@@ -17,7 +17,7 @@ MAX = 500
 VERSIONEN_MAX = 10
 GELOESCHT_MAX = 10
 WER = re.compile(r"[\w.@ -]{1,40}")
-DING = re.compile(r"(kanal|geraet|layout|quelle|galerie|einspieler):[\w.-]{1,40}")
+DING = re.compile(r"(kanal|geraet|layout|quelle|galerie|einspieler|gruppe):[\w.-]{1,40}")   # gruppe seit 0.82
 
 
 def _laden(pfad, standard):

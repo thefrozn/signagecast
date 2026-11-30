@@ -8,7 +8,8 @@
 # Anfrage an den Datendienst braucht zusätzlich den Kopf X-SignageCast: 1 (fremde Seiten können ihn ohne CORS-Freigabe
 # nicht setzen). Den Namen des Kontos gibt sie als X-SignageCast-Benutzer weiter (Verlauf: wer hat was geändert).
 # Seit 0.77 prüft sie vorher die Rolle des Kontos (rollen.py) – was die Rolle nicht darf, reicht sie gar nicht erst weiter.
-# Seit 0.78 auch die Kanal-Liste eines Kontos mit „inhalte“ (rollen.kanal_rechte, Lage aus Einstellungen und Geräten).
+# Seit 0.78 auch die Kanal-Liste eines Kontos mit „inhalte“ (rollen.kanal_rechte, Lage aus Einstellungen und Geräten),
+# seit 0.82 samt seinen Kanalgruppen (konten.beschraenkung); seine Gruppen gehen als X-SignageCast-Gruppen mit.
 # Docker-Startpasswort: SC_PASSWORT oder zufällig – steht dann bei jedem Start im Protokoll (docker logs), bis es
 # geändert ist. Anmeldeversuche bremst zugang.py (20 je Minute und Adresse, 1,5 s nach jedem falschen).
 import html, json, mimetypes, os, secrets, socket, sys, threading, time, urllib.error, urllib.parse, urllib.request
@@ -226,7 +227,7 @@ class Bearbeiter(BaseHTTPRequestHandler):
         if self.headers.get("Content-Type"):
             kopf["Content-Type"] = self.headers["Content-Type"]
         grenze = 420 * 1024 * 1024 if self.path.startswith("/dienst/api/sicherung/zip") else 32 * 1024 * 1024
-        rolle, kanaele = K.rechte(name)
+        rolle, kanaele, gruppen = K.beschraenkung(name)   # seit 0.82: kanaele None = alle, sonst samt Gruppen
         if rolle != "verwalten" and self.command == "POST" and self.path.startswith("/dienst/api/sicherung/zip"):
             self.close_connection = True                  # große Sicherung gar nicht erst lesen
             return self.abgelehnt(rolle)
@@ -234,9 +235,11 @@ class Bearbeiter(BaseHTTPRequestHandler):
         pfad = urllib.parse.urlparse(self.path).path[len("/dienst"):]
         if not R.erlaubt(rolle, self.command, pfad, daten or b""):
             return self.abgelehnt(rolle)
-        if kanaele and self.command == "POST":
+        if kanaele is not None:                           # seit 0.82: der Datendienst zeigt nur diese Gruppen
+            kopf["X-SignageCast-Gruppen"] = ",".join(gruppen) or "-"
+        if kanaele is not None and self.command == "POST":
             try:
-                ok, daten = R.kanal_rechte(kanaele, pfad, daten or b"", Lage())
+                ok, daten = R.kanal_rechte(kanaele, pfad, daten or b"", Lage(), gruppen)
             except Exception:
                 ok = False                                # im Zweifel nicht weiterreichen
             if not ok:

@@ -96,6 +96,11 @@ ROUTEN = [
     ("GET", "/geraete/wartend", "list_pending_devices", True),
     ("POST", "/geraete/annahme", "accept_device", False),
     ("GET", "/protokoll", "get_log", True),
+    ("GET", "/kanalgruppen", "list_channel_groups", True),
+    ("POST", "/kanalgruppen", "save_channel_group", False),
+    ("PATCH", "/kanalgruppen/{id}", "save_channel_group", False),
+    ("DELETE", "/kanalgruppen/{id}", "delete_channel_group", False),
+    ("POST", "/kanalgruppen/{group}/sammelaktion", "apply_to_channel_group", False),
 ]
 # MCP-Werkzeuge ohne eigene Route: create_gallery_folder ist POST /playlists (set_playlist ohne id) – dasselbe, mehr Felder.
 OHNE_ROUTE = {"create_gallery_folder"}

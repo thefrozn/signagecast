@@ -92,6 +92,13 @@ zurueck() {   # vorige Version und die Einstellungen von vor dem Update wiederhe
   [ -d "$VORHER" ] || { status zurueck fehler "keine vorige Version vorhanden"; return 1; }
   ALT=$(cat "$VORHER/VERSION" 2>/dev/null)
   systemctl stop signagecast
+  # seit 0.82: Datenbank auf das Schema der vorigen Version zurückbauen (sie lehnt ein neueres ab) – mit diesem Programm,
+  # solange es noch hier liegt; als Dienst-Benutzer (Eigentümer der Datenbank)
+  if [ -f /opt/signagecast/werkzeug/db_rueckbau.py ]; then
+    runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json SC_DATEN=/var/lib/signagecast \
+      python3 /opt/signagecast/werkzeug/db_rueckbau.py "$VORHER" \
+      || echo "Datenbank-Rückbau nicht möglich – die vorige Version zeigt das unter Übersicht › Zu erledigen"
+  fi
   rm -rf /opt/signagecast.fehlgeschlagen
   mv /opt/signagecast /opt/signagecast.fehlgeschlagen && mv "$VORHER" /opt/signagecast
   # als Dienst-Benutzer auspacken (seine eigenen Ordner) – root folgt so keinem untergeschobenen Symlink

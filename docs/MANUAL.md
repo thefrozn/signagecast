@@ -28,7 +28,7 @@ Since 0.65 the admin page follows four simple ideas (details for developers: [UI
 | Menu item | Second level | What you do there |
 |---|---|---|
 | **Overview** | – | To-do list (problems first, then tips; entries can be hidden), state of every channel and what it plays, viewers, CPU/RAM, time check, Home Assistant |
-| **Channels** | – | A **channel** is what a TV shows. The list is a table with state in plain words, its devices (online/offline) and the last change; *Open* shows the channel with tabs *Overview* (state, devices, quick actions such as *Reload TV page*, *Restart stream*, a fresh picture), *Display & schedule* (with *On/off via Home Assistant*), *Live video*, *Sound*, *Video stream* (technical options) and *History*. *Delete* is at the bottom and says where the channel is still used |
+| **Channels** | Channels · Groups | A **channel** is what a TV shows. The list is a table with state in plain words, its devices (online/offline) and the last change; *Open* shows the channel with tabs *Overview* (state, devices, quick actions such as *Reload TV page*, *Restart stream*, a fresh picture), *Display & schedule* (with *On/off via Home Assistant*), *Live video*, *Sound*, *Video stream* (technical options) and *History*. *Delete* is at the bottom and says where the channel is still used. Since 0.82 **Groups**: channel groups (see below) |
 | **Devices** | – | The players at the TV – Raspberry Pi, PC or browser device ([PLAYER.md](PLAYER.md)). The list shows state in plain words, the channel and the last change; *Open* shows tabs *Overview* (status, picture, commands), *Remote management*, *Settings* and *History*; *Remove* at the bottom. *+ New device* creates images and pairs players. Since 0.70 a device that shows a code (Samsung display/TV or any TV browser at `…:8890/samsung`, Pi with the pairing image) appears on top as *New device waiting* – compare the code, *Accept* or *Decline* |
 | **Layouts** | – | Tiles with a preview, state, where used and last change; *Edit* opens the designer, the tabs *Overview* (preview, usage, copy, export, versions) and *History* sit next to it; *Delete* at the bottom (not while a channel uses the layout) |
 | **Data sources** | – | Every source as a row with state and last value; an assistant for JSON APIs, feeds, iCal, CSV (also as uploaded file) and cameras |
@@ -65,7 +65,7 @@ before a request reaches the service; what a role may not do is answered with a 
 secrets (backup file, AI file, player image) and the remote terminal are *Manage* only. Cockpit is the rescue way
 and may do everything. Panel accounts and AI assistants keep their own rights.
 
-**Channels per account (since 0.78):** an account with *Content* can be limited to channels – in its row under
+**Channels per account (since 0.78; groups since 0.82, see [channel groups](#channel-groups-since-082)):** an account with *Content* can be limited to channels – in its row under
 *Channels* (only shown with more than one channel; none ticked = all channels, as before). It then changes only these
 channels (not add, delete or reorder channels), only layouts no other channel shows (in its layout, schedule or
 carousel) and only clips that run only on its channels; announcement, message, layout override, emergency, TV on/off,
@@ -145,6 +145,24 @@ schedule the TV is switched off, when it ends switched on again (also for the em
   JSON, `{url}` becomes the TV address and `{entity}` the entity (e.g. a script for Samsung TVs, whose standard
   integration cannot open web addresses);
 - “Run now (test)” runs this immediately while the TV is on.
+
+### Channel groups (since 0.82)
+Channels › **Groups**: a **channel group** is a named selection of channels, e.g. “Waiting room” or “North site”; a
+channel can be in several groups. A group **passes nothing on** – it is used for three things only:
+
+1. **Bulk actions** (tab *Bulk actions* of a group): choose layout, schedule, video source/playlist or sound and the
+   value, click *Preview* – it shows “affects N channels” and their names –, then *Apply* and confirm. The value is
+   written to each of these channels; afterwards it belongs to each channel as before (changing one channel later only
+   changes that one, a channel added to the group later gets nothing).
+2. **Limiting accounts:** under Settings › Accounts & access an account with the role *Content* can be limited to
+   groups as well as to channels. A channel added to one of its groups later is included right away; deleting a group
+   takes its channels away from the account (it never gets “all channels” by that). A limited account only sees its own
+   groups.
+3. **Targets:** announcement, ticker and emergency screen can go to a group.
+
+Only an account with the role *Manage* creates, changes and deletes groups. *Delete* (at the bottom of the group) keeps
+the channels and names the accounts still limited to the group. Groups are kept in the database and are part of the
+backup; the API (`/api/v1/kanalgruppen`) and MCP (`list_channel_groups`, `apply_to_channel_group`, …) offer the same.
 
 ### Show something different at night
 Channels → *Schedule*: add a time range with another layout or “black”. A schedule always wins over the carousel.
@@ -543,7 +561,7 @@ It is never shown again. Create a new one and update the senders.
 ## Deutsch (kurz)
 
 **So ist die Verwaltung aufgebaut (seit 0.65):** Das Menü zeigt Dinge, die du anlegst und pflegst – Übersicht ·
-Kanäle · Geräte · Layouts · Datenquellen · **Medien** (Dateien, Playlists, Einspieler) · **Live-Videos** (Sammlung,
+**Kanäle** (Kanäle, Gruppen) · Geräte · Layouts · Datenquellen · **Medien** (Dateien, Playlists, Einspieler) · **Live-Videos** (Sammlung,
 Themen) · **Radiosender**. Rechts getrennt stehen die **Einstellungen** als Kacheln: Allgemein, Home Assistant,
 Benachrichtigungen, **Konten & Zugang** (alle Anmeldungen: Verwaltung, Pult, KI-Assistenten, Webhook), KI-Assistenten,
 Speicherorte, Durchsage-Pult, Live-Videos (Nachtsuche, Minuten je Live-Video, YouTube-API), Fernstandorte und **System**
@@ -579,6 +597,14 @@ mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht 
   Dienst ankommt; was die Rolle nicht darf, beantwortet sie mit einer klaren Meldung. Downloads mit Geheimnissen
   (Sicherungsdatei, KI-Datei, Player-Image) und das Terminal zu den Geräten gibt es nur mit *Verwalten*. Cockpit ist
   der Rettungsweg und darf alles. Pult-Zugänge und KI-Assistenten behalten ihre eigenen Rechte.
+- **Kanalgruppen (seit 0.82):** unter Kanäle › **Gruppen** eine benannte Auswahl von Kanälen (z. B. „Wartezimmer“,
+  „Standort Nord“; ein Kanal kann in mehreren sein). Eine Gruppe **vererbt nichts**. Sie dient für *Sammelaktionen*
+  (Layout, Zeitplan, Videoquelle/Playlist oder Ton wählen, *Vorschau* zeigt „betrifft N Kanäle“, dann *Anwenden* und
+  bestätigen – der Wert wird in jeden dieser Kanäle geschrieben und gilt danach am einzelnen Kanal), um Zugänge mit
+  *Inhalte* auf Gruppen zu beschränken (ein später aufgenommener Kanal gehört gleich dazu; eine gelöschte Gruppe nimmt
+  dem Zugang deren Kanäle, er bekommt dadurch nie „alle“; ein beschränkter Zugang sieht nur seine Gruppen) und als Ziel
+  für Durchsage, Laufschrift und Notfall-Vollbild. Anlegen, Ändern und Löschen nur mit *Verwalten*; Löschen behält die
+  Kanäle und nennt die Zugänge, die noch auf die Gruppe beschränkt sind. Auch über API und MCP.
 - **Kanäle je Zugang (seit 0.78):** Ein Zugang mit *Inhalte* lässt sich auf Kanäle beschränken – in seiner Zeile unter
   *Kanäle* (nur bei mehr als einem Kanal; keiner angehakt = alle Kanäle wie bisher). Er ändert dann nur diese Kanäle
   (keine Kanäle anlegen, löschen oder umsortieren), nur Layouts, die kein anderer Kanal zeigt (als Layout, im Zeitplan

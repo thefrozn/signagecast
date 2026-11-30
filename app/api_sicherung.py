@@ -5,6 +5,7 @@ import base64, json, os, re, time
 from streams import DATEN, ID
 import datenbank as DB
 import einstellungen as E
+import gruppen as GR
 import jsondatei as JD
 import meldung as M
 import pdf as PDF
@@ -136,6 +137,11 @@ def sicherung_zip_einspielen(roh, passwort=None, mit_strikes=True):
         VERSIONEN.einspielen(json.dumps({"layouts": teile["layouts"], "geloescht": teile["geloescht"]}).encode())
         if teile["konten"]:
             zugaenge_einspielen(json.dumps({"konten": teile["konten"]}).encode())
+        try:                                       # seit 0.82: Kanalgruppen (ältere Sicherungen: keine)
+            DB.gruppen_schreiben(teile.get("gruppen") or [])
+            GR.kanal_weg({t["id"] for t in einst()["fernseher"]})
+        except DB.FEHLER as f:
+            print("Sicherung: Gruppen nicht eingespielt –", f, flush=True)
     else:
         if "protokoll.json" in dateien:            # seit 0.38: Einträge der Sicherung und eigene zusammen
             PROTOKOLL.einspielen(dateien["protokoll.json"])

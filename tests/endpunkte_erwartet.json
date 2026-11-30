@@ -211,6 +211,27 @@
    "typ": "application/json"
   }
  },
+ "get_gruppen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "bereit",
+    "gruppen",
+    "nur_eigene",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "get_ha_einrichtung": {
   "mit": {
    "code": 200,
@@ -1616,6 +1637,50 @@
  "post_gibt_es_nicht": {
   "mit": {
    "code": 200,
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_gruppen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "gr_db",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_gruppen_sammel": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "gr_unbekannt",
    "felder": [
     "code",
     "fehler",

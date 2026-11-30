@@ -262,15 +262,22 @@ def w_preview(a):
                       "rules": "main text at least 18 px (1080p), no text under 12 px, contrast at least 3:1, content fits, nothing fully covered, at most one live video"}}
 
 
+def ziel(e, a):
+    """Ziel einer Aktion: tvs (leer = alle) – seit 0.82 auch groups (Kanalgruppen; dann nur deren Kanäle plus tvs)."""
+    if a.get("groups"):
+        return {"gruppen": list(a["groups"]), "fernseher": fernseher_ids(e, a["tvs"]) if a.get("tvs") else []}
+    return {"fernseher": fernseher_ids(e, a.get("tvs"))}
+
+
 def w_send_ticker(a):
     e = einst()
-    post("/api/meldung", {"text": a["text"], "fernseher": fernseher_ids(e, a.get("tvs")), "dauer_s": int(a.get("minutes", 60)) * 60,
-                          "stil": "warnung" if a.get("warning") else "info"})
+    post("/api/meldung", dict(ziel(e, a), text=a["text"], dauer_s=int(a.get("minutes", 60)) * 60,
+                              stil="warnung" if a.get("warning") else "info"))
     return {"gesendet": True, "erscheint_in_s": 15}
 
 
 def w_end_ticker(a):
-    post("/api/meldung", {"aus": True, "fernseher": fernseher_ids(einst(), a.get("tvs"))})
+    post("/api/meldung", dict(ziel(einst(), a), aus=True))
     return {"beendet": True}
 
 
@@ -288,8 +295,7 @@ def w_end_layout_for_a_while(a):
 
 def w_announce(a):
     e = einst()
-    d = post("/api/durchsage", {"text": a["text"], "fernseher": fernseher_ids(e, a.get("tvs")), "vorlesen": bool(a.get("read_aloud")),
-                                "dauer_s": int(a.get("seconds") or 60)})
+    d = post("/api/durchsage", dict(ziel(e, a), text=a["text"], vorlesen=bool(a.get("read_aloud")), dauer_s=int(a.get("seconds") or 60)))
     return {"gesendet": d.get("id")}
 
 
@@ -855,6 +861,67 @@ def w_set_tv_sound(a):
     return {"tv": t["id"], "sound": TON_EN.get(t["ton"]), "station": t.get("radio_sender"), "volume": t.get("lautstaerke")}
 
 
+def w_list_channel_groups(a):
+    """Seit 0.82: Kanalgruppen – Name und Kanäle (eine Gruppe vererbt nichts)."""
+    return [{"id": g["id"], "name": g["name"], "tvs": g["kanaele"], "changed": g.get("geaendert")} for g in get("/api/gruppen")["gruppen"]]
+
+
+def w_save_channel_group(a):
+    alt = next((g for g in get("/api/gruppen")["gruppen"] if g["id"] == a.get("id")), None) if a.get("id") else None
+    if a.get("id") and not alt:
+        raise Fehler("unbekannte Gruppe – id aus list_channel_groups")
+    g = post("/api/gruppen", {"aktion": "aendern" if alt else "neu", "id": a.get("id") or "",
+                              "name": a.get("name", alt["name"] if alt else ""),
+                              "kanaele": a["tvs"] if "tvs" in a else (alt["kanaele"] if alt else [])})["gruppe"]
+    return {"id": g["id"], "name": g["name"], "tvs": g["kanaele"], "neu": not alt}
+
+
+def w_delete_channel_group(a):
+    g = post("/api/gruppen", {"aktion": "loeschen", "id": a["id"]})["gruppe"]
+    return {"geloescht": g["id"], "hinweis": "Kanäle bleiben; Zugänge, die auf diese Gruppe beschränkt waren, verlieren deren Kanäle"}
+
+
+SAMMEL_ART = {"layout": "layout", "schedule": "zeitplan", "video": "video", "sound": "ton"}
+
+
+def w_apply_to_channel_group(a):
+    """Seit 0.82: eine Einstellung auf alle Kanäle einer Gruppe schreiben (danach gilt sie je Kanal – nichts wird vererbt)."""
+    art = SAMMEL_ART.get(a.get("action"))
+    if not art:
+        raise Fehler("action: layout, schedule, video or sound")
+    d = {"gruppe": a["group"], "art": art, "vorschau": bool(a.get("preview"))}
+    e = einst()
+    if art == "layout":
+        layout_pruefen(e, a.get("layout"))
+        d["layout"] = a["layout"]
+    elif art == "zeitplan":
+        for z in a.get("schedule") or []:
+            if z.get("layout") != "schwarz":
+                layout_pruefen(e, z.get("layout"))
+        d["zeitplan"] = [{"von": z["von"], "bis": z["bis"], "layout": z["layout"]} for z in a.get("schedule") or []]
+    elif art == "video":
+        if "source" in a:
+            d["video_quelle"] = {"live": "youtube", "own": "medien", "mixed": "gemischt"}.get(a["source"]) or ""
+            if not d["video_quelle"]:
+                raise Fehler("source: live, own or mixed")
+        if "every" in a:
+            d["medien_alle"] = int(a["every"])
+        if "media_playlist" in a:
+            d["medien_playlist"] = a["media_playlist"]
+    else:
+        if "sound" in a:
+            if a["sound"] not in TON:
+                raise Fehler("sound: off, radio or cams")
+            d["ton"] = TON[a["sound"]]
+        if "station" in a:
+            d["radio_sender"] = a["station"]
+        if "volume" in a:
+            d["lautstaerke"] = int(a["volume"])
+    r = post("/api/gruppen/sammel", d)
+    return {"preview": bool(a.get("preview")), "tvs": r["kanaele"], "count": r["anzahl"],
+            "note": "" if a.get("preview") else "written to each channel – later changes per channel as usual"}
+
+
 PLAYER_BERICHT = ("version", "modell", "netz", "zustand", "temperatur", "hdmi", "modus_ist", "browser", "rueckfall", "schreibschutz", "laufzeit")
 
 
@@ -915,14 +982,16 @@ WERKZEUGE = {
                 "readability notes per element (text too small for 3 m, low contrast, content does not fit, covered, several live videos), "
                 "measured on the rendered page like the admin's layout editor. Fix the notes before putting a layout on a TV. Takes ~20 s.",
                 schema({"tv": S, "layout": S, "notes": dict(B, description="false = only the picture")}), False),
-    "send_ticker": (w_send_ticker, "Ticker message along the bottom of the TVs for N minutes (warning = red).",
-                    schema({"text": S, "tvs": TVS, "minutes": I, "warning": B}, ["text"]), True),
-    "end_ticker": (w_end_ticker, "End the ticker message.", schema({"tvs": TVS}), True),
+    "send_ticker": (w_send_ticker, "Ticker message along the bottom of the TVs for N minutes (warning = red). "
+                    "groups (since 0.82): channel group ids – then only their channels (plus tvs).",
+                    schema({"text": S, "tvs": TVS, "groups": A, "minutes": I, "warning": B}, ["text"]), True),
+    "end_ticker": (w_end_ticker, "End the ticker message.", schema({"tvs": TVS, "groups": A}), True),
     "show_layout_for_a_while": (w_show_layout_for_a_while, "Show a layout on TVs for N minutes (before schedule and carousel), then back by itself.",
                                 schema({"layout": S, "tvs": TVS, "minutes": I}, ["layout"]), True),
     "end_layout_for_a_while": (w_end_layout_for_a_while, "Switch back to the normal layout now.", schema({"tvs": TVS}), True),
-    "announce": (w_announce, "Announcement in the middle of the TVs (optionally read aloud).",
-                 schema({"text": S, "tvs": TVS, "read_aloud": B, "seconds": I}, ["text"]), True),
+    "announce": (w_announce, "Announcement in the middle of the TVs (optionally read aloud). groups (since 0.82): channel group ids – "
+                 "then only their channels (plus tvs).",
+                 schema({"text": S, "tvs": TVS, "groups": A, "read_aloud": B, "seconds": I}, ["text"]), True),
     "list_media": (w_list_media, "Own pictures and videos for the video window.", schema({}), False),
     "upload_picture": (w_upload_picture, "Upload a JPG/PNG (url or data_base64, max 10 MB). target 'layout' returns a file name for logo/background; "
                        "'media' adds it to the own media.", schema({"url": S, "data_base64": S, "name": S,
@@ -1024,6 +1093,20 @@ WERKZEUGE = {
     "accept_device": (w_accept_device, "Accept a waiting device with the 6-digit code shown on its screen (ask the user for it), "
                       "give it a name and the TV id (channel) it should show.", schema({"code": S, "name": S, "tv": S}, ["code", "name"]), True),
     "get_log": (w_get_log, "Change log (who changed what and when).", schema({"limit": I}), False),
+    "list_channel_groups": (w_list_channel_groups, "Since 0.82: channel groups – a named selection of channels (tvs). Groups do not "
+                            "pass settings on; they are for bulk actions, account limits and as a target.", schema({}), False),
+    "save_channel_group": (w_save_channel_group, "Create a channel group (no id) or change one (id): name and its channels (tvs, ids from list_tvs).",
+                           schema({"id": S, "name": S, "tvs": A}), True),
+    "delete_channel_group": (w_delete_channel_group, "Delete a channel group – its channels stay.", schema({"id": S}, ["id"]), True),
+    "apply_to_channel_group": (w_apply_to_channel_group, "Bulk action: write one setting to every channel of a group – action layout "
+                               "(layout id), schedule (list like set_tv_schedule), video (source/every/media_playlist like set_tv_video) or "
+                               "sound (sound/station/volume like set_tv_sound). Afterwards each channel keeps its own value (nothing is "
+                               "inherited). preview = true only returns the channels it would change – do that first and tell the user.",
+                               schema({"group": S, "action": {"type": "string", "enum": ["layout", "schedule", "video", "sound"]},
+                                       "layout": S, "schedule": {"type": "array", "items": O},
+                                       "source": {"type": "string", "enum": ["live", "own", "mixed"]}, "every": I, "media_playlist": S,
+                                       "sound": {"type": "string", "enum": ["off", "radio", "cams"]}, "station": S, "volume": I,
+                                       "preview": B}, ["group", "action"]), True),
 }
 
 

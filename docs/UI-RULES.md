@@ -114,3 +114,8 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
 14. **Media › Playlists** (since 0.73, before *Galleries*) is a thing with list and detail page (Overview with
     *Playback*, Entries, Timeline, History). The duration and times of an entry are properties of the playlist, so they are set
     on its Entries tab (click an entry), not on the file. A playlist is shown by the layout element *Playlist*. A global option (*Convert videos*) lives under Settings › System › Health.
+15. **Channels › Groups** (since 0.82) – channel groups are a thing with list and detail page (Overview, Channels,
+    Bulk actions, History; Delete below with the accounts that are limited to the group). Decision tree point 1: you create
+    several and manage them, they belong to channels → second level under *Channels*, no main item. A group passes
+    nothing on; bulk actions are a tab of the group (one-off action on the thing). Groups as a target are chosen where the
+    announcement, ticker or emergency screen is sent; groups for account limits under *Accounts & access*.

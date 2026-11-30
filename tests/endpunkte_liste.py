@@ -85,6 +85,11 @@ for _p, _k in (("einstellungen", "@einstellungen"), ("ablage", {"name": "a.txt",
         _n += "_2"
     D.append((_n, "d", "POST", "/api/" + _p, _k, "verwaltung"))
 
+# seit 0.82: Kanalgruppen
+D += [("get_gruppen", "d", "GET", "/api/gruppen", None, "verwaltung"),
+      ("post_gruppen", "d", "POST", "/api/gruppen", {"aktion": "neu", "name": "Wartezimmer", "kanaele": ["tv"]}, "verwaltung"),
+      ("post_gruppen_sammel", "d", "POST", "/api/gruppen/sammel", {"gruppe": "00000000", "art": "ton", "ton": "aus", "vorschau": True}, "verwaltung")]
+
 W = [  # ---------- Pult-/Webhook-Port ----------
     ("w_koppel_samsung", "w", "GET", "/samsung", None, "offen"),
     ("w_koppel_tv", "w", "GET", "/tv", None, "offen"),

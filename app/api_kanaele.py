@@ -5,6 +5,7 @@ import json, os, secrets, threading, time, wache
 from streams import DATEN
 from ha import HAFehler
 import durchsage as DS
+import gruppen as GR
 import jsondatei as JD
 import meldung as M
 
@@ -333,7 +334,8 @@ class KanaeleRouten:
         if d.get("aus"):
             alarm_beenden(verwaltung_wer(self), "verwaltung")
             return {"jetzt": None}
-        return {"jetzt": alarm_ausloesen(d.get("text", ""), d.get("fernseher") or [], verwaltung_wer(self), "verwaltung")}
+        ziel = GR.ziele(d, [t["id"] for t in einst()["fernseher"]])       # seit 0.82 auch Gruppen (None = alle)
+        return {"jetzt": alarm_ausloesen(d.get("text", ""), ziel or [], verwaltung_wer(self), "verwaltung")}
 
     def post_fernseher_schalten(self, p, d):
         # Ein-/Ausschalten über HA ausprobieren
@@ -355,8 +357,9 @@ class KanaeleRouten:
         return {"fehler": fehler, "nach": schalten_stand[t["id"]]["nach"]}
 
     def post_meldung(self, p, d):
-        # Laufschrift (seit 0.39, wie am Pult) – leer = alle Fernseher
-        tvs = [str(x) for x in (d.get("fernseher") or [t["id"] for t in einst()["fernseher"]])]
+        # Laufschrift (seit 0.39, wie am Pult) – leer = alle Fernseher; seit 0.82 auch an Gruppen
+        alle = [t["id"] for t in einst()["fernseher"]]
+        tvs = GR.ziele(d, alle) if d.get("gruppen") else [str(x) for x in (d.get("fernseher") or alle)]
         if d.get("aus"):
             meldung_beenden(tvs)
             self.protokoll_detail = {"text": tv_namen(tvs), "aktion": "meldung_aus"}
@@ -377,8 +380,9 @@ class KanaeleRouten:
         return {}
 
     def post_durchsage(self, p, d):
-        # Durchsage (seit 0.39, wie am Pult; Text nicht ins Protokoll)
-        tvs = [t["id"] for t in einst()["fernseher"] if not d.get("fernseher") or t["id"] in d["fernseher"]]
+        # Durchsage (seit 0.39, wie am Pult; Text nicht ins Protokoll); seit 0.82 auch an Gruppen
+        alle = [t["id"] for t in einst()["fernseher"]]
+        tvs = GR.ziele(d, alle) if d.get("gruppen") else [t for t in alle if not d.get("fernseher") or t in d["fernseher"]]
         pu = einst()["pult"]
         did = durchsage_senden(d.get("text", ""), tvs, bool(d.get("vorlesen")) and pu["vorlesen"], pu["gong"],
                                max(10, min(3600, int(d.get("dauer_s") or pu["dauer_s"]))), verwaltung_wer(self))

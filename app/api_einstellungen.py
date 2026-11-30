@@ -10,6 +10,7 @@ import einstellungen as E
 import apitoken as AT
 import datenbank as DB
 import kizugang as KZ
+import gruppen as GR
 import konten as KO
 import layouts as L
 import meldung as M
@@ -268,6 +269,8 @@ class EinstellungenRouten:
         alt = {k: einst()[k] for k in ("layouts", "fernseher", "einspieler", "quellen")}
         alt_layouts = alt["layouts"]
         zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), d))
+        if "fernseher" in d:                         # seit 0.82: gelöschte Kanäle aus den Gruppen nehmen – eine später
+            GR.kanal_weg({t["id"] for t in einst()["fernseher"]})   # gleich benannte Kanal-Kennung erbt so keine Rechte
         self.protokoll_detail = {"dinge": [x for k, art in (("fernseher", "kanal"), ("layouts", "layout"), ("einspieler", "einspieler"), ("quellen", "quelle"))
                                            for x in geaenderte_dinge(art, alt[k], einst()[k])]}
         if "layouts" in d:                           # seit 0.38: alte Fassungen aufheben (Versionen)
@@ -414,11 +417,15 @@ class EinstellungenRouten:
             VW.abmelden_konto(name)
         elif a == "kanaele":                         # seit 0.78: Kanal-Liste für „inhalte“ (leer = alle)
             KO.kanaele_setzen(name, d.get("kanaele") or [])
+            if "gruppen" in d:                       # seit 0.82: dazu Gruppen (Kanäle und Gruppen leer = alle)
+                KO.gruppen_setzen(name, d.get("gruppen") or [])
             VW.abmelden_konto(name)
         else:
             raise E.Fehler("unbekannte Aktion")
         self.protokoll_detail = {"text": f"{a} {name}" + (f" {d.get('rolle')}" if a in ("neu", "rolle") and d.get("rolle") else "")
-                                 + (" " + (",".join(KO.rechte(name)[1]) or "alle") if a == "kanaele" else "")}
+                                 + (" " + (",".join(KO.rechte(name)[1] + [GR.gruppe(g)["name"] for g in
+                                                                           next((k["gruppen"] for k in KO.liste() if k["name"] == name), [])
+                                                                           if GR.gruppe(g)]) or "alle") if a == "kanaele" else "")}
         return {"konten": KO.liste(), "aktiv": VW.server is not None or (not VW.CONTAINER and KO.vorhanden())}
 
     def post_ki_entfernen(self, p, d):

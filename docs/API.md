@@ -49,6 +49,7 @@ accounts, credentials and secrets.
 | Radio | `GET`/`POST /radio` · `GET /radio/suche` · `DELETE /radio/{id}` |
 | Devices | `GET /geraete` · `GET /geraete/wartend` · `POST /geraete/annahme` |
 | Change log | `GET /protokoll` |
+| Channel groups (since 0.82) | `GET`/`POST /kanalgruppen` · `PATCH`/`DELETE /kanalgruppen/{id}` · `POST /kanalgruppen/{group}/sammelaktion` (bulk action: `action` layout, schedule, video or sound; `preview: true` only lists the channels). Ticker and announcements take `groups` as target |
 
 Field names and types for each address: `/api/v1/openapi.json` (OpenAPI 3.1, generated from the code; `x-mcp-tool`
 names the MCP tool behind it, `x-schreibt` marks changing endpoints). The fields are the arguments of that tool in
@@ -89,3 +90,7 @@ MCP-Servers** (dieselben Funktionen; kein Notfall, keine Updates, Sicherungen, P
   200); Fehler immer `{"fehler": {"code", "text"}}` mit 400/401/403/404/405/429; höchstens 120 Anfragen je Minute und
   Token; Änderungen im Protokoll als „API &lt;Name&gt;“. Beschreibung aller Adressen: `/api/v1/openapi.json`.
 - Die drei Beispiele oben gelten unverändert.
+- **Kanalgruppen (seit 0.82):** `GET`/`POST /kanalgruppen`, `PATCH`/`DELETE /kanalgruppen/{id}` und die Sammelaktion
+  `POST /kanalgruppen/{group}/sammelaktion` (`action` layout, schedule, video oder sound; `preview: true` nennt nur die
+  betroffenen Kanäle). Laufschrift und Durchsage nehmen `groups` als Ziel. Gruppen vererben nichts – die Sammelaktion
+  schreibt in jeden Kanal. Ein Token hat wie bisher *nur lesen* oder *lesen und schreiben* (keine Kanal-Beschränkung).

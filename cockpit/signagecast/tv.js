@@ -11,11 +11,12 @@ const dienst = cockpit.http(8080, { address: "127.0.0.1" });
 const dienstBinaer = cockpit.http(8080, { address: "127.0.0.1", binary: true });
 const EIGEN = !!cockpit.signagecastEigen;                          // ohne Cockpit (eigene Verwaltung, Port 19090)
 let KANAELE = [];                                              // seit 0.78: Kanäle eines beschränkten Zugangs (leer = alle)
+let GRUPPEN_EIGEN = [];                                        // seit 0.82: seine Kanalgruppen (leer = keine Beschränkung über Gruppen)
 let ROLLE = "verwalten";                                           // seit 0.77: Rolle des Zugangs (19090); Cockpit darf alles
 const DOCKER = EIGEN && cockpit.signagecastBetrieb !== "server";  // seit 0.75: 19090 gibt es auch auf LXC/VM/ISO
 const hostSync = () => DOCKER ? T.hostSync.replace(" (Proxmox)", "") : T.hostSync;   // im Container ist der Host selten Proxmox
 const IMAGE = "ghcr.io/thefrozn/signagecast:latest";
-const SEITEN = { uebersicht, fernseher: fernseherSeite, player: (i) => playerSeite(i, false), einrichten: (i) => playerSeite(i, true), layout: layoutSeite, quellen: quellenSeite,
+const SEITEN = { uebersicht, fernseher: fernseherSeite, gruppen: gruppenSeite, player: (i) => playerSeite(i, false), einrichten: (i) => playerSeite(i, true), layout: layoutSeite, quellen: quellenSeite,
                  medien: mitOrte(medienSeite), galerie: mitOrte(galerieSeite), einspieler: einspielerSeite,
                  streams: teile(liveKopf, streamsSeite), kategorien: kategorienSeite, automatik: automatikSeite, radio: radioSeite,
                  einstellungen: einstellungenSeite,
@@ -45,7 +46,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     return;
   }
   if (!EIGEN && await umgezogen()) return;
-  if (EIGEN) { try { const u = (await cockpit.user()) || {}; ROLLE = u.rolle || "verwalten"; KANAELE = ROLLE === "inhalte" ? u.kanaele || [] : []; } catch (_) { /* bleibt */ } }
+  if (EIGEN) {
+    try {
+      const u = (await cockpit.user()) || {}; ROLLE = u.rolle || "verwalten"; KANAELE = ROLLE === "inhalte" ? u.kanaele || [] : [];
+      // seit 0.82: dazu die Kanäle seiner Gruppen (/api/gruppen zeigt einem beschränkten Zugang nur seine, nur_eigene).
+      // Beschränkt, aber ohne Kanal: Platzhalter „-“, damit KANAELE nicht leer ist (leer hieße „alle“) – geprüft wird
+      // ohnehin in der Verwaltung (19090).
+      if (ROLLE === "inhalte") {
+        const g = await holen("/api/gruppen").catch(() => ({ gruppen: [] }));
+        if (g.nur_eigene) {
+          GRUPPEN_EIGEN = (g.gruppen || []).map((x) => x.id);
+          KANAELE = [...new Set(KANAELE.concat(...(g.gruppen || []).map((x) => x.kanaele)))];
+          if (!KANAELE.length) KANAELE = ["-"];
+        }
+      }
+    } catch (_) { /* bleibt */ }
+  }
   document.body.dataset.rolle = ROLLE;
   hinweiseZeichnen();
   $("#inhalt").addEventListener("input", aenderungMerken);

@@ -94,6 +94,8 @@ the container too (port 8890 must be published, as for the panel).
 | `list_pending_devices` | Devices waiting to be accepted (since 0.70: Samsung displays/TVs, TV browsers, Pis with the pairing image) – model, platform, since when; **without the code** |
 | `accept_device` | Accept a waiting device with the code from its screen (the assistant asks you for it), name and channel (since 0.70) |
 | `get_log` | Change log |
+| `list_channel_groups`, `save_channel_group`, `delete_channel_group` | Since 0.82: channel groups – a named selection of channels (e.g. “Waiting room”). A group passes nothing on; deleting it keeps the channels |
+| `apply_to_channel_group` | Since 0.82: bulk action – write a layout, schedule, video source/playlist or sound to every channel of a group (`preview: true` first lists the channels; afterwards each channel keeps its own value). `announce`, `send_ticker` and `end_ticker` also take `groups` as target |
 
 A computer with the right **only read** sees only the reading tools (status, lists, layouts, preview, templates, topics,
 clips, radio, playlists, files, log).
@@ -140,6 +142,10 @@ automatisch per Schlagwort, Videos, Dauer und Zeiten je Eintrag (`set_playlist`,
 **Alternativ per SSH** ohne Schlüssel in SignageCast: `ssh tvadmin@<IP> signagecast-mcp` (vorher einmal
 `ssh-copy-id tvadmin@<IP>`). Claude Code: `claude mcp add signagecast -- ssh -T tvadmin@<IP> signagecast-mcp`.
 Docker: `docker exec -i signagecast signagecast-mcp`.
+
+Seit 0.82 Kanalgruppen (`list_channel_groups`, `save_channel_group`, `delete_channel_group`) und die Sammelaktion
+`apply_to_channel_group` (Layout, Zeitplan, Videoquelle oder Ton in jeden Kanal der Gruppe – erst mit `preview: true` die
+betroffenen Kanäle zeigen lassen; vererbt wird nichts); Durchsage und Laufschrift auch an `groups`.
 
 Player nur lesen (`list_players`, seit 0.44: letzte Meldung, Anzeigemodus, Fernverwaltung). Seit 0.70 wartende Geräte auflisten (`list_pending_devices`, ohne Code) und mit dem Code vom Bildschirm annehmen (`accept_device`). Nicht möglich: das rote
 Notfall-Vollbild (bewusst – dafür gibt es das Durchsage-Pult), Speicherorte mit Zugangsdaten, Updates, Sicherungen, Befehle und Einstellungen für Player, Terminal, HA-Verbindung, Passwörter und Schlüssel, weitere Computer

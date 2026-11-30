@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.82.0 (unreleased)
+- **Channel groups:** under Channels › **Groups** a named selection of channels (e.g. “Waiting room”, “North site”); a
+  channel can be in several groups. Groups pass nothing on. They are for **bulk actions** (layout, schedule, video
+  source/playlist or sound written to every channel of the group after a preview “affects N channels” and a
+  confirmation – afterwards each channel keeps its own value), for **limiting accounts** with the role *Content* to
+  groups as well as channels (a channel added to the group later is included right away; deleting a group takes its
+  channels away and never means “all channels”; a limited account sees only its own groups and cannot use others), and
+  as a **target** for announcement, ticker and emergency screen. Only *Manage* creates, changes and deletes groups;
+  deleting keeps the channels and names the accounts still limited to the group. Also in the REST API
+  (`/api/v1/kanalgruppen`, bulk action `…/{group}/sammelaktion`, `groups` for ticker and announcement) and MCP
+  (`list_channel_groups`, `save_channel_group`, `delete_channel_group`, `apply_to_channel_group`; `groups` for
+  `announce`, `send_ticker`, `end_ticker`) with their usual rights (read only / read and write).
+- Groups are stored in the database (schema step 3) and are part of the backup. *Back to previous version* now first
+  builds the database back to the schema of that version (an older version refuses a newer schema); accounts limited by
+  groups get the channels of their groups as channel list (or none at all) so the older version never gives them all
+  channels.
+
 ## v0.81.1 (2026-11-30)
 - **Fix – installation ISO without the own admin on 19090:** since 0.75 a computer set up from the installation ISO got
   no account on 19090 – the installer had already created the user `tvadmin`, so the setup treated it like an existing

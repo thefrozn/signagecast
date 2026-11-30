@@ -143,6 +143,7 @@ PROTOKOLL_PFADE = {                                # Pfad -> Kennung der Aktion 
     "/api/galerie/umbenennen": "galerie_umbenennen",
     "/api/speicherorte": "speicherorte", "/api/speicherorte/holen": "medien_neu", "/api/galerie/abgleichen": "galerie_abgleichen",
     "/api/mediathek/datei": "mt_datei", "/api/mediathek/loeschen": "mt_loeschen", "/api/mediathek/zur-galerie": "mt_galerie",
+    "/api/gruppen": "gruppe", "/api/gruppen/sammel": "gruppe_sammel",
 }
 PROTOKOLL_MUSTER = [                               # (Muster, Kennung) – Kennung mit {0} = erste Gruppe
     (re.compile(r"/api/streams/([\w-]{11}|UC[\w-]{22})(?:/([a-z-]+))?"), "stream_{1}"),

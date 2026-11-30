@@ -480,12 +480,19 @@ async function einstellungenSeite(inhalt) {
 // zusätzlich zu Cockpit (aus, solange es kein Konto gibt). Passwort setzen beendet die Sitzungen dieses Kontos.
 async function kontenKarte(ziel, umzug = false) {   // umzug: in Cockpit, wenn 19090 läuft (tv.js umgezogen)
   const Z = T.zg, d = await holen("/api/konten");
+  const GR = ((await holen("/api/gruppen").catch(() => ({ gruppen: [] }))).gruppen) || [];   // seit 0.82: Kanalgruppen
   const url = `${d.https ? "https" : "http"}://${d.eigene_ip || location.hostname}:${d.port}`;
   const darf = ROLLE === "verwalten";                // seit 0.77: andere Rollen sehen die Zugänge nur
   // seit 0.78: Zugang mit „Inhalte“ auf Kanäle beschränken (keiner gewählt = alle) – nur, wenn es mehr als einen Kanal gibt
-  const kanalText = (k) => (k.kanaele || []).length ? Z.nurKanaele(kanalNamen(k.kanaele)) : Z.kanaeleAlle;
-  const kanalWahl = (k) => k.rolle !== "inhalte" || E.fernseher.length < 2 ? "" : `<details data-kwahl><summary>${esc(Z.kanaele)}: ${esc(kanalText(k))}</summary>
+  // seit 0.82 auch auf Kanalgruppen (Kanäle und Gruppen zusammen; beides leer = alle). Eine gelöschte Gruppe bleibt am
+  // Zugang stehen und zählt als leer – er bekommt dadurch nie alle Kanäle.
+  const grName = (id) => (GR.find((g) => g.id === id) || {}).name || T.gr.geloescht;
+  const kanalText = (k) => (k.kanaele || []).length || (k.gruppen || []).length
+    ? Z.nurKanaele([kanalNamen(k.kanaele || []), ...(k.gruppen || []).map((g) => T.gr.ziel + " " + grName(g))].filter((x) => x).join(", ")) : Z.kanaeleAlle;
+  const kanalWahl = (k) => k.rolle !== "inhalte" || (E.fernseher.length < 2 && !GR.length) ? "" : `<details data-kwahl><summary>${esc(Z.kanaele)}: ${esc(kanalText(k))}</summary>
       ${E.fernseher.map((t) => `<label class="abstand-r"><input type="checkbox" data-kkanal value="${esc(t.id)}" ${(k.kanaele || []).includes(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("")}
+      ${GR.length || (k.gruppen || []).length ? `<div><span class="leise abstand-r">${esc(T.gr.ziel)}:</span>${GR.concat((k.gruppen || []).filter((id) => !GR.some((g) => g.id === id)).map((id) => ({ id, name: T.gr.geloescht })))
+        .map((g) => `<label class="abstand-r"><input type="checkbox" data-kgruppe value="${esc(g.id)}" ${(k.gruppen || []).includes(g.id) ? "checked" : ""}> ${esc(g.name)}</label>`).join("")}</div>` : ""}
       <button class="knopf" data-kkanaele>${esc(T.speichern)}</button></details>`;
   const rollenWahl = (wahl) => Object.keys(Z.rollen).map((r) => `<option value="${r}"${r === wahl ? " selected" : ""}>${esc(Z.rollen[r])}</option>`).join("");
   const zeichnen = (konten, aktiv) => {
@@ -493,7 +500,7 @@ async function kontenKarte(ziel, umzug = false) {   // umzug: in Cockpit, wenn 1
       ${DOCKER || umzug ? "" : `<p>${esc(Z.kontenServer(url))} · <b>${esc(aktiv ? Z.kontenAktiv : Z.kontenAus)}</b>${aktiv ? ` · <a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>` : ""}</p>`}
       ${umzug ? `<p class="leise">${esc(Z.umzugKonten)}</p>` : ""}
       <div class="liste">${konten.map((k) => listenZeile({ daten: ` data-konto="${esc(k.name)}"`, name: esc(k.name),
-        info: [...(darf ? [] : [`<span>${esc(Z.rollen[k.rolle] || k.rolle)}${k.rolle === "inhalte" && (k.kanaele || []).length ? " · " + esc(kanalText(k)) : ""}</span>`]), ...(k.startpasswort ? [`<span class="leise">${esc(Z.kontoStart)}</span>`] : [])],
+        info: [...(darf ? [] : [`<span>${esc(Z.rollen[k.rolle] || k.rolle)}${k.rolle === "inhalte" && ((k.kanaele || []).length || (k.gruppen || []).length) ? " · " + esc(kanalText(k)) : ""}</span>`]), ...(k.startpasswort ? [`<span class="leise">${esc(Z.kontoStart)}</span>`] : [])],
         aktion: darf ? `<select data-krolle aria-label="${esc(Z.rolle)}">${rollenWahl(k.rolle)}</select>${kanalWahl(k)}
           <input type="password" data-kpw autocomplete="new-password" minlength="8" placeholder="${esc(Z.kontoPwSetzen)}" class="b150">
           <button class="knopf" data-ksetzen>${esc(T.speichern)}</button>
@@ -503,7 +510,7 @@ async function kontenKarte(ziel, umzug = false) {   // umzug: in Cockpit, wenn 1
       <div class="zeile"><label for="kPw">${esc(Z.kontoPw)}</label><input type="password" id="kPw" autocomplete="new-password" minlength="8"></div>
       <div class="zeile"><label for="kRolle">${esc(Z.rolle)}</label><select id="kRolle">${rollenWahl("verwalten")}</select></div>
       <ul class="leise">${Object.keys(Z.rollen).map((r) => `<li><b>${esc(Z.rollen[r])}</b>: ${esc(Z.rollenText[r])}</li>`).join("")}</ul>
-      ${E.fernseher.length > 1 ? `<p class="leise">${esc(Z.kanaeleText)}</p>` : ""}
+      ${E.fernseher.length > 1 || GR.length ? `<p class="leise">${esc(Z.kanaeleText)} ${esc(Z.gruppenText)}</p>` : ""}
       <div class="zeile"><button class="knopf haupt" id="kNeu">${esc(Z.kontoNeu)}</button></div>` : ""}</div>`;
     if (!darf) return;
     const los = (daten, text) => async (e) => aktion(e.target, async () => {
@@ -516,7 +523,8 @@ async function kontenKarte(ziel, umzug = false) {   // umzug: in Cockpit, wenn 1
       z.querySelector("[data-ksetzen]").onclick = los(() => ({ aktion: "passwort", name: n, passwort: z.querySelector("[data-kpw]").value }), Z.kontoPwGesetzt);
       z.querySelector("[data-krolle]").onchange = los(() => ({ aktion: "rolle", name: n, rolle: z.querySelector("[data-krolle]").value }), Z.rolleGesetzt);
       const kk = z.querySelector("[data-kkanaele]");
-      if (kk) kk.onclick = los(() => ({ aktion: "kanaele", name: n, kanaele: [...z.querySelectorAll("[data-kkanal]:checked")].map((c) => c.value) }), Z.kanaeleGesetzt);
+      if (kk) kk.onclick = los(() => ({ aktion: "kanaele", name: n, kanaele: [...z.querySelectorAll("[data-kkanal]:checked")].map((c) => c.value),
+                                         gruppen: [...z.querySelectorAll("[data-kgruppe]:checked")].map((c) => c.value) }), Z.kanaeleGesetzt);
       const l = z.querySelector("[data-kloeschen]");
       if (l) l.onclick = (e) => { if (confirm(Z.kontoLoeschenFrage(n))) los(() => ({ aktion: "loeschen", name: n }), Z.kontoGeloescht)(e); };
     }

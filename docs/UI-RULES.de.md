@@ -117,3 +117,9 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
 14. **Medien › Playlists** (seit 0.73, vorher *Galerien*) ist ein Ding mit Liste und Detailseite (Übersicht mit
     *Wiedergabe*, Einträge, Zeitleiste, Verlauf). Dauer und Zeiten eines Eintrags sind Eigenschaften der Playlist, also im Reiter
     Einträge (Klick auf den Eintrag), nicht an der Datei. Gezeigt wird eine Playlist mit dem Layout-Baustein *Playlist*. Die globale Option *Videos umwandeln* steht unter Einstellungen › System › Zustand.
+15. **Kanäle › Gruppen** (seit 0.82) – Kanalgruppen sind ein Ding mit Liste und Detailseite (Übersicht, Kanäle,
+    Sammelaktionen, Verlauf; Löschen unten mit den Zugängen, die auf die Gruppe beschränkt sind). Entscheidungsbaum Punkt 1:
+    man legt mehrere an und verwaltet sie, sie gehören zu den Kanälen → zweite Ebene unter *Kanäle*, kein Hauptpunkt. Eine
+    Gruppe vererbt nichts; Sammelaktionen sind ein Reiter der Gruppe (einmalige Handlung am Ding). Gruppen als Ziel wählt
+    man dort, wo Durchsage, Laufschrift oder Notfall-Vollbild gesendet werden; Gruppen als Beschränkung eines Zugangs unter
+    *Konten & Zugang*.
