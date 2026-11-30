@@ -8,6 +8,9 @@ layouts, look at a preview picture, put a layout on a TV, send a ticker message 
 manage streams and data sources – in plain language, e.g. *“Make a calm layout for the waiting room with our logo and
 the opening hours as ticker, show me a preview, then put it on the TV in the waiting room from 8 to 18 o'clock.”*
 
+
+> Since 0.80 the same tools are also a REST API for your own programs: [API.md](API.md) (`/api/v1` on port 19090, https,
+> bearer token). / Seit 0.80 gibt es dieselben Werkzeuge auch als REST-API für eigene Programme.
 ## Connect a computer (since 0.40) – in the admin, home network only
 
 **Settings → AI assistants → Connect a computer**: give the computer a name, choose the program and whether it may

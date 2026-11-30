@@ -32,6 +32,7 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Storage location | Speicherort | An SMB/WebDAV/server folder used in file dialogs. | Freigabe, Laufwerk |
 | Remote site | Fernstandort | A place outside the home network reached via Tailscale/Headscale. | VPN |
 | Account | Zugang | A login for a person or computer (panel, AI assistant, admin). Anmeldung für Person oder Computer. | Access (EN), Konto (DE, for machines / für Rechner), Benutzer |
+| API token | API-Token | Key for your own programs on the REST API /api/v1 (since 0.80): read only or read and write, optional expiry, shown once. Schlüssel für eigene Programme an der REST-API: nur lesen oder lesen und schreiben, Ablauf optional, einmal sichtbar. | API key, Zugangsschlüssel |
 | Role | Rolle | What an admin account may do (since 0.77): Manage, Content, Read only; Content can be limited to channels (since 0.78). Was ein Zugang der Verwaltung darf: Verwalten, Inhalte, Nur lesen; Inhalte lässt sich auf Kanäle beschränken. | Rechte (for the panel / für das Pult), Gruppe |
 | Backup | Sicherung | Encrypted copy of all settings. | Export |
 | Log | Protokoll | List of changes and events. | Verlauf (page-wide / seitenweit) |

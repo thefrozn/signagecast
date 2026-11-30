@@ -249,6 +249,13 @@ Alternatively over SSH: `claude mcp add signagecast -- ssh -T tvadmin@<IP> signa
 layouts, look at preview pictures, assign layouts and schedules, send tickers and announcements, upload pictures,
 manage streams and data sources – not updates, backups, players or secrets. Details: [MCP.md](MCP.md).
 
+### Own programs: REST API (since 0.80)
+For your own programs and automations there is a REST API with the same scope as the MCP server:
+**Settings → Accounts & access → API for your own programs** – switch it on (it is off by default) and create a token
+(*read only* or *read and write*, optional expiry). The token is shown once; *Revoke* stops it at once. Address
+`https://<IP>:19090/api/v1/…`, https only (not in the Docker container). Changes are logged as “API &lt;name&gt;”.
+Details and examples: [API.md](API.md).
+
 ### Who changed what? (since 0.38)
 System → *Log*: every change in the admin (with the Cockpit user), at the announcement panel, via webhook and by
 SignageCast itself (updates, picture check, internet outages). Only kind and area, never values – no passwords, no
@@ -603,6 +610,11 @@ mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht 
 
 Cockpit bleibt in jedem Fall – für das System und als Rettungsweg für die Zugänge. Das Linux-Passwort von `tvadmin` (Cockpit) und das Passwort des Zugangs `tvadmin`
 (19090) sind getrennt – ändern des einen ändert das andere nicht.
+
+**API für eigene Programme (seit 0.80):** Einstellungen → Konten & Zugang → *API für eigene Programme* einschalten
+(Standard: aus), Token erstellen (*nur lesen* oder *lesen und schreiben*, Ablauf optional; nur einmal sichtbar,
+*Widerrufen* sperrt sofort). Adresse `https://<IP>:19090/api/v1/…`, nur https (im Docker-Container nicht). Umfang wie
+die KI-Assistenten; Änderungen im Protokoll als „API &lt;Name&gt;“. Mehr: [API.md](API.md).
 
 **Passwort eines Zugangs vergessen:** Proxmox/Debian/ISO über Cockpit (9090) anmelden und unter Konten & Zugang ein
 neues Passwort setzen – oder als root `/etc/signagecast/verwaltung.json` löschen und `systemctl restart signagecast`

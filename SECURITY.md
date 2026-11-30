@@ -24,7 +24,7 @@ before reporting – the problem may already be fixed.
 |---|---|---|---|
 | 8080 | Data service (TV page, admin API) | **127.0.0.1 only** | admin API: header `X-SignageCast: 1` (sent only by Cockpit and the Docker admin); TV page and its files open |
 | 9090 | Cockpit (admin, LXC/server) | home network | Cockpit sign-in (Linux account) |
-| 19090 | Own admin (`app/verwaltung.py`): Docker/Podman (http) and, since 0.75, LXC/VM/ISO (https, only once an account exists) | home network | named accounts (PBKDF2), session cookie (HttpOnly, SameSite=Strict, Secure on https); Docker start password in the container log until changed; 20 login attempts per minute and address |
+| 19090 | Own admin (`app/verwaltung.py`): Docker/Podman (http) and, since 0.75, LXC/VM/ISO (https, only once an account exists) | home network | named accounts (PBKDF2), session cookie (HttpOnly, SameSite=Strict, Secure on https); Docker start password in the container log until changed; 20 login attempts per minute and address; since 0.80 the REST API `/api/v1` (https only, off by default, bearer tokens stored as SHA-256, read-only or read-and-write, optional expiry, 120 requests per minute per token, wrong tokens slowed per address; same scope as MCP) |
 | 8890 | Devices, webhook, announcement panel, MCP | home network (remote sites via Tailscale/Headscale) | per path, see below |
 | 8888 | MediaMTX: video stream for the TVs | home network | none (the stream is meant for the screens) |
 | 9222 + n | Chromium DevTools of the render chain | **127.0.0.1 only** | none |
@@ -69,6 +69,6 @@ vorher die JSON-Dateien). In Sicherungen nur *mit Zugangsdaten*; die alten Datei
 oder automatisch).
 
 **Ports:** Datendienst 8080 und die DevTools der Render-Kette nur an 127.0.0.1; Cockpit 9090 und die eigene Verwaltung
-19090 (Docker per http, sonst seit 0.75 per https und erst, wenn es einen Zugang gibt) mit eigener Anmeldung; 8890 für Geräte, Webhook, Durchsage-Pult und MCP – jede Anfrage prüft eine Stelle
+19090 (Docker per http, sonst seit 0.75 per https und erst, wenn es einen Zugang gibt) mit eigener Anmeldung – dort seit 0.80 auch die REST-API `/api/v1` (nur https, Standard aus, Tokens nur als SHA-256, 120 Anfragen je Minute und Token, Umfang wie MCP); 8890 für Geräte, Webhook, Durchsage-Pult und MCP – jede Anfrage prüft eine Stelle
 (`app/zugang.py`) je Pfad (Schlüssel, Sitzung mit Rechten, signierte Anfragen); 8888 ist der Videostream für die
 Fernseher. Die Tabellen oben gelten genauso.

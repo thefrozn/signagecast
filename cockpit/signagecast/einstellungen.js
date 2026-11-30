@@ -524,11 +524,74 @@ async function kontenKarte(ziel, umzug = false) {   // umzug: in Cockpit, wenn 1
   zeichnen(d.konten, d.aktiv);
 }
 
+// Öffentliche API /api/v1 (seit 0.80): Schalter und Tokens – eigener Zugangstyp neben den KI-Assistenten (UI-RULES Punkt 5:
+// Unterobjekt von „Konten & Zugang“, Schalter in derselben Kachel). Token nur einmal sichtbar, gespeichert nur als Prüfwert.
+async function apiKarte(ziel) {
+  const A = T.zg.api;
+  let d = await holen("/api/api-zugang"), ergebnis = null;
+  const url = `https://${d.eigene_ip || location.hostname}:${d.port}/api/v1`;
+  const zeichnen = () => {
+    if (!d.verfuegbar) {
+      ziel.innerHTML = `<div class="karte"><h2>${esc(A.titel)}</h2><p class="leise">${esc(A.text)}</p><p>${esc(DOCKER ? A.nichtDocker : A.keineDb)}</p></div>`;
+      return;
+    }
+    ziel.innerHTML = `<div class="karte"><h2>${esc(A.titel)}</h2><p class="leise">${esc(A.text)}</p>
+      <p><a href="https://github.com/thefrozn/signagecast/blob/main/docs/API.md" target="_blank" rel="noopener">${esc(A.anleitung)}</a></p>
+      <div class="zeile"><label><input type="checkbox" id="apiAn" ${d.an ? "checked" : ""}> <b>${esc(A.schalter)}</b></label></div>
+      ${d.an ? `<p>${esc(A.adresse)}: <code>${esc(url)}</code> · ${esc(A.beschreibung)}: <code>${esc(url)}/openapi.json</code></p>` : ""}
+      ${ergebnis ? `<div class="karte"><h3>✓ ${esc(A.fertig(ergebnis.name))}</h3>
+        <div class="zeile"><textarea readonly rows="2" class="mono" id="apiToken">${esc(ergebnis.token)}</textarea><button class="knopf" id="apiKopieren">${esc(A.kopieren)}</button></div>
+        <p class="warn">⚠ ${esc(A.einmal)}</p><p class="leise">${esc(A.aufruf)}</p>
+        <textarea readonly rows="2" class="mono">${esc(`curl -k -H "Authorization: Bearer ${ergebnis.token}" ${url}/status`)}</textarea></div>` : ""}
+      <h3>${esc(A.tokens)}</h3>
+      ${d.tokens.length ? `<div class="tabelle-rahmen"><table class="tabelle"><thead><tr><th>${esc(A.name)}</th><th>${esc(A.recht)}</th><th>${esc(A.zuletzt)}</th><th></th></tr></thead><tbody>
+        ${d.tokens.map((x) => `<tr><td><b>${esc(x.name)}</b><br><span class="leise mono">${esc(x.anfang)}…</span> <span class="leise">· ${esc(A.erstellt)} ${esc(x.erstellt)}</span></td>
+          <td>${esc(A.rechte[x.recht] || x.recht)}<br><span class="${x.abgelaufen ? "schlecht" : "leise"}">${esc(x.abgelaufen ? A.abgelaufen + " " + x.ablauf : x.ablauf || A.ohneAblauf)}</span></td>
+          <td>${esc(x.zuletzt || A.nie)}</td>
+          <td><button class="knopf gefahr" data-apiweg="${esc(x.id)}">${esc(A.widerrufen)}</button></td></tr>`).join("")}</tbody></table></div>`
+        : `<p class="leise">${esc(A.keine)}</p>`}
+      <h3>${esc(A.neu)}</h3>
+      <div class="zeile"><label for="apiName">${esc(A.name)}</label><input type="text" id="apiName" maxlength="30" placeholder="${esc(A.namePlatz)}"></div>
+      <div class="zeile"><label for="apiRecht">${esc(A.recht)}</label><select id="apiRecht">
+        ${d.rechte.map((r) => `<option value="${r}">${esc(A.rechte[r])}</option>`).join("")}</select></div>
+      <div class="zeile"><label for="apiAblauf">${esc(A.ablauf)}</label><input type="date" id="apiAblauf"></div>
+      <div class="zeile"><button class="knopf haupt" id="apiNeu">${esc(A.neu)}</button></div></div>`;
+    $("#apiAn").onchange = (e) => aktion(e.target, async () => {
+      d = Object.assign(d, await senden("/api/api-zugang", { aktion: "an", wert: e.target.checked }));
+      zeichnen();
+    }, A.geschaltet);
+    $("#apiNeu").onclick = (e) => aktion(e.target, async () => {
+      const r = await senden("/api/api-zugang", { aktion: "neu", name: $("#apiName").value.trim(), recht: $("#apiRecht").value, ablauf: $("#apiAblauf").value });
+      d = Object.assign(d, r);
+      ergebnis = { name: r.neu.name, token: r.token };
+      zeichnen();
+    }, null);
+    if ($("#apiKopieren")) $("#apiKopieren").onclick = async () => {
+      const f = $("#apiToken");
+      f.select();
+      try { await navigator.clipboard.writeText(f.value); } catch (_) { document.execCommand("copy"); }
+      $("#apiKopieren").textContent = A.kopiert;
+    };
+    ziel.querySelectorAll("[data-apiweg]").forEach((k) => {
+      k.onclick = () => {
+        const x = d.tokens.find((y) => y.id === k.dataset.apiweg);
+        if (!x || !confirm(A.widerrufenFrage(x.name))) return;
+        aktion(k, async () => {
+          d = Object.assign(d, await senden("/api/api-zugang", { aktion: "entfernen", id: x.id }));
+          ergebnis = null;
+          zeichnen();
+        }, A.widerrufen_ok);
+      };
+    });
+  };
+  zeichnen();
+}
+
 // ---------- Konten & Zugang (seit 0.65): alle Anmeldungen bei SignageCast an einer Stelle ----------
 // Zugangsdaten zu fremden Diensten (HA-Token, Telegram, SMB, YouTube-API, Tailscale) bleiben bei ihrer Verbindung; hier nur der Weg dorthin.
 async function zugangSeite(inhalt) {
   const Z = T.zg;
-  inhalt.innerHTML = `<div id="zgVerw"></div><div id="zgKonten"></div><div id="zgPult"></div><div id="zgKi"></div><div id="zgWh"></div>
+  inhalt.innerHTML = `<div id="zgVerw"></div><div id="zgKonten"></div><div id="zgPult"></div><div id="zgKi"></div><div id="zgApi"></div><div id="zgWh"></div>
     <div class="karte"><h2>${esc(Z.andere)}</h2><p class="leise">${esc(Z.andereText)}</p>
       <ul>${Object.entries(Z.dienste).map(([k, t]) => `<li><a href="#${k}">${esc(t)}</a></li>`).join("")}</ul></div>`;
   if (EIGEN) await verbindung($("#zgVerw"), "zugang");
@@ -538,6 +601,7 @@ async function zugangSeite(inhalt) {
   if (ROLLE !== "verwalten") return;                  // seit 0.77: andere Rollen ändern hier nur ihr eigenes Passwort
   await pultSeite($("#zgPult"), "zugaenge");
   await kiSeite($("#zgKi"), "zugaenge");
+  await apiKarte($("#zgApi"));
   await webhookKarte($("#zgWh"));
 }
 
