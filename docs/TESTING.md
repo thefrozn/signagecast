@@ -35,7 +35,7 @@ Things that could not be tested on real hardware are marked as *untested* in the
 ## Deutsch
 
 - **Automatisch bei jedem Push (öffentlich):** `sh werkzeug/tests.sh` – alle Python-Tests in `tests/` (seit 0.82.0:
-  850), Übersetzbarkeit, shellcheck; dazu `tests/endpunkte_erwartet.json` mit der Antwort jedes API-Wegs. Läuft auf
+  883), Übersetzbarkeit, shellcheck; dazu `tests/endpunkte_erwartet.json` mit der Antwort jedes API-Wegs. Läuft auf
   GitHub Actions samt Probestart des Container-Images; die Protokolle sind öffentlich.
 - **Vor jedem Release auf frischen Test-Instanzen:** Update von der Vorversion (Proxmox-LXC und Docker auf demselben
   Datenträger), Browser-Test ohne JavaScript-Fehler, Test der neuen Funktion über die echten Ports (auch was abgelehnt
