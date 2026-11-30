@@ -19,6 +19,8 @@
 // - Internet weg (seit 0.38, daten.offline vom Datendienst): keine Live-Kameras und keine Einspieler aus dem Netz,
 //   stattdessen alle eigenen Medien im Kreis (ersatz.medien) oder – ohne Medien – ein ruhiges Bild passend zur Tageszeit
 //   (ersatz.bild, liegt lokal). Keine Fehlermeldung am Fernseher, keine Strikes. Ist das Netz zurück, geht es normal weiter.
+//   Seit 0.81 laufen Einspieler aus Playlists auch offline (ihre Dateien liegen lokal bzw. in der Offline-Kopie des
+//   Players): ist einer fällig, kommt er vor dem nächsten eigenen Medium; Einspieler aus dem Netz bleiben offline aus.
 // Zeit: Abweichung zur Zeitquelle (NTP, vom Datendienst gemessen) und optionale Zeitzone – für Uhr, Takt, Einspieler
 const ZEIT = { abweichung: 0, zone: null };
 function jetztMs() { return Date.now() + ZEIT.abweichung; }
@@ -98,15 +100,16 @@ class LivePlayer {
   gut(stufe) { return STUFEN.indexOf(stufe) >= STUFEN.indexOf(this.regeln.mindeststufe); }
 
   // Fälliger Einspieler: Minute passt, in den ersten 50 s der Minute, im Zeitfenster, für diese Minute noch nicht gespielt
-  faelligPruefen() {                      // ohne „gespielt“ zu markieren
+  faelligPruefen(nurLokal = false) {      // ohne „gespielt“ zu markieren
     const merk = this.gespielt; this.gespielt = Object.assign({}, merk);
-    const e = this.faellig(); this.gespielt = merk; return !!e;
+    const e = this.faellig(nurLokal); this.gespielt = merk; return !!e;
   }
 
-  faellig() {
+  faellig(nurLokal = false) {               // nurLokal (offline, seit 0.81): nur Einspieler aus Playlists
     const o = ortszeit(), hhmm = String(o.h).padStart(2, "0") + ":" + String(o.m).padStart(2, "0");
     if (o.s >= 50) return null;
     for (const e of this.einspielerListe) {
+      if (nurLokal && e.art !== "playlist") continue;
       const drin = e.von <= e.bis ? hhmm >= e.von && hhmm <= e.bis : hhmm >= e.von || hhmm <= e.bis;
       const schluessel = `${e.id} ${o.tag} ${hhmm}`;
       if (e.minuten.includes(o.m) && drin && !this.gespielt[schluessel]) { this.gespielt[schluessel] = 1; return e; }
@@ -223,6 +226,10 @@ class LivePlayer {
     const e = this.einspieler;
     if (e && !e.medium && (e.art === "youtube" || /^https?:/i.test(e.url || ""))) this.einspielerEnde();   // braucht das Netz
     const m = (this.ersatz && this.ersatz.medien) || [];
+    if (!this.einspieler) {                            // seit 0.81: fälliger Einspieler aus einer Playlist vor dem nächsten Medium
+      const f = this.faellig(true);
+      if (f) this.einspielerStarten(f);
+    }
     if (!this.einspieler && m.length) this.medienStart(m);
     if (this.einspieler) return false;                 // eigenes Medium läuft wie ein Einspieler (siehe unten)
     return this.ersatzBild();
@@ -245,9 +252,9 @@ class LivePlayer {
   tick() {
     const T = this.texte();
     if (this.offline && !this.aus && this.ersatzTick()) return;
-    if (!this.einspieler && !this.aus && this.medienModus === "medien" && this.medien.length && !this.faelligPruefen()) this.medienStart();
-    if (!this.einspieler && !this.aus && !this.offline) {
-      const e = this.faellig();
+    if (!this.einspieler && !this.aus && this.medienModus === "medien" && this.medien.length && !this.faelligPruefen(this.offline)) this.medienStart();
+    if (!this.einspieler && !this.aus) {               // offline (seit 0.81) nur Einspieler aus Playlists
+      const e = this.faellig(this.offline);
       if (e) this.einspielerStarten(e);
     }
     if (this.einspieler) {

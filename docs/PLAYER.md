@@ -124,8 +124,9 @@ says *not possible – create a new image*.
   is gone, now triggered by the player itself.
 - **Announcements, tickers sent by webhook and the emergency screen do not work offline.** They need the server; one
   that was showing when the connection broke is hidden.
-- **Clips do not start offline** – none at all, also not clips from a playlist whose files are in the copy.
-  The video window keeps its own media or playlist.
+- **Clips offline (since 0.81):** clips from a **playlist** keep running at their minutes – their files are in the copy;
+  a clip that is due comes before the next own medium, as online. Clips from the net (tagesschau, YouTube, video
+  address) do not start offline.
 - **Symbol:** while the player shows the copy, a crossed-out globe stands at the top right.
 - **Back online:** the page asks every 15 s; the next answer comes from the server again – changes arrive within a
   minute, without a restart and without the page reloading (it only rebuilds when the layout changed).
@@ -422,8 +423,9 @@ auf ihrer Karte steht *nicht möglich – dafür ein neues Image erstellen*.
   Server auslöst, wenn das Internet weg ist; jetzt löst sie der Player selbst aus.
 - **Durchsagen, Meldungen per Webhook und der Notfallbildschirm funktionieren offline nicht.** Sie brauchen den
   Server; was beim Abbruch gerade zu sehen war, wird ausgeblendet.
-- **Einspieler starten offline nicht** – gar keine, auch nicht aus einer Playlist, deren Dateien in der Kopie liegen.
-  Das Videofenster zeigt weiter eigene Medien bzw. die Playlist.
+- **Einspieler offline (seit 0.81):** Einspieler aus einer **Playlist** laufen zu ihren Minuten weiter – ihre Dateien
+  liegen in der Kopie; ein fälliger Einspieler kommt wie online vor dem nächsten eigenen Medium. Einspieler aus dem Netz
+  (tagesschau, YouTube, Video-Adresse) starten offline nicht.
 - **Symbol:** Solange der Player die Kopie zeigt, steht oben rechts eine durchgestrichene Weltkugel.
 - **Wieder verbunden:** Die Seite fragt alle 15 s; die nächste Antwort kommt wieder vom Server – Änderungen sind
   innerhalb einer Minute da, ohne Neustart und ohne dass die Seite neu lädt (sie baut nur bei geändertem Layout neu).

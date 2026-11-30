@@ -173,7 +173,8 @@ public (radio, original sound, clips, own videos) needs a licence from your musi
 ### When the internet is gone (since 0.38)
 Nothing to set up. If YouTube is not reachable (checked once a minute, two failures in a row), the video window shows
 all your own media in a loop – upload a few calm pictures under *Media* for this – or, without media, a calm picture
-matching the time of day. No error appears on the TV; streams get no strikes. Overview → *Internet* shows the state;
+matching the time of day. Clips from a playlist still run at their minutes (since 0.81), clips from the net do not.
+No error appears on the TV; streams get no strikes. Overview → *Internet* shows the state;
 under Settings → Notifications the event *Internet not reachable* sends a message (via Home Assistant it arrives right
 away, Telegram/e-mail usually only with the all-clear, which names the period).
 
@@ -663,7 +664,8 @@ Geschäftsvorlagen (Praxis, Firma, Hotel, Fitness/Verein) sind so voreingestellt
 nicht-gewerbliche Nutzung – an gewerblichen oder öffentlichen Orten eigene Medien zeigen oder die Rechte selbst klären.
 
 Seit 0.38: **Internet weg** – das Videofenster zeigt eigene Medien im Kreis (ohne Medien ein ruhiges Bild zur
-Tageszeit) statt Schwarz oder Fehler, keine Strikes; Kachel *Internet* in der Übersicht, Ereignis „Internet nicht
+Tageszeit) statt Schwarz oder Fehler, keine Strikes; Einspieler aus Playlists laufen weiter (seit 0.81), solche aus dem Netz
+nicht; Kachel *Internet* in der Übersicht, Ereignis „Internet nicht
 erreichbar“ (die Entwarnung nennt den Zeitraum). **Bildprüfung** – alle 2 min ein Miniaturbild je laufendem Fernseher:
 schwarz oder (mit sichtbarer Uhr) stehend, dreimal hintereinander → TV-Seite neu laden, beim nächsten Mal Wiedergabe neu
 starten und melden. **Änderungsprotokoll** (Einstellungen → System → Protokoll: wer, wann, was – nie Werte), **Layout-Versionen**
