@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.79.0 (2026-11-30)
+- **Database (SQLite) for selected data:** the change log, layout versions, admin accounts (19090), connected AI
+  computers, the media library catalogue, playlists and their entries now live in one file
+  `/var/lib/signagecast/signagecast.db` (Docker: `/data/signagecast.db`, mode 600) instead of separate JSON files.
+  Everything else stays JSON. Nothing changes in the admin or the API – same data, same answers.
+- Writing is all-or-nothing (transactions, WAL): a power cut or crash in the middle of a change leaves the previous
+  state, never half a file. The log adds one entry instead of rewriting 500. At every start the database is checked
+  (`integrity_check`); a problem shows under *To do*. Schema with a version number and step-by-step migrations for
+  later releases. Only one module (`app/datenbank.py`) speaks SQL.
+- **Update without intervention:** the first start moves the JSON files in one transaction; the old files stay as
+  `*.vor-sqlite` (removed one release later at the earliest). If a file cannot be read, nothing is moved and
+  SignageCast keeps working with the files as before (message under *To do*). `verwaltung.json` stays as a small marker
+  without secrets, so the documented way for a forgotten password still works: delete it and restart.
+- **Backups** contain the database, copied with SQLite's backup API (never the running file); without credentials the
+  accounts and AI computers are left out. Restoring takes the database from the backup; backups from 0.78 and earlier
+  (JSON) restore as before.
+- **Tested:** 814 automatic tests (25 new: database, transaction broken off by a killed process, damaged file,
+  migrations, move all-or-nothing, backups both ways, password reset, no SQL outside `datenbank.py`). Move with copies of
+  real data from two installations: every area identical before and after (0.01 s). Proxmox LXC: fresh 0.78.1 → this
+  version, `tvadmin` signs in before and after, second update moves nothing again, deleting `verwaltung.json` resets the
+  accounts; existing test system with accounts (role and channel list kept, 19090 sign-in). Docker: 0.78.1 image → new
+  image on the same volume; backup from 0.78.1 and from this version each restored on a fresh container (accounts sign
+  in, playlists, layouts, log). Real Pi image in the ARM64 emulator against this server: offline copy complete
+  (playlists now from the database), server stopped, cold start – picture and video keep alternating, back online
+  without restart. Admin pages over 19090 without JavaScript errors. Measured against 0.78.1 on the same
+  machine, alternating, two runs each: stream 89.9 % CPU / 872 MB (0.78.1: 88.7 % / 852 MB), 25 fps, no lost frames;
+  direct mode 70.9 % / 593 MB (72.1 % / 592 MB), 60 fps, no stutter over 50 ms.
+
 ## v0.78.1 (2026-11-30)
 - **Player agent split into modules** (no new function): `player/agent.py` (2383 lines) is now the package
   `player/agent/` – basis, display, connection, remote maintenance, remote site, hotspot, offline copy, player, start
