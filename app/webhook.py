@@ -273,35 +273,43 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
 
     def pult_aufruf(self, daten, z, erlaubt):
         """Warteschlange des Aufrufsystems (seit 0.83): GET Liste (mit Namen – nur hier, nur im Speicher), POST Aktion.
-        Ein auf Fernseher beschränkter Zugang sieht nur Ziele, deren Kanäle ganz bei ihm liegen, und deren Einträge.
-        Nichts davon ins Protokoll (Namen)."""
+        Ein auf Fernseher beschränkter Zugang sieht nur Ziele, die Kanäle haben und deren Kanäle alle bei ihm liegen, und
+        nur deren Einträge (keine ohne Ziel). Nichts davon ins Protokoll (Namen)."""
         cfg, alle = aufruf_cfg(), [t["id"] for t in einst()["fernseher"]]
-        ziele = [x for x in cfg["ziele"] if not z["fernseher"] or set(AR.ziel_kanaele(x, alle)) <= erlaubt]
+        frei = not z["fernseher"]
+        ziele = [x for x in cfg["ziele"] if frei or (lambda k: bool(k) and k <= erlaubt)(set(AR.ziel_kanaele(x, alle)))]
         sichtbar = {x["id"] for x in ziele}
         if self.command == "POST":
             a, eid = daten.get("aktion"), str(daten.get("id") or "")
             try:
-                if a != "neu" and not any(e["id"] == eid for e in AR.liste(False, sichtbar)):
-                    raise AR.Fehler("ar_unbekannt")
                 ziel = daten.get("ziel") or None
-                if ziel is not None and ziel not in sichtbar:
+                if ziel is not None and (not isinstance(ziel, str) or ziel not in sichtbar):
                     raise AR.Fehler("ar_ziel")
                 if a == "neu":
+                    if not frei and not ziel:
+                        raise AR.Fehler("ar_ziel")      # beschränkt: nur mit eigenem Ziel (sonst sähe er den Eintrag nicht)
                     x = AR.neu(dict(daten, ziel=ziel or ""), cfg)
                     if daten.get("sofort"):
-                        AR.aufrufen(x["id"], cfg, alle, einst()["sprache"] or "de", erlaubt=None if not z["fernseher"] else erlaubt)
-                elif a in ("aufrufen", "erneut"):
-                    AR.aufrufen(eid, cfg, alle, einst()["sprache"] or "de", ziel=ziel, erlaubt=None if not z["fernseher"] else erlaubt)
-                elif a == "erledigt":
-                    AR.erledigt(eid)
-                elif a == "loeschen":
-                    AR.loeschen(eid)
+                        try:
+                            AR.aufrufen(x["id"], cfg, alle, einst()["sprache"] or "de", erlaubt=None if frei else erlaubt)
+                        except M.Meldung:
+                            AR.loeschen(x["id"])        # gescheitert: nichts (keinen Namen) in der Schlange lassen
+                            raise
                 else:
-                    raise AR.Fehler("ar_unbekannt")
+                    if not any(e["id"] == eid for e in AR.liste(False, None if frei else sichtbar, ohne_ziel=frei)):
+                        raise AR.Fehler("ar_unbekannt")
+                    if a in ("aufrufen", "erneut"):
+                        AR.aufrufen(eid, cfg, alle, einst()["sprache"] or "de", ziel=ziel, erlaubt=None if frei else erlaubt)
+                    elif a == "erledigt":
+                        AR.erledigt(eid)
+                    elif a == "loeschen":
+                        AR.loeschen(eid)
+                    else:
+                        raise AR.Fehler("ar_unbekannt")
             except M.Meldung as f:
                 return self.antwort(200, {"ok": False, "code": f.code, "p": getattr(f, "p", {})})
         return self.antwort(200, {"ok": True, "an": cfg["an"], "anzeige": cfg["anzeige"], "ziele": [{"id": x["id"], "name": x["name"]} for x in ziele],
-                                  "eintraege": AR.liste(True, sichtbar)})
+                                  "eintraege": AR.liste(True, None if frei else sichtbar, ohne_ziel=frei)})
 
     def mcp(self, pfad, n, x):
         """MCP im Heimnetz (seit 0.40): nur für verbundene Computer (Einstellungen → KI-Assistenten).
@@ -468,7 +476,7 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
             antwort = json.dumps(player_antwort(g, bericht, self.client_address[0])).encode()
             typ = "application/json"
         elif pfad == "/player/bild" and (roh[:2] == b"\xff\xd8" or roh[:8] == b"\x89PNG\r\n\x1a\n"):   # PNG seit 0.36 (grim ohne JPEG)
-            PL.datei_ablegen(g, ".jpg", roh)
+            PL.bild_ablegen(g, roh)                    # seit 0.83 nur im Speicher (kann einen Aufruf mit Namen zeigen)
             antwort, typ = b'{"ok": true}', "application/json"
         elif pfad == "/player/protokoll":
             PL.datei_ablegen(g, ".log", roh[-300_000:])

@@ -106,7 +106,7 @@ def ds_melden():
 def aufruf_cfg():
     """Einstellungen des Aufrufsystems (seit 0.83) samt Stimme des Pults."""
     p = einst()["pult"]
-    return dict(p["aufruf"], stimme=p["stimme"])
+    return dict(p["aufruf"], stimme=p["stimme"], sprache=einst()["sprache"] or "de")
 
 
 AR.bei_aenderung(lambda: ds_melden())
@@ -419,11 +419,18 @@ class KanaeleRouten:
         if a == "neu":
             x = AR.neu(d, cfg)
             if d.get("sofort"):
-                x = AR.aufrufen(x["id"], cfg, alle, einst()["sprache"] or "de")
+                try:
+                    x = AR.aufrufen(x["id"], cfg, alle, einst()["sprache"] or "de")
+                except M.Meldung:
+                    AR.loeschen(x["id"])              # gescheitert: nichts (keinen Namen) in der Schlange lassen
+                    raise
             return {"eintrag": x}
         eid = str(d.get("id") or "")
         if a in ("aufrufen", "erneut"):
-            return {"eintrag": AR.aufrufen(eid, cfg, alle, einst()["sprache"] or "de", ziel=d.get("ziel") or None)}
+            ziel = d.get("ziel") or None
+            if ziel is not None and not isinstance(ziel, str):
+                raise M.Meldung("ar_ziel")
+            return {"eintrag": AR.aufrufen(eid, cfg, alle, einst()["sprache"] or "de", ziel=ziel)}
         if a == "erledigt":
             return {"eintrag": AR.erledigt(eid)}
         if a == "loeschen":

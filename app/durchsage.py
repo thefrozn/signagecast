@@ -119,7 +119,8 @@ def sprechen_speicher(text, stimme, mit_gong=False):
     stdout (--output_raw), der Text geht über stdin – es entsteht keine Datei. -> WAV als Bytes."""
     modell = os.path.join(ORDNER, stimme + ".onnx")
     import json
-    rate = int(json.load(open(modell + ".json", encoding="utf-8"))["audio"]["sample_rate"])
+    with open(modell + ".json", encoding="utf-8") as f:
+        rate = int(json.load(f)["audio"]["sample_rate"])
     r = subprocess.run([piper_pfad(), "--model", modell, "--output_raw", "--quiet", "--length_scale", "1.15", "--sentence_silence", "0.3"],
                        input=text.encode(), capture_output=True, timeout=60, env={"LD_LIBRARY_PATH": os.path.dirname(piper_pfad())})
     if r.returncode or not r.stdout:

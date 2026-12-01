@@ -270,7 +270,11 @@ async function aufrufListe(d) {
     return `<li class="${x.status}"><span class="text"><span class="wer">${esc(wer)}</span><br><span class="leise">${esc(zielName(x.ziel) ? "→ " + zielName(x.ziel) + " · " : "")}${esc(st)}</span></span>
       <span class="knoepfe">${x.status === "erledigt" ? "" : b(x.status === "aufgerufen" ? "erneut" : "aufrufen", x.status === "aufgerufen" ? T.erneut : T.aufrufen)}${x.status === "erledigt" ? "" : b("erledigt", T.erledigt)}${b("loeschen", "✕ " + T.weg)}</span></li>`;
   }).join("") : `<li class="leise">${esc(T.arLeer)}</li>`;
-  for (const k of document.querySelectorAll("#arListe button")) k.onclick = () => arAktion({ aktion: k.dataset.a, id: k.dataset.id, ziel: $("#arZiel").value || undefined });
+  // Beim Aufrufen gilt das Ziel des Eintrags; das oben gewählte nur für Einträge ohne Ziel (sonst ruft man leicht in den falschen Raum)
+  for (const k of document.querySelectorAll("#arListe button")) k.onclick = () => {
+    const x = d.eintraege.find((e) => e.id === k.dataset.id) || {};
+    arAktion({ aktion: k.dataset.a, id: k.dataset.id, ziel: ["aufrufen", "erneut"].includes(k.dataset.a) && !x.ziel ? $("#arZiel").value || undefined : undefined });
+  };
   if (fokus) { const k = document.querySelector(`#arListe button[data-id="${fokus[0]}"][data-a="${fokus[1]}"]`); if (k) k.focus(); }
 }
 async function arAktion(daten) {

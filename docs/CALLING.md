@@ -25,12 +25,15 @@ practice software through the API.
 
 At the top of the panel the card **Calling**: enter number, destination, optionally title and name, then **Add to queue**
 or **Call now**. Per entry **Call** (then **Call again**), **Done** (disappears from the screen) and **Remove**. A
-destination chosen above applies when calling.
+When calling, the entry's destination applies; the destination chosen above applies to new entries and to entries without
+one. *Done* also forgets the entry at once.
 
 - **Keyboard:** `Alt+N` jumps to the number field, `Enter` adds the entry, `Shift+Enter` calls at once, `Tab` reaches every
   button in the list.
 - **Tablet:** large buttons, one column on narrow screens.
-- A panel account limited to certain TVs only sees destinations whose channels are all its own – and only their entries.
+- A panel account limited to certain TVs only sees destinations whose channels are all its own (destinations without a
+  channel not at all) – and only their entries; entries without a destination are only seen by unlimited panel accounts.
+  A limited account adds entries only with one of its destinations.
 
 **No calls without the server.** The screens fetch calls live from the server. Without the connection no call appears
 – also not on a player that otherwise keeps playing offline. (The panel itself runs on the server too.)
@@ -63,12 +66,15 @@ times of adding and calling, status. Nothing else (no date of birth, no diagnosi
 **Where is it kept?** Only in the **memory** of the SignageCast service on your own server in your own network. It is
 **never** written to: database, files, change log, history, backups, notifications, playback reports or server logs (the
 service does not log requests). The spoken call (speech with Piper, local, no cloud) is made in memory and played from
-there – it is not stored as a file either. An automatic test checks this for every version (a test name is in no file,
-database, log or backup after calls).
+there – it is not stored as a file either. Screenshots of devices (which may show a call) are also kept in memory only
+since 0.83. Automatic tests check this for every version (a test name is in no file, database, log or backup after calls;
+a screenshot creates no file). The service writes no core dump when it crashes (`LimitCORE=0`; in a Docker container the
+container runtime decides). Like any memory, it may be written to swap by the operating system – to rule that out, run
+the server without swap or with encrypted swap.
 
-**For how long?** The queue is emptied **at midnight at the latest** and **on every restart** of the service. Done entries
-leave the list after 30 minutes; a call stays on screen until “Done” at most. The sound of a call stays in memory for at
-most 5 minutes.
+**For how long?** **Done** or **Remove** deletes an entry at once (also from memory). Otherwise the queue is emptied **at
+midnight at the latest** and **on every restart** of the service. The sound of a call stays in memory for at most 5
+minutes.
 
 **Who sees names?**
 - In the panel only accounts with the right “may use calling” (password, session, home network only; accounts limited to
@@ -76,6 +82,7 @@ most 5 minutes.
 - On screen only with the display *surname* or *full name*. With **“the number only” (default)** no name reaches the
   screens, the spoken call or the network outside the panel.
 - Through the API names can be passed but not read. AI assistants (MCP): neither.
+- Admin accounts see the screens in the live preview – with *surname* or *full name* that includes names.
 
 **Transport:** panel (port 8890) and screens are in the local network. The panel understands http and https – use
 **https** for names (`https://<IP>:8890/pult`). The API exists over https only. Players in direct mode do not store calls
@@ -84,8 +91,8 @@ anyone in the network can watch the stream – that is what “the number only�
 
 **Limits the operator should know:**
 - Whatever is on screen is visible to people present – the display setting decides whether that is a name.
-- A **screenshot** of a device (admin › Devices › picture) shows what is playing – including a call. The admin's preview
-  pictures never show calls.
+- A **screenshot** of a device (admin › Devices › picture) shows what is playing – including a call. It is kept in memory
+  only (gone after a restart) but can be downloaded from there. The admin's preview pictures never show calls.
 - Free **announcements** (text field of the panel) are not part of the calling system: their text is not logged, but the
   sound file of an announcement stays in the data folder until it ends. Use the calling system for names.
 

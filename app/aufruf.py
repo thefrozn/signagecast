@@ -124,13 +124,20 @@ def ansicht(x, mit_namen):
     return a
 
 
-def liste(mit_namen=False, ziele=None):
-    """Schlange (ohne erledigte älter als 30 min). ziele: nur Einträge dieser Ziele (None = alle; ohne Ziel: alle sehen sie)."""
+def liste(mit_namen=False, ziele=None, ohne_ziel=True):
+    """Schlange. ziele: nur Einträge dieser Ziele (None = alle); ohne_ziel: auch Einträge ohne Ziel (nur für Zugänge, die
+    nicht auf Fernseher beschränkt sind – ein Eintrag ohne Ziel gehört keinem Standort)."""
     mitternacht_pruefen()
-    jetzt = time.time()
     with _sperre:
         return [ansicht(x, mit_namen) for x in _v["eintraege"]
-                if not (x["status"] == "erledigt" and jetzt - x["t_erledigt"] > 1800) and (ziele is None or not x["ziel"] or x["ziel"] in ziele)]
+                if (ziele is None or x["ziel"] in ziele) and (x["ziel"] or ohne_ziel)]
+
+
+def ziel_von(eid):
+    """Ziel eines Eintrags ("" = keins) oder None, wenn es den Eintrag nicht gibt – für die Rechte (rollen.py)."""
+    with _sperre:
+        x = next((x for x in _v["eintraege"] if x["id"] == eid), None)
+        return x["ziel"] if x else None
 
 
 def neu(d, cfg):
@@ -142,7 +149,7 @@ def neu(d, cfg):
     with _sperre:
         if len(_v["eintraege"]) >= HOECHSTENS:
             raise Fehler("ar_viele", n=HOECHSTENS)
-        x.update(id=secrets.token_hex(4), status="wartend", neu=time.strftime("%H:%M"), t_erledigt=0)
+        x.update(id=secrets.token_hex(4), status="wartend", neu=time.strftime("%H:%M"))
         _v["eintraege"].append(x)
     _gemeldet()
     return ansicht(x, False)
@@ -156,40 +163,39 @@ def _eintrag(eid):
 
 
 def aufrufen(eid, cfg, alle_kanaele, sprache, ziel=None, erlaubt=None):
-    """Aufrufen oder erneut aufrufen: Text in Anzeige-Art, an die Kanäle des Ziels, mit Gong/Sprache. erlaubt: Kanäle, die
-    der Aufrufer bedienen darf (Pult-Zugang) – das Ziel muss ganz darin liegen. -> Eintrag (ohne Namen)."""
+    """Aufrufen oder erneut aufrufen: an die Kanäle des Ziels, mit Gong/Sprache. erlaubt: Kanäle, die der Aufrufer bedienen
+    darf (Pult-Zugang) – das Ziel muss ganz darin liegen. Die Sprache entsteht AUSSERHALB der Sperre (Piper braucht
+    Sekunden; Bildschirme und Pulte warten sonst). -> Eintrag (ohne Namen)."""
     mitternacht_pruefen()
     if not cfg["an"]:
         raise Fehler("ar_aus")
+    if ziel is not None and not isinstance(ziel, str):
+        raise Fehler("ar_ziel")
     with _sperre:
         x = _eintrag(eid)
-        if ziel is not None:
-            if not _ziel(cfg, ziel):
-                raise Fehler("ar_ziel")
-            x["ziel"] = ziel
-        z = _ziel(cfg, x["ziel"])
+        zid = ziel if ziel is not None else x["ziel"]
+        z = _ziel(cfg, zid)
         if not z:
             raise Fehler("ar_ziel")
         tvs = ziel_kanaele(z, alle_kanaele)
-        if not tvs:
+        if not tvs or (erlaubt is not None and not set(tvs) <= set(erlaubt)):
             raise Fehler("ar_kanal")
-        if erlaubt is not None and not set(tvs) <= set(erlaubt):
-            raise Fehler("ar_kanal")
-        text = anzeige_text(x, cfg["anzeige"], sprache)
+        satz = TEXTE.get(sprache, TEXTE["de"])["satz"].format(wer=anzeige_text(x, cfg["anzeige"], sprache), ziel=z["name"])
+    ton = None
+    if cfg["vorlesen"] and DS.bereit(cfg["stimme"]):
+        try:
+            ton = DS.sprechen_speicher(satz, cfg["stimme"], mit_gong=cfg["gong"])
+        except Exception:                          # noqa: BLE001 – auch Zeitüberschreitung: ohne Ton weiter, der Bildschirm zählt
+            ton = None
+    if ton is None and cfg["gong"]:
+        ton = DS.gong_speicher()
+    with _sperre:
+        x = _eintrag(eid)                          # inzwischen erledigt oder gelöscht? Dann kein Aufruf
         aid = secrets.token_hex(6)
-        ton = None
-        if cfg["vorlesen"] and DS.bereit(cfg["stimme"]):
-            satz = TEXTE.get(sprache, TEXTE["de"])["satz"].format(wer=text, ziel=z["name"])
-            try:
-                ton = DS.sprechen_speicher(satz, cfg["stimme"], mit_gong=cfg["gong"])
-            except (RuntimeError, OSError, ValueError):
-                ton = None                         # ohne Ton weiter – der Aufruf auf dem Bildschirm zählt
-        elif cfg["gong"]:
-            ton = DS.gong_speicher()
         if ton:
             _v["audio"][aid] = (time.time(), ton)
-        x.update(status="aufgerufen", aufgerufen=time.strftime("%H:%M"), aufrufe=x.get("aufrufe", 0) + 1)
-        _v["aufrufe"].insert(0, {"id": aid, "eintrag": x["id"], "text": text, "ziel": z["name"], "tvs": tvs, "t": time.time(),
+        x.update(ziel=zid, status="aufgerufen", aufgerufen=time.strftime("%H:%M"), aufrufe=x.get("aufrufe", 0) + 1)
+        _v["aufrufe"].insert(0, {"id": aid, "eintrag": x["id"], "ziel": z["name"], "tvs": tvs, "t": time.time(),
                                  "audio": [f"/durchsage/{aid}.wav"] if ton else []})
         del _v["aufrufe"][LETZTE:]
     _gemeldet()
@@ -197,13 +203,13 @@ def aufrufen(eid, cfg, alle_kanaele, sprache, ziel=None, erlaubt=None):
 
 
 def erledigt(eid):
+    """Erledigt = sofort vergessen (auch der Name) und vom Bildschirm genommen."""
     with _sperre:
         x = _eintrag(eid)
-        x.update(status="erledigt", t_erledigt=time.time())
-        # vom Bildschirm nehmen: Aufrufe dieses Eintrags verschwinden aus „letzte Aufrufe“
+        _v["eintraege"].remove(x)
         _v["aufrufe"] = [a for a in _v["aufrufe"] if a["eintrag"] != eid]
     _gemeldet()
-    return ansicht(x, False)
+    return dict(ansicht(x, False), status="erledigt")
 
 
 def loeschen(eid):
@@ -216,18 +222,23 @@ def loeschen(eid):
 
 
 def fuer(tv_id, cfg):
-    """Für /durchsage.json eines Kanals: die letzten Aufrufe (Text, Ziel) und – falls eingestellt – das Vollbild."""
+    """Für /durchsage.json eines Kanals: die letzten Aufrufe (Text, Ziel) und – falls eingestellt – das Vollbild. Der Text
+    entsteht hier aus dem Eintrag und der Anzeige-Art JETZT (ein Wechsel auf „nur Nummer“ wirkt sofort)."""
     mitternacht_pruefen()
     if not cfg["an"]:
         return None
+    sprache = cfg.get("sprache") or "de"
     with _sperre:
-        meine = [a for a in _v["aufrufe"] if tv_id in a["tvs"]]
-        if not meine:
+        eintraege = {x["id"]: x for x in _v["eintraege"]}
+        meine = [a for a in _v["aufrufe"] if tv_id in a["tvs"] and a["eintrag"] in eintraege]
+        letzte = [{"id": a["id"], "text": anzeige_text(eintraege[a["eintrag"]], cfg["anzeige"], sprache), "ziel": a["ziel"]} for a in meine]
+        letzte = [a for a in letzte if a["text"]]
+        if not letzte:
             return None
         jetzt = time.time()
         neuester = meine[0]
         voll = cfg["vollbild_s"] and jetzt - neuester["t"] < cfg["vollbild_s"]
-        return {"stand": neuester["id"] + ("v" if voll else ""), "letzte": [{"id": a["id"], "text": a["text"], "ziel": a["ziel"]} for a in meine],
+        return {"stand": neuester["id"] + cfg["anzeige"][0] + ("v" if voll else ""), "letzte": letzte,
                 "neu": {"id": neuester["id"], "audio": neuester["audio"], "bis": neuester["t"] + (cfg["vollbild_s"] or 0) if voll else 0}
                 if jetzt - neuester["t"] < 60 else None}
 

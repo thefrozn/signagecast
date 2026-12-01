@@ -15,6 +15,9 @@
   through the live announcement channel that players never store; the admin's preview pictures never show calls. No
   calls without the server. Privacy section for data protection officers: [AUFRUF.md](docs/AUFRUF.md) /
   [CALLING.md](docs/CALLING.md).
+- **Device screenshots in memory only:** the picture of a device (Devices › picture) can show a call, so it is no longer
+  saved as a file – after a restart of the service the last picture is gone; old picture files are removed at start. The
+  service also writes no core dump (`LimitCORE=0`).
 
 ## v0.82.0 (2026-12-01)
 - **Channel groups:** under Channels › **Groups** a named selection of channels (e.g. “Waiting room”, “North site”); a

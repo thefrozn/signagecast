@@ -105,16 +105,27 @@ def kanal_rechte(kanaele, pfad, roh, lage, gruppen=()):
         return False, roh
     if pfad == "/api/gruppen/sammel":                   # seit 0.82: nur eigene Gruppen
         return str(d.get("gruppe", "")) in set(gruppen), roh
-    if pfad == "/api/aufruf":                          # seit 0.83: aufrufen nur an ein Ziel mit ausschließlich eigenen Kanälen
-        if d.get("aktion") in ("aufrufen", "erneut") or (d.get("aktion") == "neu" and d.get("sofort")):
-            e = lage.einst()
-            z = next((z for z in e["pult"]["aufruf"]["ziele"] if z["id"] == d.get("ziel")), None)
-            if not z:
-                return False, roh                       # ohne ausdrückliches Ziel nicht (der Eintrag könnte ein fremdes haben)
-            import gruppen as GR
-            kan = set(z.get("fernseher") or []) | set(GR.kanaele_von(z.get("gruppen") or []))
-            return bool(kan) and kan <= eigen, roh
-        return True, roh
+    if pfad == "/api/aufruf":                          # seit 0.83: nur eigene Ziele und deren Einträge
+        import aufruf as AR
+        import gruppen as GR
+        ziele = {z["id"]: z for z in lage.einst()["pult"]["aufruf"]["ziele"]}
+
+        def eigenes(zid):                               # Ziel mit Kanälen, die alle bei ihm liegen
+            z = ziele.get(zid) if isinstance(zid, str) else None
+            kan = set(z.get("fernseher") or []) | set(GR.kanaele_von(z.get("gruppen") or [])) if z else set()
+            return bool(kan) and kan <= eigen
+        a = d.get("aktion")
+        if a == "neu":
+            return eigenes(d.get("ziel")), roh          # beschränkt: nur mit eigenem Ziel
+        if a in ("aufrufen", "erneut", "erledigt", "loeschen"):
+            zid = AR.ziel_von(str(d.get("id") or ""))
+            if zid is None:
+                return False, roh                       # unbekannter Eintrag: lieber ablehnen
+            ok = eigenes(zid)
+            if a in ("aufrufen", "erneut") and d.get("ziel"):
+                ok = ok and eigenes(d["ziel"])
+            return ok, roh
+        return False, roh
     if pfad not in ZIEL_GRUPPEN and "gruppen" in d and d["gruppen"]:
         return False, roh                               # Gruppen als Ziel nur dort, wo der Datendienst sie auswertet
     gr = d.get("gruppen") if pfad in ZIEL_GRUPPEN and not (pfad == "/api/alarm" and d.get("aus")) else None

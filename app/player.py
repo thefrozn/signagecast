@@ -354,6 +354,7 @@ def entfernen(gid):
         if verlauf.pop(gid, None) is not None:
             _verlauf_speichern()
     FW.entfernen(gid)
+    bilder.pop(gid, None)
     for endung in (".jpg", ".log"):
         try:
             os.unlink(os.path.join(ORDNER, gid + endung))
@@ -855,6 +856,30 @@ def ergebnisse_merken(g, liste):
         ergebnisse[g["id"]] = (neu + ergebnisse.get(g["id"], []))[:10]
 
 
+# Bildschirmfotos der Geräte (seit 0.83) nur im Arbeitsspeicher: sie zeigen, was gerade läuft – auch einen Aufruf mit
+# Namen (aufruf.py). Nach einem Neustart des Dienstes ist das letzte Foto weg. Alte Dateien (bis 0.82) räumt bilder_alt() weg.
+bilder = {}                                         # gid -> (zeit, roh)
+
+
+def bild_ablegen(g, roh):
+    bilder[g["id"]] = (time.time(), roh)
+
+
+def bild(gid):
+    x = bilder.get(gid)
+    return x[1] if x else None
+
+
+def bilder_alt():
+    """Bildschirmfotos, die frühere Versionen als Datei abgelegt haben, löschen (einmal beim Start)."""
+    try:
+        for n in os.listdir(ORDNER):
+            if re.fullmatch(r"[0-9a-f]{8}\.jpg", n):
+                os.unlink(os.path.join(ORDNER, n))
+    except OSError:
+        pass
+
+
 def datei_ablegen(g, endung, roh):
     os.makedirs(ORDNER, exist_ok=True)
     pfad = os.path.join(ORDNER, g["id"] + endung)
@@ -889,7 +914,7 @@ def liste(hinweise):
     aus = []
     for g in daten["geraete"]:
         s = stand.get(g["id"]) or {}
-        bild = os.path.join(ORDNER, g["id"] + ".jpg")
+        bild_zeit = (bilder.get(g["id"]) or (None,))[0]
         z = zuletzt(g["id"])
         aus.append(dict({k: v for k, v in g.items() if k not in ("schluessel", "wlan_soll", "hotspot_pw", "fs_token")},
                         fs=fs_bericht(g),
@@ -898,7 +923,7 @@ def liste(hinweise):
                         bericht={k: v for k, v in (s.get("bericht") or {}).items() if k != "offline"},
                         offline=OFF.bericht((s.get("bericht") or {}).get("offline")), ip=s.get("ip"), wlan_offen=(g.get("wlan_soll") or {}).get("netze", [{}])[0].get("ssid"),
                         befehle=[b["art"] for b in befehle.get(g["id"], [])], ergebnisse=ergebnisse.get(g["id"], []),
-                        bild=int(os.path.getmtime(bild)) if os.path.exists(bild) else None,
+                        bild=int(bild_zeit) if bild_zeit else None,
                         protokoll=os.path.exists(os.path.join(ORDNER, g["id"] + ".log")), hinweise=hinweise(g),
                         anzeige_modus=g.get("anzeige_modus", "stream"), modus=modus_fuer(g),
                         fernwartung=bool((s.get("bericht") or {}).get("fernwartung")), terminal=FW.zustand(g["id"]),

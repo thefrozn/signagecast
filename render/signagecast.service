@@ -9,6 +9,8 @@ User=signagecast
 # glibc legt sonst pro Thread eigenen Speicher an und behält ihn nach großen Downloads (Images): bis zu ~250 MB statt ~40 MB
 Environment=MALLOC_ARENA_MAX=2
 EnvironmentFile=-/etc/signagecast/umgebung
+# seit 0.83: keine Speicherabbilder bei einem Absturz – im Speicher stehen Namen aus dem Aufrufsystem (docs/AUFRUF.md)
+LimitCORE=0
 ExecStart=/usr/bin/python3 -I /opt/signagecast/app/dienst.py
 Restart=always
 RestartSec=5

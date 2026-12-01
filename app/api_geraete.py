@@ -326,10 +326,15 @@ class GeraeteRouten:
     def get_player_x_x(self, pfad, q):
         m = re.fullmatch(r"/api/player/([0-9a-f]{8})/(bild|protokoll)", pfad)
         if m:
-            try:
-                roh = open(os.path.join(PL.ORDNER, m.group(1) + (".jpg" if m.group(2) == "bild" else ".log")), "rb").read()
-            except OSError:
-                return self.antwort(404, {"ok": False})
+            if m.group(2) == "bild":                 # seit 0.83 nur im Speicher
+                roh = PL.bild(m.group(1))
+                if not roh:
+                    return self.antwort(404, {"ok": False})
+            else:
+                try:
+                    roh = open(os.path.join(PL.ORDNER, m.group(1) + ".log"), "rb").read()
+                except OSError:
+                    return self.antwort(404, {"ok": False})
             typ = ("image/png" if roh[:4] == b"\x89PNG" else "image/jpeg") if m.group(2) == "bild" else "text/plain; charset=utf-8"
             return self.antwort(200, roh, typ)
 

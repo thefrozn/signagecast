@@ -109,9 +109,11 @@ class Ablauf(Grund):
         r = self.pult_post({"aktion": "erneut", "id": x["id"]})
         self.assertEqual(r["eintraege"][0]["aufrufe"], 2)
         r = self.pult_post({"aktion": "erledigt", "id": x["id"]})
-        self.assertEqual(r["eintraege"][0]["status"], "erledigt")
+        self.assertEqual(r["eintraege"], [])                                         # Erledigt = sofort vergessen (Review 0.83)
         self.assertIsNone(AR.fuer("warte1", D.aufruf_cfg()))                       # vom Bildschirm genommen
-        r = self.pult_post({"aktion": "loeschen", "id": x["id"]})
+        self.assertNotIn(TESTNAME, repr(AR._v))                                      # auch nicht mehr im Speicher
+        r = self.pult_post({"aktion": "neu", "nummer": "18", "ziel": "raum2"})
+        r = self.pult_post({"aktion": "loeschen", "id": r["eintraege"][0]["id"]})
         self.assertEqual(r["eintraege"], [])
 
     def test_sofort_und_fehler(self):
@@ -154,6 +156,130 @@ class Ablauf(Grund):
         h = pult("POST")
         h.pult_aufruf({"aktion": "neu", "nummer": "2", "ziel": "raum2"}, z, {"empfang"})
         self.assertEqual(h.antworten[-1][1]["code"], "ar_ziel")
+
+
+class Review083(Grund):
+    """Funde der unabhängigen Prüfung vor dem Release 0.83 – jeder mit einem Test, der vorher fehlschlug."""
+
+    def test_grenze_nur_fuer_wartende(self):
+        for i in range(AR.HOECHSTENS + 5):                                           # mehr als 200 an einem Tag
+            r = self.pult_post({"aktion": "neu", "nummer": str(i), "ziel": "empf"})
+            self.assertTrue(r["ok"], (i, r))
+            self.pult_post({"aktion": "erledigt", "id": r["eintraege"][-1]["id"]})
+        self.assertEqual(AR._v["eintraege"], [])
+
+    def test_beschraenktes_pult_ziel_ohne_kanaele_und_ohne_ziel(self):
+        self.einstellen(ziele=kern.einst()["pult"]["aufruf"]["ziele"] + [{"id": "leer1", "name": "Ohne Kanal", "fernseher": [], "gruppen": []}])
+        self.pult_post({"aktion": "neu", "nummer": "1", "name": TESTNAME, "ziel": "leer1"})
+        self.pult_post({"aktion": "neu", "nummer": "2", "name": TESTNAME})                 # ohne Ziel
+        z = self.zugang(fernseher=["empfang"])
+        h = pult("GET")
+        h.pult_aufruf({}, z, {"empfang"})
+        d = h.antworten[-1][1]
+        self.assertEqual(([x["id"] for x in d["ziele"]], d["eintraege"]), (["empf"], []))
+        self.assertNotIn("Quendelmeyer", json.dumps(d, ensure_ascii=False))
+        for a in ({"aktion": "neu", "nummer": "3"}, {"aktion": "erledigt", "id": AR.liste()[0]["id"]}):
+            h = pult("POST")
+            h.pult_aufruf(a, z, {"empfang"})
+            self.assertFalse(h.antworten[-1][1]["ok"], a)
+        self.assertEqual(len(AR.liste()), 2)
+        self.assertEqual(len(self.pult_get()["eintraege"]), 2)                        # unbeschränktes Pult sieht beide
+
+    def test_verwaltung_beschraenkt_keine_fremden_eintraege(self):
+        class Lage:
+            def einst(self_):
+                return copy.deepcopy(kern.einst())
+        fremd = self.pult_post({"aktion": "neu", "nummer": "1", "ziel": "raum2"})["eintraege"][0]["id"]
+        eigen = self.pult_post({"aktion": "neu", "nummer": "2", "ziel": "empf"})["eintraege"][-1]["id"]
+        darf = lambda d: R.kanal_rechte({"empfang"}, "/api/aufruf", json.dumps(d).encode(), Lage())[0]   # noqa: E731
+        for a in ("erledigt", "loeschen", "aufrufen", "erneut"):
+            self.assertFalse(darf({"aktion": a, "id": fremd}), a)
+            self.assertTrue(darf({"aktion": a, "id": eigen}), a)
+        self.assertFalse(darf({"aktion": "aufrufen", "id": eigen, "ziel": "raum2"}))
+        self.assertFalse(darf({"aktion": "neu", "nummer": "3"}))
+        self.assertTrue(darf({"aktion": "neu", "nummer": "3", "ziel": "empf"}))
+        self.assertFalse(darf({"aktion": "irgendwas"}))
+
+    def test_sprache_blockiert_niemanden(self):
+        import threading
+        alt = (DS.bereit, DS.sprechen_speicher)
+        DS.bereit = lambda s: True
+        DS.sprechen_speicher = lambda *a, **k: time.sleep(2) or b"RIFF"
+        try:
+            self.einstellen(vorlesen=True)
+            p = copy.deepcopy(kern.einst()["pult"]); p["aufruf"]["vorlesen"] = True
+            kern.zustand["einstellungen"] = E.speichern(E.zusammenfuehren(kern.einst(), {"pult": p}))
+            eid = self.pult_post({"aktion": "neu", "nummer": "5", "ziel": "empf"})["eintraege"][0]["id"]
+            t = threading.Thread(target=lambda: self.pult_post({"aktion": "aufrufen", "id": eid}))
+            t.start()
+            time.sleep(0.3)
+            start = time.time()
+            D.ds_warten("warte1", "", 0)
+            AR.liste(True)
+            self.assertLess(time.time() - start, 0.5)                                 # Bildschirme und Pult warten nicht auf Piper
+            t.join()
+        finally:
+            DS.bereit, DS.sprechen_speicher = alt
+
+    def test_zeitueberschreitung_ohne_ton_weiter(self):
+        alt = (DS.bereit, DS.sprechen_speicher)
+        DS.bereit = lambda s: True
+
+        def zu_lange(*a, **k):
+            raise subprocess.TimeoutExpired("piper", 60)
+        DS.sprechen_speicher = zu_lange
+        try:
+            p = copy.deepcopy(kern.einst()["pult"]); p["aufruf"].update(vorlesen=True, gong=False)
+            kern.zustand["einstellungen"] = E.speichern(E.zusammenfuehren(kern.einst(), {"pult": p}))
+            r = self.pult_post({"aktion": "neu", "nummer": "6", "ziel": "empf", "sofort": True})
+            self.assertEqual(r["eintraege"][0]["status"], "aufgerufen")
+        finally:
+            DS.bereit, DS.sprechen_speicher = alt
+
+    def test_anzeigeart_wirkt_sofort(self):
+        self.einstellen(anzeige="voll")
+        self.pult_post({"aktion": "neu", "nummer": "7", "name": TESTNAME, "anrede": "frau", "ziel": "empf", "sofort": True})
+        self.assertIn("Quendelmeyer", json.dumps(D.ds_warten("empfang", "", 0), ensure_ascii=False))
+        self.einstellen(anzeige="nummer")
+        roh = json.dumps(D.ds_warten("empfang", "", 0), ensure_ascii=False)
+        self.assertIn("Nummer 7", roh)
+        self.assertNotIn("Quendelmeyer", roh)
+
+    def test_sofort_gescheitert_laesst_nichts_stehen(self):
+        self.einstellen(ziele=[{"id": "leer1", "name": "Ohne Kanal", "fernseher": [], "gruppen": []}])
+        r = self.pult_post({"aktion": "neu", "nummer": "8", "name": TESTNAME, "ziel": "leer1", "sofort": True})
+        self.assertEqual(r["code"], "ar_kanal")
+        self.assertEqual(AR._v["eintraege"], [])
+        with self.assertRaises(Meldung):
+            daten_dienst().post_aufruf("/api/aufruf", {"aktion": "neu", "nummer": "9", "name": TESTNAME, "ziel": "leer1", "sofort": True})
+        self.assertEqual(AR._v["eintraege"], [])
+
+    def test_ziel_falscher_typ(self):
+        eid = self.pult_post({"aktion": "neu", "nummer": "1", "ziel": "empf"})["eintraege"][0]["id"]
+        for z in (["empf"], {"a": 1}, 5):
+            self.assertEqual(self.pult_post({"aktion": "aufrufen", "id": eid, "ziel": z})["code"], "ar_ziel", z)
+            with self.assertRaises(Meldung):
+                daten_dienst().post_aufruf("/api/aufruf", {"aktion": "aufrufen", "id": eid, "ziel": z})
+
+    def test_bildschirmfoto_nur_im_speicher(self):
+        import player as PL
+        vorher = {os.path.join(w, f) for w, _, fs in os.walk(os.environ["SC_DATEN"]) for f in fs}
+        PL.bild_ablegen({"id": "0123abcd"}, b"\xff\xd8" + TESTNAME.encode())
+        self.assertEqual(PL.bild("0123abcd")[2:], TESTNAME.encode())
+        nachher = {os.path.join(w, f) for w, _, fs in os.walk(os.environ["SC_DATEN"]) for f in fs}
+        self.assertEqual(nachher - vorher, set())
+        os.makedirs(PL.ORDNER, exist_ok=True)
+        alt = os.path.join(PL.ORDNER, "0123abcd.jpg")
+        open(alt, "wb").write(b"alt")
+        PL.bilder_alt()
+        self.assertFalse(os.path.exists(alt))
+        PL.bilder.pop("0123abcd", None)
+        q = open(os.path.join(os.path.dirname(HB.__file__), "webhook.py"), encoding="utf-8").read()
+        self.assertNotIn('datei_ablegen(g, ".jpg"', q)
+
+    def test_keine_speicherabbilder(self):
+        unit = open(os.path.join(os.path.dirname(HB.__file__), "..", "render", "signagecast.service"), encoding="utf-8").read()
+        self.assertIn("\nLimitCORE=0\n", unit)
 
 
 class Anzeige(Grund):
@@ -208,11 +334,15 @@ class Rechte(Grund):
         self.assertTrue(R.erlaubt("inhalte", "POST", "/api/aufruf", b"{}"))
         self.assertFalse(R.erlaubt("lesen", "POST", "/api/aufruf", b"{}"))
         eigen = {"empfang"}
-        self.assertTrue(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "aufrufen", "id": "x", "ziel": "empf"}), Lage())[0])
-        self.assertFalse(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "aufrufen", "id": "x", "ziel": "raum2"}), Lage())[0])
-        self.assertFalse(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "aufrufen", "id": "x"}), Lage())[0])   # Ziel Pflicht
+        x = self.pult_post({"aktion": "neu", "nummer": "1", "ziel": "empf"})["eintraege"][0]["id"]   # eigener Eintrag
+        self.assertTrue(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "aufrufen", "id": x, "ziel": "empf"}), Lage())[0])
+        self.assertTrue(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "aufrufen", "id": x}), Lage())[0])
+        self.assertFalse(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "aufrufen", "id": x, "ziel": "raum2"}), Lage())[0])
+        # seit dem Review 0.83 strenger: unbekannter Eintrag und Anlegen ohne eigenes Ziel → abgelehnt
+        self.assertFalse(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "aufrufen", "id": "gibtsnicht", "ziel": "empf"}), Lage())[0])
         self.assertFalse(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "neu", "nummer": "1", "sofort": True}), Lage())[0])
-        self.assertTrue(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "neu", "nummer": "1"}), Lage())[0])
+        self.assertFalse(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "neu", "nummer": "1"}), Lage())[0])
+        self.assertTrue(R.kanal_rechte(eigen, "/api/aufruf", roh({"aktion": "neu", "nummer": "1", "ziel": "empf", "sofort": True}), Lage())[0])
 
     def test_verwaltungs_liste_ohne_namen(self):
         self.pult_post({"aktion": "neu", "nummer": "4", "name": TESTNAME, "anrede": "frau", "ziel": "empf"})
@@ -262,6 +392,8 @@ class Rechte(Grund):
             eid = d["daten"]["queue"][0]["id"]
             self.assertEqual(rufen("POST", f"/api/v1/aufrufe/{eid}/aufruf", {"again": True})[1]["daten"]["times_called"], 2)
             self.assertEqual(rufen("POST", f"/api/v1/aufrufe/{eid}/erledigt")[1]["daten"]["status"], "erledigt")
+            self.assertEqual(rufen("GET", "/api/v1/aufrufe")[1]["daten"]["queue"], [])     # erledigt = vergessen (Review 0.83)
+            eid = rufen("POST", "/api/v1/aufrufe", {"number": "22"})[1]["daten"]["id"]
             self.assertEqual(rufen("DELETE", f"/api/v1/aufrufe/{eid}")[0], 200)
         finally:
             MCP.anfrage = alt
