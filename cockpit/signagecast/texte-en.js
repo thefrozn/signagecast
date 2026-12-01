@@ -467,6 +467,7 @@ Object.assign(TEXTE, {
       gr_kanal: "Unknown channel {k} (at most 100 channels per group)", gr_leer: "The chosen groups contain no channel",
       gr_db: "Groups need the database – it is not ready (see Overview › To do)",
       gr_art: "Bulk action: layout, schedule, video source or sound", gr_wert: "Bulk action: invalid value for {feld}",
+      gr_nicht_hier: "Groups cannot be a target here – please choose channels",
       at_name: "API token name: 1–30 characters (letters, digits, space, dot, dash, @)", at_recht: "API token right: read only or read and write",
       at_ablauf: "Expiry date: YYYY-MM-DD, not in the past", at_viele: "At most {n} API tokens", at_unbekannt: "This API token does not exist (any more)",
       at_db: "API tokens need the database – it is not ready (see Overview › To do)",

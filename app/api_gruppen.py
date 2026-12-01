@@ -30,29 +30,25 @@ def sichtbar(handler):
 
 def wert_pruefen(w, e):
     """Werte einer Sammelaktion vorher prüfen – die Prüfung der Einstellungen würde Unbekanntes still ersetzen, und eine
-    Sammelaktion soll nie etwas anderes schreiben als gewählt."""
+    Sammelaktion soll nie etwas anderes schreiben als gewählt. Falsche Typen (Liste, Objekt, true als Zahl) → gr_wert."""
     layouts = {l["id"] for l in e["layouts"]}
-    fehler = None
-    if "layout" in w and w["layout"] not in layouts:
-        fehler = "layout"
-    elif "zeitplan" in w and (not isinstance(w["zeitplan"], list) or len(w["zeitplan"]) > 50 or any(
-            not isinstance(z, dict) or z.get("layout") not in layouts | {"schwarz"} or not all(
-                isinstance(z.get(k), str) and len(z[k]) == 5 and z[k][2] == ":" for k in ("von", "bis")) for z in w["zeitplan"])):
-        fehler = "zeitplan"
-    elif "video_quelle" in w and w["video_quelle"] not in ("youtube", "medien", "gemischt"):
-        fehler = "video_quelle"
-    elif "medien_playlist" in w and w["medien_playlist"] not in {o["id"] for o in e["galerie"]["ordner"]} | {""}:
-        fehler = "medien_playlist"
-    elif "medien_alle" in w and not (isinstance(w["medien_alle"], int) and 1 <= w["medien_alle"] <= 20):
-        fehler = "medien_alle"
-    elif "ton" in w and w["ton"] not in ("aus", "radio", "tiere"):
-        fehler = "ton"
-    elif "radio_sender" in w and w["radio_sender"] not in {s["id"] for s in e["radio"]["sender"]} | {""}:
-        fehler = "radio_sender"
-    elif "lautstaerke" in w and not (isinstance(w["lautstaerke"], int) and 0 <= w["lautstaerke"] <= 100):
-        fehler = "lautstaerke"
-    if fehler:
-        raise M.Meldung("gr_wert", feld=fehler)
+    text = lambda x, erlaubt: isinstance(x, str) and x in erlaubt                     # noqa: E731
+    zahl = lambda x, a, b: isinstance(x, int) and not isinstance(x, bool) and a <= x <= b   # noqa: E731
+    zeit = lambda x: isinstance(x, str) and len(x) == 5 and x[2] == ":"                # noqa: E731
+    pruef = {
+        "layout": lambda x: text(x, layouts),
+        "zeitplan": lambda x: isinstance(x, list) and len(x) <= 50 and all(
+            isinstance(z, dict) and text(z.get("layout"), layouts | {"schwarz"}) and zeit(z.get("von")) and zeit(z.get("bis")) for z in x),
+        "video_quelle": lambda x: text(x, {"youtube", "medien", "gemischt"}),
+        "medien_playlist": lambda x: text(x, {o["id"] for o in e["galerie"]["ordner"]} | {""}),
+        "medien_alle": lambda x: zahl(x, 1, 20),
+        "ton": lambda x: text(x, {"aus", "radio", "tiere"}),
+        "radio_sender": lambda x: text(x, {s["id"] for s in e["radio"]["sender"]} | {""}),
+        "lautstaerke": lambda x: zahl(x, 0, 100),
+    }
+    for feld, wert in w.items():
+        if not pruef[feld](wert):
+            raise M.Meldung("gr_wert", feld=feld)
 
 
 def gruppen_kanaele(g):

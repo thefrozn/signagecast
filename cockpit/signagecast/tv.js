@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       // Beschränkt, aber ohne Kanal: Platzhalter „-“, damit KANAELE nicht leer ist (leer hieße „alle“) – geprüft wird
       // ohnehin in der Verwaltung (19090).
       if (ROLLE === "inhalte") {
-        const g = await holen("/api/gruppen").catch(() => ({ gruppen: [] }));
+        const g = await holen("/api/gruppen").catch(() => ({ gruppen: [], nur_eigene: !KANAELE.length, fehlt: true }));   // unklar: lieber „kein Kanal“ zeigen als „alle“
         if (g.nur_eigene) {
           GRUPPEN_EIGEN = (g.gruppen || []).map((x) => x.id);
           KANAELE = [...new Set(KANAELE.concat(...(g.gruppen || []).map((x) => x.kanaele)))];

@@ -369,7 +369,9 @@ class KanaeleRouten:
         return {}
 
     def post_layout_vorrang(self, p, d):
-        # Layout vorübergehend (seit 0.39, wie am Pult)
+        # Layout vorübergehend (seit 0.39, wie am Pult) – Gruppen gibt es hier nicht (sonst würde daraus „alle“)
+        if d.get("gruppen"):
+            raise M.Meldung("gr_nicht_hier")
         tvs = [str(x) for x in (d.get("fernseher") or [t["id"] for t in einst()["fernseher"]])]
         if d.get("aus"):
             vorrang_beenden(tvs)

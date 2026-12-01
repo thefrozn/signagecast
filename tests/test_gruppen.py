@@ -104,8 +104,27 @@ class Daten(Grund):
             GR.speichern("", "A", [], ["tv"])
         self.assertEqual(f.exception.code, "gr_db")
 
+    def test_gruppen_aus_sicherung_geprueft(self):
+        """Review 0.82: Gruppen aus einer Sicherung werden geprüft; kaputte Einträge führen nie zu Fehlern bei Rechten."""
+        roh = [{"id": "0123abcd", "name": " Warte ", "kanaele": ["warte1", "X!", 3, "warte1"]}, {"id": "zz", "name": "x"},
+               {"id": "0123abce"}, "kaputt", {"id": "0123abcd", "name": "doppelt", "kanaele": []}, {"id": "0123abcf", "name": "ohne"}]
+        self.assertEqual(GR.bereinigen(roh), [{"id": "0123abcd", "name": "Warte", "kanaele": ["warte1"], "geaendert": ""},
+                                              {"id": "0123abcf", "name": "ohne", "kanaele": [], "geaendert": ""}])
+        self.assertEqual(GR.bereinigen(None), [])
+        DB.gruppen_schreiben([{"id": "0123abcd"}])                      # selbst ein beschädigter Datensatz: kein Absturz
+        self.assertEqual(GR.kanaele_von(["0123abcd"]), [])
+
+    def test_alle_einspielwege_raeumen_kanaele_auf(self):
+        """Review 0.82: jeder Weg, der Kanäle aus einer Sicherung setzt, nimmt gelöschte Kanäle aus den Gruppen."""
+        q = open(os.path.join(os.path.dirname(HB.__file__), "api_sicherung.py"), encoding="utf-8").read()
+        self.assertEqual(q.count("GR.kanal_weg("), 2)
+        teil = q[q.index("def einspielen(d"):]
+        self.assertLess(teil.index("E.speichern(E.zusammenfuehren(einst(), neu))"), teil.index("GR.kanal_weg("))
+        zip_ = q[q.index("def sicherung_zip_einspielen"):q.index("def zugaenge_einspielen")]
+        self.assertLess(zip_.index("GR.kanal_weg("), zip_.index('return json.loads(dateien["manifest.json"])'))
+
     def test_meldungen_vorhanden(self):
-        for k in ("gr_name", "gr_doppelt", "gr_viele", "gr_unbekannt", "gr_kanal", "gr_leer", "gr_db", "gr_art", "gr_wert"):
+        for k in ("gr_name", "gr_doppelt", "gr_viele", "gr_unbekannt", "gr_kanal", "gr_leer", "gr_db", "gr_art", "gr_wert", "gr_nicht_hier"):
             self.assertIn(k, DE)
 
 
@@ -158,6 +177,15 @@ class Sammelaktion(Grund):
         with self.assertRaises(Meldung) as f:
             bearbeiter().post_gruppen_sammel("", {"gruppe": leer["id"], "art": "ton", "ton": "aus"})
         self.assertEqual(f.exception.code, "gr_leer")
+
+    def test_falsche_typen_klare_meldung(self):
+        """Review 0.82: Liste/Objekt statt Text oder true als Zahl → gr_wert statt Serverfehler."""
+        g = self.gruppe("W", ["warte1"])
+        for d in ({"art": "layout", "layout": ["ruhig"]}, {"art": "video", "medien_playlist": {}}, {"art": "ton", "lautstaerke": True},
+                  {"art": "video", "medien_alle": False}, {"art": "zeitplan", "zeitplan": [["08:00", "09:00"]]}, {"art": "zeitplan", "zeitplan": "x"}):
+            with self.assertRaises(Meldung) as f:
+                bearbeiter().post_gruppen_sammel("", dict(d, gruppe=g["id"]))
+            self.assertEqual(f.exception.code, "gr_wert", d)
 
     def test_ungueltiger_wert_aendert_nichts(self):
         g = self.gruppe("W", ["warte1", "warte2"])
@@ -264,6 +292,38 @@ class Rechte(Grund):
         self.assertFalse(self.darf("/api/durchsage", {"text": "x", "gruppen": [self.fremd["id"]]}))
         self.assertFalse(self.darf("/api/meldung", {"text": "x", "gruppen": [self.g["id"]], "fernseher": ["empfang"]}))
         self.assertFalse(self.darf("/api/alarm", {"text": "x", "gruppen": [self.g["id"], self.fremd["id"]]}))
+
+    def test_layout_vorrang_nicht_ueber_gruppen(self):
+        """Lücke aus dem Review 0.82: „Layout vorübergehend“ kennt keine Gruppen – mit gruppen darf daraus nie „alle“ werden."""
+        for d in ({"layout": "ruhig", "minuten": 5, "gruppen": [self.g["id"]]}, {"aus": True, "gruppen": [self.g["id"]]},
+                  {"layout": "ruhig", "gruppen": [self.g["id"]], "fernseher": []}):
+            self.assertFalse(self.darf("/api/layout-vorrang", d), d)
+        self.assertTrue(self.darf("/api/layout-vorrang", {"layout": "ruhig", "minuten": 5, "fernseher": ["warte1"]}))
+        with self.assertRaises(Meldung) as f:                           # auch der Datendienst nimmt keine Gruppen an
+            bearbeiter().post_layout_vorrang("", {"layout": "ruhig", "minuten": 5, "gruppen": [self.g["id"]]})
+        self.assertEqual(f.exception.code, "gr_nicht_hier")
+
+    def test_notfall_beenden_nicht_ueber_gruppen(self):
+        """Lücke aus dem Review 0.82: Beenden prüft immer, ob der laufende Notfall nur eigene Kanäle betrifft."""
+        lage = Lage()
+        lage.alarm_tvs = lambda: ["empfang"]
+        rolle, kan, gr = K.beschraenkung("warte")
+        for d in ({"aus": True, "gruppen": [self.g["id"]]}, {"aus": True}, {"aus": True, "gruppen": [self.g["id"]], "fernseher": ["warte1"]}):
+            self.assertFalse(R.kanal_rechte(kan, "/api/alarm", json.dumps(d).encode(), lage, gr)[0], d)
+        lage.alarm_tvs = lambda: ["warte1"]
+        self.assertTrue(R.kanal_rechte(kan, "/api/alarm", json.dumps({"aus": True, "gruppen": [self.g["id"]]}).encode(), lage, gr)[0])
+
+    def test_zugangsliste_ohne_fremde_gruppen(self):
+        """Review 0.82: ein beschränkter Zugang sieht in der Zugangsliste nur seine eigenen Gruppen."""
+        K.anlegen("andere", "passwort3", rolle="inhalte")
+        K.gruppen_setzen("andere", [self.fremd["id"]])
+        h = bearbeiter({"X-SignageCast-Gruppen": self.g["id"], "X-SignageCast-Benutzer": "warte"})
+        h.get_konten("/api/konten", {})
+        k = {x["name"]: x for x in h.antworten[-1][1]["konten"]}
+        self.assertEqual((k["warte"]["gruppen"], k["andere"]["gruppen"]), ([self.g["id"]], []))
+        h = bearbeiter()
+        h.get_konten("/api/konten", {})
+        self.assertEqual({x["name"]: x for x in h.antworten[-1][1]["konten"]}["andere"]["gruppen"], [self.fremd["id"]])
 
     def test_fremde_gruppe_nicht_sichtbar(self):
         h = bearbeiter({"X-SignageCast-Gruppen": self.g["id"]})

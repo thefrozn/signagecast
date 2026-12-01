@@ -79,6 +79,7 @@ DE = {
     "gr_db": "Gruppen brauchen die Datenbank – sie ist nicht bereit (siehe Übersicht › Zu erledigen)",
     "gr_art": "Sammelaktion: Layout, Zeitplan, Videoquelle oder Ton",
     "gr_wert": "Sammelaktion: ungültiger Wert für {feld}",
+    "gr_nicht_hier": "Gruppen gehen hier nicht als Ziel – bitte Kanäle wählen",
     "at_name": "Name des API-Tokens: 1–30 Zeichen (Buchstaben, Ziffern, Leerzeichen, Punkt, Strich, @)",
     "at_recht": "Recht des API-Tokens: nur lesen oder lesen und schreiben",
     "at_ablauf": "Ablaufdatum: JJJJ-MM-TT, nicht in der Vergangenheit",

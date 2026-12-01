@@ -363,7 +363,11 @@ class EinstellungenRouten:
 
     def get_konten(self, p, q):
         # seit 0.75: Konten der eigenen Verwaltung (Port 19090) – Namen, nie Hash oder Passwort
-        return self.antwort(200, {"ok": True, "konten": KO.liste(), "port": VW.PORT, "https": not VW.CONTAINER,
+        konten = KO.liste()
+        if self.headers.get("X-SignageCast-Gruppen") is not None:   # seit 0.82: beschränkt – keine fremden Gruppen
+            benutzer = self.headers.get("X-SignageCast-Benutzer")
+            konten = [k if k["name"] == benutzer else dict(k, gruppen=[]) for k in konten]
+        return self.antwort(200, {"ok": True, "konten": konten, "port": VW.PORT, "https": not VW.CONTAINER,
                                   "aktiv": VW.server is not None, "eigene_ip": eigene_ip()})
 
     def get_api_zugang(self, p, q):

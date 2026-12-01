@@ -14,8 +14,9 @@
   `announce`, `send_ticker`, `end_ticker`) with their usual rights (read only / read and write).
 - Groups are stored in the database (schema step 3) and are part of the backup. *Back to previous version* now first
   builds the database back to the schema of that version (an older version refuses a newer schema); accounts limited by
-  groups get the channels of their groups as channel list (or none at all) so the older version never gives them all
-  channels.
+  groups get the channels of their groups as channel list (or the marker `gesperrt` = no channel) so the older version
+  never gives them all channels. If the database cannot be built back, the step back is refused and this version keeps
+  running. (Only if someone then names a channel exactly `gesperrt` in the older version would such an account get it.)
 
 ## v0.81.1 (2026-11-30)
 - **Fix – installation ISO without the own admin on 19090:** since 0.75 a computer set up from the installation ISO got

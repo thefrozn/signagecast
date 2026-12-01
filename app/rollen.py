@@ -53,6 +53,9 @@ NUR_VERWALTEN_GET = [re.compile(m) for m in (
 
 KANAL = re.compile(r"[a-z][a-z0-9]{0,11}")
 ZIEL_LISTE = {"/api/meldung", "/api/layout-vorrang", "/api/durchsage", "/api/alarm"}   # "fernseher": [] = alle
+# Seit 0.82: Wege, die Kanalgruppen als Ziel auswerten (Durchsage, Laufschrift, Notfall auslösen). Notfall BEENDEN prüft
+# immer die Ziele des laufenden Notfalls; alle anderen Wege lehnen "gruppen" ab (sie würden daraus sonst „alle“ machen).
+ZIEL_GRUPPEN = {"/api/meldung", "/api/durchsage", "/api/alarm"}
 ZIEL_EINER = {"/api/fernseher/schalten", "/api/fernseher/nach-einschalten"}            # "tv": Pflicht
 ZIEL_EINER_ODER_ALLE = {"/api/aktion/seite-neu-laden", "/api/aktion/kette-neu-starten"}  # "tv" leer = alle
 NUR_ALLE = {"/api/aktion/ton-neu"}                                                       # wirkt immer auf alle
@@ -101,7 +104,9 @@ def kanal_rechte(kanaele, pfad, roh, lage, gruppen=()):
         return False, roh
     if pfad == "/api/gruppen/sammel":                   # seit 0.82: nur eigene Gruppen
         return str(d.get("gruppe", "")) in set(gruppen), roh
-    gr = d.get("gruppen") if pfad in ZIEL_LISTE else None
+    if pfad not in ZIEL_GRUPPEN and "gruppen" in d and d["gruppen"]:
+        return False, roh                               # Gruppen als Ziel nur dort, wo der Datendienst sie auswertet
+    gr = d.get("gruppen") if pfad in ZIEL_GRUPPEN and not (pfad == "/api/alarm" and d.get("aus")) else None
     if gr:                                              # seit 0.82: Ziel Gruppen – nur eigene, dazu nur eigene Kanäle
         if not isinstance(gr, list) or not {str(x) for x in gr} <= set(gruppen):
             return False, roh
