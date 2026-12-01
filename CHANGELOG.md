@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.82.0 (unreleased)
+## v0.82.0 (2026-12-01)
 - **Channel groups:** under Channels › **Groups** a named selection of channels (e.g. “Waiting room”, “North site”); a
   channel can be in several groups. Groups pass nothing on. They are for **bulk actions** (layout, schedule, video
   source/playlist or sound written to every channel of the group after a preview “affects N channels” and a
@@ -17,6 +17,16 @@
   groups get the channels of their groups as channel list (or the marker `gesperrt` = no channel) so the older version
   never gives them all channels. If the database cannot be built back, the step back is refused and this version keeps
   running. (Only if someone then names a channel exactly `gesperrt` in the older version would such an account get it.)
+- **Tested:** 890 automatic tests (40 new: groups, bulk actions without inheritance, limits by group over the admin port,
+  API and MCP, a channel added to a group later, a deleted group never meaning all channels, foreign groups neither
+  visible nor usable, targets by group, building the database back for an older version). An independent review of the
+  change found two gaps before the release – a limited account could show a layout for a while on all TVs or end an
+  emergency screen on other channels by naming its own group – both closed and covered by tests. Proxmox LXC 0.81.1 → this
+  version and *Back to previous version* (database built back) and update again, Docker update and backups, admin pages
+  at 1280/390 px including *Groups* and the live API, Pi image 0.81.1 in the ARM64 emulator, installation ISO and PC
+  player image of this version in VMs with Secure Boot: all as before.
+  Measured against 0.81.1 on the same machine, alternating, two runs each: stream 92.0 % CPU / 884 MB (0.81.1: 95.4 % /
+  868 MB), 25 fps, no lost frames; direct mode 73.5 % / 592 MB (73.2 % / 592 MB), 60 fps, no stutter over 50 ms.
 
 ## v0.81.1 (2026-11-30)
 - **Fix – installation ISO without the own admin on 19090:** since 0.75 a computer set up from the installation ISO got
