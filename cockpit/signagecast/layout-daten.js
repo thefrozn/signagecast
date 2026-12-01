@@ -53,7 +53,7 @@ const LTEXTE = {
     typ: { uhr: "Uhr", datum: "Datum", temperatur: "Temperatur", wetterlage: "Wetterlage", feuchte: "Luftfeuchte", wind: "Wind",
            vorhersage: "Vorhersage", raeume: "Räume", kachel: "Kachel (HA-Wert)", video: "Live-Video", sender: "Radio-Sender",
            text: "Freier Text", logo: "Logo / Bild", kamera: "Kamera (HA)", kalender: "Kalender / Müllabfuhr", meldung: "Meldung von HA", flaeche: "Fläche (Farbe)",
-           apiwert: "API-Wert", apiliste: "API-Liste / Feed", apibild: "API-Bild", anzeige: "Anzeige (Balken/Ampel)", countdown: "Countdown", qrcode: "QR-Code",
+           apiwert: "API-Wert", apiliste: "API-Liste / Feed", apibild: "API-Bild", anzeige: "Anzeige (Balken/Ampel)", countdown: "Countdown", qrcode: "QR-Code", aufruf: "Aufruf (Wartezimmer)",
            webcam: "Kamera (Video)", diagramm: "Verlauf / Diagramm", webseite: "Webseite", unwetter: "Unwetterwarnung (DWD)",
            pdf: "PDF (Seite für Seite)", galerie: "Playlist (Bilder, PDFs, Videos)", liste: "Liste (Speisekarte, Zeiten, Wegweiser)" },
     opt: { sekunden: "mit Sekunden", wochentag: "mit Wochentag", jahr: "mit Jahr", entity: "Entität (aus HA)", tage: "Tage",
@@ -79,6 +79,7 @@ const LTEXTE = {
                 anzeige: "Zahl aus einer Datenquelle als Balken (Minimum–Maximum) oder Ampel (grün, gelb ab, rot ab).",
                 countdown: "Ziel fest eintragen oder aus einer Datenquelle. Platzhalter: {tage}, {stunden}, {minuten}, {sekunden}.",
                 qrcode: "Wird auf dem Fernseher erzeugt. WLAN: WIFI:T:WPA;S:Name;P:Passwort;; – Platzhalter {quelle:pfad} möglich.",
+                aufruf: "Zeigt die letzten Aufrufe mit Ziel (z. B. „Nummer 17 → Behandlungsraum 2“). Aufrufe kommen aus dem Durchsage-Pult; einrichten unter Einstellungen › Durchsage-Pult › Aufruf. Ohne Server keine Aufrufe.",
                 text: "Platzhalter wie {quelle:pfad} werden durch Werte aus Datenquellen ersetzt.",
                 webcam: "Kamera aus „Datenquellen“ (Art Kamera). Läuft nur, solange der Baustein sichtbar ist – z. B. mit Bedingung nur beim Klingeln.",
                 diagramm: "Entweder eine HA-Entität (Verlauf aus der HA-Historie) oder Datenquelle + Pfad – deren Werte merkt sich SignageCast ab jetzt (bis 7 Tage).",
@@ -149,7 +150,7 @@ const LTEXTE = {
     typ: { uhr: "Clock", datum: "Date", temperatur: "Temperature", wetterlage: "Weather", feuchte: "Humidity", wind: "Wind",
            vorhersage: "Forecast", raeume: "Rooms", kachel: "Tile (HA value)", video: "Live video", sender: "Radio station",
            text: "Free text", logo: "Logo / picture", kamera: "Camera (HA)", kalender: "Calendar / waste collection", meldung: "Message from HA", flaeche: "Area (colour)",
-           apiwert: "API value", apiliste: "API list / feed", apibild: "API picture", anzeige: "Gauge (bar/traffic light)", countdown: "Countdown", qrcode: "QR code",
+           apiwert: "API value", apiliste: "API list / feed", apibild: "API picture", anzeige: "Gauge (bar/traffic light)", countdown: "Countdown", qrcode: "QR code", aufruf: "Calling (waiting room)",
            webcam: "Camera (video)", diagramm: "History / chart", webseite: "Web page", unwetter: "Weather warning (DWD)",
            pdf: "PDF (page by page)", galerie: "Playlist (pictures, PDFs, videos)", liste: "List (menu, times, directory)" },
     opt: { sekunden: "with seconds", wochentag: "with weekday", jahr: "with year", entity: "Entity (from HA)", tage: "Days",
@@ -175,6 +176,7 @@ const LTEXTE = {
                 anzeige: "Number from a data source as a bar (minimum–maximum) or traffic light (green, yellow from, red from).",
                 countdown: "Enter the target or take it from a data source. Placeholders: {tage} (days), {stunden} (hours), {minuten}, {sekunden}.",
                 qrcode: "Generated on the TV. Wi-Fi: WIFI:T:WPA;S:name;P:password;; – placeholders {source:path} possible.",
+                aufruf: "Shows the last calls with their destination (e.g. “Number 17 → Room 2”). Calls come from the announcement panel; set up under Settings › Announcement panel › Calling. No calls without the server.",
                 text: "Placeholders like {source:path} are replaced with values from data sources.",
                 webcam: "Camera from “Data sources” (type camera). Only runs while the element is visible – e.g. with a condition only when the doorbell rings.",
                 diagramm: "Either an HA entity (history from HA) or data source + path – SignageCast records its values from now on (up to 7 days).",
@@ -199,7 +201,7 @@ const STD_GROESSE = { logo: [8, 4], uhr: [8, 3], datum: [9, 1], temperatur: [8, 
   vorhersage: [8, 5], raeume: [9, 5], kachel: [5, 5], video: [24, 14], sender: [9, 1], text: [12, 2], kamera: [12, 7],
   kalender: [10, 5], meldung: [24, 3], flaeche: [12, 4], apiwert: [8, 3], apiliste: [14, 6], apibild: [10, 8], anzeige: [8, 3],
   countdown: [10, 2], qrcode: [5, 6], webcam: [16, 9], diagramm: [12, 6], webseite: [16, 12], unwetter: [20, 3],
-  pdf: [16, 20], galerie: [24, 14], liste: [16, 12] };
+  pdf: [16, 20], galerie: [24, 14], liste: [16, 12], aufruf: [12, 8] };
 // ---------- Bedienung (seit 0.58): Bausteine-Leiste, Mehrfachauswahl, Kurzbefehle, Wiederholen, Warnungen ----------
 const LBED = {
   de: {
@@ -292,7 +294,7 @@ const LBED = {
 const LB = () => LBED[E && E.sprache === "en" ? "en" : "de"];
 const PALETTE = {
   zeit: ["uhr", "datum", "countdown", "temperatur", "wetterlage", "feuchte", "wind", "vorhersage", "unwetter"],
-  text: ["text", "liste", "logo", "flaeche", "qrcode"],
+  text: ["text", "liste", "logo", "flaeche", "qrcode", "aufruf"],
   medien: ["video", "galerie", "pdf", "webseite", "webcam", "sender"],
   daten: ["apiwert", "apiliste", "apibild", "anzeige", "diagramm", "kalender"],
   ha: ["kachel", "raeume", "kamera", "meldung"],
@@ -301,4 +303,4 @@ const TYP_SYMBOL = { uhr: "clock-outline", datum: "calendar-today", countdown: "
   feuchte: "water-percent", wind: "weather-windy", vorhersage: "calendar-week", unwetter: "alert", text: "format-text", liste: "format-list-bulleted",
   logo: "image", flaeche: "square", qrcode: "qrcode", video: "video", galerie: "image-multiple", pdf: "file-pdf-box", webseite: "web", webcam: "cctv",
   sender: "radio", apiwert: "numeric", apiliste: "rss", apibild: "image-area", anzeige: "gauge", diagramm: "chart-line", kalender: "calendar",
-  kachel: "home-thermometer-outline", raeume: "floor-plan", kamera: "camera", meldung: "message-alert" };
+  kachel: "home-thermometer-outline", raeume: "floor-plan", kamera: "camera", meldung: "message-alert", aufruf: "account-voice" };

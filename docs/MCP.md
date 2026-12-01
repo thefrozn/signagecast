@@ -94,6 +94,7 @@ the container too (port 8890 must be published, as for the panel).
 | `list_pending_devices` | Devices waiting to be accepted (since 0.70: Samsung displays/TVs, TV browsers, Pis with the pairing image) – model, platform, since when; **without the code** |
 | `accept_device` | Accept a waiting device with the code from its screen (the assistant asks you for it), name and channel (since 0.70) |
 | `get_log` | Change log |
+| `list_calls`, `create_call`, `call_entry`, `finish_call`, `delete_call` | Since 0.83: calling system for practices – the queue **without names** (number, destination, status); add an entry **by number only** and call it, call again, done, remove. Names are never readable or accepted here (privacy, [CALLING.md](CALLING.md)) |
 | `list_channel_groups`, `save_channel_group`, `delete_channel_group` | Since 0.82: channel groups – a named selection of channels (e.g. “Waiting room”). A group passes nothing on; deleting it keeps the channels |
 | `apply_to_channel_group` | Since 0.82: bulk action – write a layout, schedule, video source/playlist or sound to every channel of a group (`preview: true` first lists the channels; afterwards each channel keeps its own value). `announce`, `send_ticker` and `end_ticker` also take `groups` as target |
 
@@ -142,6 +143,9 @@ automatisch per Schlagwort, Videos, Dauer und Zeiten je Eintrag (`set_playlist`,
 **Alternativ per SSH** ohne Schlüssel in SignageCast: `ssh tvadmin@<IP> signagecast-mcp` (vorher einmal
 `ssh-copy-id tvadmin@<IP>`). Claude Code: `claude mcp add signagecast -- ssh -T tvadmin@<IP> signagecast-mcp`.
 Docker: `docker exec -i signagecast signagecast-mcp`.
+
+Seit 0.83 Aufrufsystem (`list_calls`, `create_call`, `call_entry`, `finish_call`, `delete_call`): Warteschlange **ohne Namen**,
+anlegen **nur mit Nummer** – Namen kann ein Assistent weder lesen noch übergeben ([AUFRUF.md](AUFRUF.md)).
 
 Seit 0.82 Kanalgruppen (`list_channel_groups`, `save_channel_group`, `delete_channel_group`) und die Sammelaktion
 `apply_to_channel_group` (Layout, Zeitplan, Videoquelle oder Ton in jeden Kanal der Gruppe – erst mit `preview: true` die

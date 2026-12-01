@@ -36,6 +36,7 @@ INHALTE = [re.compile(m) for m in (
     r"/api/radio/(sender|playlist)", r"/api/radio/sender/[a-z0-9]{4,12}(/entfernen)?",
     r"/api/einspieler/[a-z0-9]{4,12}/jetzt",
     r"/api/gruppen/sammel",
+    r"/api/aufruf",
 )]
 # Bereiche von POST /api/einstellungen, die „inhalte“ ändern darf (alle übrigen nur „verwalten“)
 INHALTE_BEREICHE = {"fernseher", "layouts", "einspieler", "quellen", "kategorien", "galerie", "mediathek", "medien", "radio",
@@ -104,6 +105,16 @@ def kanal_rechte(kanaele, pfad, roh, lage, gruppen=()):
         return False, roh
     if pfad == "/api/gruppen/sammel":                   # seit 0.82: nur eigene Gruppen
         return str(d.get("gruppe", "")) in set(gruppen), roh
+    if pfad == "/api/aufruf":                          # seit 0.83: aufrufen nur an ein Ziel mit ausschließlich eigenen Kanälen
+        if d.get("aktion") in ("aufrufen", "erneut") or (d.get("aktion") == "neu" and d.get("sofort")):
+            e = lage.einst()
+            z = next((z for z in e["pult"]["aufruf"]["ziele"] if z["id"] == d.get("ziel")), None)
+            if not z:
+                return False, roh                       # ohne ausdrückliches Ziel nicht (der Eintrag könnte ein fremdes haben)
+            import gruppen as GR
+            kan = set(z.get("fernseher") or []) | set(GR.kanaele_von(z.get("gruppen") or []))
+            return bool(kan) and kan <= eigen, roh
+        return True, roh
     if pfad not in ZIEL_GRUPPEN and "gruppen" in d and d["gruppen"]:
         return False, roh                               # Gruppen als Ziel nur dort, wo der Datendienst sie auswertet
     gr = d.get("gruppen") if pfad in ZIEL_GRUPPEN and not (pfad == "/api/alarm" and d.get("aus")) else None

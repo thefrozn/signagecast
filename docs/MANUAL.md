@@ -340,6 +340,16 @@ chosen TVs for 15 min – 12 h, optionally red), **switch layout for a while** (
 carousel, switches back by itself) and **switch TVs on/off** via Home Assistant (TVs with a switch entity). The panel
 shows what is currently set, with “switch back” / “end”. Every panel action is in the log (announcements without text).
 
+### Calling patients or customers (since 0.83)
+For practices and counters: a **queue** in the announcement panel, calls to a **destination** (room/counter) on the screen
+– element **“Calling (waiting room)”** with the last calls, optionally a few seconds full screen – with chime and speech.
+Set up under Settings › Announcement panel › **Calling** (on, display: number only / surname with title / full name,
+destinations with their channels or channel groups, full screen seconds) and give the reception's panel account the
+right **“may use calling”** (Accounts & access). Practice software can add and call entries through the API. **Names stay
+in memory only** (never in database, files, log or backup; the queue is empty at midnight and after a restart), MCP never
+sees names, and without the server there are no calls. Details and a privacy section for your data protection officer:
+[CALLING.md](CALLING.md).
+
 ### Show a web page that forbids embedding
 Many sites (news, dashboards, timetables) refuse to be embedded – the *Check* button in the layout editor tells you.
 Set the web page element's **Display** to **Screenshot**: SignageCast loads the page itself and shows a fresh picture
@@ -698,7 +708,15 @@ starten und melden. **Änderungsprotokoll** (Einstellungen → System → Protok
 (⋯ → Versionen, die letzten 10, auch gelöschte Layouts) und **Layout mit KI bauen** (Layouts → „Mit KI erstellen …“ →
 Anleitung kopieren, Antwort mit „Text einfügen …“ übernehmen; der Import repariert und nennt jede Änderung; Format in
 [LAYOUT-FORMAT.md](LAYOUT-FORMAT.md)). **Pult-Rechte** je Zugang: Laufschrift-Meldung, Layout vorübergehend
-umschalten, Fernseher über HA ein/aus.
+umschalten, Fernseher über HA ein/aus; seit 0.83 **Aufrufe bedienen**.
+
+**Aufrufsystem (seit 0.83):** Warteschlange im Durchsage-Pult, Aufruf an ein **Ziel** (Raum/Schalter) am Bildschirm
+(Baustein **„Aufruf (Wartezimmer)“**, optional kurz als Vollbild) mit Gong und Sprachausgabe. Einrichten unter
+Einstellungen › Durchsage-Pult › **Aufruf** (an, Anzeige: nur Nummer / Nachname mit Anrede / voller Name, Ziele mit
+Kanälen oder Kanalgruppen, Vollbild-Sekunden), dem Pult-Zugang des Empfangs das Recht **„darf Aufrufe bedienen“** geben.
+Eine Praxissoftware legt Aufrufe über die API an. **Namen nur im Arbeitsspeicher** (nie in Datenbank, Dateien,
+Protokoll oder Sicherung; um Mitternacht und nach einem Neustart leer), MCP sieht nie Namen, ohne Server keine Aufrufe.
+Ausführlich mit Datenschutz-Abschnitt für den Datenschutzbeauftragten: [AUFRUF.md](AUFRUF.md).
 
 Seit 0.55: **Live-Vorschau im Layout-Editor** – die Leinwand zeigt die echte TV-Seite verkleinert (Hintergrund,
 Bewegung, Karten, Schriften, Werte) und ändert sich mit jeder Bearbeitung, schon vor dem Speichern; Live-Videos als

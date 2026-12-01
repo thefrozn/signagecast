@@ -27,6 +27,7 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Tag | Schlagwort | A word on a file for filters (and playlists from 0.73). Ein Wort an einer Datei zum Filtern. | Label, Etikett |
 | Validity | Gültigkeit | Period in which a file may play (valid from/until). Zeitraum, in dem eine Datei laufen darf. | Laufzeit |
 | Playlist | Playlist | Pictures, PDFs and videos one after another, fixed (own entries with duration and times) or automatic (all files with a tag); since 0.73, before *gallery*. Bilder, PDFs und Videos nacheinander, fest oder automatisch. | Galerie (since 0.73), Album, Diashow |
+| Calling element | Baustein „Aufruf“ | Layout element showing the last calls with destination (since 0.83). Zeigt die letzten Aufrufe mit Ziel. | Aufrufanzeige |
 | Clip | Einspieler | A video fetched from an address and played at set times. | Spot |
 | Live video | Live-Video | A live stream from YouTube shown in the video window. | Stream (in the UI / in der Oberfläche) |
 | Topic | Thema | Group of live videos with search terms. Gruppe von Live-Videos. | Kategorie |
@@ -47,6 +48,9 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Announcement | Durchsage | Large text in the middle of the picture, optionally read aloud. |
 | Ticker | Laufschrift | A message running along the bottom edge. |
 | Emergency screen | Notfall-Vollbild | Red full-screen text over every layout until someone ends it. |
+| Call | Aufruf | Calling a waiting person (number or name) to a destination – on screen with chime and speech, from the panel or the API (since 0.83). Eine wartende Person an ein Ziel rufen. |
+| Queue | Warteschlange | The list of waiting people in the panel's calling card; in memory only, empty at midnight and after a restart. Liste der Wartenden, nur im Speicher. |
+| Destination | Ziel | A room or counter people are called to, with the channels or channel groups that show the call. Raum oder Schalter, an den aufgerufen wird. |
 | Announcement panel | Durchsage-Pult | Separate page (e.g. reception) that may only send announcements, tickers and emergencies. |
 
 ## Technical terms kept on purpose / Bewusst behaltene Fachwörter

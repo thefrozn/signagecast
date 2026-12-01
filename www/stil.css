@@ -121,6 +121,20 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
   font: 600 6vh/1.25 sans-serif; text-align: center; box-shadow: 0 2vh 6vh rgba(0,0,0,.5); animation: durchsage-rein .5s ease-out; }
 @keyframes durchsage-rein { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
 #durchsage[hidden] { display: none; }
+/* Aufruf (seit 0.83): Vollbild für einige Sekunden und der Baustein „Aufruf“ (letzte Aufrufe mit Ziel) */
+#aufruf-voll { position: absolute; inset: 0; z-index: 75; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3vh; background: var(--akzent, #3d8cd0); color: var(--akzent-text, #fff); text-align: center; padding: 5vh 5vw; }
+#aufruf-voll-text { font: 800 15vh/1.05 var(--schrift, sans-serif); max-width: 95%; overflow-wrap: anywhere; }
+#aufruf-voll-ziel { font: 600 8vh/1.1 var(--schrift, sans-serif); opacity: .92; }
+#aufruf-voll-ziel::before { content: "→ "; }
+#aufruf-voll[hidden] { display: none; }
+.typ-aufruf { display: flex; flex-direction: column; gap: .4em; }
+.typ-aufruf .titel { font-weight: 700; opacity: .8; }
+.typ-aufruf .aufrufe { display: flex; flex-direction: column; gap: .35em; }
+.typ-aufruf .zeile { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; }
+.typ-aufruf .zeile .wer { font-weight: 800; font-size: 1.6em; overflow-wrap: anywhere; }
+.typ-aufruf .zeile .ziel { opacity: .85; text-align: right; }
+.typ-aufruf .zeile:first-child .wer { color: var(--akzent, #3d8cd0); }
 
 /* Notfall-Vollbild (seit 0.21): über allem, auch über Durchsagen */
 #alarm { position: absolute; inset: 0; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center;

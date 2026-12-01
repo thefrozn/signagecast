@@ -6,6 +6,7 @@
 import json, os, re, secrets, subprocess, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler
 from ha import HAFehler
+import aufruf as AR
 import durchsage as DS
 import fernwartung as FW
 import mcp as MCP
@@ -262,11 +263,45 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
             threading.Timer(8, zustand_abfragen).start()
             PROTOKOLL.eintragen(z["name"], "pult", "schalten", f"{t['name']} – {'an' if daten.get('an') else 'aus'}", dinge=["kanal:" + t["id"]])
             return self.antwort(200, {"ok": True})
+        if pfad == "/pult/aufruf":                # seit 0.83: Aufrufsystem – Recht „aufruf“ prüft zugang.py
+            return self.pult_aufruf(daten, z, erlaubt)
         if pfad == "/pult/abmelden" and self.command == "POST":
             for k in [k for k, v in pult_sitzungen.items() if v["zugang"] == z["id"] and k in (self.headers.get("Cookie") or "")]:
                 pult_sitzungen.pop(k, None)
             return self.antwort(200, {"ok": True})
         return self.antwort(404, {"ok": False})
+
+    def pult_aufruf(self, daten, z, erlaubt):
+        """Warteschlange des Aufrufsystems (seit 0.83): GET Liste (mit Namen – nur hier, nur im Speicher), POST Aktion.
+        Ein auf Fernseher beschränkter Zugang sieht nur Ziele, deren Kanäle ganz bei ihm liegen, und deren Einträge.
+        Nichts davon ins Protokoll (Namen)."""
+        cfg, alle = aufruf_cfg(), [t["id"] for t in einst()["fernseher"]]
+        ziele = [x for x in cfg["ziele"] if not z["fernseher"] or set(AR.ziel_kanaele(x, alle)) <= erlaubt]
+        sichtbar = {x["id"] for x in ziele}
+        if self.command == "POST":
+            a, eid = daten.get("aktion"), str(daten.get("id") or "")
+            try:
+                if a != "neu" and not any(e["id"] == eid for e in AR.liste(False, sichtbar)):
+                    raise AR.Fehler("ar_unbekannt")
+                ziel = daten.get("ziel") or None
+                if ziel is not None and ziel not in sichtbar:
+                    raise AR.Fehler("ar_ziel")
+                if a == "neu":
+                    x = AR.neu(dict(daten, ziel=ziel or ""), cfg)
+                    if daten.get("sofort"):
+                        AR.aufrufen(x["id"], cfg, alle, einst()["sprache"] or "de", erlaubt=None if not z["fernseher"] else erlaubt)
+                elif a in ("aufrufen", "erneut"):
+                    AR.aufrufen(eid, cfg, alle, einst()["sprache"] or "de", ziel=ziel, erlaubt=None if not z["fernseher"] else erlaubt)
+                elif a == "erledigt":
+                    AR.erledigt(eid)
+                elif a == "loeschen":
+                    AR.loeschen(eid)
+                else:
+                    raise AR.Fehler("ar_unbekannt")
+            except M.Meldung as f:
+                return self.antwort(200, {"ok": False, "code": f.code, "p": getattr(f, "p", {})})
+        return self.antwort(200, {"ok": True, "an": cfg["an"], "anzeige": cfg["anzeige"], "ziele": [{"id": x["id"], "name": x["name"]} for x in ziele],
+                                  "eintraege": AR.liste(True, sichtbar)})
 
     def mcp(self, pfad, n, x):
         """MCP im Heimnetz (seit 0.40): nur für verbundene Computer (Einstellungen → KI-Assistenten).
@@ -462,6 +497,6 @@ from api_einstellungen import KI_DATEIEN, MCP_MAX   # noqa: E402
 import zugang as ZG                                                    # noqa: E402
 from zugang import ki_fehlversuch                                      # noqa: E402  (falscher Einmal-Code bei der Kopplung)
 from api_geraete import offline_dateien, player_antwort   # noqa: E402
-from api_kanaele import alarm, alarm_ausloesen, alarm_beenden, ds_melden, durchsage_senden, durchsagen, durchsagen_aktiv, meldung_beenden, meldung_setzen, pult_sitzungen, schalten_stand, tv_namen, tv_schalten, vorrang_beenden, vorrang_setzen, zustand_abfragen   # noqa: E402
+from api_kanaele import alarm, alarm_ausloesen, alarm_beenden, aufruf_cfg, ds_melden, durchsage_senden, durchsagen, durchsagen_aktiv, meldung_beenden, meldung_setzen, pult_sitzungen, schalten_stand, tv_namen, tv_schalten, vorrang_beenden, vorrang_setzen, zustand_abfragen   # noqa: E402
 from kern import HLS_PORT, KI, PROTOKOLL, VERSION, WWW, einst, layout_fuer, layout_vorrang, zustand   # noqa: E402
 from kette import codec_fuer   # noqa: E402

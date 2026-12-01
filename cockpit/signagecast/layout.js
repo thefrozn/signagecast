@@ -1181,6 +1181,7 @@ function vorschauInhalt(e, L) {
     case "anzeige": return (o.darstellung === "ampel" ? "● " : "▬ ") + (o.name || o.pfad || L.typ.anzeige);
     case "countdown": return "⏳ " + (o.vorlage || L.typ.countdown);
     case "qrcode": return "▦ " + (o.beschriftung || L.typ.qrcode);
+    case "aufruf": return "📣 " + (o.titel || L.typ.aufruf);
     case "webcam": return "🎥 " + (o.quelle || L.typ.webcam);
     case "unwetter": return "⚠ " + L.typ.unwetter;
     case "diagramm": return "📈 " + (o.name || o.entity || o.pfad || L.typ.diagramm);

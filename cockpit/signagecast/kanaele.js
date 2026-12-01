@@ -98,7 +98,8 @@ async function assistent(inhalt, n = 1) {
 // ---------- Durchsage-Pult (seit 0.19) ----------
 // seit 0.65 zwei Teile: "einstellung" (Einstellungen → Durchsage-Pult) und "zugaenge" (Einstellungen → Konten & Zugang)
 async function pultSeite(inhalt, teil = "einstellung") {
-  const [info, al] = await Promise.all([holen("/api/pult"), holen("/api/alarm")]);
+  const [info, al, grl] = await Promise.all([holen("/api/pult"), holen("/api/alarm"), holen("/api/gruppen").catch(() => ({ gruppen: [] }))]);
+  const GRP = grl.gruppen || [];                                    // seit 0.83: Ziele des Aufrufs auch an Kanalgruppen
   const P = JSON.parse(JSON.stringify(E.pult)), A = JSON.parse(JSON.stringify(E.alarm));
   const adresse = `http://${info.eigene_ip || location.hostname}:${info.port}/pult`;
   const zugaengeHtml = () => `<div class="karte"><h2>${esc(T.reiter.pult)}: ${esc(T.pu.zugaenge)}</h2><p class="leise">${esc(T.pu.zugangText)}</p><pre>${esc(adresse)}</pre>
@@ -106,10 +107,37 @@ async function pultSeite(inhalt, teil = "einstellung") {
           <div class="zeile"><label>${esc(T.pu.name)}</label><input type="text" name="zName" value="${esc(z.name)}"></div>
           <div class="zeile">${E.fernseher.map((t) => `<label><input type="checkbox" name="zTv" value="${esc(t.id)}" ${z.fernseher.includes(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join(" ")}</div>
           <div class="zeile"><label><input type="checkbox" name="zAlarm" ${z.alarm ? "checked" : ""}> ${esc(T.pu.darfAlarm)}</label></div>
-          <div class="zeile">${["meldung", "layout", "schalten"].map((r) => `<label><input type="checkbox" name="zRecht" value="${r}" ${z[r] ? "checked" : ""}> ${esc(T.pu.recht[r])}</label>`).join(" ")}</div>
+          <div class="zeile">${["meldung", "layout", "schalten", "aufruf"].map((r) => `<label><input type="checkbox" name="zRecht" value="${r}" ${z[r] ? "checked" : ""}> ${esc(T.pu.recht[r])}</label>`).join(" ")}</div>
           <div class="zeile"><input type="password" name="zPw" placeholder="${esc(T.pu.pwNeu)}" autocomplete="new-password">
             <span class="leise">${esc(z.passwort ? T.pu.pwGesetzt : T.pu.pwFehlt)}</span><button class="knopf gefahr" name="zWeg">${esc(T.pu.entfernen)}</button></div></div>`).join("")}
         <div class="zeile"><button class="knopf" id="zNeu">${esc(T.pu.zugangNeu)}</button><button class="knopf haupt" id="zOk">${esc(T.speichern)}</button></div></div>`;
+  // seit 0.83: Aufrufsystem – in dieser Kachel (UI-Regel: vorhandene Kachel erweitern). Ziele = Räume/Schalter mit ihren
+  // Kanälen und/oder Kanalgruppen. Namen von Personen gibt es hier nie (nur im Pult, nur im Speicher).
+  const AR = T.ar;
+  const aufrufHtml = () => { const a = P.aufruf; return `<div class="karte" id="arKarte"><h2>📣 ${esc(AR.titel)}</h2><p class="leise">${esc(AR.text)}</p>
+        <div class="zeile"><label>${esc(AR.an)}</label>${schalter("arAn", a.an)}</div>
+        <div class="zeile"><label for="arAnzeige">${esc(AR.anzeige)}</label><select id="arAnzeige">${Object.entries(AR.anzeigen).map(([k, v]) => `<option value="${k}" ${k === a.anzeige ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>
+        <p class="leise">${esc(AR.anzeigeText)}</p>
+        <div class="zeile"><label for="arVoll">${esc(AR.vollbild)}</label><input type="number" id="arVoll" min="0" max="30" value="${a.vollbild_s}" class="b80"> <span class="leise">${esc(AR.vollbildText)}</span></div>
+        <div class="zeile"><label><input type="checkbox" id="arGong" ${a.gong ? "checked" : ""}> ${esc(T.pu.gong)}</label>
+          <label><input type="checkbox" id="arVorlesen" ${a.vorlesen ? "checked" : ""}> ${esc(T.pu.vorlesen)}</label></div>
+        <h3>${esc(AR.ziele)}</h3><p class="leise">${esc(AR.zieleText)}</p>
+        <div id="arZiele">${a.ziele.map((z, i) => `<div class="eintrag" data-zi="${i}">
+          <div class="zeile"><label>${esc(AR.zielName)}</label><input type="text" name="arZName" maxlength="40" value="${esc(z.name)}" placeholder="${esc(AR.zielBeispiel)}">
+            <button class="knopf gefahr" name="arZWeg">✕</button></div>
+          <div class="zeile">${E.fernseher.map((t) => `<label class="abstand-r"><input type="checkbox" name="arZTv" value="${esc(t.id)}" ${z.fernseher.includes(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("")}</div>
+          ${GRP.length ? `<div class="zeile"><span class="leise abstand-r">${esc(T.gr.ziel)}:</span>${GRP.map((g) => `<label class="abstand-r"><input type="checkbox" name="arZGr" value="${esc(g.id)}" ${z.gruppen.includes(g.id) ? "checked" : ""}> ${esc(g.name)}</label>`).join("")}</div>` : ""}</div>`).join("")}</div>
+        <div class="zeile"><button class="knopf" id="arZNeu">${esc(AR.zielNeu)}</button></div>
+        <p class="leise">${esc(AR.baustein)} ${esc(AR.datenschutz)} <a href="https://github.com/thefrozn/signagecast/blob/main/docs/${E.sprache === "en" ? "CALLING" : "AUFRUF"}.md" target="_blank" rel="noopener">${esc(AR.mehr)}</a></p>
+        <div class="zeile"><button class="knopf haupt" id="arOk">${esc(T.speichern)}</button></div></div>`; };
+  const aufrufLesen = () => {
+    const a = P.aufruf;
+    a.an = inhalt.querySelector("[name=arAn]").checked; a.anzeige = $("#arAnzeige").value;
+    a.vollbild_s = Math.max(0, Math.min(30, Number($("#arVoll").value) || 0)); a.gong = $("#arGong").checked; a.vorlesen = $("#arVorlesen").checked;
+    a.ziele = [...inhalt.querySelectorAll("[data-zi]")].map((el) => { const alt = a.ziele[Number(el.dataset.zi)] || {};
+      return { id: alt.id, name: el.querySelector("[name=arZName]").value.trim(),
+               fernseher: [...el.querySelectorAll("[name=arZTv]:checked")].map((c) => c.value), gruppen: [...el.querySelectorAll("[name=arZGr]:checked")].map((c) => c.value) }; });
+  };
   const zeichnen = () => {
     inhalt.innerHTML = teil === "zugaenge" ? zugaengeHtml() : `<div class="karte"><h2>${esc(T.pu.titel)}</h2><p class="leise">${esc(T.pu.text)}</p><pre>${esc(adresse)}</pre>
         <p class="leise">${esc(T.pu.tonHinweis)}</p><p class="leise"><a href="#zugang">${esc(T.zg.pultVerweis)}</a></p></div>
@@ -126,6 +154,7 @@ async function pultSeite(inhalt, teil = "einstellung") {
         <div class="zeile"><button class="knopf haupt" id="puOk">${esc(T.speichern)}</button>
           <select id="puProbeTv">${E.fernseher.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("")}</select>
           <button class="knopf" id="puProbe">${esc(T.pu.probe)}</button></div></div>
+      ${aufrufHtml()}
       <div class="karte"><h2>⚠ ${esc(T.al.titel)}</h2><p class="leise">${esc(T.al.text)}</p>
         ${al.jetzt ? `<p class="schlecht"><b>${esc(T.al.laeuft(al.jetzt.zeit, al.jetzt.von))}:</b> ${esc(al.jetzt.text)}</p>` : ""}
         <label>${esc(T.al.vorlagen)}</label><textarea id="alVorlagen" rows="3" class="breit">${esc(A.vorlagen.join("\n"))}</textarea>
@@ -140,6 +169,7 @@ curl -X POST http://${esc(info.eigene_ip || location.hostname)}:${esc(info.port)
         P.vorlesen = $("#puVorlesen").checked; P.gong = $("#puGong").checked; P.dauer_s = Number($("#puDauer").value) || 60;
         P.vorlagen = $("#puVorlagen").value.split("\n").map((x) => x.trim()).filter(Boolean);
         A.vorlagen = $("#alVorlagen").value.split("\n").map((x) => x.trim()).filter(Boolean); A.ton = $("#alTon").checked;
+        aufrufLesen();
       }
       inhalt.querySelectorAll("[data-i]").forEach((el) => {
         const z = P.zugaenge[Number(el.dataset.i)];
@@ -161,6 +191,9 @@ curl -X POST http://${esc(info.eigene_ip || location.hostname)}:${esc(info.port)
     }
     $("#puOk").onclick = (e) => { lesen(); speichernE({ pult: P, alarm: A }, e.target).then(() => { Object.assign(P, JSON.parse(JSON.stringify(E.pult))); zeichnen(); }); };
     $("#alOk").onclick = $("#puOk").onclick;
+    $("#arOk").onclick = $("#puOk").onclick;
+    $("#arZNeu").onclick = () => { lesen(); P.aufruf.ziele.push({ id: Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, "a").padEnd(8, "x"), name: "", fernseher: [], gruppen: [] }); zeichnen(); };
+    inhalt.querySelectorAll("[name=arZWeg]").forEach((b) => { b.onclick = () => { lesen(); P.aufruf.ziele.splice(Number(b.closest("[data-zi]").dataset.zi), 1); zeichnen(); }; });
     $("#puProbe").onclick = (e) => aktion(e.target, () => senden("/api/pult/probe", { tv: $("#puProbeTv").value }), T.pu.probeOk);
     inhalt.querySelectorAll("[data-laden]").forEach((b) => { b.onclick = (e) => aktion(e.target, async () => {
       await senden("/api/pult/stimme-laden", { stimme: b.dataset.laden });

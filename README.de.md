@@ -97,6 +97,7 @@ Gemacht für Wohnzimmer, Wartezimmer und Firmenempfang. Selbst betrieben, ohne C
 **Inhalte**
 - Layout-Editor mit Live-Vorschau: Bausteine aus einer Leiste ziehen, mehrere wählen, ausrichten, zoomen; Hinweise
   bei zu kleiner Schrift oder zu wenig Kontrast – oder das Layout von einer KI bauen lassen
+- Aufrufsystem für Praxen: Warteschlange am Pult, Aufruf mit Gong und Ansage, Namen nur im Arbeitsspeicher ([AUFRUF.md](docs/AUFRUF.md))
 - Inhalte direkt von Claude & Co. verwalten lassen – Computer per Klick verbinden und wieder entfernen ([MCP-Schnittstelle](docs/MCP.md#deutsch-kurz))
 - Werte aus Home Assistant, eigene JSON-/RSS-Quellen (Assistent: Werte anklicken), Diagramme, Kalender
 - IP-Kameras, Webseiten, PDFs, Internetradio, Einspieler zu festen Zeiten

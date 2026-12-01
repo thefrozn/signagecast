@@ -106,6 +106,7 @@ function bauen(layout) {
     if (e.typ === "anzeige") d.innerHTML = e.optionen.darstellung === "ampel"
       ? `<span class="lampe"></span><div><div class="name">${esc(e.optionen.name)}</div><div class="wert"></div></div>`
       : `<div class="kopf"><span class="name">${esc(e.optionen.name)}</span><span class="wert"></span></div><div class="spur"><div class="fuellung"></div></div>`;
+    if (e.typ === "aufruf") d.innerHTML = (e.optionen.titel ? `<div class="titel">${esc(e.optionen.titel)}</div>` : "") + `<div class="aufrufe"></div>`;
     if (e.typ === "qrcode") d.innerHTML = `<div class="qr"></div>${e.optionen.beschriftung ? `<div class="beschriftung">${esc(e.optionen.beschriftung)}</div>` : ""}`;
     if (e.typ === "diagramm") d.innerHTML = `<div class="kopf"><span class="name">${esc(e.optionen.name)}</span><span class="wert"></span></div><div class="kurve"></div>`;
     if (e.typ === "webcam") d.classList.add(e.optionen.anpassung === "einpassen" ? "einpassen" : "fuellen");
@@ -125,6 +126,7 @@ function bauen(layout) {
     f.appendChild(d);
     bausteine.push({ e, d, sichtbar: e.sichtbar });
   }
+  aufrufBausteine();                                          // seit 0.83: letzte Aufrufe gleich wieder zeigen
   hintergrund(layout);
 }
 
@@ -256,6 +258,7 @@ function fuellen() {
     const o = e.optionen;
     let sichtbar = e.sichtbar && bedingungErfuellt(e.bedingung) && imZeitraum(e);
     switch (e.typ) {
+      case "aufruf": break;                       // seit 0.83: füllt aufrufZeigen() (Long-Polling), nicht daten.json
       case "temperatur": {
         const t = o.entity && !o.entity.startsWith("weather.") ? wert(o.entity) : (o.entity ? wert(o.entity, "temperature") : w.temperatur);
         d.textContent = t != null ? `${zahl(t, 1)} °C` : ""; break;
@@ -927,6 +930,41 @@ function alarmZeigen(a) {
   if (a.ton) { alarmPiepen(); alarmTon = setInterval(alarmPiepen, 10000); }
 }
 
+// Aufruf (seit 0.83): letzte Aufrufe im Baustein „Aufruf“, ein neuer Aufruf optional einige Sekunden als Vollbild, Ton
+// (Gong/Sprache) einmal je Aufruf. Kommt nur über /durchsage.json (nie gespeichert); der Text ist schon in der Anzeige-Art
+// der Installation (nur Nummer: kein Name). Ohne Server keine Aufrufe.
+let AUFRUF = null, aufrufTonId = null;
+const aufrufTon = new Audio();
+function aufrufBausteine() {
+  document.querySelectorAll(".baustein.typ-aufruf").forEach((d) => {
+    const b = bausteine.find((x) => x.d === d), n = b ? b.e.optionen.anzahl || 5 : 5;
+    const ziel = d.querySelector(".aufrufe");
+    if (!ziel) return;
+    ziel.replaceChildren(...((AUFRUF && AUFRUF.letzte) || []).slice(0, n).map((a) => {
+      const z = document.createElement("div"); z.className = "zeile";
+      const w = document.createElement("span"); w.className = "wer"; w.textContent = a.text;
+      const r = document.createElement("span"); r.className = "ziel"; r.textContent = a.ziel;
+      z.append(w, r); return z;
+    }));
+  });
+}
+function aufrufZeigen(x) {
+  AUFRUF = x || null;
+  aufrufBausteine();
+  const v = $("aufruf-voll"), neu = AUFRUF && AUFRUF.neu, erster = AUFRUF && AUFRUF.letzte && AUFRUF.letzte[0];
+  if (neu && neu.bis && neu.bis * 1000 > Date.now() && erster) {
+    $("aufruf-voll-text").textContent = erster.text; $("aufruf-voll-ziel").textContent = erster.ziel; v.hidden = false;
+  } else v.hidden = true;
+  if (!neu || neu.id === aufrufTonId) return;
+  aufrufTonId = neu.id;
+  const u = (neu.audio || [])[0];
+  if (!u) return;
+  window.dispatchEvent(new CustomEvent("durchsage-start"));
+  const ende = () => window.dispatchEvent(new CustomEvent("durchsage-ende"));
+  aufrufTon.src = u; aufrufTon.volume = 1; aufrufTon.onended = ende; aufrufTon.onerror = ende;
+  aufrufTon.play().catch(ende);
+}
+
 // Durchsage (seit 0.19): Fenster zeigen, Gong und Sprache nacheinander abspielen; Radio und Tierton solange leiser
 let durchsageId = null;
 const durchsageTon = new Audio();
@@ -962,7 +1000,7 @@ laden(); setInterval(laden, 15000);
   for (;;) {
     try {
       const r = await (await fetch("/durchsage.json?tv=" + encodeURIComponent(TV) + "&stand=" + encodeURIComponent(stand), { cache: "no-store" })).json();
-      if (r.ok) { durchsage(r.durchsage); alarmZeigen(r.alarm); stand = r.stand || ""; }
+      if (r.ok) { durchsage(r.durchsage); alarmZeigen(r.alarm); aufrufZeigen(r.aufruf); stand = r.stand || ""; }
       if (!r.stand) await new Promise((w) => setTimeout(w, 2000));     // älterer Datendienst ohne Long-Polling
     } catch (_) { stand = ""; await new Promise((w) => setTimeout(w, 2000)); }
   }

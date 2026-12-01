@@ -72,6 +72,28 @@
    "typ": "application/json"
   }
  },
+ "get_aufruf": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "an",
+    "anzeige",
+    "eintraege",
+    "ok",
+    "ziele"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "get_einspieler": {
   "mit": {
    "code": 200,
@@ -1251,6 +1273,28 @@
   "mit": {
    "code": 200,
    "fehlercode": "at_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_aufruf": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "ar_aus",
    "felder": [
     "code",
     "fehler",
@@ -4113,6 +4157,46 @@
  "w_pult_anmelden": {
   "mit": {
    "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_aufruf_get": {
+  "mit": {
+   "code": 403,
+   "fehlercode": "p_recht",
+   "felder": [
+    "code",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_pult_aufruf_post": {
+  "mit": {
+   "code": 403,
+   "fehlercode": "p_recht",
+   "felder": [
+    "code",
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 401,
    "felder": [
     "ok"
    ],

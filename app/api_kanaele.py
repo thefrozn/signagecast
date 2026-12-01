@@ -4,6 +4,7 @@
 import json, os, secrets, threading, time, wache
 from streams import DATEN
 from ha import HAFehler
+import aufruf as AR
 import durchsage as DS
 import gruppen as GR
 import jsondatei as JD
@@ -102,17 +103,31 @@ def ds_melden():
         ds_aenderung.notify_all()
 
 
-def ds_warten(tv_id, stand, max_s=20.0):
-    """Antwort für /durchsage.json; mit `stand` (Kennung der letzten Antwort) wird gewartet, bis sie sich ändert."""
+def aufruf_cfg():
+    """Einstellungen des Aufrufsystems (seit 0.83) samt Stimme des Pults."""
+    p = einst()["pult"]
+    return dict(p["aufruf"], stimme=p["stimme"])
+
+
+AR.bei_aenderung(lambda: ds_melden())
+
+
+def ds_warten(tv_id, stand, max_s=20.0, aufrufe=True):
+    """Antwort für /durchsage.json; mit `stand` (Kennung der letzten Antwort) wird gewartet, bis sie sich ändert.
+    Seit 0.83 auch die Aufrufe des Kanals („aufruf“; nur Anzeigetext in der Anzeige-Art, nie gespeichert – auch die
+    Player reichen diesen Weg nur durch). aufrufe=False: Vorschaubilder (dort sollen keine Namen in ein Bild geraten)."""
     ende = time.time() + max_s
     while True:
         d, a = durchsage_fuer(tv_id), alarm_fuer(tv_id)
-        jetzt = f"{d['id'] if d else '-'}.{a['id'] if a else '-'}"
+        ar = AR.fuer(tv_id, aufruf_cfg()) if aufrufe else None
+        jetzt = f"{d['id'] if d else '-'}.{a['id'] if a else '-'}" + (f".{ar['stand']}" if ar else "")
         rest = ende - time.time()
         if not stand or stand != jetzt or rest <= 0:
-            return {"ok": True, "durchsage": d, "alarm": a, "stand": jetzt}
+            return dict({"ok": True, "durchsage": d, "alarm": a, "stand": jetzt}, **({"aufruf": ar} if ar else {}))
         if d:                                     # rechtzeitig zum Ende der Durchsage antworten (Fenster ausblenden)
             rest = min(rest, max(0.2, d["bis"] - time.time() + 0.2))
+        if ar and ar.get("neu") and ar["neu"]["bis"]:   # … und zum Ende des Aufruf-Vollbilds
+            rest = min(rest, max(0.2, ar["neu"]["bis"] - time.time() + 0.2))
         with ds_aenderung:
             ds_aenderung.wait(rest)
 
@@ -391,6 +406,30 @@ class KanaeleRouten:
         self.protokoll_detail = {"text": tv_namen(tvs)}
         return {"id": did}
 
+    # ---------- Aufrufsystem (seit 0.83): für API v1 und MCP – Listen NIE mit Namen ----------
+    def get_aufruf(self, p, q):
+        cfg = aufruf_cfg()
+        return self.antwort(200, {"ok": True, "an": cfg["an"], "anzeige": cfg["anzeige"],
+                                  "ziele": [{"id": z["id"], "name": z["name"]} for z in cfg["ziele"]], "eintraege": AR.liste(False)})
+
+    def post_aufruf(self, p, d):
+        # Anlegen (Nummer und/oder Name), aufrufen, erneut aufrufen, erledigt, löschen. Kein Protokoll (Namen!); die Antwort
+        # nennt den Eintrag ohne Namen.
+        a, cfg, alle = d.get("aktion"), aufruf_cfg(), [t["id"] for t in einst()["fernseher"]]
+        if a == "neu":
+            x = AR.neu(d, cfg)
+            if d.get("sofort"):
+                x = AR.aufrufen(x["id"], cfg, alle, einst()["sprache"] or "de")
+            return {"eintrag": x}
+        eid = str(d.get("id") or "")
+        if a in ("aufrufen", "erneut"):
+            return {"eintrag": AR.aufrufen(eid, cfg, alle, einst()["sprache"] or "de", ziel=d.get("ziel") or None)}
+        if a == "erledigt":
+            return {"eintrag": AR.erledigt(eid)}
+        if a == "loeschen":
+            return AR.loeschen(eid)
+        raise M.Meldung("ar_unbekannt")
+
     def post_aktion_seite_neu_laden(self, p, d):
         ziele = [t for t in einst()["fernseher"] if not d.get("tv") or t["id"] == d.get("tv")]
         if p.endswith("seite-neu-laden"):
@@ -414,6 +453,8 @@ ROUTEN = [
     ('POST', 'exakt', ['/api/meldung'], 48, 'post_meldung'),
     ('POST', 'exakt', ['/api/layout-vorrang'], 49, 'post_layout_vorrang'),
     ('POST', 'exakt', ['/api/durchsage'], 50, 'post_durchsage'),
+    ('GET', 'exakt', ['/api/aufruf'], 0, 'get_aufruf'),
+    ('POST', 'exakt', ['/api/aufruf'], 0, 'post_aufruf'),
     ('POST', 'exakt', ['/api/aktion/seite-neu-laden', '/api/aktion/kette-neu-starten'], 64, 'post_aktion_seite_neu_laden'),
 ]
 

@@ -12,6 +12,7 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import signal, ssl, threading, wache
 from streams import DATEN
+import aufruf as AR
 import hardware as HW
 import player as PL
 from kern import NETZ, PultServer, Server, einst, qn, streams, zustand   # noqa: E402
@@ -92,7 +93,8 @@ def main():
     for ziel in (ha_schleife, streams_schleife, vorab_schleife, suche_schleife, cpu_schleife, kalender_schleife, einspieler_schleife, update_schleife,
                  wetter_schleife, zeit_schleife, qn.schleife, verlauf_ha_schleife, sicherung_schleife,
                  update_auto_schleife, unwetter_schleife, benachrichtigung_schleife, fotograf.schleife,
-                 pdf_schleife, schalten_schleife, player_schleife, todo_schleife, samsung_schleife, NETZ.schleife, ausgabe_schleife, abgleich_schleife):
+                 pdf_schleife, schalten_schleife, player_schleife, todo_schleife, samsung_schleife, NETZ.schleife, ausgabe_schleife, abgleich_schleife,
+                 AR.schleife):                               # seit 0.83: Aufrufe um Mitternacht vergessen
         threading.Thread(target=ziel, daemon=True).start()
     threading.Thread(target=wache.schleife, daemon=True,
                      args=(streams, zustand, lambda: [(t["id"], wache.BASIS_PORT + t["nr"]) for t in einst()["fernseher"]

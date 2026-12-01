@@ -114,6 +114,32 @@ def sprechen(text, stimme, name, mit_gong=False):
     return ziel
 
 
+def sprechen_speicher(text, stimme, mit_gong=False):
+    """Wie sprechen(), aber ganz im Speicher (seit 0.83, für Aufrufe mit Namen): Piper schreibt die Abtastwerte nach
+    stdout (--output_raw), der Text geht über stdin – es entsteht keine Datei. -> WAV als Bytes."""
+    modell = os.path.join(ORDNER, stimme + ".onnx")
+    import json
+    rate = int(json.load(open(modell + ".json", encoding="utf-8"))["audio"]["sample_rate"])
+    r = subprocess.run([piper_pfad(), "--model", modell, "--output_raw", "--quiet", "--length_scale", "1.15", "--sentence_silence", "0.3"],
+                       input=text.encode(), capture_output=True, timeout=60, env={"LD_LIBRARY_PATH": os.path.dirname(piper_pfad())})
+    if r.returncode or not r.stdout:
+        raise RuntimeError("Sprachausgabe fehlgeschlagen")   # ohne stderr: darin könnte der Text stehen
+    stille = lambda s: b"\x00" * (int(rate * s) * 2)         # noqa: E731 – 16 bit mono
+    teile = ([_gong_daten(rate), stille(0.3)] if mit_gong else []) + [stille(0.35), r.stdout, stille(0.4)]
+    puffer = io.BytesIO()
+    with wave.open(puffer, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(b"".join(teile))
+    return puffer.getvalue()
+
+
+def gong_speicher():
+    """Nur der Gong als WAV im Speicher (Aufruf ohne Sprachausgabe)."""
+    puffer = io.BytesIO()
+    with wave.open(puffer, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(_gong_daten(22050))
+    return puffer.getvalue()
+
+
 def gong():
     """Gong einzeln (Probe in der Verwaltung, ältere Seiten) – sonst steckt er in der Durchsage-Datei."""
     ziel = os.path.join(AUDIO, "gong.wav")

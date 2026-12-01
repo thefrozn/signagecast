@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.83.0 (unreleased)
+- **Calling system for practices:** a **queue** in the announcement panel (number and/or name with title, destination;
+  *Call*, *Call again*, *Done*, *Remove*; keyboard: Alt+N, Enter, Shift+Enter, Tab – and large buttons for tablets). A call
+  appears on the screens of the destination's channels or channel groups – element **“Calling (waiting room)”** with the
+  last calls, optionally a few seconds full screen – with chime and speech (Piper, the panel's voice). **Display** per
+  installation: number only (default), surname with title, full name – also for speech. Set up under Settings ›
+  Announcement panel › *Calling* (off until switched on); panel accounts need the new right **“may use calling”** (off for
+  existing accounts). Practice software adds and calls entries through the REST API (`/api/v1/aufrufe…`, example in
+  API.md and CALLING.md); MCP tools `list_calls`, `create_call` (number only), `call_entry`, `finish_call`, `delete_call`.
+- **Privacy:** names are kept **in memory only** – never in the database, files, log, history, backup, notifications or
+  server logs; the spoken call is made and played from memory (Piper writes to stdout); the queue is empty at midnight
+  and after a restart; lists over API and MCP never contain names, MCP cannot pass names. Calls reach the screens only
+  through the live announcement channel that players never store; the admin's preview pictures never show calls. No
+  calls without the server. Privacy section for data protection officers: [AUFRUF.md](docs/AUFRUF.md) /
+  [CALLING.md](docs/CALLING.md).
+
 ## v0.82.0 (2026-12-01)
 - **Channel groups:** under Channels › **Groups** a named selection of channels (e.g. “Waiting room”, “North site”); a
   channel can be in several groups. Groups pass nothing on. They are for **bulk actions** (layout, schedule, video

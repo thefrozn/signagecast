@@ -35,7 +35,7 @@ Port 8890 checks every request in one place (`app/zugang.py`, since 0.72.5) befo
 | Path | Sign-in |
 |---|---|
 | `/meldung`, `/alarm` | webhook key (`Authorization: Bearer …` or `?token=…`) |
-| `/pult/…` | panel session (cookie) plus header `X-Pult: 1` for changes; each action needs the access's right (message, layout, switch TV, emergency) |
+| `/pult/…` | panel session (cookie) plus header `X-Pult: 1` for changes; each action needs the access's right (message, layout, switch TV, emergency; since 0.83 calling – also for reading the queue, it may contain names) |
 | `/mcp` | key of a connected AI computer; no browsers (`Origin`), locked after 10 wrong keys per minute |
 | `/player/…` | request signed with the device key, time ± 5 min |
 | `/anzeige/<key>` and the direct-mode cookie | device's display key; only its own channel, only files of the TV page and its cameras, never the admin API |
@@ -44,6 +44,13 @@ Port 8890 checks every request in one place (`app/zugang.py`, since 0.72.5) befo
 Wrong keys and passwords are slowed down (1 s) and limited per address (20 requests per minute, 120 for signed-in
 panels). The list of all endpoints with their sign-in is in [`tests/endpunkte_liste.py`](tests/endpunkte_liste.py); a test
 calls each of them without a valid sign-in and expects a refusal (`tests/test_endpunkte.py`, `tests/test_zugang.py`).
+
+## Names in the calling system (since 0.83)
+
+Names of people in the calling queue are kept **in memory only** – never in the database, files, log, history, backups,
+notifications or server logs; the queue is empty at midnight and after a restart. The REST API accepts names but never
+returns them, MCP neither accepts nor returns them. A test searches the data folder, database, log and a fresh backup for a
+test name after calls. Details: [docs/CALLING.md](docs/CALLING.md#privacy-to-hand-to-your-data-protection-officer).
 
 ## Stored secrets (since 0.79)
 

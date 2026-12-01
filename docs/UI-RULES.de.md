@@ -123,3 +123,7 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     Gruppe vererbt nichts; Sammelaktionen sind ein Reiter der Gruppe (einmalige Handlung am Ding). Gruppen als Ziel wählt
     man dort, wo Durchsage, Laufschrift oder Notfall-Vollbild gesendet werden; Gruppen als Beschränkung eines Zugangs unter
     *Konten & Zugang*.
+16. **Aufruf** (seit 0.83) – kein neues Ding im Menü und keine neue Kachel: Die Warteschlange bedient man im
+    **Durchsage-Pult** (eigene Seite für den Empfang), die Einstellungen (Anzeige-Art, Ziele, Vollbild) erweitern die
+    vorhandene Kachel **Durchsage-Pult** (Punkt 3: erst eine Kachel erweitern), das Recht dafür ist ein Pult-Recht unter
+    *Konten & Zugang*, der Teil am Bildschirm ist der Baustein *Aufruf*.

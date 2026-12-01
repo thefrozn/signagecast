@@ -5,6 +5,7 @@
 import json, os, re, time, urllib.request
 from ha import HAFehler
 from http.server import SimpleHTTPRequestHandler
+import aufruf as AR
 import durchsage as DS
 import einstellungen as E
 import meldung as M
@@ -133,7 +134,8 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, GeraeteRouten, LayoutsRouten, Que
         p = urllib.parse.urlparse(self.path)
         if p.path == "/durchsage.json":               # Long-Polling (seit 0.29): wartet mit ?stand= auf eine Änderung
             qs = urllib.parse.parse_qs(p.query)
-            return self.antwort(200, ds_warten((qs.get("tv") or [""])[0], (qs.get("stand") or [""])[0][:40]))
+            return self.antwort(200, ds_warten((qs.get("tv") or [""])[0], (qs.get("stand") or [""])[0][:60],
+                                               aufrufe=(qs.get("vorschau") or [""])[0] != "1"))
         if p.path == "/daten.json":
             qs = urllib.parse.parse_qs(p.query)
             return self.antwort(200, tv_daten((qs.get("tv") or [None])[0], (qs.get("layout") or [None])[0], (qs.get("entwurf") or [None])[0],
@@ -181,6 +183,8 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, GeraeteRouten, LayoutsRouten, Que
                 b = qn.bild_aus_url(q, Q.wert_bei(qn.daten(q["id"]), pfad))
             return self.antwort(200, b["bild"], b["typ"]) if b else self.antwort(404, {"ok": False})
         m = re.fullmatch(r"/durchsage/([0-9a-f]{12}|gong)\.wav", p.path)     # Ton der Durchsagen für die TV-Seite
+        if m and AR.audio(m.group(1)):            # seit 0.83: Ton eines Aufrufs – nur im Speicher, nie als Datei
+            return self.antwort(200, AR.audio(m.group(1)), "audio/wav")
         if m:
             try:
                 return self.antwort(200, open(os.path.join(DS.AUDIO, m.group(1) + ".wav"), "rb").read(), "audio/wav")

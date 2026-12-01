@@ -163,6 +163,12 @@ V = [  # ---------- Docker-Verwaltung ----------
     ("v_passwort", "v", "POST", "/verwaltung/passwort", {"alt": "falsch", "neu": "12345678"}, "sitzung"),
 ]
 
+# seit 0.83: Aufrufsystem (Verwaltungs-API ohne Namen, Pult mit Recht „Aufruf“)
+D += [("get_aufruf", "d", "GET", "/api/aufruf", None, "verwaltung"),
+      ("post_aufruf", "d", "POST", "/api/aufruf", {"aktion": "neu", "nummer": "17"}, "verwaltung")]
+W += [("w_pult_aufruf_get", "w", "GET", "/pult/aufruf", None, "pult"),
+      ("w_pult_aufruf_post", "w", "POST", "/pult/aufruf", {"aktion": "neu", "nummer": "17"}, "pult")]
+
 ENDPUNKTE = D + W + V
 # Bewusst ohne Anmeldung (Ziel 5: alle anderen müssen ohne gültige Anmeldung abgelehnt werden)
 OFFEN = {"tvseite", "player_tv", "offen"}

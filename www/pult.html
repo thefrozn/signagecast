@@ -33,6 +33,15 @@
   #notfall { border-color: #c62828; } #notfall h1 { color: #c62828; }
   button.notfall { background: #c62828; border-color: #c62828; color: #fff; font-weight: 600; width: 100%; padding: 14px; font-size: 1.1em; }
   #alarmLaeuft { background: #c62828; color: #fff; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+  /* Aufruf (seit 0.83): große Ziele für Tablet, alles per Tastatur (Tab, Enter, Alt+N) */
+  .arForm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .arForm .breit { grid-column: 1 / -1; }
+  .arForm button, #arListe button { min-height: 48px; }
+  #arListe li { flex-wrap: wrap; }
+  #arListe .wer { font-weight: 700; font-size: 1.1em; }
+  #arListe .knoepfe { display: flex; gap: 6px; flex-wrap: wrap; }
+  #arListe li.aufgerufen .wer { color: var(--akzent); }
+  @media (max-width: 520px) { .arForm { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -45,6 +54,19 @@
     <p id="anmeldeFehler" class="schlecht"></p>
   </div>
   <div id="pult" hidden>
+    <div class="karte" id="aufruf" hidden>
+      <h1 id="tAufruf"></h1>
+      <div class="arForm">
+        <input type="text" id="arNummer" maxlength="10" autocomplete="off" inputmode="text">
+        <select id="arZiel"></select>
+        <select id="arAnrede"></select>
+        <input type="text" id="arName" maxlength="60" autocomplete="off">
+        <button id="arNeu"></button><button class="haupt" id="arSofort"></button>
+      </div>
+      <p class="leise" id="arHinweis"></p>
+      <p id="arMeldung" class="leise" aria-live="polite"></p>
+      <ul id="arListe"></ul>
+    </div>
     <div class="karte">
       <h1><span id="tTitel2"></span><button id="abmelden"></button></h1>
       <div class="leise" id="tAn"></div>
@@ -110,7 +132,15 @@ const TX = {
         zustand: { an: "an", aus: "aus", weg: "nicht erreichbar", fehler: "Fehler" }, stand: "Gerade eingestellt",
         layoutBis: (n, b) => `Layout „${n}“ bis ${b}`, meldungBis: (t, b) => `Meldung „${t}“ bis ${b}`, zurueck: "zurück", beendenKurz: "beenden",
         gezeigt: "Erledigt – erscheint in etwa 15 Sekunden.", p_recht: "Dieser Zugang darf das nicht.", p_kein_schalten: "Für diesen Kanal ist kein Schalter eingetragen.",
-        d_text_tv: "Bitte Text und mindestens einen Kanal wählen." },
+        d_text_tv: "Bitte Text und mindestens einen Kanal wählen.",
+        aufruf: "Aufruf", nummer: "Nummer", name: "Name (optional)", nameNurIntern: "Name (nur hier im Pult, nicht am Bildschirm)",
+        keineAnrede: "– Anrede –", frau: "Frau", herr: "Herr", ziel: "Ziel", keinZiel: "– Ziel –", hinzu: "In die Warteschlange",
+        sofort: "Sofort aufrufen", aufrufen: "Aufrufen", erneut: "Erneut aufrufen", erledigt: "Erledigt", weg: "Entfernen",
+        wartet: (z) => `wartet seit ${z}`, gerufen: (z, n) => `aufgerufen ${z}${n > 1 ? ` (${n}×)` : ""}`, fertig: "erledigt",
+        arLeer: "Niemand wartet.", arHinweis: "Aufrufe brauchen den Server – ohne Verbindung erscheinen sie nicht am Bildschirm. Namen bleiben nur im Arbeitsspeicher und sind um Mitternacht und nach einem Neustart weg. Alt+N: neue Nummer.",
+        ar_aus: "Das Aufrufsystem ist aus.", ar_nummer: "Bitte eine gültige Nummer eingeben (1–10 Zeichen).", ar_name: "Der Name ist zu lang.",
+        ar_ziel: "Bitte ein Ziel wählen.", ar_unbekannt: "Diesen Eintrag gibt es nicht mehr.", ar_viele: "Die Warteschlange ist voll.",
+        ar_leer: "Bitte eine Nummer oder einen Namen eingeben.", ar_kanal: "Für dieses Ziel ist kein Bildschirm eingestellt." },
   en: { titel: "Announcement", anmeldenText: "Please log in with the panel password.", anmelden: "Log in", abmelden: "Log out",
         an: "To:", alle: "all", platzhalter: "Announcement text, e.g. Mrs Baker, please go to room 2",
         vorlesen: "read aloud", gong: "chime first", dauer: "Show for:", senden: "Send announcement", gesendet: "Sent – appears in about 10 seconds.",
@@ -126,7 +156,15 @@ const TX = {
         zustand: { an: "on", aus: "off", weg: "not reachable", fehler: "error" }, stand: "Currently set",
         layoutBis: (n, b) => `Layout “${n}” until ${b}`, meldungBis: (t, b) => `Message “${t}” until ${b}`, zurueck: "switch back", beendenKurz: "end",
         gezeigt: "Done – appears in about 15 seconds.", p_recht: "This account may not do that.", p_kein_schalten: "No switch is set for this channel.",
-        d_text_tv: "Please enter a text and choose at least one channel." },
+        d_text_tv: "Please enter a text and choose at least one channel.",
+        aufruf: "Calling", nummer: "Number", name: "Name (optional)", nameNurIntern: "Name (only here in the panel, not on screen)",
+        keineAnrede: "– Title –", frau: "Ms", herr: "Mr", ziel: "Destination", keinZiel: "– Destination –", hinzu: "Add to queue",
+        sofort: "Call now", aufrufen: "Call", erneut: "Call again", erledigt: "Done", weg: "Remove",
+        wartet: (z) => `waiting since ${z}`, gerufen: (z, n) => `called ${z}${n > 1 ? ` (${n}×)` : ""}`, fertig: "done",
+        arLeer: "Nobody is waiting.", arHinweis: "Calls need the server – without a connection they do not appear on the screens. Names stay in memory only and are gone at midnight and after a restart. Alt+N: new number.",
+        ar_aus: "The calling system is off.", ar_nummer: "Please enter a valid number (1–10 characters).", ar_name: "The name is too long.",
+        ar_ziel: "Please choose a destination.", ar_unbekannt: "This entry no longer exists.", ar_viele: "The queue is full.",
+        ar_leer: "Please enter a number or a name.", ar_kanal: "No screen is set for this destination." },
 };
 let T = TX[(navigator.language || "de").startsWith("de") ? "de" : "en"], INFO = null;
 const $ = (s) => document.querySelector(s);
@@ -196,7 +234,55 @@ async function start() {
     $("#layDauer").innerHTML = [15, 30, 60, 120, 240, 480, 720].map((x) => `<option value="${x}" ${x === 60 ? "selected" : ""}>${x < 60 ? T.min(x) : T.std(x / 60)}</option>`).join("");
   }
   $("#tSchalten").textContent = T.schalten; $("#tStand").textContent = T.stand;
+  // seit 0.83: ob es den Aufruf gibt, sagt /pult/aufruf selbst (ohne Recht „Aufruf“: 403, aus: an = false)
+  let ar = null;
+  try { ar = await api("aufruf"); } catch (_) { /* Anmeldung wird gezeigt */ }
+  INFO.aufruf = !!(ar && ar.ok && ar.an);
+  $("#aufruf").hidden = !INFO.aufruf;
+  if (INFO.aufruf) {
+    $("#tAufruf").textContent = "📣 " + T.aufruf; $("#arNummer").placeholder = T.nummer; $("#arNummer").setAttribute("aria-label", T.nummer);
+    $("#arAnrede").innerHTML = [["", T.keineAnrede], ["frau", T.frau], ["herr", T.herr]].map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join("");
+    $("#arAnrede").setAttribute("aria-label", T.keineAnrede); $("#arZiel").setAttribute("aria-label", T.ziel);
+    $("#arNeu").textContent = T.hinzu; $("#arSofort").textContent = T.sofort; $("#arHinweis").textContent = T.arHinweis;
+    aufrufListe(); setInterval(aufrufListe, 5000);
+  }
   liste(); setInterval(liste, 10000);
+}
+
+// Aufruf (seit 0.83): Warteschlange – Namen kommen nur hierher (Pult mit Recht „Aufruf“), nie in einen Speicher
+let AR = null;
+function arMelden(r) { $("#arMeldung").textContent = r.ok ? "" : (T[r.code] || r.fehler || "?"); $("#arMeldung").className = r.ok ? "leise" : "schlecht"; }
+async function aufrufListe(d) {
+  if (!d) { try { d = await api("aufruf"); } catch (_) { return; } }
+  if (!d.ok) return arMelden(d);
+  AR = d;
+  const zielName = (id) => (d.ziele.find((z) => z.id === id) || {}).name || "";
+  const nurNummer = d.anzeige === "nummer";
+  $("#arName").placeholder = nurNummer ? T.nameNurIntern : T.name; $("#arName").setAttribute("aria-label", $("#arName").placeholder);
+  const wahl = $("#arZiel").value;
+  $("#arZiel").innerHTML = (d.ziele.length > 1 ? `<option value="">${esc(T.keinZiel)}</option>` : "") + d.ziele.map((z) => `<option value="${esc(z.id)}">${esc(z.name)}</option>`).join("");
+  if (wahl) $("#arZiel").value = wahl;
+  const fokus = document.activeElement && document.activeElement.closest("#arListe") ? [document.activeElement.dataset.id, document.activeElement.dataset.a] : null;
+  $("#arListe").innerHTML = d.eintraege.length ? d.eintraege.map((x) => {
+    const wer = [x.nummer, [T[x.anrede] || "", x.name].join(" ").trim()].filter((s) => s).join(" · ");
+    const st = x.status === "erledigt" ? T.fertig : x.status === "aufgerufen" ? T.gerufen(x.aufgerufen, x.aufrufe) : T.wartet(x.neu);
+    const b = (a, t, cls = "") => `<button data-id="${esc(x.id)}" data-a="${a}" class="${cls}">${esc(t)}</button>`;
+    return `<li class="${x.status}"><span class="text"><span class="wer">${esc(wer)}</span><br><span class="leise">${esc(zielName(x.ziel) ? "→ " + zielName(x.ziel) + " · " : "")}${esc(st)}</span></span>
+      <span class="knoepfe">${x.status === "erledigt" ? "" : b(x.status === "aufgerufen" ? "erneut" : "aufrufen", x.status === "aufgerufen" ? T.erneut : T.aufrufen)}${x.status === "erledigt" ? "" : b("erledigt", T.erledigt)}${b("loeschen", "✕ " + T.weg)}</span></li>`;
+  }).join("") : `<li class="leise">${esc(T.arLeer)}</li>`;
+  for (const k of document.querySelectorAll("#arListe button")) k.onclick = () => arAktion({ aktion: k.dataset.a, id: k.dataset.id, ziel: $("#arZiel").value || undefined });
+  if (fokus) { const k = document.querySelector(`#arListe button[data-id="${fokus[0]}"][data-a="${fokus[1]}"]`); if (k) k.focus(); }
+}
+async function arAktion(daten) {
+  let r; try { r = await api("aufruf", daten); } catch (_) { return; }
+  arMelden(r);
+  if (r.ok) aufrufListe(r);
+  return r;
+}
+async function arNeu(sofort) {
+  const r = await arAktion({ aktion: "neu", nummer: $("#arNummer").value, anrede: $("#arAnrede").value, name: $("#arName").value,
+                             ziel: $("#arZiel").value || undefined, sofort });
+  if (r && r.ok) { $("#arNummer").value = ""; $("#arName").value = ""; $("#arAnrede").value = ""; $("#arNummer").focus(); }
 }
 
 function gewaehlt() { return [...document.querySelectorAll("#tvs input[value]:checked")].map((c) => c.value); }
@@ -300,6 +386,10 @@ $("#alarmAus").onclick = alarmAus;
 $("#laufSenden").onclick = laufSenden;
 $("#laySetzen").onclick = laySetzen;
 $("#text").onkeydown = (e) => { if (e.key === "Enter") senden(); };
+$("#arNeu").onclick = () => arNeu(false);
+$("#arSofort").onclick = () => arNeu(true);
+for (const id of ["#arNummer", "#arName"]) $(id).onkeydown = (e) => { if (e.key === "Enter") arNeu(e.shiftKey); };   // Enter: in die Schlange, Umschalt+Enter: sofort
+document.addEventListener("keydown", (e) => { if (e.altKey && (e.key === "n" || e.key === "N") && !$("#aufruf").hidden) { e.preventDefault(); $("#arNummer").focus(); } });
 $("#abmelden").onclick = async () => { await api("abmelden", {}).catch(() => {}); zeigeAnmeldung(); };
 start();
 </script>

@@ -21,7 +21,8 @@ verwaltung_versuche = {}                          # seit 0.75: IP -> [Zeitpunkte
 KI_FEHLVERSUCHE = {}                              # IP -> [Zeitpunkte] falscher Schlüssel/Code (höchstens 10 je Minute)
 # Recht je Pult-Aktion: (Pfad, Methode oder None = jede) -> (Recht, Fehlercode in der Antwort?)
 PULT_RECHTE = {("/pult/alarm", None): ("alarm", False), ("/pult/meldung", "POST"): ("meldung", True),
-               ("/pult/layout", "POST"): ("layout", True), ("/pult/schalten", "POST"): ("schalten", True)}
+               ("/pult/layout", "POST"): ("layout", True), ("/pult/schalten", "POST"): ("schalten", True),
+               ("/pult/aufruf", None): ("aufruf", True)}           # seit 0.83: Aufrufsystem (auch lesen – die Schlange hat Namen)
 ANZEIGE_COOKIE = re.compile(r"(?:^|;\s*)sc_anzeige=([0-9a-f]{32})")
 ANZEIGE_NICHT = ("/test", "/pult", "/meldung", "/alarm", "/player/")   # gehören nie zum Direktmodus
 

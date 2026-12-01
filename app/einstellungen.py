@@ -172,7 +172,10 @@ STANDARD = {
     # Durchsage-Pult (seit 0.19): Zugänge nur für Meldungen; Passwort nur als Hash; fernseher leer = alle
     "pult": {"zugaenge": [], "vorlagen": ["Frau …, bitte in Behandlungsraum …", "Herr …, bitte in Behandlungsraum …",
                                           "Bitte haben Sie noch etwas Geduld."],     # = VORLAGEN["de"]["pult"]
-             "stimme": "kerstin", "vorlesen": True, "gong": True, "dauer_s": 60},
+             "stimme": "kerstin", "vorlesen": True, "gong": True, "dauer_s": 60,
+             # Aufrufsystem (seit 0.83, aufruf.py): aus, bis man es einschaltet; Anzeige-Art nummer|nachname|voll; Ziele
+             # (Räume/Schalter) mit Kanälen und/oder Kanalgruppen; Vollbild 0 = aus. Namen von Personen stehen NIE hier.
+             "aufruf": {"an": False, "anzeige": "nummer", "ziele": [], "vollbild_s": 0, "gong": True, "vorlesen": True}},
     # Notfall-Vollbild (seit 0.21): rotes Vollbild auf allen (oder gewählten) Fernsehern, bis jemand es beendet;
     # auslösen über die Verwaltung, das Pult (Zugang mit „alarm“) oder den Webhook (/alarm)
     "alarm": {"vorlagen": ["Bitte verlassen Sie das Gebäude über die gekennzeichneten Notausgänge.",
@@ -597,12 +600,36 @@ def pruefen(e):
                                        "alarm": bool(z.get("alarm", False)),           # darf das Notfall-Vollbild auslösen (seit 0.21)
                                        # seit 0.38: Laufschrift-Meldung senden, Layout vorübergehend umschalten, Fernseher an/aus (HA)
                                        "meldung": bool(z.get("meldung", False)), "layout": bool(z.get("layout", False)),
-                                       "schalten": bool(z.get("schalten", False))})
+                                       "schalten": bool(z.get("schalten", False)),
+                                       "aufruf": bool(z.get("aufruf", False))})          # seit 0.83: Aufrufsystem bedienen
         if "vorlagen" in pu: sp["vorlagen"] = [_text(v, 120) for v in (pu["vorlagen"] or [])[:20] if str(v).strip()]
         if "stimme" in pu: sp["stimme"] = pu["stimme"] if pu["stimme"] in STIMMEN else "kerstin"
         for k in ("vorlesen", "gong"):
             if k in pu: sp[k] = bool(pu[k])
         if "dauer_s" in pu: sp["dauer_s"] = _zahl(pu["dauer_s"], 10, 3600, int)
+        ar = pu.get("aufruf")
+        if isinstance(ar, dict):                  # seit 0.83: Aufrufsystem (ohne Namen von Personen)
+            sa = sp["aufruf"]
+            if "an" in ar: sa["an"] = bool(ar["an"])
+            if "anzeige" in ar: sa["anzeige"] = ar["anzeige"] if ar["anzeige"] in ("nummer", "nachname", "voll") else "nummer"
+            for k in ("gong", "vorlesen"):
+                if k in ar: sa[k] = bool(ar[k])
+            if "vollbild_s" in ar: sa["vollbild_s"] = _zahl(ar["vollbild_s"], 0, 30, int)
+            if "ziele" in ar:
+                tv_ids = {t["id"] for t in s["fernseher"]}
+                ziele, ids = [], set()
+                for z in (ar["ziele"] or [])[:30]:
+                    if not isinstance(z, dict):
+                        continue
+                    zid = _text(z.get("id", ""), 12, r"[a-z0-9]{4,12}")
+                    name = _text(z.get("name", ""), 40)
+                    if not zid or not name or zid in ids:
+                        continue
+                    ids.add(zid)
+                    ziele.append({"id": zid, "name": name,
+                                  "fernseher": [x for x in (z.get("fernseher") or []) if isinstance(x, str) and x in tv_ids][:8],
+                                  "gruppen": [x for x in (z.get("gruppen") or []) if isinstance(x, str) and re.fullmatch(r"[0-9a-f]{8}", x)][:8]})
+                sa["ziele"] = ziele
     al = e.get("alarm", {})
     if isinstance(al, dict):
         if "vorlagen" in al: s["alarm"]["vorlagen"] = [_text(v, 200) for v in (al["vorlagen"] or [])[:10] if str(v).strip()]

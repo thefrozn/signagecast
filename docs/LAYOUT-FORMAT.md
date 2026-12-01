@@ -282,6 +282,15 @@ Minimum size 2 × 2 cells.
 | `inhalt` | text (max 900 characters) | `""` |
 | `beschriftung` | text (max 60 characters) | `""` |
 
+### `aufruf` – calling system (since 0.83): the last calls with their destination (anzahl = how many); filled live by the server, needs the calling system switched on
+
+Minimum size 4 × 2 cells.
+
+| Option | Value | Default |
+|---|---|---|
+| `titel` | text (max 40 characters) | `""` |
+| `anzahl` | integer 1–10 | `5` |
+
 ### `webcam` – IP camera (own data source of type video)
 
 Minimum size 4 × 3 cells.

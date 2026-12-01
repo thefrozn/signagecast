@@ -119,3 +119,7 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     several and manage them, they belong to channels → second level under *Channels*, no main item. A group passes
     nothing on; bulk actions are a tab of the group (one-off action on the thing). Groups as a target are chosen where the
     announcement, ticker or emergency screen is sent; groups for account limits under *Accounts & access*.
+16. **Calling** (since 0.83) – no new thing in the menu and no new tile: the queue is operated in the **announcement
+    panel** (its own page for the reception), the settings (display, destinations, full screen) extend the existing tile
+    **Announcement panel** (point 3: extend a tile before adding one), the right to use it is a panel right under
+    *Accounts & access*, the screen part is the layout element *Calling*.

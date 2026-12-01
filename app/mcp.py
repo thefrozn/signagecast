@@ -922,6 +922,45 @@ def w_apply_to_channel_group(a):
             "note": "" if a.get("preview") else "written to each channel – later changes per channel as usual"}
 
 
+# ---------- Aufrufsystem (seit 0.83) ----------
+# Listen NIE mit Namen (Datenschutz). Namen anlegen geht nur über die REST-API (Praxissoftware mit Token) – die Felder
+# name/salutation stehen in NUR_API und sind für MCP-Assistenten weder sichtbar noch erlaubt.
+NUR_API = {"create_call": ("name", "salutation")}
+
+
+def w_list_calls(a):
+    d = get("/api/aufruf")
+    return {"on": d["an"], "display": d["anzeige"], "targets": d["ziele"],
+            "queue": [{"id": x["id"], "number": x["nummer"], "target": x["ziel"], "status": x["status"], "added": x["neu"],
+                       "called": x.get("aufgerufen"), "times_called": x.get("aufrufe", 0), "has_name": x.get("mit_name", False)}
+                      for x in d["eintraege"]]}
+
+
+def _eintrag_aus(r):
+    x = r["eintrag"]
+    return {"id": x["id"], "number": x["nummer"], "target": x["ziel"], "status": x["status"], "times_called": x.get("aufrufe", 0)}
+
+
+def w_create_call(a):
+    d = {"aktion": "neu", "nummer": a.get("number") or "", "ziel": a.get("target") or "", "sofort": bool(a.get("call_now"))}
+    if a.get("name") or a.get("salutation"):          # nur über die REST-API (siehe NUR_API)
+        d.update(name=a.get("name") or "", anrede={"ms": "frau", "mr": "herr"}.get(a.get("salutation") or "", ""))
+    return _eintrag_aus(post("/api/aufruf", d))
+
+
+def w_call_entry(a):
+    return _eintrag_aus(post("/api/aufruf", {"aktion": "erneut" if a.get("again") else "aufrufen", "id": a["id"], "ziel": a.get("target") or ""}))
+
+
+def w_finish_call(a):
+    return _eintrag_aus(post("/api/aufruf", {"aktion": "erledigt", "id": a["id"]}))
+
+
+def w_delete_call(a):
+    post("/api/aufruf", {"aktion": "loeschen", "id": a["id"]})
+    return {"geloescht": a["id"]}
+
+
 PLAYER_BERICHT = ("version", "modell", "netz", "zustand", "temperatur", "hdmi", "modus_ist", "browser", "rueckfall", "schreibschutz", "laufzeit")
 
 
@@ -1093,6 +1132,17 @@ WERKZEUGE = {
     "accept_device": (w_accept_device, "Accept a waiting device with the 6-digit code shown on its screen (ask the user for it), "
                       "give it a name and the TV id (channel) it should show.", schema({"code": S, "name": S, "tv": S}, ["code", "name"]), True),
     "get_log": (w_get_log, "Change log (who changed what and when).", schema({"limit": I}), False),
+    "list_calls": (w_list_calls, "Since 0.83: calling system for practices – destinations (rooms/counters) and the queue WITHOUT names "
+                   "(number, destination, status). Names are never available here.", schema({}), False),
+    "create_call": (w_create_call, "Since 0.83: add an entry to the calling queue with a number (and destination); call_now = call it at once "
+                    "(screen, gong, speech). Needs the calling system switched on (Settings › Announcement panel).",
+                    schema({"number": S, "target": S, "call_now": B,
+                            "name": dict(S, description="REST API only (practice software): name of the person – kept in memory only"),
+                            "salutation": {"type": "string", "enum": ["", "ms", "mr"], "description": "REST API only"}}), True),
+    "call_entry": (w_call_entry, "Since 0.83: call a queue entry (again = call again); target changes the destination.",
+                   schema({"id": S, "again": B, "target": S}, ["id"]), True),
+    "finish_call": (w_finish_call, "Since 0.83: mark a queue entry as done (it disappears from the screens).", schema({"id": S}, ["id"]), True),
+    "delete_call": (w_delete_call, "Since 0.83: remove a queue entry.", schema({"id": S}, ["id"]), True),
     "list_channel_groups": (w_list_channel_groups, "Since 0.82: channel groups – a named selection of channels (tvs). Groups do not "
                             "pass settings on; they are for bulk actions, account limits and as a target.", schema({}), False),
     "save_channel_group": (w_save_channel_group, "Create a channel group (no id) or change one (id): name and its channels (tvs, ids from list_tvs).",
@@ -1124,8 +1174,16 @@ def nur_lesen():
     return bool(getattr(_lokal, "nur_lesen", False))
 
 
+def _ohne_nur_api(n, sch):
+    """Schema für MCP: Felder, die es nur über die REST-API gibt (NUR_API), fehlen."""
+    weg = NUR_API.get(n)
+    if not weg:
+        return sch
+    return dict(sch, properties={k: v for k, v in sch.get("properties", {}).items() if k not in weg})
+
+
 def werkzeug_liste():
-    return [{"name": n, "description": b, "inputSchema": sch,
+    return [{"name": n, "description": b, "inputSchema": _ohne_nur_api(n, sch),
              "annotations": {"readOnlyHint": not aendert, "destructiveHint": n.startswith(("delete_", "remove_")), "openWorldHint": False}}
             for n, (_, b, sch, aendert) in WERKZEUGE.items() if not (aendert and nur_lesen())]
 
@@ -1135,6 +1193,8 @@ def aufrufen(name, args):
         return {"content": [{"type": "text", "text": f"unbekanntes Werkzeug {name}"}], "isError": True}
     if WERKZEUGE[name][3] and nur_lesen():
         return {"content": [{"type": "text", "text": "This computer may only read (SignageCast admin → AI assistants)."}], "isError": True}
+    if any((args or {}).get(k) for k in NUR_API.get(name, ())):     # seit 0.83: keine Namen über MCP
+        return {"content": [{"type": "text", "text": "Names are not accepted here (privacy) – use a number."}], "isError": True}
     try:
         erg = WERKZEUGE[name][0](args or {})
     except Fehler as f:
