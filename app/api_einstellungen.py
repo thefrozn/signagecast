@@ -269,6 +269,8 @@ class EinstellungenRouten:
         alt = {k: einst()[k] for k in ("layouts", "fernseher", "einspieler", "quellen")}
         alt_layouts = alt["layouts"]
         zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), d))
+        if "pult" in d:                              # seit 0.83: Anzeige-Art des Aufrufs gilt sofort auf den Bildschirmen
+            ds_melden()
         if "fernseher" in d:                         # seit 0.82: gelöschte Kanäle aus den Gruppen nehmen – eine später
             GR.kanal_weg({t["id"] for t in einst()["fernseher"]})   # gleich benannte Kanal-Kennung erbt so keine Rechte
         self.protokoll_detail = {"dinge": [x for k, art in (("fernseher", "kanal"), ("layouts", "layout"), ("einspieler", "einspieler"), ("quellen", "quelle"))
@@ -469,7 +471,7 @@ ROUTEN = [
 
 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
-from api_kanaele import durchsage_senden, durchsagen_aktiv   # noqa: E402
+from api_kanaele import ds_melden, durchsage_senden, durchsagen_aktiv   # noqa: E402
 from api_layouts import fotograf   # noqa: E402
 from api_system import eigene_ip, geaenderte_dinge, update_status, updates_moeglich, verwaltung_wer   # noqa: E402
 from kern import FERN, HLS_PORT, KI, NETZ, PROJEKT, PROTOKOLL, PultServer, VERSION, VERSIONEN, bn_behalten, einspieler_neu, einst, einst_aussen, fern, fern_sicher, ha, neu_liste, pult_behalten, qn, streams, tailscale_anmelden, tailscale_hier, wetter_neu, zeit_neu, zustand   # noqa: E402

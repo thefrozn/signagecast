@@ -277,6 +277,26 @@ class Review083(Grund):
         q = open(os.path.join(os.path.dirname(HB.__file__), "webhook.py"), encoding="utf-8").read()
         self.assertNotIn('datei_ablegen(g, ".jpg"', q)
 
+    def test_bildschirmfotos_um_mitternacht_weg(self):
+        import player as PL
+        AR.beim_leeren(PL.bilder.clear)
+        PL.bild_ablegen({"id": "0123abcd"}, b"\xff\xd8" + TESTNAME.encode())
+        AR._v["tag"] = "2000-01-01"
+        AR.liste()
+        self.assertIsNone(PL.bild("0123abcd"))
+
+    def test_stand_aendert_sich_bei_jeder_aenderung(self):
+        """Älterer Aufruf erledigt oder Wechsel nachname ↔ nummer: die Bildschirme erfahren es sofort (Stand ändert sich)."""
+        self.einstellen(anzeige="nachname")
+        a = self.pult_post({"aktion": "neu", "nummer": "1", "name": TESTNAME, "ziel": "empf", "sofort": True})["eintraege"][0]["id"]
+        self.pult_post({"aktion": "neu", "nummer": "2", "ziel": "empf", "sofort": True})
+        s1 = D.ds_warten("empfang", "", 0)["stand"]
+        self.pult_post({"aktion": "erledigt", "id": a})                              # der ältere
+        s2 = D.ds_warten("empfang", "", 0)["stand"]
+        self.assertNotEqual(s1, s2)
+        self.einstellen(anzeige="nummer")
+        self.assertNotEqual(D.ds_warten("empfang", "", 0)["stand"], s2)
+
     def test_keine_speicherabbilder(self):
         unit = open(os.path.join(os.path.dirname(HB.__file__), "..", "render", "signagecast.service"), encoding="utf-8").read()
         self.assertIn("\nLimitCORE=0\n", unit)

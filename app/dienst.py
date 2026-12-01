@@ -91,6 +91,7 @@ def main():
     else:                                             # seit 0.75: https auf 19090, sobald es ein Konto gibt
         verwaltung.einschalten(PultServer.tls)
     PL.bilder_alt()                                   # seit 0.83: alte Bildschirmfotos (Dateien) weg – nur noch im Speicher
+    AR.beim_leeren(PL.bilder.clear)                   # … und um Mitternacht mit der Warteschlange vergessen
     for ziel in (ha_schleife, streams_schleife, vorab_schleife, suche_schleife, cpu_schleife, kalender_schleife, einspieler_schleife, update_schleife,
                  wetter_schleife, zeit_schleife, qn.schleife, verlauf_ha_schleife, sicherung_schleife,
                  update_auto_schleife, unwetter_schleife, benachrichtigung_schleife, fotograf.schleife,

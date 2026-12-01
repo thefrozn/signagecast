@@ -92,7 +92,8 @@ anyone in the network can watch the stream – that is what “the number only�
 **Limits the operator should know:**
 - Whatever is on screen is visible to people present – the display setting decides whether that is a name.
 - A **screenshot** of a device (admin › Devices › picture) shows what is playing – including a call. It is kept in memory
-  only (gone after a restart) but can be downloaded from there. The admin's preview pictures never show calls.
+  only (gone at midnight and after a restart) but until then any admin account (every role, including *Read only*) can
+  view and download it. The admin's preview pictures never show calls.
 - Free **announcements** (text field of the panel) are not part of the calling system: their text is not logged, but the
   sound file of an announcement stays in the data folder until it ends. Use the calling system for names.
 

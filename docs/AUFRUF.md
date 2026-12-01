@@ -93,7 +93,8 @@ betreibt, sollte bei Namen bedenken, dass jeder im Netz den Stream ansehen kann 
 **Grenzen, die der Betreiber kennen sollte:**
 - Was am Bildschirm steht, ist für Anwesende sichtbar – die Anzeige-Art bestimmt, ob das ein Name ist.
 - Ein **Bildschirmfoto** eines Geräts (Verwaltung › Geräte › Bild) zeigt, was gerade läuft – also auch einen Aufruf. Es
-  liegt nur im Speicher (nach einem Neustart weg), kann aber von dort heruntergeladen werden. Vorschaubilder der
+  liegt nur im Speicher (um Mitternacht und nach einem Neustart weg), kann aber bis dahin von jedem Zugang der Verwaltung
+  (jede Rolle, auch *Nur lesen*) angesehen und heruntergeladen werden. Vorschaubilder der
   Verwaltung zeigen nie Aufrufe.
 - Freie **Durchsagen** (Textfeld des Pults) sind kein Teil des Aufrufsystems: ihr Text wird zwar nicht protokolliert, die
   Sprachdatei einer Durchsage liegt aber bis zu ihrem Ende im Datenverzeichnis. Für Namen das Aufrufsystem nutzen.

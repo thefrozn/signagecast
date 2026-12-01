@@ -27,6 +27,7 @@ TEXTE = {"de": {"nummer": "Nummer {n}", "frau": "Frau", "herr": "Herr", "satz": 
 _sperre = threading.RLock()
 _v = {"eintraege": [], "aufrufe": [], "audio": {}, "tag": time.strftime("%Y-%m-%d"), "stand": secrets.token_hex(4)}
 _geaendert = []                   # Rückrufe bei jeder Änderung (weckt das Long-Polling der Bildschirme)
+_mitternacht = []                 # Rückrufe beim Leeren (z. B. Bildschirmfotos der Geräte vergessen, player.py)
 
 
 class Fehler(Meldung):
@@ -35,6 +36,10 @@ class Fehler(Meldung):
 
 def bei_aenderung(f):
     _geaendert.append(f)
+
+
+def beim_leeren(f):
+    _mitternacht.append(f)
 
 
 def _gemeldet():
@@ -52,6 +57,11 @@ def leeren():
         war = bool(_v["eintraege"] or _v["aufrufe"] or _v["audio"])
         _v["eintraege"], _v["aufrufe"], _v["audio"] = [], [], {}
         _v["tag"] = time.strftime("%Y-%m-%d")
+    for f in _mitternacht:
+        try:
+            f()
+        except Exception:                          # noqa: BLE001
+            pass
     if war:
         _gemeldet()
     return war
@@ -238,7 +248,8 @@ def fuer(tv_id, cfg):
         jetzt = time.time()
         neuester = meine[0]
         voll = cfg["vollbild_s"] and jetzt - neuester["t"] < cfg["vollbild_s"]
-        return {"stand": neuester["id"] + cfg["anzeige"][0] + ("v" if voll else ""), "letzte": letzte,
+        # Stand ändert sich bei JEDER Änderung der Schlange und mit der Anzeige-Art – die Bildschirme holen sofort neu
+        return {"stand": _v["stand"] + cfg["anzeige"] + ("v" if voll else ""), "letzte": letzte,
                 "neu": {"id": neuester["id"], "audio": neuester["audio"], "bis": neuester["t"] + (cfg["vollbild_s"] or 0) if voll else 0}
                 if jetzt - neuester["t"] < 60 else None}
 
