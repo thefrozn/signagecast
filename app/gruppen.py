@@ -117,7 +117,8 @@ def bereinigen(liste_):
     for g in liste_ if isinstance(liste_, list) else []:
         if not isinstance(g, dict) or not isinstance(g.get("id"), str) or not ID.fullmatch(g["id"]) or g["id"] in ids:
             continue
-        name = g.get("name") if isinstance(g.get("name"), str) and 1 <= len(g["name"].strip()) <= 40 else ""
+        name = g.get("name") if isinstance(g.get("name"), str) and 1 <= len(g["name"].strip()) <= 40 \
+            and not any(ord(c) < 32 for c in g["name"]) and g["name"].strip().lower() not in {x["name"].lower() for x in aus} else ""
         kan = [k for k in (g.get("kanaele") if isinstance(g.get("kanaele"), list) else []) if isinstance(k, str) and KANAL.fullmatch(k)]
         if name:
             ids.add(g["id"])

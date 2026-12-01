@@ -540,6 +540,28 @@ class Rueckbau(Grund):
                            env=dict(os.environ, SC_DATEN=self.t.name), capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("Schema 3 → 2", r.stdout)
+        r = subprocess.run([sys.executable, os.path.join(os.path.dirname(HB.__file__), "..", "werkzeug", "db_rueckbau.py"), os.path.dirname(alt)],
+                           env=dict(os.environ, SC_DATEN=self.t.name), capture_output=True, text=True, timeout=60)
+        self.assertEqual((r.returncode, "passt" in r.stdout), (0, True))          # zweites Mal: nichts zu tun
+
+    def test_werkzeug_gescheitert_heisst_3(self):
+        """Datenbank neuer und Rückbau scheitert → 3 (Zurück bleibt aus); Programmdateien kaputt, Schema passt → 0."""
+        import subprocess, shutil
+        alt = os.path.join(self.t.name, "alt", "app")
+        os.makedirs(alt)
+        with open(os.path.join(alt, "datenbank.py"), "w") as f:
+            f.write('MIGRATIONEN = ["a", "b"]\n')
+        kopie = os.path.join(self.t.name, "neu")
+        os.makedirs(os.path.join(kopie, "werkzeug"))
+        os.makedirs(os.path.join(kopie, "app"))
+        shutil.copy(os.path.join(os.path.dirname(HB.__file__), "..", "werkzeug", "db_rueckbau.py"), os.path.join(kopie, "werkzeug"))
+        with open(os.path.join(kopie, "app", "datenbank.py"), "w") as f:
+            f.write("raise RuntimeError('halb ersetzt')\n")              # wie nach einem gescheiterten Update
+        lauf = lambda: subprocess.run([sys.executable, os.path.join(kopie, "werkzeug", "db_rueckbau.py"), os.path.dirname(alt)],   # noqa: E731
+                                      env=dict(os.environ, SC_DATEN=self.t.name), capture_output=True, text=True, timeout=60)
+        self.assertEqual(lauf().returncode, 3)                           # Schema 3 > 2, Rückbau unmöglich
+        DB.rueckbau(2)
+        self.assertEqual(lauf().returncode, 0)                           # Schema passt: zurückgehen wie bisher
 
 
 if __name__ == "__main__":

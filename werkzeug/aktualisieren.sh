@@ -94,12 +94,21 @@ zurueck() {   # vorige Version und die Einstellungen von vor dem Update wiederhe
   systemctl stop signagecast
   # seit 0.82: Datenbank auf das Schema der vorigen Version zurückbauen (sie lehnt ein neueres ab) – mit diesem Programm,
   # solange es noch hier liegt; als Dienst-Benutzer (Eigentümer der Datenbank)
-  # Geht das nicht, bleibt diese Version (die vorige würde die Datenbank ablehnen und ohne Zugänge starten).
-  if [ -f /opt/signagecast/werkzeug/db_rueckbau.py ] && ! runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json \
-      SC_DATEN=/var/lib/signagecast python3 /opt/signagecast/werkzeug/db_rueckbau.py "$VORHER"; then
-    systemctl start signagecast
-    status "$1" fehler "Datenbank lässt sich nicht auf Version $ALT zurückbauen – diese Version läuft weiter"
-    return 1
+  # Nur wenn die Datenbank neuer ist UND der Rückbau scheitert (Rückgabe 3), bleibt diese Version – die vorige würde die
+  # Datenbank ablehnen und ohne Zugänge starten. Jeder andere Fehler (z. B. nach einem halben Update): zurück wie bisher.
+  if [ -f /opt/signagecast/werkzeug/db_rueckbau.py ]; then
+    RB=0
+    runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json SC_DATEN=/var/lib/signagecast \
+      python3 /opt/signagecast/werkzeug/db_rueckbau.py "$VORHER" || RB=$?
+    if [ "$RB" = 3 ]; then
+      systemctl start signagecast
+      if dienst_gesund "$(cat /opt/signagecast/VERSION 2>/dev/null)"; then
+        status "$1" fehler "Datenbank lässt sich nicht auf Version $ALT zurückbauen – diese Version läuft weiter"
+      else
+        status "$1" fehler "Datenbank lässt sich nicht auf Version $ALT zurückbauen, und diese Version startet nicht"
+      fi
+      return 1
+    fi
   fi
   rm -rf /opt/signagecast.fehlgeschlagen
   mv /opt/signagecast /opt/signagecast.fehlgeschlagen && mv "$VORHER" /opt/signagecast

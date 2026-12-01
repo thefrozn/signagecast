@@ -148,7 +148,10 @@ def sicherung_zip_einspielen(roh, passwort=None, mit_strikes=True):
             VERSIONEN.einspielen(dateien["layout-versionen.json"])
         if "verwaltung.json" in dateien:
             zugaenge_einspielen(dateien["verwaltung.json"])
-    GR.kanal_weg({t["id"] for t in einst()["fernseher"]})   # seit 0.82: auf jedem Weg (auch ohne signagecast.db)
+    try:                                           # seit 0.82: auf jedem Weg (auch ohne signagecast.db)
+        GR.kanal_weg({t["id"] for t in einst()["fernseher"]})
+    except DB.FEHLER as f:
+        print("Sicherung: Gruppen nicht aufgeräumt –", f, flush=True)
     return json.loads(dateien["manifest.json"])
 
 
@@ -218,7 +221,10 @@ def einspielen(d, mit_strikes=True):
                         k["wert"] = Q.MASKE
             Q.demaskieren(neu["quellen"], einst()["quellen"])
         zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), neu))
-        GR.kanal_weg({t["id"] for t in einst()["fernseher"]})   # seit 0.82: gelöschte Kanäle aus den Gruppen
+        try:                                       # seit 0.82: gelöschte Kanäle aus den Gruppen
+            GR.kanal_weg({t["id"] for t in einst()["fernseher"]})
+        except DB.FEHLER as f:
+            print("Sicherung: Gruppen nicht aufgeräumt –", f, flush=True)
         render_schreiben(einst())
     if "streams" in d:
         s = d["streams"]
