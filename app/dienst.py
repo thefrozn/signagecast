@@ -61,6 +61,10 @@ def main():
         # Verlauf (Diagramme) beim Stoppen/Update sichern – sonst fehlen bis zu 5 min Werte
         if qn.verlauf:
             qn.verlauf.speichern()
+        try:                                      # seit 0.84: Wiedergabeberichte im Puffer nicht verlieren (Update, Neustart)
+            WG.schreiben()
+        except Exception as ex:                   # noqa: BLE001 – beim Beenden nie hängen bleiben
+            print("Wiedergabeberichte beim Beenden:", ex, flush=True)
         os._exit(0)
     signal.signal(signal.SIGTERM, beenden)
     signal.signal(signal.SIGINT, beenden)

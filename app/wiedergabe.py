@@ -46,12 +46,14 @@ def _gueltig(x, jetzt, tage=40):
     return start, datei, name, art, round(dauer, 1), 1 if x.get("v") is True else 0, k
 
 
-def aufnehmen(eintraege, kanal, geraet, an=True, tage=90, kanaele=None):
+def aufnehmen(eintraege, kanal, geraet, an=True, tage=90, kanaele=None, sofort=False):
     """Meldungen eines Kanals/Geräts in den Puffer. -> Anzahl angenommen (ungültige still verworfen) oder None, wenn das
     Gerät gebremst ist (über JE_MINUTE) – dann nimmt es nichts und der Absender behält alles für später.
     kanaele: vorhandene Kanäle. Der Kanal der Meldung (k, zur Zeit der Wiedergabe) gilt nur, wenn es ihn gibt UND das Gerät
     ihn hatte (jetzt oder früher seit dem Start des Dienstes) – sonst der aktuelle. Ein Gerät kann so keinem fremden Kanal
-    etwas zuschreiben."""
+    etwas zuschreiben.
+    sofort: gleich in die Datenbank (Geräte löschen ihre Kopie, sobald der Server bestätigt – ein Neustart oder Absturz
+    des Dienstes darf dann nichts verlieren). Gebündelt bleibt es: höchstens eine Meldung je Gerät und Minute."""
     if not an or not isinstance(eintraege, list):
         return 0
     jetzt = time.time()
@@ -85,6 +87,8 @@ def aufnehmen(eintraege, kanal, geraet, an=True, tage=90, kanaele=None):
             zustand["verworfen"] += len(neu) - max(platz, 0)
             neu = neu[:max(platz, 0)]
         _puffer.extend(neu)
+    if sofort and neu:
+        schreiben()
     return len(neu)
 
 

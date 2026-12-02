@@ -218,6 +218,20 @@ class Review084(Grund):
         self.assertEqual(DB.wiedergabe_loeschen_vor(time.time() - 90 * 86400, stueck=10000), 25000)
         self.assertEqual(self.zeilen_db(), 0)
 
+    def test_geraete_sofort_und_beim_beenden(self):
+        """Release-Test 0.84 (Emulator): Server-Neustart kurz nach einer Lieferung verlor die Berichte – Geräte hatten ihre
+        Kopie schon gelöscht. Jetzt: Geräte-Meldungen sofort in die Datenbank, der Rest beim Beenden."""
+        self.assertEqual(WG.aufnehmen([eintrag()], "warte1", "g1", sofort=True), 1)
+        self.assertEqual((len(WG._puffer), self.zeilen_db()), (0, 1))                  # schon in der Datenbank
+        WG.aufnehmen([eintrag()], "warte1", "g2")
+        self.assertEqual((len(WG._puffer), self.zeilen_db()), (1, 1))                  # Videostream: gebündelt im Puffer
+        app = os.path.dirname(HB.__file__)
+        w = open(os.path.join(app, "webhook.py"), encoding="utf-8").read()
+        self.assertEqual(w.count('{x["id"] for x in einst()["fernseher"]}, sofort=True)'), 2)   # Browser-Gerät und Player
+        d = open(os.path.join(app, "dienst.py"), encoding="utf-8").read()
+        beenden = d[d.index("def beenden("):d.index("os._exit(0)", d.index("def beenden("))]
+        self.assertIn("WG.schreiben()", beenden)
+
     def test_seite_sendet_einzeln_und_voll_nur_am_ende(self):
         s = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "www", "seite.js"), encoding="utf-8").read()
         self.assertIn("if (!liste.length || sendet) return;", s)

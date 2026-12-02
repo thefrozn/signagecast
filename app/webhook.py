@@ -57,7 +57,7 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
                         d = {}
                     wg = einst()["wiedergabe"]
                     k = WG.aufnehmen(d.get("eintraege") if isinstance(d, dict) else None, t["id"], g["id"], wg["an"], wg["tage"],
-                                     {x["id"] for x in einst()["fernseher"]})
+                                     {x["id"] for x in einst()["fernseher"]}, sofort=True)
                     return self.antwort(429 if k is None else 200, {"ok": k is not None, "angenommen": k or 0})
                 if pfad in ("/tv/koppeln", "/tv/koppeln/status"):
                     ZG.bremse(self, "tv_koppeln")
@@ -496,7 +496,7 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
                 d = {}
             wg = einst()["wiedergabe"]
             k = WG.aufnehmen(d.get("eintraege") if isinstance(d, dict) else None, g.get("tv") or "", g["id"], wg["an"], wg["tage"],
-                             {x["id"] for x in einst()["fernseher"]})
+                             {x["id"] for x in einst()["fernseher"]}, sofort=True)
             antwort, typ = json.dumps({"ok": k is not None, "angenommen": k or 0, "gebremst": k is None}).encode(), "application/json"
         elif pfad == "/player/protokoll":
             PL.datei_ablegen(g, ".log", roh[-300_000:])
