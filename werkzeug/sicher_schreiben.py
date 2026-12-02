@@ -62,9 +62,11 @@ def oeffnen(pfad):
         fd = os.open(os.path.basename(pfad), DATEI, dir_fd=dfd)
     finally:
         os.close(dfd)
-    if not stat.S_ISREG(os.fstat(fd).st_mode):
+    st = os.fstat(fd)
+    # keine Gerätedatei/Pipe; kein Hardlink (mediamtx.yml -> /etc/passwd im selben Dateisystem); Besitzer Dienst oder root
+    if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid not in (besitzer()[0], 0):
         os.close(fd)
-        raise OSError("keine echte Datei")
+        raise OSError("keine eigene, echte Datei")
     return fd
 
 

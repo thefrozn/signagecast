@@ -210,13 +210,13 @@ def autoboot_lesen(text):
 
 
 class P1:
-    """p1 (SCBOOT) kurz beschreibbar einhängen."""
-    def __init__(self, platte):
-        self.platte, self.ziel = platte, os.path.join(LAUF, "p1")
+    """p1 (SCBOOT) kurz einhängen – beschreibbar nur, wenn geschrieben wird (FAT verträgt Stromausfälle schlecht)."""
+    def __init__(self, platte, schreiben=True):
+        self.platte, self.ziel, self.rw = platte, os.path.join(LAUF, "p1"), schreiben
 
     def __enter__(self):
         os.makedirs(self.ziel, exist_ok=True)
-        lauf("mount", "-t", "vfat", "-o", "rw,noatime,umask=022", teil(self.platte, 1), self.ziel)
+        lauf("mount", "-t", "vfat", "-o", ("rw" if self.rw else "ro") + ",noatime,umask=022", teil(self.platte, 1), self.ziel)
         return self.ziel
 
     def __exit__(self, *a):
@@ -235,7 +235,7 @@ def autoboot_setzen(platte, fest_wurzel, probe_wurzel):
 
 
 def autoboot(platte):
-    with P1(platte) as p1:
+    with P1(platte, schreiben=False) as p1:
         try:
             return autoboot_lesen(open(os.path.join(p1, "autoboot.txt")).read())
         except OSError:
@@ -321,7 +321,7 @@ def meldung_zu_klein(grund):
 
 
 # ---------- erster Start ----------
-GEFUELLT = ".system/gefuellt"                # Marke: Datenpartition frisch formatiert und aus der Vorlage gefüllt
+P1_NEU = "sc-daten-neu"                      # Marke auf p1 (nur root): Datenpartition gerade angelegt, noch nie gefüllt
 
 
 def partitionen_anlegen(platte):
@@ -346,14 +346,29 @@ def partitionen_anlegen(platte):
     lauf("udevadm", "settle", pruefen=False)
 
 
+def p1_marke(platte, setzen=None):
+    """Marke auf p1 lesen (setzen=None) oder setzen/löschen. Nur root kann p1 beschreiben – anders als alles im Datenordner."""
+    with P1(platte, schreiben=setzen is not None) as p1:
+        p = os.path.join(p1, P1_NEU)
+        if setzen is None:
+            return os.path.exists(p)
+        if setzen:
+            with open(p, "w") as f:
+                f.write("1")
+        elif os.path.exists(p):
+            os.unlink(p)
+
+
 def datenpartition(platte):
-    """Beim ersten Start p6 und p7 anlegen, p7 formatieren und aus der Vorlage füllen; danach nur einhängen. Gefüllt wird
-    NUR direkt nach dem Formatieren (leeres Dateisystem, noch nie dem Dienst-Benutzer gehört) – nie in einen Ordner, in
-    dem der Dienst-Benutzer Links hinterlassen könnte. Fehlt die Marke (Stromausfall beim ersten Füllen), wird neu
-    formatiert: es gibt dann noch keine Daten."""
+    """Beim ersten Start p6 und p7 anlegen, p7 formatieren und aus der Vorlage füllen; danach nur einhängen.
+    Formatiert wird NUR, wenn die Datenpartition nachweislich noch nie Daten hatte: gerade angelegt (Marke auf p1) oder
+    das Füllen wurde unterbrochen (Label SCDATEN-NEU – das Label ändert nur root, nicht der Dienst-Benutzer). Gefüllt
+    wird nur direkt nach dem Formatieren (leeres Dateisystem, keine Links des Dienst-Benutzers). Ist eine fertige
+    Datenpartition (SCDATEN) nicht lesbar, wird nichts gelöscht: Meldung am HDMI, die Dienste starten nicht."""
     p7 = teil(platte, 7)
     if not os.path.exists(p7):
         log("erster Start: System B und Datenpartition anlegen")
+        p1_marke(platte, True)
         partitionen_anlegen(platte)
         for _ in range(50):
             if os.path.exists(p7):
@@ -362,33 +377,27 @@ def datenpartition(platte):
     if os.path.ismount(DATEN):
         lauf("umount", DATEN, pruefen=False)
     os.makedirs(DATEN, exist_ok=True)
-    formatiert = lauf("blkid", "-o", "value", "-s", "TYPE", p7, pruefen=False).stdout.strip() == "ext4"
-    if formatiert:
-        lauf("mount", "-o", "noatime,nosuid,nodev,noexec", p7, DATEN)
-        try:
-            st = os.stat(os.path.join(DATEN, GEFUELLT), follow_symlinks=False)
-            gefuellt = st.st_uid == ROOT_UID and (st.st_mode & 0o170000) == 0o100000 \
-                and os.lstat(os.path.join(DATEN, ".system")).st_uid == ROOT_UID
-        except OSError:
-            gefuellt = False
-        if gefuellt:
-            return
-        log("Datenpartition nicht fertig gefüllt (erster Start unterbrochen) – neu formatieren")
-        lauf("umount", DATEN)
-    lauf("mkfs.ext4", "-q", "-F", "-L", "SCDATEN", "-m", "1", p7)
-    lauf("mount", "-o", "noatime,nosuid,nodev,noexec", p7, DATEN)
+    typ = lauf("blkid", "-o", "value", "-s", "TYPE", p7, pruefen=False).stdout.strip()
+    label = lauf("blkid", "-o", "value", "-s", "LABEL", p7, pruefen=False).stdout.strip()
+    if typ == "ext4" and label == "SCDATEN":
+        lauf("e2fsck", "-p", p7, pruefen=False)                      # nach einem Stromausfall still reparieren
+        lauf("mount", "-o", "noatime,nosuid,nodev", p7, DATEN)
+        return
+    if not ((typ == "ext4" and label == "SCDATEN-NEU") or p1_marke(platte)):
+        konsole("\n\n   SignageCast\n\n   Die Datenpartition ist nicht lesbar - es wird nichts gelöscht.\n"
+                "   Karte bzw. SSD prüfen (am PC: e2fsck), sonst eine Sicherung auf eine neue Karte einspielen.\n\n"
+                "   The data partition cannot be read - nothing is erased.\n")
+        raise RuntimeError(f"Datenpartition {p7} nicht lesbar (Typ {typ or '-'}, Label {label or '-'}) – nichts formatiert")
+    lauf("mkfs.ext4", "-q", "-F", "-L", "SCDATEN-NEU", "-m", "1", p7)
+    lauf("mount", "-o", "noatime,nosuid,nodev", p7, DATEN)
     log("Datenpartition aus der Vorlage füllen")
     lauf("cp", "-a", VORLAGE + "/.", DATEN + "/")                    # in ein frisch formatiertes, leeres Dateisystem
     st = os.stat(VORLAGE)
     os.chown(DATEN, st.st_uid, st.st_gid)
     os.chmod(DATEN, 0o750)
-    os.makedirs(os.path.join(DATEN, ".system"), mode=0o700, exist_ok=True)
-    os.chmod(os.path.join(DATEN, ".system"), 0o700)
-    with open(os.path.join(DATEN, GEFUELLT), "w") as f:
-        f.write(time.strftime("%Y-%m-%d %H:%M:%S"))
-        f.flush()
-        os.fsync(f.fileno())
     os.sync()
+    lauf("tune2fs", "-L", "SCDATEN", p7)                             # fertig: ab jetzt nie mehr formatieren
+    p1_marke(platte, False)
 
 
 def startpasswort(sy):
@@ -520,8 +529,8 @@ def ab_auswerten(sy, platte, nr):
             if phase == "zurueck_angefordert":
                 # Wiederherstellen gewollt, aber die Daten ließen sich nicht zurückholen: die alte Version liefe auf den
                 # Daten der neuen – also wieder die Seite fest eintragen, von der wir kamen, und dorthin neu starten
-                status("zurueck", "zurueck", "fehler", f"Stand vor dem Update nicht wiederhergestellt ({f}) – zurück zu "
-                       f"Version {ab.get('version_nach')}")
+                status("zurueck", "zurueck", "fehler", f"Stand vor dem Update nicht (vollständig) wiederhergestellt ({f}) – "
+                       f"zurück zu Version {ab.get('version_nach')}")
                 autoboot_setzen(platte, ab.get("nach"), nr)
                 os.sync()
                 lauf("systemctl", "reboot", pruefen=False)

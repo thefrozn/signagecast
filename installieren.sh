@@ -35,7 +35,7 @@ UMGEBUNG=$(systemd-detect-virt -c 2>/dev/null || true); [ -n "$UMGEBUNG" ] || UM
 ARCH=$(dpkg --print-architecture 2>/dev/null || echo amd64)
 JETZT=--now; [ -n "$CHROOT" ] && JETZT=""          # im chroot nur einschalten, nicht starten (systemctl lehnt --now dort ab)
 # Stream-Port: angegeben > gemerkt > 8888
-PORT=${SC_STREAM_PORT:-$(sed -n 's/^SC_STREAM_PORT=//p' /etc/signagecast/umgebung 2>/dev/null || true)}
+PORT=${SC_STREAM_PORT:-$(python3 -I "$QUELLE/werkzeug/sicher_schreiben.py" lesen /etc/signagecast/umgebung 2>/dev/null | sed -n 's/^SC_STREAM_PORT=//p' || true)}
 PORT=${PORT:-8888}
 case "$PORT" in *[!0-9]*|"") echo "SC_STREAM_PORT muss eine Zahl sein."; exit 1;; esac
 # Ist der Port schon von einem anderen Programm belegt? (MediaMTX von SignageCast selbst ist ok)

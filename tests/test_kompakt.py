@@ -428,6 +428,11 @@ class Pruefung086(unittest.TestCase):
         with mock.patch.object(self.SS, "besitzer", return_value=(os.getuid() + 1, os.getgid())), self.assertRaises(SystemExit):
             self.SS.schreiben(os.path.join(fremd, "umgebung"), 0o600, b"x")   # z. B. config -> /etc
         self.assertEqual(os.listdir(fremd), [])
+        echte = os.path.join(self.daten, "config", "passwd-kopie")
+        open(echte, "w").write("x")
+        os.link(echte, os.path.join(self.daten, "config", "mediamtx.yml"))   # Hardlink (z. B. auf /etc/passwd)
+        with self.assertRaises(OSError):
+            self.SS.rechte(os.path.join(self.daten, "config", "mediamtx.yml"), 0o600)
         fifo = os.path.join(self.daten, "config", "rohr")
         os.mkfifo(fifo)
         with self.assertRaises(OSError):
@@ -435,41 +440,55 @@ class Pruefung086(unittest.TestCase):
 
     def test_installieren_schreibt_nie_per_pfad_in_etc_signagecast(self):
         s = open(os.path.join(BASIS, "installieren.sh"), encoding="utf-8").read()
+        self.assertNotIn("/etc/signagecast/umgebung 2>/dev/null || true", s)   # auch lesen nur über sicher_schreiben.py
         for muster in ("> /etc/signagecast/", "chown signagecast:signagecast /etc/signagecast/", "chmod 600 /etc/signagecast/",
                        "touch /etc/signagecast/"):
             self.assertNotIn(muster, s)
         self.assertIn("sicher_schreiben.py", s)
 
     # --- kritisch: erster Start kopierte als root in einen Ordner, in dem der Dienst-Benutzer Links legen kann
-    def lauf_attrappe(self, blkid="ext4"):
+    def lauf_attrappe(self, typ="ext4", label="SCDATEN"):
         aufrufe = []
 
         def lauf(*b, **k):
             aufrufe.append(b[0])
-            out = blkid if b[0] == "blkid" else ""
+            out = (typ if "TYPE" in b else label) if b[0] == "blkid" else ""
             return subprocess.CompletedProcess(list(b), 0, out, "")
         return aufrufe, lauf
 
     def test_vorlage_nur_nach_dem_formatieren(self):
-        os.mkdir(os.path.join(self.daten, ".system"), 0o700)
-        open(os.path.join(self.daten, ".system", "gefuellt"), "w").write("x")
         os.rmdir(os.path.join(self.daten, "config"))                    # der Dienst-Benutzer hat config gelöscht …
         os.symlink("/etc/passwd", os.path.join(self.daten, "hdmi-start"))   # … und einen Link hingelegt
         aufrufe, lauf = self.lauf_attrappe()
         echt = os.path.exists
-        with mock.patch.object(KW, "lauf", lauf), mock.patch.object(KW.os.path, "exists", lambda p: p == "/dev/x7" or echt(p)):
+        with mock.patch.object(KW, "lauf", lauf), mock.patch.object(KW.os.path, "exists", lambda p: p == "/dev/x7" or echt(p)), \
+                mock.patch.object(KW, "p1_marke", return_value=False):
             KW.datenpartition("/dev/x")
         self.assertNotIn("cp", aufrufe)
         self.assertNotIn("mkfs.ext4", aufrufe)
+        self.assertIn("mount", aufrufe)
 
-    def test_ohne_marke_neu_formatieren_dann_fuellen(self):
-        aufrufe, lauf = self.lauf_attrappe()
+    def test_unlesbare_datenpartition_wird_nie_formatiert(self):
+        """Lesefehler oder ein umbenannter Ordner dürfen keine Daten löschen (Nachprüfung 0.86)."""
+        for typ, label in (("", ""), ("ext4", "anders")):
+            aufrufe, lauf = self.lauf_attrappe(typ, label)
+            echt = os.path.exists
+            with mock.patch.object(KW, "lauf", lauf), mock.patch.object(KW.os.path, "exists", lambda p: p == "/dev/x7" or echt(p)), \
+                    mock.patch.object(KW, "p1_marke", return_value=False), mock.patch.object(KW, "konsole"), \
+                    self.assertRaises(RuntimeError):
+                KW.datenpartition("/dev/x")
+            self.assertNotIn("mkfs.ext4", aufrufe)
+
+    def test_unterbrochenes_fuellen_neu_formatieren_dann_fuellen(self):
+        aufrufe, lauf = self.lauf_attrappe("ext4", "SCDATEN-NEU")       # Label ändert nur root
         echt = os.path.exists
         with mock.patch.object(KW, "lauf", lauf), mock.patch.object(KW.os.path, "exists", lambda p: p == "/dev/x7" or echt(p)), \
-                mock.patch.object(KW, "VORLAGE", self.daten), mock.patch.object(KW.os, "chown"):
+                mock.patch.object(KW, "VORLAGE", self.daten), mock.patch.object(KW.os, "chown"), \
+                mock.patch.object(KW, "p1_marke", return_value=False) as marke:
             KW.datenpartition("/dev/x")
         self.assertLess(aufrufe.index("mkfs.ext4"), aufrufe.index("cp"))
-        self.assertTrue(os.path.exists(os.path.join(self.daten, ".system", "gefuellt")))
+        self.assertLess(aufrufe.index("cp"), aufrufe.index("tune2fs"))   # erst gefüllt, dann „fertig“
+        marke.assert_called_with("/dev/x", False)
 
     # --- mittel: root las aktualisierung.json über den Pfad (Pipe/Link hielt den Start auf)
     def test_start_haengt_nicht_an_einer_pipe(self):
@@ -560,9 +579,10 @@ class Pruefung086(unittest.TestCase):
             KW.ab_auswerten(sy, "/dev/x", 5)
         self.assertIn("EEPROM", st.call_args[0][3])
 
-    def test_datenpartition_noexec_und_dienste_nur_mit_ihr(self):
+    def test_datenpartition_und_dienste_nur_mit_ihr(self):
         q = open(os.path.join(BASIS, "kompakt", "kompakt.py"), encoding="utf-8").read()
-        self.assertIn('"noatime,nosuid,nodev,noexec"', q)
+        # kein noexec: Piper (Sprachausgabe) liegt in der Datenpartition und wird dort ausgeführt (Nachprüfung 0.86)
+        self.assertNotIn("noexec", q)
         for d in ("signagecast.conf", "signagecast-hdmi.conf", "signagecast-mediamtx.conf", "signagecast-kompakt.service",
                   "signagecast-kompakt-ab.service"):
             self.assertIn("ConditionPathIsMountPoint=/var/lib/signagecast", open(os.path.join(BASIS, "kompakt", d)).read(), d)
