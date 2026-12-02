@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.85.0 (unreleased)
+## v0.85.0 (2026-12-02)
 
 - **State before the update – the only way back to an older version** (replaces “back to the previous version”):
   before every update SignageCast saves program and data completely (`werkzeug/stand.py`: database as a consistent
@@ -25,6 +25,22 @@
   exact). Found by an independent review before the release, each covered by a test.
 - Docs: INSTALL (EN/DE) explains that downgrades only work through the state before the update; MANUAL, HOW-IT-WORKS,
   GLOSSARY (“state before the update”).
+
+- **Tested:** 1000 automatic tests (33 new, 5 removed with the backward migrations they tested – with the user's
+  consent): state exactly as before the update (database including the changes still in its WAL file, settings,
+  program), a playlist made after the update gone after restoring, two states kept, no update without room, media as
+  hard links, a medium written in place detected, a folder swapped for a link while creating or restoring (nothing is
+  read or written elsewhere), a forged path with `..`, the states folder readable by others or a link, a power cut in
+  every phase of the swap, Docker volume, nothing via MCP/API, every tool `docker/start.sh` calls is in the image.
+  Independent reviews before the release found gaps (root following links in the service user's folder, states folder
+  inside the Docker volume, the wrong state after an aborted run, the database copy missing its WAL changes) – all
+  closed and covered by tests; the release test found the Docker image missing the tool. Proxmox LXC 0.84.0 → this
+  version, state before the update restored exactly (new playlist gone), updated again, then a deliberately broken
+  update (signed with a key that only exists on the throwaway container) rolled back by itself with the data exact;
+  Docker 0.84.0 → this version, restored, image 0.84.0 started with exactly the data from before; admin pages, live
+  API, calling, Pi image 0.84.0 in the ARM64 emulator, installation ISO and PC player image in VMs with Secure Boot: all
+  as before. Measured against 0.84.0: stream 85.7 % CPU / 858 MB (before 88.1 % / 856 MB), 25 fps, nothing lost;
+  direct mode 68.0 % / 594 MB (66.6 % / 583 MB), 60 fps, no stutter – not worse.
 
 ## v0.84.0 (2026-12-02)
 - **Playback reports:** Media › **Playback** shows what played how often and for how long – playlist entries, files in
