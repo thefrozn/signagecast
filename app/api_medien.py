@@ -213,8 +213,7 @@ def bild_speichern(b64):
     SP.pruefen(DATEN, len(daten))
     os.makedirs(BILDER, exist_ok=True)
     name = hashlib.sha256(daten).hexdigest()[:16] + "." + endung
-    with open(os.path.join(BILDER, name), "wb") as f:
-        f.write(daten)
+    JD.roh_schreiben(os.path.join(BILDER, name), daten)     # nie an Ort und Stelle (Stand vor dem Update: Hardlinks)
     return name
 MEDIEN = os.path.join(DATEN, "medien")
 hochladen = MED.Hochladen(MEDIEN, platz=lambda n: SP.pruefen(DATEN, n))   # seit 0.45 mit Speicherwächter

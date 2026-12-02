@@ -101,6 +101,9 @@ chmod 755 /opt/signagecast.neu/render/tv-render.sh /opt/signagecast.neu/werkzeug
 # Stand vor dem Update (seit 0.85): Programm und Daten vollständig sichern, bevor sich etwas ändert – „Stand vor dem
 # Update wiederherstellen“ und die automatische Rückkehr holen genau ihn zurück (werkzeug/stand.py, die letzten zwei).
 # Bei einer Neuinstallation gibt es nichts zu sichern. Scheitert die Sicherung (z. B. zu wenig Platz): kein Update.
+install -d -m 700 -o root -g root /var/lib/signagecast-aktualisierung
+install -m 600 "$QUELLE/werkzeug/stand.py" /var/lib/signagecast-aktualisierung/stand.py   # auch für die Reparatur beim Start
+python3 -I "$QUELLE/werkzeug/stand.py" reparieren "${SC_STAENDE:-/var/lib/signagecast-aktualisierung/staende}" || true
 if [ -f /opt/signagecast/VERSION ] && [ -f /etc/signagecast/einstellungen.json ]; then
   echo "== Stand vor dem Update"
   systemctl stop signagecast 2>/dev/null || true

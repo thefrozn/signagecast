@@ -25,6 +25,15 @@ ROOTDIR=/var/lib/signagecast-aktualisierung
 install -d -m 700 -o root -g root "$ROOTDIR"
 STAENDE=$ROOTDIR/staende                 # Stände vor dem Update (nur root), die letzten zwei
 LOG=$ROOTDIR/letztes.log
+# stand.py liegt zusätzlich hier (nur root): die Reparatur beim Start des Dienstes braucht es auch, wenn ein Stromausfall
+# mitten im Tausch das Programm-Verzeichnis kurz fehlen ließ (render/signagecast.service, ExecStartPre)
+STANDWERKZEUG=$ROOTDIR/stand.py
+neuester_stand() {   # Name des neuesten VOLLSTÄNDIGEN Stands (halbe .neu-Ordner zählen nie)
+  python3 -I "$STANDWERKZEUG" liste "$STAENDE" 2>/dev/null | python3 -c 'import json,sys
+try: l = json.load(sys.stdin)
+except ValueError: l = []
+print(l[0]["name"] if l else "")'
+}
 # Nur für Tests: andere Adresse für Releases (Datei gehört root). Die Signatur wird trotzdem geprüft.
 QUELLE_BASIS=$(cat /etc/signagecast/update-quelle 2>/dev/null || echo "https://github.com/$REPO/releases/download")
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
@@ -90,17 +99,15 @@ dienst_gesund() {   # $1 = erwartete Version; bis zu 60 s warten
 }
 
 zurueck() {   # $1 = Aktion für den Status. Neuesten Stand vor dem Update wiederherstellen (Programm und Daten)
-  [ -n "$(ls -A "$STAENDE" 2>/dev/null)" ] || { status "$1" fehler "kein Stand vor dem Update vorhanden"; return 1; }
-  WERKZEUG=$(mktemp -d)                                         # stand.py liegt im Programm, das gleich ersetzt wird
-  cp /opt/signagecast/werkzeug/stand.py "$WERKZEUG/"
+  install -m 600 /opt/signagecast/werkzeug/stand.py "$STANDWERKZEUG"   # liegt im Programm, das gleich ersetzt wird
+  [ -n "$(neuester_stand)" ] || { status "$1" fehler "kein Stand vor dem Update vorhanden"; return 1; }
   systemctl stop signagecast
-  if ! ALT=$(python3 -I "$WERKZEUG/stand.py" wiederherstellen "$STAENDE" --programm /opt/signagecast \
-             --liste-nach "$DATEN/staende.json" 2>"$WERKZEUG/fehler"); then
+  if ! ALT=$(python3 -I "$STANDWERKZEUG" wiederherstellen "$STAENDE" --programm /opt/signagecast \
+             --liste-nach "$DATEN/staende.json" 2>"$ROOTDIR/stand-fehler"); then
     systemctl start signagecast
-    status "$1" fehler "Stand vor dem Update nicht wiederhergestellt: $(tail -1 "$WERKZEUG/fehler")"
-    rm -rf "$WERKZEUG"; return 1
+    status "$1" fehler "Stand vor dem Update nicht wiederhergestellt: $(tail -1 "$ROOTDIR/stand-fehler")"
+    return 1
   fi
-  rm -rf "$WERKZEUG"
   for u in signagecast.service signagecast-mediamtx.service signagecast-hdmi.service; do
     [ -f "/opt/signagecast/render/$u" ] && [ -f "/etc/systemd/system/$u" ] && install -m 644 "/opt/signagecast/render/$u" "/etc/systemd/system/$u"
   done
@@ -138,14 +145,16 @@ signagecast_aktualisieren() {
   fi
   # Den Stand vor dem Update (Programm und Daten) legt installieren.sh an – merken, welcher bisher der neueste war:
   # nur wenn DIESES Update einen neuen angelegt hat, geht das automatische Zurück darauf (sonst wäre nichts zu holen)
-  VORHER_STAND=$(ls -t "$STAENDE" 2>/dev/null | head -1)
+  [ -f /opt/signagecast/werkzeug/stand.py ] && install -m 600 /opt/signagecast/werkzeug/stand.py "$STANDWERKZEUG"
+  VORHER_STAND=$(neuester_stand)
   tar xzf "$ARBEIT/$A" -C "$ARBEIT"
   Q=$(find "$ARBEIT" -maxdepth 2 -name installieren.sh -printf '%h\n' | head -1)
   NEU=$(cat "$Q/VERSION")
   status signagecast laeuft "installiere $NEU"
   if ! SC_STAENDE="$STAENDE" sh "$Q/installieren.sh" >"$LOG" 2>&1; then
     rm -rf "$ARBEIT"
-    if [ "$(ls -t "$STAENDE" 2>/dev/null | head -1)" != "$VORHER_STAND" ]; then
+    install -m 600 "$Q/werkzeug/stand.py" "$STANDWERKZEUG" 2>/dev/null || true   # neuere Fassung liest den neuen Stand sicher
+    if [ -n "$(neuester_stand)" ] && [ "$(neuester_stand)" != "$VORHER_STAND" ]; then
       status signagecast laeuft "Installation fehlgeschlagen – gehe zurück"; zurueck signagecast
     else                                                        # vor dem Stand gescheitert: es hat sich nichts geändert
       systemctl start signagecast

@@ -17,6 +17,12 @@
   *Restore state before the update* restarts the container, which restores the data and then waits for the previous
   image (the log names it). Data from 0.84 and older are labelled “vor 0.85” (those versions did not record their
   version).
+- **Safe as root:** the data folder belongs to the service user, so the tool never follows a link there – it works only
+  through directory handles (`O_NOFOLLOW`, `*at` calls); the folder of the states must belong to root (700, no link,
+  also in Docker); every path in a state is checked; a restored folder belongs to root until it is complete, then gets
+  its owners from the bottom up. A power cut in the middle of the swap is finished at the next start of the service.
+  Re-uploading a picture or restoring a backup now replaces files instead of writing them in place (so a state stays
+  exact). Found by an independent review before the release, each covered by a test.
 - Docs: INSTALL (EN/DE) explains that downgrades only work through the state before the update; MANUAL, HOW-IT-WORKS,
   GLOSSARY (“state before the update”).
 

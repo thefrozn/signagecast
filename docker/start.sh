@@ -29,6 +29,16 @@ NEU=""; [ -f /data/config/einstellungen.json ] || NEU=1
 # wiederherstellen“ in der Verwaltung legt /data/.stand-wiederherstellen an und beendet den Dienst; beim nächsten Start
 # holt dieses Skript die Daten zurück und wartet dann, bis das vorige Image gestartet wird (es nennt die Version).
 STAENDE=/data/.staende
+# Der Ordner muss root gehören (700) und darf kein Link sein – /data gehört dem Dienst-Benutzer, der könnte sonst einen
+# eigenen hinlegen. Ein fremder wird beiseitegelegt (nicht benutzt), dann ein eigener angelegt.
+if [ -e "$STAENDE" ] || [ -L "$STAENDE" ]; then
+  if [ -L "$STAENDE" ] || [ ! -d "$STAENDE" ] || [ "$(stat -c %u "$STAENDE")" != 0 ]; then
+    mv "$STAENDE" "/data/.staende-ungueltig-$(date +%s)"
+    echo "Stände vor dem Update: fremden Ordner /data/.staende beiseitegelegt (gehörte nicht root)."
+  fi
+fi
+install -d -m 700 -o root -g root "$STAENDE"
+python3 -I /opt/signagecast/werkzeug/stand.py reparieren "$STAENDE" || true    # halber Tausch nach Stromausfall
 JETZT=$(cat /opt/signagecast/VERSION)
 LETZTE=$(cat /data/.version 2>/dev/null || true)
 if [ -f /data/.stand-wiederherstellen ] && [ ! -L /data/.stand-wiederherstellen ]; then
@@ -36,8 +46,12 @@ if [ -f /data/.stand-wiederherstellen ] && [ ! -L /data/.stand-wiederherstellen 
   if ALT=$(python3 -I /opt/signagecast/werkzeug/stand.py wiederherstellen "$STAENDE" --daten /data --etc /data/config \
            --liste-nach /data/staende.json); then
     echo "$ALT" > /data/.version
-    echo "Stand vor dem Update wiederhergestellt (Version $ALT). Jetzt das Image ghcr.io/thefrozn/signagecast:$ALT starten"
-    echo "(in compose.yaml: image: …:$ALT). Startet stattdessen wieder dieses Image ($JETZT), wird erneut aktualisiert."
+    case "$ALT" in
+      [0-9]*) IMG="ghcr.io/thefrozn/signagecast:$ALT" ;;
+      *) IMG="das zuletzt benutzte Image vor 0.85 (z. B. ghcr.io/thefrozn/signagecast:0.84.0)" ;;
+    esac
+    echo "Stand vor dem Update wiederhergestellt (Version $ALT). Jetzt $IMG starten (in compose.yaml: image: …)."
+    echo "Startet stattdessen wieder dieses Image ($JETZT), wird erneut aktualisiert."
     exec sleep infinity
   else
     echo "Stand vor dem Update nicht wiederhergestellt – es läuft weiter Version $JETZT."

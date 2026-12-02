@@ -11,6 +11,9 @@ Environment=MALLOC_ARENA_MAX=2
 EnvironmentFile=-/etc/signagecast/umgebung
 # seit 0.83: keine Speicherabbilder bei einem Absturz – im Speicher stehen Namen aus dem Aufrufsystem (docs/AUFRUF.md)
 LimitCORE=0
+# seit 0.85: ein durch Stromausfall halber Tausch beim „Stand vor dem Update wiederherstellen“ wird zu Ende gebracht,
+# bevor der Dienst startet (als root – „+“; „-“: ohne Werkzeug/Stände einfach weiter). Liegt außerhalb des Programms.
+ExecStartPre=+-/usr/bin/python3 -I /var/lib/signagecast-aktualisierung/stand.py reparieren /var/lib/signagecast-aktualisierung/staende
 ExecStart=/usr/bin/python3 -I /opt/signagecast/app/dienst.py
 Restart=always
 RestartSec=5

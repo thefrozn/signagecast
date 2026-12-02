@@ -231,8 +231,10 @@ All ways keep a backup unless you delete the data on purpose. Export a backup fi
 ### Going back to an older version (since 0.85: only through the state before the update)
 
 Before every update SignageCast saves the **state before the update**: program and data, complete (media files as hard
-links, so they take no extra space; there has to be room for the rest above the 2 GB / 10 % reserve, otherwise the
-update does not start). The last two states are kept. **Downgrades only work this way** – data are never converted
+links, so they take no extra space – unless `/var/lib/signagecast` is on its own disk, then they are copied; there has to
+be room above the 2 GB / 10 % reserve, otherwise the update does not start). Only files of the service user and root
+are saved, never caches (browser profiles). If the power fails while a state is being restored, the next start of the
+service finishes the swap. The last two states are kept. **Downgrades only work this way** – data are never converted
 backwards. Restoring brings back exactly that state: everything changed after the update (new playlists, uploads,
 accounts …) is gone afterwards.
 
@@ -277,8 +279,10 @@ Cockpit kann Erweiterungen nicht pro Benutzer ausblenden – wer sich an diesem 
 SignageCast einstellen. Docker/Podman nutzt 19090, weil auf vielen Servern Cockpit schon 9090 belegt.
 
 **Zurück auf eine ältere Version (seit 0.85) – nur über den „Stand vor dem Update“:** Vor jedem Update sichert
-SignageCast Programm und Daten vollständig (Mediendateien als Hardlinks, ohne zusätzlichen Platz; für den Rest muss über
-der Reserve von 2 GB / 10 % Platz sein, sonst startet das Update nicht). Die letzten zwei Stände bleiben. **Downgrades
+SignageCast Programm und Daten vollständig (Mediendateien als Hardlinks, ohne zusätzlichen Platz – liegt
+`/var/lib/signagecast` auf einer eigenen Platte, werden sie kopiert; über der Reserve von 2 GB / 10 % muss Platz sein,
+sonst startet das Update nicht). Gesichert werden nur Dateien des Dienst-Benutzers und von root, nie Caches. Fällt beim
+Wiederherstellen der Strom aus, bringt der nächste Start des Dienstes den Tausch zu Ende. Die letzten zwei Stände bleiben. **Downgrades
 gehen nur so** – Daten werden nie rückwärts umgebaut. Wiederherstellen holt genau diesen Stand zurück: Was nach dem
 Update geändert wurde (neue Playlists, Uploads, Zugänge …), ist danach weg. Proxmox/Debian/ISO: *Einstellungen → System
 → Updates → Stand vor dem Update wiederherstellen* (einen Proxmox-Snapshot kann SignageCast aus dem Container nicht
