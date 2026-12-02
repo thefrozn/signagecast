@@ -152,8 +152,8 @@ signagecast_aktualisieren() {
   NEU=$(cat "$Q/VERSION")
   status signagecast laeuft "installiere $NEU"
   if ! SC_STAENDE="$STAENDE" sh "$Q/installieren.sh" >"$LOG" 2>&1; then
-    rm -rf "$ARBEIT"
     install -m 600 "$Q/werkzeug/stand.py" "$STANDWERKZEUG" 2>/dev/null || true   # neuere Fassung liest den neuen Stand sicher
+    rm -rf "$ARBEIT"
     if [ -n "$(neuester_stand)" ] && [ "$(neuester_stand)" != "$VORHER_STAND" ]; then
       status signagecast laeuft "Installation fehlgeschlagen – gehe zurück"; zurueck signagecast
     else                                                        # vor dem Stand gescheitert: es hat sich nichts geändert

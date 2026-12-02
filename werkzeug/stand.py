@@ -346,6 +346,10 @@ def anlegen(basis, version, programm, daten, etc):
                         zfd = os.open(teil, ORDNER, dir_fd=hfd)
                         try:
                             _baum(qfd, zfd, "", liste[teil], hl, uids, aus if teil == "daten" else None)
+                            if teil == "daten" and DB in liste["daten"]:
+                                # die letzten Änderungen stehen oft nur in -wal (der Dienst endet ohne Checkpoint):
+                                # mitnehmen und gleich in die Kopie einarbeiten (_db_fertig)
+                                _kopie_fd(qfd, DB + "-wal", zfd, DB + "-wal", uids)
                             os.fchmod(zfd, stat.S_IMODE(st.st_mode))
                             if _root():
                                 os.fchown(zfd, st.st_uid, st.st_gid)
@@ -530,7 +534,8 @@ def wiederherstellen(basis, name, programm, daten, etc):
             return [(f"{rel_e}/{r}", u, g, mo, o) for r, u, g, mo, o in innen] + \
                    [(rel_e, st_e.st_uid, st_e.st_gid, stat.S_IMODE(st_e.st_mode), True)]
         _bauen(os.path.join(quelle, "daten"), neu_d, uids, m["dateien"]["daten"], etc_hinein)
-        tausch.append({"art": art_d, "alt": d_echt, "neu": neu_d, "weg": weg_d, "phase": 0})
+        nst = os.lstat(neu_d)                                      # beim Tausch: noch derselbe Ordner?
+        tausch.append({"art": art_d, "alt": d_echt, "neu": neu_d, "weg": weg_d, "phase": 0, "ino": nst.st_ino, "uid": nst.st_uid})
         if not etc_in_daten:
             neu_e, weg_e, art_e = _plaetze(e_echt)
             _bauen(os.path.join(quelle, "etc"), neu_e, uids, m["dateien"]["etc"])
@@ -613,7 +618,10 @@ def _tauschen(bpfad, protokoll):
                     nfd = None
                 if nfd is not None:
                     try:
-                        modus = stat.S_IMODE(os.fstat(nfd).st_mode)
+                        nst = os.fstat(nfd)
+                        if s.get("ino") and (nst.st_ino, nst.st_uid) != (s["ino"], s["uid"]):
+                            raise Abbruch(".stand-neu ist nicht mehr der gebaute Ordner – abgebrochen")
+                        modus = stat.S_IMODE(nst.st_mode)
                         for n in os.listdir(nfd):
                             os.rename(n, n, src_dir_fd=nfd, dst_dir_fd=afd)
                     finally:

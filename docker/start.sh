@@ -37,7 +37,7 @@ if [ -e "$STAENDE" ] || [ -L "$STAENDE" ]; then
     echo "Stände vor dem Update: fremden Ordner /data/.staende beiseitegelegt (gehörte nicht root)."
   fi
 fi
-install -d -m 700 -o root -g root "$STAENDE"
+[ -d "$STAENDE" ] && [ ! -L "$STAENDE" ] || mkdir -m 700 "$STAENDE"         # mkdir folgt keinem Link (stand.py prüft)
 python3 -I /opt/signagecast/werkzeug/stand.py reparieren "$STAENDE" || true    # halber Tausch nach Stromausfall
 JETZT=$(cat /opt/signagecast/VERSION)
 LETZTE=$(cat /data/.version 2>/dev/null || true)

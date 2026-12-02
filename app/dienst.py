@@ -14,6 +14,7 @@ import signal, ssl, threading, wache
 from streams import DATEN
 import aufruf as AR
 import wiedergabe as WG
+import datenbank as DB
 import hardware as HW
 import player as PL
 from kern import NETZ, PultServer, Server, einst, qn, streams, zustand   # noqa: E402
@@ -65,6 +66,10 @@ def main():
             WG.schreiben()
         except Exception as ex:                   # noqa: BLE001 – beim Beenden nie hängen bleiben
             print("Wiedergabeberichte beim Beenden:", ex, flush=True)
+        try:                                      # seit 0.85: Datenbank sauber schließen (WAL eingearbeitet)
+            DB.schliessen()
+        except Exception as ex:                   # noqa: BLE001
+            print("Datenbank beim Beenden:", ex, flush=True)
         os._exit(0)
     signal.signal(signal.SIGTERM, beenden)
     signal.signal(signal.SIGINT, beenden)

@@ -346,6 +346,46 @@ class Nachpruefung085(Grund):
             for ordner in ("BILDER", "MEDIEN", "PDF_ORDNER", "Q.DATEIEN"):
                 self.assertNotRegex(q, r"open\(os\.path\.join\(" + ordner.replace(".", r"\.") + r"[^\n]*\"wb\"", (datei, ordner))
 
+    def test_wal_aenderungen_im_stand(self):
+        """Nachprüfung 0.85: der Dienst endet ohne Checkpoint – die letzten Änderungen stehen nur in -wal. Sie müssen im
+        Stand sein (vorher: Kopie ohne sie, nach dem Wiederherstellen fehlten Zugänge/Playlists der letzten Zeit)."""
+        con = sqlite3.connect(os.path.join(self.daten, "signagecast.db"))
+        con.execute("PRAGMA wal_autocheckpoint=0")
+        con.execute("INSERT INTO playlist VALUES ('p9', 'nur im WAL')")
+        con.execute("CREATE TABLE spaet (x)")
+        con.commit()                                                   # Verbindung bleibt offen: wie os._exit
+        self.assertGreater(os.path.getsize(os.path.join(self.daten, "signagecast.db-wal")), 0)
+        n = self.anlegen()
+        con.close()
+        self.assertFalse(os.path.exists(os.path.join(self.basis, n, "daten/signagecast.db-wal")))   # eingearbeitet
+        self.schreiben("streams.json", b"neu")
+        self.zurueck()
+        c = sqlite3.connect(os.path.join(self.daten, "signagecast.db"))
+        self.assertEqual(c.execute("SELECT name FROM playlist ORDER BY id").fetchall(), [("Frühling",), ("nur im WAL",)])
+        self.assertEqual(c.execute("SELECT count(*) FROM sqlite_master WHERE name = 'spaet'").fetchone()[0], 1)
+        c.close()
+
+    def test_dienst_schliesst_datenbank_beim_beenden(self):
+        d = open(os.path.join(HIER, "..", "app", "dienst.py"), encoding="utf-8").read()
+        beenden = d[d.index("def beenden("):d.index("os._exit(0)", d.index("def beenden("))]
+        self.assertIn("DB.schliessen()", beenden)
+
+    def test_getauschter_neuer_ordner_beim_tausch(self):
+        """Einhängepunkt: .stand-neu wird zwischen Bauen und Tausch gegen einen anderen Ordner getauscht -> Abbruch."""
+        self.anlegen()
+        echt_ism, echt_t = os.path.ismount, ST._tauschen
+
+        def tauschen(bpfad, protokoll):
+            neu = os.path.join(self.daten, ".stand-neu")
+            os.rename(neu, neu + "-weg")
+            os.mkdir(neu, 0o700)
+            open(os.path.join(neu, "fremd"), "w").write("x")
+            return echt_t(bpfad, protokoll)
+        with mock.patch.object(ST.os.path, "ismount", side_effect=lambda p: p == self.daten or echt_ism(p)), \
+             mock.patch.object(ST, "_tauschen", side_effect=tauschen), self.assertRaises(ST.Abbruch):
+            self.zurueck(programm=False)
+        self.assertFalse(os.path.exists(os.path.join(self.daten, "fremd")))
+
 
 if __name__ == "__main__":
     unittest.main()
