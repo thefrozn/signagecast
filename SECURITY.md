@@ -59,6 +59,23 @@ Account passwords (PBKDF2-SHA256) and the keys of connected AI computers (SHA-25
 files before. Backups contain them only *with credentials* (password-protected ZIP); a backup without credentials has
 empty account tables. After the move the old files stay as `*.vor-sqlite` (600) for one release.
 
+## Root tool and the service user's folders (since 0.86)
+
+The update tool `werkzeug/aktualisieren.sh` runs as root, the admin runs as the service user `signagecast`. Up to 0.85
+the tool read two files meant for tests – `update-quelle` (another download address) and `update-tag` (a fixed
+version) – from `/etc/signagecast`, which belongs to the service user. Whoever had taken over the service user could
+have made root install an older (genuinely signed) version, or – with a link to a root-only file – make root send that
+file's content to an address of their choice. Since 0.86 these files are read only from a folder that belongs to root
+(`/var/lib/signagecast-aktualisierung`, on the compact image `/var/lib/signagecast/.system`), only as plain files of root
+(no link) and only in a fixed form (`vX.Y.Z`, `http(s)://…`) – `werkzeug/testquelle.py`. Found during the work on 0.86.
+
+## Compact image (since 0.86)
+
+The start password is created on the device at its first start (never in the image) and shown on its HDMI output until
+it is changed. The system partitions are read-only; root-only state (A/B, the password file, Wi-Fi, hostname) lives in
+`.system` on the data partition and is only accessed through directory handles. The Wi-Fi setup page exists only while
+the hotspot is on (no network) and is not reachable from the home network.
+
 ---
 
 # Sicherheit (Deutsch)
@@ -71,6 +88,12 @@ und was ein Angreifer tun könnte. Die Behebung kommt als neue Version.
 SHA-256) stehen in der Datenbank `/var/lib/signagecast/signagecast.db` (Docker: `/data/signagecast.db`, Rechte 600, wie
 vorher die JSON-Dateien). In Sicherungen nur *mit Zugangsdaten*; die alten Dateien bleiben ein Release lang als
 `*.vor-sqlite` (600) liegen.
+
+**Root-Werkzeug (seit 0.86):** Die Testdateien `update-quelle` und `update-tag` liest `aktualisieren.sh` (root) nur noch
+aus einem Ordner von root, nur als echte Datei von root und nur in fester Form. Bis 0.85 lagen sie in `/etc/signagecast`
+(gehört dem Dienst-Benutzer) – wer ihn übernommen hatte, konnte root eine ältere signierte Version installieren lassen
+oder per Link root-Dateien nach außen schicken. **Kompakt-Image:** Startpasswort entsteht erst am Gerät und steht nur
+bis zur Änderung am HDMI; Systempartitionen schreibgeschützt; Einrichtungsseite nur, solange der Hotspot läuft.
 
 **Unterstützte Versionen:** nur die **neueste Version**. Aktualisieren unter *Einstellungen › System › Updates* (ein Klick
 oder automatisch).

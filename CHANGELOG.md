@@ -1,5 +1,44 @@
 # Changelog
 
+## v0.86.0 (2026-12-03)
+
+- **Compact image for Raspberry Pi 4 and 5** (`signagecast-kompakt-vX.Y.Z.img.xz`, signed, with checksum and SBOM): one
+  Pi with **at least 4 GB** is the server **and** shows a channel on its own HDMI output – the device *This computer
+  (HDMI)*, the same solution as the installation ISO. More screens are paired with a code as usual. USB SSD
+  recommended, otherwise an SD card A2 or “High Endurance” ([HARDWARE](docs/HARDWARE.md), [INSTALL](docs/INSTALL.md)).
+  - **Two read-only system partitions (A/B) and a data partition.** Updates (SignageCast and system) are installed
+    into the free side while the display keeps running, the Pi starts it once on trial (`tryboot`) and keeps it only
+    when server and display run; otherwise it returns by itself and gets the data back. Server and display part are
+    always updated and rolled back together. *Restore state before the update* starts the other side and restores
+    the data exactly.
+  - **First start:** the TV shows the admin address, `signagecast.local`, the hostname and a **random start password
+    created on this Pi** (never in the image); it disappears once changed. Without a network a Wi-Fi hotspot with a
+    setup page starts and switches itself off afterwards.
+  - **Direct mode only by default.** Stream mode is off (MediaMTX is in the image but does not run) and can be switched on
+    under *Settings › System › Health › Compact image* – high load, at most one channel in Full HD, may stutter.
+  - **The display goes first:** video conversion on exactly one core, lowest priority for CPU and disk (`nice`,
+    `ionice`), x264 with one thread, memory limit; the data service with its background work has a memory limit and
+    less weight than the display. The Pi 4 hardware encoder is **not used** (untested, no Pi available).
+  - **Hostname** `signagecast` (DHCP and mDNS), changeable on the same card. **Clock** without a real-time clock: a hint
+    in the overview until it is synchronised, schedules stay at the last valid state. **Under-voltage and throttling**
+    in the overview and as a notification (new event).
+  - **Pi 3 and smaller (or less than 4 GB):** no server, a clear message on HDMI. That is why the card uses MBR (a Pi 3
+    cannot read GPT): p1 SCBOOT with `autoboot.txt`, p2/p3 boot A/B, p5/p6 system A/B (5 GB each), p7 data.
+  - Piper as ARM64 build with a fixed checksum. Admin, `/api/v1` (`GET/PATCH /server`) and MCP
+    (`get_server_settings`, `update_server_settings`) for hostname and stream mode, with the same rights.
+  - **Untested on real hardware** (the author has no Pi at the moment; everything ran in the Pi emulator): Pi
+    bootloader/`tryboot`, stutter under 50 ms during a conversion, the Pi 4 hardware encoder, under-voltage, the Wi-Fi
+    hotspot, USB SSD boot.
+- **Security:** the update tool (root) read its test files `update-quelle` and `update-tag` from `/etc/signagecast`,
+  which belongs to the service user – whoever had taken over the service user could have made root install an older
+  signed version or send a root-only file (via a link) to an address of their choice. Now only from a root-owned folder,
+  only as plain root files, only in a fixed form ([SECURITY](SECURITY.md)). Found during this release; a test fails
+  with the old code.
+- `installieren.sh` also runs on arm64 and inside a system that is not running (`SC_CHROOT=1`, used for the image and
+  for updates of the compact image).
+
+- **Tested:** TESTED_PLATZHALTER
+
 ## v0.85.0 (2026-12-02)
 
 - **State before the update – the only way back to an older version** (replaces “back to the previous version”):

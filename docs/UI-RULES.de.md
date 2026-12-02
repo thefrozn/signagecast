@@ -132,3 +132,8 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     zweiten Ebene von *Medien*, wo die Dateien sind. Die Zahl für eine Datei steht in ihrer aufgeklappten Zeile (Punkt 12).
     An/aus und Aufbewahrung sind globale Einstellungen des Betriebs → *Einstellungen › System › Protokoll* (erweitert
     einen vorhandenen Reiter, Punkt 5).
+18. **Kompakt-Image** (seit 0.86) – Hostname und Streammodus stellt man einmal für den ganzen Server ein, sie gehören zum
+    Betrieb → Karte *Kompakt-Image* unter *Einstellungen › System › Zustand* (Punkt 5, erweitert einen vorhandenen
+    Reiter, keine neue Kachel, kein Menüpunkt). Sie erscheint nur auf dem Kompakt-Image. Das Gerät *Dieser Rechner (HDMI)*
+    ist dasselbe wie beim Installations-ISO (kein zweiter Begriff). Uhrzeit- und Strom-Warnungen sind Einträge unter „Zu
+    erledigen“ in der Übersicht, ihre Benachrichtigung ist ein Ereignis in den vorhandenen Benachrichtigungen.

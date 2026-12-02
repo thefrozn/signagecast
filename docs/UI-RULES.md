@@ -127,3 +127,8 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     of own objects), not a property of one file (it compares many) → a page on the second level of *Media*, where the
     files are. The count for one file sits in its opened row (point 12). Switching reports on/off and how long to keep
     them is a global setting of operation → *Settings › System › Log* (extends an existing tab, point 5).
+18. **Compact image** (since 0.86) – hostname and stream mode are set once for the whole server and belong to operation
+    → a card *Compact image* under *Settings › System › Health* (point 5, extends an existing tab, no new tile or menu
+    item). It appears only on the compact image. The device *This computer (HDMI)* is the same thing as with the
+    installation ISO (no second term). Clock and power warnings are entries under “To do” in the overview; their
+    notification is an event in the existing notification settings.

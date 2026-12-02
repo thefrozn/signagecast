@@ -238,7 +238,9 @@ Rundgang mit Bildern aller Bereiche: [Tour](docs/TOUR.de.md).
 ## Installation
 
 Nötig ist ein **x86-Rechner mit Intel-Grafik** (z. B. Mini-PC mit Intel N100) und ein Fernseher, dessen Browser H.265
-abspielt – oder ein Raspberry Pi bzw. PC als Gerät. Mehr: [Hardware](docs/HARDWARE.md#deutsch-kurz).
+abspielt – oder ein Raspberry Pi bzw. PC als Gerät. Mehr: [Hardware](docs/HARDWARE.md#deutsch-kurz). Für einen einzelnen
+Bildschirm ohne eigenen Server: das **Kompakt-Image** (seit 0.86, auf echtem Pi ungetestet) macht einen Raspberry Pi 4/5
+mit 4 GB zu Server und Anzeige in einem – [Installation](docs/INSTALL.md#compact-image-raspberry-pi-4-and-5).
 
 **Ohne Grafikkarte geht es auch** (seit 0.69): Findet SignageCast keine nutzbare Grafik, starten neue Geräte im
 **Direktmodus** – das Gerät am Fernseher zeichnet die TV-Seite selbst, der Server braucht dafür kaum Leistung. Der

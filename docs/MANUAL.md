@@ -422,6 +422,15 @@ short, videos drop out first).
 – otherwise the element is hidden. The tab **Timeline** shows the next 14 days in half hours: blue = entries play,
 light = gap (then the fallback plays).
 
+### Compact image: server and display on one Raspberry Pi (since 0.86)
+On the compact image (see [installation](INSTALL.md#compact-image-raspberry-pi-4-and-5)) **Settings → System → Health**
+has the card **Compact image**: the **hostname** (also `<name>.local` in the home network), the switch **stream mode**
+(off by default: all devices run in direct mode; on means high load on the Pi, at most one channel in Full HD, may
+stutter – also needed for RTSP cameras and Pi 3/Zero 2 W players) and the state of clock and power supply. The overview
+warns under “To do” while the clock is not synchronised (schedules stay at the last valid state) and when the Pi reports
+under-voltage or throttling (notification event “Raspberry Pi: under-voltage or throttling”). Video conversion runs on
+one core with the lowest priority so the display at the HDMI output always goes first.
+
 ### Storage guard (since 0.45)
 SignageCast never fills its disk. A reserve of **2 GB or 10 % of the disk** (whichever is more) always stays free for
 streams, logs and automatic backups. Uploads (gallery, media, PDFs, pictures, backups to restore) are checked
@@ -825,6 +834,11 @@ zeigen Player Bilder und PDFs der Playlists, seit 0.74 auch die Videos. **Seit 0
 Ersatz-Playlist, der Reiter **Zeitleiste** zeigt die nächsten 14 Tage je halbe Stunde (hell = Lücke). Das Videofenster
 eines Kanals kann seine eigenen Medien aus einer Playlist nehmen (*Eigene Medien aus*), ein Einspieler kann eine
 Playlist sein, die zur eingestellten Minute einmal durchläuft.
+**Kompakt-Image (seit 0.86):** Einstellungen → System → Zustand → Karte *Kompakt-Image*: Hostname (auch `<name>.local`),
+Schalter **Streammodus** (Standard aus = alle Geräte im Direktmodus; an = hohe Last, höchstens ein Kanal in Full HD, auch
+für RTSP-Kameras und Pi-3-Player nötig), Uhrzeit und Stromversorgung. „Zu erledigen“ warnt, solange die Uhr nicht
+abgeglichen ist (Zeitpläne bleiben auf dem zuletzt gültigen Stand), und bei Unterspannung/Drosselung (Benachrichtigung
+„Raspberry Pi: Unterspannung oder Drosselung“).
 **Speicherwächter**: Reserve von 2 GB bzw. 10 % der Platte bleibt immer frei; Uploads werden schon vor dem Übertragen
 abgelehnt, wenn sie nicht passen. **Einstellungen → System → Zustand** zeigt, was wie viel belegt; bei wenig Platz Hinweis unter
 „Zu erledigen“ und Benachrichtigung, ist die Reserve erreicht, sind Uploads gesperrt – alles andere läuft weiter.

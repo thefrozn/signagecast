@@ -136,6 +136,13 @@ within a maintenance window and only while nobody is watching. Default: notify o
   `system`, `sicherheit`, `signagecast`, `zurueck`); a systemd path unit starts the fixed root script
   `werkzeug/aktualisieren.sh`, which accepts only these actions – no sudo, no polkit.
 - **Docker / Podman:** updates come with the image (`docker pull …`, `podman auto-update`); the tab shows the commands.
+- **Compact image (Raspberry Pi, since 0.86):** the running system is read-only, so every update (SignageCast, system,
+  security) goes into the free system partition: `kompakt/kompakt.py` copies the running system there, installs inside
+  it (`installieren.sh` with `SC_CHROOT=1`, nothing starts), saves the state of the data, and restarts once into it
+  (`reboot "0 tryboot"`, `autoboot.txt` with `tryboot_a_b=1`). After the trial start it waits until the data service
+  (and the HDMI display) run, then writes the new side into `autoboot.txt`. If that does not happen, the Pi bootloader
+  starts the old side next time and the data are restored before SignageCast starts. *Restore state before the update*
+  switches `autoboot.txt` to the other side and restores the data the same way.
 
 **Backup tab:** ZIP with settings, stream list, pictures and history; credentials only
 in an AES-256 encrypted ZIP with a strong password; automatic backups; restore in the admin or when installing

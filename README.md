@@ -229,7 +229,9 @@ Made for living rooms, waiting rooms and company receptions. Self-hosted, no clo
 ## Installation
 
 You need an **x86 computer with Intel graphics** (e.g. a mini PC with Intel N100) and a TV whose browser plays H.265 –
-or a Raspberry Pi or PC as device. Details: [hardware](docs/HARDWARE.md).
+or a Raspberry Pi or PC as device. Details: [hardware](docs/HARDWARE.md). For a single screen without a separate
+server: the **compact image** (since 0.86, untested on a real Pi) makes a Raspberry Pi 4/5 with 4 GB server and display
+in one – [installation](docs/INSTALL.md#compact-image-raspberry-pi-4-and-5).
 
 **It also works without a graphics card** (since 0.69): if SignageCast finds no usable graphics, new devices start in
 **direct mode** – the device at the TV draws the TV page itself, which needs hardly any power on the server. **Stream

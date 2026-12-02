@@ -2,7 +2,7 @@
 
 [← README](../README.md) · [live demo](https://thefrozn.github.io/signagecast/?sprache=en) · [hardware](HARDWARE.md) · [manual](MANUAL.md) · [how it works](HOW-IT-WORKS.md)
 
-Choose one way. All of them need an **x86 computer** (Intel or AMD CPU); for 4K a CPU with **Intel graphics**
+Choose one way. All of them except the compact image need an **x86 computer** (Intel or AMD CPU); for 4K a CPU with **Intel graphics**
 (Quick Sync) – see [hardware](HARDWARE.md). Without usable graphics it works too: new devices then start in direct
 mode, the stream is encoded on the CPU ([without a graphics card](HARDWARE.md#without-a-graphics-card)). The TV only opens one address in its browser.
 
@@ -14,6 +14,7 @@ mode, the stream is encoded on the CPU ([without a graphics card](HARDWARE.md#wi
 | **Windows** | a Windows 10/11 PC – Docker Desktop with one PowerShell command, or WSL (Full HD, no Quick Sync) – *not tested on real Windows yet* | [Windows guide](install/WINDOWS.md) |
 | **QNAP** | QNAP NAS with Intel/AMD CPU, Container Station (no command line) | [QNAP guide](install/QNAP.md) |
 | **Synology** | Synology NAS with Intel/AMD CPU, Container Manager (no command line) | [Synology guide](install/SYNOLOGY.md) |
+| **Compact image** | since 0.86: one Raspberry Pi 4/5 (4 GB+) as server **and** display – write the image, plug in, done | [below](#compact-image-raspberry-pi-4-and-5) |
 
 **At the TV**, besides its browser: a **Raspberry Pi as player** (from 0.23) – image from the admin, see [PLAYER.md](PLAYER.md).
 
@@ -71,6 +72,38 @@ Debian installation (not a container): `SC_HDMI=1 sh installieren.sh`.
 
 Tested in a virtual machine (UEFI, Secure Boot, German and English); **not yet tested on a real mini PC** –
 hardware video decoding and sound via HDMI are unconfirmed. Feedback welcome.
+
+## Compact image (Raspberry Pi 4 and 5)
+
+Since 0.86 for a single screen without a separate server: **`signagecast-kompakt-vX.Y.Z.img.xz`** from the
+[latest release](https://github.com/thefrozn/signagecast/releases/latest) (checksum and signature in the `.json` next to
+it, software list in the `.cdx.json`). Needs a **Raspberry Pi 4 or 5 with at least 4 GB** – see [hardware](HARDWARE.md#compact-image-server-and-display-on-one-raspberry-pi-since-086).
+
+1. Write the image with **Raspberry Pi Imager** (*Use custom*, no OS customisation) or balenaEtcher – preferably to a
+   **USB SSD**, otherwise to a microSD card of class **A2** or **“High Endurance”** (16 GB or more).
+2. Connect the TV via HDMI, network cable (or nothing, see Wi-Fi below) and power.
+3. The first start takes a few minutes: the card is divided (system partition B and the data partition are created).
+   Then the TV shows the **admin address** (`https://<IP>:19090` and `https://signagecast.local:19090`), the
+   **hostname** and the **start password** for the account `tvadmin` – it is random and exists only on this Pi. Change
+   it after the first login (*Settings › Accounts & access*); then it disappears from the screen.
+4. Run the setup assistant; afterwards the TV shows the first channel (device *This computer (HDMI)*). More screens are
+   paired with the code under *Devices* as usual.
+
+**Without network:** after about two minutes without an address the Pi opens a Wi-Fi hotspot *SignageCast-xxxx*; name
+and password are on the TV. Connect a phone, open `http://10.42.0.1`, choose the Wi-Fi and enter its password – the
+hotspot switches off afterwards. *Untested on a real Pi.*
+
+**Hostname:** `signagecast`, sent to the router with DHCP and as `signagecast.local` (mDNS). Change it under *Settings ›
+System › Health › Compact image*.
+
+**Updates** (*Settings › System › Updates*, also automatic) go into the free system partition while the display keeps
+running, then the Pi restarts once into the new version on trial. Only when server and display run is it kept;
+otherwise it returns to the old version by itself and gets the data back. *Restore state before the update* starts the
+other system partition and brings the data back exactly. A Proxmox-style snapshot is not needed.
+
+The system is read-only (changes live in RAM until the next start); settings, media and Wi-Fi are on the data partition.
+A power cut is harmless. The clock: the Pi has no real-time clock – until it has synchronised the time, the overview
+shows a hint and schedules stay at the last valid state.
 
 ## Docker / Podman
 
@@ -229,6 +262,8 @@ All ways keep a backup unless you delete the data on purpose. Export a backup fi
 - **Proxmox / Debian:** in the admin under **Settings → System → Updates** (signed packages, automatic return to the
   state before the update on errors) or by running the install command again – see [how it works](HOW-IT-WORKS.md#updates-and-backups).
 - **Docker / Podman / NAS:** pull the new image and recreate the container; the data in `/data` stays.
+- **Compact image (Pi):** in the admin as above; the update goes into the free system partition (A/B), see
+  [compact image](#compact-image-raspberry-pi-4-and-5).
 
 ### Going back to an older version (since 0.85: only through the state before the update)
 
@@ -248,6 +283,8 @@ accounts …) is gone afterwards.
   data and then waits (log: “Jetzt das Image … starten”). Start the previous image on the same volume, e.g. in
   `compose.yaml` `image: ghcr.io/thefrozn/signagecast:0.85.0`, then `docker compose up -d`. Starting the new image again
   updates again.
+- **Compact image (Pi):** the same button starts the other system partition (it holds the version before the last
+  update) and restores the data.
 - After restoring, the next restore leads to the older of the two states.
 
 ---
@@ -261,7 +298,15 @@ Wege: **Proxmox** (Einzeiler oben in der Shell des Proxmox-Hosts), **eigener Rec
 ausführen = Update; Bild per HDMI mit `SC_HDMI=1`), **Docker/Podman** (`docker run …` oder `compose.yaml`), **Windows** ([Anleitung](install/WINDOWS.md): Docker Desktop mit einem PowerShell-Befehl oder WSL, nur Full HD – noch nicht auf echtem Windows getestet), **QNAP** ([Anleitung](install/QNAP.md))
 und **Synology** ([Anleitung](install/SYNOLOGY.md)) – beide per Klick in der Container-App des NAS. Nötig ist ein
 x86-Rechner (Intel/AMD), für 4K mit Intel-Grafik; ohne Grafik starten neue Geräte im Direktmodus, der Stream wird per
-CPU kodiert ([ohne Grafikkarte](HARDWARE.md#without-a-graphics-card)); ARM (Raspberry Pi, ARM-NAS) geht als Server nicht. Am Fernseher
+CPU kodiert ([ohne Grafikkarte](HARDWARE.md#without-a-graphics-card)); ARM (Raspberry Pi, ARM-NAS) geht als Server nicht –
+außer dem **Kompakt-Image** (seit 0.86): `signagecast-kompakt-vX.Y.Z.img.xz` mit dem Raspberry Pi Imager auf eine
+**USB-SSD** (empfohlen) oder SD-Karte **A2/„High Endurance“** (ab 16 GB) schreiben; ein **Pi 4 oder 5 mit mindestens
+4 GB** ist dann Server und zeigt am eigenen HDMI einen Kanal. Der Fernseher zeigt beim ersten Start Adresse
+(`https://<IP>:19090`, `https://signagecast.local:19090`), Hostname und das **zufällige Startpasswort** für `tvadmin`
+(nur dieses Gerät, verschwindet nach dem Ändern). Ohne Netz öffnet der Pi einen WLAN-Hotspot mit Einrichtungsseite
+(`http://10.42.0.1`, ungetestet). Updates gehen in die freie Systempartition (A/B) und werden einmal zur Probe gestartet;
+„Stand vor dem Update wiederherstellen“ startet die andere Systempartition und holt die Daten zurück. Nur Direktmodus,
+der Streammodus ist aus (einschaltbar unter Einstellungen › System › Zustand). Hostname dort änderbar. Am Fernseher
 kann ab 0.23 ein **Raspberry Pi als Player** stehen – Image aus der Verwaltung, siehe [PLAYER.md](PLAYER.md#deutsch-raspberry-pi-als-player)
 (braucht Port 8890; Docker-Befehl und NAS-Dateien geben ihn seit 0.69.2 frei). **Rootless Podman** bitte mit `--network host` starten
 (Befehl oben): Die normale Portweiterleitung kann die Absenderadresse verdecken, dann wären Kamera-Streams (sonst nur im
