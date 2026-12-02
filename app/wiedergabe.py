@@ -108,9 +108,9 @@ def schreiben():
             return 0
         with _sperre:
             del _puffer[:len(zeilen)]         # nur schreiben() nimmt vorne weg – unter _schreib_sperre also genau diese
-    zustand["geschrieben"] += len(zeilen)
-    zustand["fehler"] = ""
-    return len(zeilen)
+        zustand["geschrieben"] += len(zeilen)   # Zählung ebenfalls unter der Sperre
+        zustand["fehler"] = ""
+        return len(zeilen)
 
 
 def aufraeumen(tage):

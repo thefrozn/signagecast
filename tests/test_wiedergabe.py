@@ -241,6 +241,7 @@ class Review084(Grund):
             time.sleep(0.02)
             alt(z)
         DB.wiedergabe_schreiben = langsam
+        vorher = WG.zustand["geschrieben"]
         try:
             def geraet(i):
                 for j in range(5):
@@ -252,6 +253,7 @@ class Review084(Grund):
         finally:
             DB.wiedergabe_schreiben = alt
         self.assertEqual((self.zeilen_db(), len(WG._puffer)), (100, 0))
+        self.assertEqual(WG.zustand["geschrieben"] - vorher, 100)                       # Zählung stimmt auch
 
     def test_seite_sendet_einzeln_und_voll_nur_am_ende(self):
         s = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "www", "seite.js"), encoding="utf-8").read()
