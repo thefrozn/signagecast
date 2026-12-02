@@ -286,8 +286,19 @@ def zu_klein(m=None, ram_kb=None):
     return None
 
 
+SCHRIFT = "/usr/share/consolefonts/Lat15-TerminusBold32x16.psf.gz"   # groß genug für den Fernseher (vom Sofa lesbar)
+_schrift = {"gesetzt": False}
+
+
 def konsole(text):
-    """Text auf dem HDMI-Ausgang (Konsole tty1) – nur, solange dort nicht schon das Bild läuft."""
+    """Text auf dem HDMI-Ausgang (Konsole tty1) – nur, solange dort nicht schon das Bild läuft. Die Konsolenschrift kennt
+    nur Latin-1 (Umlaute ja, Gedankenstrich und Pfeile nicht): solche Zeichen werden ersetzt."""
+    text = text.translate(str.maketrans({"–": "-", "›": ">", "„": '"', "“": '"', "…": "..."}))
+    if not _schrift["gesetzt"]:
+        _schrift["gesetzt"] = True
+        for s in (SCHRIFT, "/usr/share/consolefonts/Lat2-TerminusBold32x16.psf.gz"):
+            if os.path.exists(s) and lauf("setfont", "-C", "/dev/tty1", s, pruefen=False).returncode == 0:
+                break
     try:
         with open("/dev/tty1", "w") as t:
             t.write("\033[2J\033[H\033[?25l" + text + "\n")
@@ -313,13 +324,13 @@ def datenpartition(platte):
     p7 = teil(platte, 7)
     if not os.path.exists(p7):
         log("erster Start: System B und Datenpartition anlegen")
-        lauf("parted", "-s", platte, "resizepart", "4", "100%")
-        aus = lauf("parted", "-sm", platte, "unit", "MiB", "print").stdout
-        ende5 = next(float(z.split(":")[2].rstrip("MiB")) for z in aus.splitlines() if z.startswith("5:"))
-        a6, e6 = ende5 + 1, ende5 + 1 + ROOT_MB
-        lauf("parted", "-s", platte, "mkpart", "logical", f"{a6}MiB", f"{e6}MiB")
-        lauf("parted", "-s", platte, "mkpart", "logical", "ext4", f"{e6 + 1}MiB", "100%")
-        lauf("partprobe", platte, pruefen=False)
+        # sfdisk statt parted: das System läuft aus p5 (in der erweiterten Partition) – nur die Tabelle ändern, dem Kernel
+        # die neuen Partitionen einzeln melden (partx), nichts neu einlesen
+        lauf("sfdisk", "-q", "--no-reread", "--no-tell-kernel", "--force", "-N", "4", platte, eingabe=", +\n")
+        lauf("sfdisk", "-q", "--no-reread", "--no-tell-kernel", "--force", "--append", platte, eingabe=f"size={ROOT_MB}MiB, type=83\n")
+        lauf("sfdisk", "-q", "--no-reread", "--no-tell-kernel", "--force", "--append", platte, eingabe="type=83\n")
+        lauf("partx", "-u", "--nr", "4", platte, pruefen=False)
+        lauf("partx", "-a", "--nr", "6:7", platte)
         lauf("udevadm", "settle", pruefen=False)
         for _ in range(50):
             if os.path.exists(p7):

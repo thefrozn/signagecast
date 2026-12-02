@@ -107,6 +107,8 @@ systemctl disable sshd.service ssh.service >/dev/null 2>&1 || true
 systemctl disable signagecast-startpasswort.path >/dev/null 2>&1 || true   # erledigt kompakt.py (Passwort am HDMI)
 # keine Auslagerungsdatei: das System liegt schreibgeschützt, Änderungen im RAM – eine Datei dort kostete RAM
 systemctl disable dphys-swapfile.service >/dev/null 2>&1 || true
+# nichts vergrößern: System A hat feste Größe, Auslagerung nur als zram im RAM
+systemctl mask systemd-growfs-root.service rpi-resize-swap-file.service >/dev/null 2>&1 || true
 systemctl enable avahi-daemon NetworkManager >/dev/null 2>&1 || true
 mkdir -p /var/lib/NetworkManager
 printf '[main]\nNetworkingEnabled=true\nWirelessEnabled=true\nWWANEnabled=true\n' > /var/lib/NetworkManager/NetworkManager.state
@@ -128,9 +130,11 @@ for f in root/signagecast-startpasswort usr/lib/signagecast-kompakt/daten-vorlag
          usr/lib/signagecast-kompakt/daten-vorlage/config/verwaltung.json; do
   [ ! -e "$A/root/$f" ] || { echo "Geheimnis im Image: $f"; exit 1; }
 done
+# Wurzel ohne „ro“: overlayroot hängt System A selbst schreibgeschützt ein; „ro“ hier machte auch die RAM-Schicht
+# darüber schreibgeschützt (systemd-remount-fs)
 cat > "$A/root/etc/fstab" <<EOF
 proc            /proc           proc    defaults          0       0
-PARTUUID=$KENNUNG-05  /               ext4    defaults,noatime,ro  0       1
+PARTUUID=$KENNUNG-05  /               ext4    defaults,noatime  0       1
 PARTUUID=$KENNUNG-02  /boot/firmware  vfat    defaults,ro       0       2
 EOF
 
