@@ -33,6 +33,7 @@ grep -q 'VERSION_ID="13"' /etc/os-release || echo "Warnung: getestet nur mit Deb
 UMGEBUNG=$(systemd-detect-virt -c 2>/dev/null || true); [ -n "$UMGEBUNG" ] || UMGEBUNG=none
 [ -n "$CHROOT" ] && UMGEBUNG=none                 # Image-Bau im Container/chroot: Ziel ist ein echter Rechner (Pi)
 ARCH=$(dpkg --print-architecture 2>/dev/null || echo amd64)
+JETZT=--now; [ -n "$CHROOT" ] && JETZT=""          # im chroot nur einschalten, nicht starten (systemctl lehnt --now dort ab)
 # Stream-Port: angegeben > gemerkt > 8888
 PORT=${SC_STREAM_PORT:-$(sed -n 's/^SC_STREAM_PORT=//p' /etc/signagecast/umgebung 2>/dev/null || true)}
 PORT=${PORT:-8888}
@@ -141,7 +142,7 @@ chown signagecast:signagecast /etc/signagecast/mediamtx.yml && chmod 600 /etc/si
 echo "== Cockpit-Erweiterung"
 rm -rf /usr/share/cockpit/signagecast && cp -r "$QUELLE/cockpit/signagecast" /usr/share/cockpit/signagecast
 chmod -R a+rX /usr/share/cockpit/signagecast
-systemctl enable --now cockpit.socket >/dev/null 2>&1
+systemctl enable $JETZT cockpit.socket >/dev/null 2>&1
 if [ -n "$CHROOT" ]; then
   # Kompakt-Image: Benutzer ohne Passwort – das Startpasswort entsteht beim ersten Start des Geräts (kompakt.py)
   id tvadmin >/dev/null 2>&1 || useradd -m -s /bin/bash tvadmin
@@ -226,7 +227,7 @@ if [ -f /usr/lib/signagecast-kompakt/kompakt ]; then
 fi
 systemctl daemon-reload
 systemctl enable signagecast signagecast-mediamtx >/dev/null 2>&1
-systemctl enable --now signagecast-aktualisieren.path >/dev/null 2>&1
+systemctl enable $JETZT signagecast-aktualisieren.path >/dev/null 2>&1
 if [ -n "$CHROOT" ]; then
   # nichts starten – das System läuft gerade nicht (Bau des Images bzw. freie Systempartition)
   [ -f /etc/systemd/system/signagecast-hdmi.service ] && systemctl enable seatd signagecast-hdmi >/dev/null 2>&1
