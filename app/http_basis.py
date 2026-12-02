@@ -252,7 +252,7 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
                 return
             t = fernseher(str(d.get("kanal", "")))  # nur 127.0.0.1 – die Seiten der Geräte melden über 8890
             wg = einst()["wiedergabe"]
-            n = WG.aufnehmen(d.get("eintraege"), t["id"], WG.VIDEOSTREAM, wg["an"], wg["tage"]) if t else 0
+            n = WG.aufnehmen(d.get("eintraege"), t["id"], WG.VIDEOSTREAM, wg["an"], wg["tage"], sofort=True) if t else 0
             return self.antwort(429 if n is None else 200, {"ok": n is not None, "angenommen": n or 0})
         if not p.startswith("/api/"):
             return self.antwort(403, {"ok": False})

@@ -21,6 +21,7 @@ JE_MINUTE = 200                     # höchstens so viele Zeilen je Gerät und M
 FRUEHERE_HOECHSTENS = 10            # gemerkte frühere Kanäle je Gerät
 DATEI = re.compile(r"[0-9a-f]{16}|einspieler:[a-z0-9]{2,12}|medium:[a-z0-9-]{1,24}")
 _sperre = threading.Lock()
+_schreib_sperre = threading.Lock()  # immer nur EIN schreiben() zugleich (sonst Doppelte und Verlust)
 _puffer = []
 _minute = {}                        # (Gerät, Kanal) -> (Minute, Zeilen) für JE_MINUTE
 _frueher = {}                       # Gerät -> Kanäle, die es seit dem Start des Dienstes hatte (Kanal zur Zeit der Wiedergabe)
@@ -93,18 +94,20 @@ def aufnehmen(eintraege, kanal, geraet, an=True, tage=90, kanaele=None, sofort=F
 
 
 def schreiben():
-    """Puffer in die Datenbank (eine Transaktion). Scheitert es, bleibt der Puffer für den nächsten Versuch."""
-    with _sperre:
-        zeilen = list(_puffer)
-    if not zeilen or not DB.aktiv():
-        return 0
-    try:
-        DB.wiedergabe_schreiben(zeilen)
-    except DB.FEHLER as f:
-        zustand["fehler"] = str(f)[:200]
-        return 0
-    with _sperre:
-        del _puffer[:len(zeilen)]
+    """Puffer in die Datenbank (eine Transaktion). Scheitert es, bleibt der Puffer für den nächsten Versuch.
+    Nur einer zugleich (_schreib_sperre): Schleife, Auswertungen und Geräte-Meldungen (sofort) laufen in eigenen Threads."""
+    with _schreib_sperre:
+        with _sperre:
+            zeilen = list(_puffer)
+        if not zeilen or not DB.aktiv():
+            return 0
+        try:
+            DB.wiedergabe_schreiben(zeilen)
+        except DB.FEHLER as f:
+            zustand["fehler"] = str(f)[:200]
+            return 0
+        with _sperre:
+            del _puffer[:len(zeilen)]         # nur schreiben() nimmt vorne weg – unter _schreib_sperre also genau diese
     zustand["geschrieben"] += len(zeilen)
     zustand["fehler"] = ""
     return len(zeilen)

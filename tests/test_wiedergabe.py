@@ -104,7 +104,7 @@ class Aufnehmen(Grund):
     def test_wege_setzen_kanal_und_geraet(self):
         """Render-Kette (127.0.0.1): Kanal aus der Meldung, Gerät „Videostream“; unbekannter Kanal: nichts."""
         q = open(os.path.join(os.path.dirname(HB.__file__), "http_basis.py"), encoding="utf-8").read()
-        self.assertIn('WG.aufnehmen(d.get("eintraege"), t["id"], WG.VIDEOSTREAM, wg["an"], wg["tage"])', q)
+        self.assertIn('WG.aufnehmen(d.get("eintraege"), t["id"], WG.VIDEOSTREAM, wg["an"], wg["tage"], sofort=True)', q)
         self.assertIn('if not self.zugelassen("seite"):', q)                               # nie über die Verwaltung (Review 0.84)
         w = open(os.path.join(os.path.dirname(HB.__file__), "webhook.py"), encoding="utf-8").read()
         self.assertIn('t["id"], g["id"], wg["an"], wg["tage"],', w)                       # Browser-Gerät: Gerät aus dem Schlüssel
@@ -224,13 +224,34 @@ class Review084(Grund):
         self.assertEqual(WG.aufnehmen([eintrag()], "warte1", "g1", sofort=True), 1)
         self.assertEqual((len(WG._puffer), self.zeilen_db()), (0, 1))                  # schon in der Datenbank
         WG.aufnehmen([eintrag()], "warte1", "g2")
-        self.assertEqual((len(WG._puffer), self.zeilen_db()), (1, 1))                  # Videostream: gebündelt im Puffer
+        self.assertEqual((len(WG._puffer), self.zeilen_db()), (1, 1))                  # ohne sofort: gebündelt im Puffer
         app = os.path.dirname(HB.__file__)
         w = open(os.path.join(app, "webhook.py"), encoding="utf-8").read()
         self.assertEqual(w.count('{x["id"] for x in einst()["fernseher"]}, sofort=True)'), 2)   # Browser-Gerät und Player
         d = open(os.path.join(app, "dienst.py"), encoding="utf-8").read()
         beenden = d[d.index("def beenden("):d.index("os._exit(0)", d.index("def beenden("))]
         self.assertIn("WG.schreiben()", beenden)
+
+    def test_gleichzeitig_schreiben_ohne_doppelte_und_verlust(self):
+        """Nachprüfung 0.84: viele Geräte melden gleichzeitig (sofort) und die Schleife schreibt – jede Zeile genau einmal."""
+        import threading
+        alt = DB.wiedergabe_schreiben
+
+        def langsam(z):                                      # das Fenster zwischen Kopieren und Löschen weit öffnen
+            time.sleep(0.02)
+            alt(z)
+        DB.wiedergabe_schreiben = langsam
+        try:
+            def geraet(i):
+                for j in range(5):
+                    WG.aufnehmen([eintrag(s=time.time() - i * 10 - j)], "warte1", f"g{i}", sofort=True)
+            th = [threading.Thread(target=geraet, args=(i,)) for i in range(20)] + [threading.Thread(target=WG.schreiben) for _ in range(5)]
+            [t.start() for t in th]
+            [t.join(30) for t in th]
+            WG.schreiben()
+        finally:
+            DB.wiedergabe_schreiben = alt
+        self.assertEqual((self.zeilen_db(), len(WG._puffer)), (100, 0))
 
     def test_seite_sendet_einzeln_und_voll_nur_am_ende(self):
         s = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "www", "seite.js"), encoding="utf-8").read()
