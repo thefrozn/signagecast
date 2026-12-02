@@ -1,0 +1,286 @@
+# Wiedergabeberichte (seit 0.84): Meldungen prüfen (Kanal/Gerät setzt der Server, nur Playlist/Videofenster/Einspieler),
+# gebündelt schreiben, Auswertung mit Filtern (Zeitraum, Kanal, Gruppe, Datei, Schlagwort, Art), CSV, „lief N-mal“,
+# Aufbewahrung, abschaltbar, nicht in der Sicherung, Rückbau; Agent 2.3 puffert auf der Datenpartition (auch offline) und
+# liefert nach; Lasttest: 1 Million Einträge, Auswertung unter 2 Sekunden.
+import copy, json, os, sys, tempfile, time, types, unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+os.environ.setdefault("SC_EINSTELLUNGEN", os.path.join(tempfile.mkdtemp(), "einstellungen.json"))
+os.environ.setdefault("SC_DATEN", tempfile.mkdtemp())
+from dienst_ganz import D        # noqa: E402,F401
+import api_v1 as API             # noqa: E402
+import apitoken as AT            # noqa: E402
+import datenbank as DB           # noqa: E402
+import einstellungen as E        # noqa: E402
+import gruppen as GR             # noqa: E402
+import http_basis as HB          # noqa: E402
+import kern                      # noqa: E402
+import mcp as MCP                # noqa: E402
+import rollen as R               # noqa: E402
+import umzug                     # noqa: E402
+import wiedergabe as WG          # noqa: E402
+from agent_hilfe import agent    # noqa: E402
+
+H1, H2, H3 = "1111111111111111", "2222222222222222", "3333333333333333"
+KANAELE = ("empfang", "warte1", "warte2")
+
+
+class Kopf(dict):
+    def get(self, k, standard=None):
+        return super().get(k, standard)
+
+
+def dienst():
+    h = HB.Bearbeiter.__new__(HB.Bearbeiter)
+    h.headers = Kopf()
+    h.protokoll_detail = None
+    h.antworten = []
+    h.antwort = lambda code, daten, typ=None: h.antworten.append((code, daten)) or daten
+    return h
+
+
+def eintrag(d=H1, a="playlist", s=None, t=8.0, v=True, n="Bild"):
+    return {"d": d, "a": a, "s": int(s if s is not None else time.time() - 100), "t": t, "v": v, "n": n}
+
+
+class Grund(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.alt_pfad = DB._v["pfad"]
+        DB.oeffnen(os.path.join(self.t.name, "signagecast.db"))
+        DB.uebernehmen({})
+        WG._puffer.clear()
+        self.alt_e = copy.deepcopy(kern.einst())
+        e = copy.deepcopy(self.alt_e)
+        tv = e["fernseher"][0]
+        fs = [dict(copy.deepcopy(tv), id=k, name=k.title(), nr=i) for i, k in enumerate(KANAELE)]
+        mt = dict(e["mediathek"], dateien={H1: {"name": "Sommerangebot", "tags": ["werbung"], "ab": "", "bis": ""},
+                                           H2: {"name": "Hausordnung", "tags": ["info"], "ab": "", "bis": ""}})
+        kern.zustand["einstellungen"] = E.speichern(E.zusammenfuehren(e, {"fernseher": fs, "mediathek": mt}))
+
+    def tearDown(self):
+        WG._puffer.clear()
+        kern.zustand["einstellungen"] = E.speichern(self.alt_e)
+        D.fernseher_reste_entfernen({t["id"] for t in self.alt_e["fernseher"]})
+        DB.schliessen()
+        DB._v["pfad"] = self.alt_pfad
+        self.t.cleanup()
+
+    def zeilen_db(self):
+        return DB._lesen("SELECT COUNT(*) FROM wiedergabe")[0][0]
+
+
+class Aufnehmen(Grund):
+    def test_nur_gueltige_und_nur_erlaubte_arten(self):
+        jetzt = time.time()
+        liste = [eintrag(), eintrag(a="video", d=H2), eintrag(a="einspieler", d="einspieler:tagesschau", n="tagesschau"),
+                 eintrag(a="live"), eintrag(a="radio"), eintrag(a="durchsage"), eintrag(a="aufruf"),        # nie erfasst
+                 eintrag(d="../etc"), eintrag(s=jetzt + 3600), eintrag(s=jetzt - 50 * 86400), eintrag(t=-1), "kaputt", {}]
+        self.assertEqual(WG.aufnehmen(liste, "warte1", "0123abcd"), 3)
+        self.assertEqual([(z[1], z[2], z[3], z[5]) for z in WG._puffer],
+                         [("warte1", "0123abcd", H1, "playlist"), ("warte1", "0123abcd", H2, "video"),
+                          ("warte1", "0123abcd", "einspieler:tagesschau", "einspieler")])
+
+    def test_gebuendelt_geschrieben(self):
+        WG.aufnehmen([eintrag() for _ in range(50)], "empfang", WG.VIDEOSTREAM)
+        self.assertEqual(self.zeilen_db(), 0)                       # die Wiedergabe wartet nie auf die Datenbank
+        self.assertEqual(WG.schreiben(), 50)
+        self.assertEqual((self.zeilen_db(), WG._puffer), (50, []))
+
+    def test_aus_nimmt_nichts(self):
+        self.assertEqual(WG.aufnehmen([eintrag()], "empfang", "x", an=False), 0)
+        self.assertEqual(WG._puffer, [])
+
+    def test_puffer_begrenzt(self):
+        alt = WG.PUFFER_HOECHSTENS
+        WG.PUFFER_HOECHSTENS = 10
+        try:
+            self.assertEqual(WG.aufnehmen([eintrag() for _ in range(15)], "empfang", "x"), 10)
+        finally:
+            WG.PUFFER_HOECHSTENS = alt
+
+    def test_wege_setzen_kanal_und_geraet(self):
+        """Render-Kette (127.0.0.1): Kanal aus der Meldung, Gerät „Videostream“; unbekannter Kanal: nichts."""
+        q = open(os.path.join(os.path.dirname(HB.__file__), "http_basis.py"), encoding="utf-8").read()
+        self.assertIn("WG.aufnehmen(d.get(\"eintraege\"), t[\"id\"], WG.VIDEOSTREAM", q)
+        w = open(os.path.join(os.path.dirname(HB.__file__), "webhook.py"), encoding="utf-8").read()
+        self.assertIn('t["id"], g["id"], einst()["wiedergabe"]["an"])', w)              # Browser-Gerät: Kanal/Gerät aus dem Schlüssel
+        self.assertIn('g.get("tv") or "", g["id"], einst()["wiedergabe"]["an"])', w)     # Player: aus der signierten Anfrage
+
+
+class Auswertung(Grund):
+    def setUp(self):
+        super().setUp()
+        jetzt = time.time()
+        WG.aufnehmen([eintrag(H1, s=jetzt - 100), eintrag(H1, s=jetzt - 200, v=False, t=3), eintrag(H2, a="video", s=jetzt - 300, t=20)],
+                     "warte1", "0123abcd")
+        WG.aufnehmen([eintrag(H1, s=jetzt - 400), eintrag(H3, s=jetzt - 40 * 86400 + 600)], "empfang", WG.VIDEOSTREAM)
+        WG.aufnehmen([eintrag(H2, a="video", s=jetzt - 10 * 86400)], "warte2", "0123abce")
+
+    def summen(self, **q):
+        h = dienst()
+        h.get_wiedergabe("/api/wiedergabe", {k: [v] for k, v in q.items()})
+        return h.antworten[-1][1]
+
+    def test_summen_je_datei(self):
+        d = self.summen()
+        self.assertEqual([(x["datei"], x["anzahl"], x["vollstaendig"]) for x in d["summen"]], [(H1, 3, 2), (H2, 2, 2)])
+        self.assertEqual(next(x for x in d["summen"] if x["datei"] == H1)["name"], "Sommerangebot")   # Name aus der Mediathek
+        self.assertEqual(next(x for x in d["summen"] if x["datei"] == H2)["dauer_s"], 28.0)
+
+    def test_filter(self):
+        g = GR.speichern("", "Wartezimmer", ["warte1", "warte2"], list(KANAELE))
+        heute = time.strftime("%Y-%m-%d")
+        vor5 = time.strftime("%Y-%m-%d", time.localtime(time.time() - 5 * 86400))
+        self.assertEqual([x["anzahl"] for x in self.summen(kanal="empfang")["summen"]], [1])
+        self.assertEqual({x["datei"]: x["anzahl"] for x in self.summen(gruppe=g["id"])["summen"]}, {H1: 2, H2: 2})
+        self.assertEqual([x["datei"] for x in self.summen(schlagwort="info")["summen"]], [H2])
+        self.assertEqual([x["datei"] for x in self.summen(datei="sommer")["summen"]], [H1])
+        self.assertEqual([x["datei"] for x in self.summen(datei=H2)["summen"]], [H2])
+        self.assertEqual([x["datei"] for x in self.summen(art="video")["summen"]], [H2])
+        self.assertEqual({x["datei"]: x["anzahl"] for x in self.summen(von=vor5, bis=heute)["summen"]}, {H1: 3, H2: 1})
+        self.assertEqual([x["datei"] for x in self.summen(von="2000-01-01", bis=heute)["summen"]][-1], H3)
+        with self.assertRaises(Exception):
+            self.summen(von="gestern")
+
+    def test_csv_und_anzahl(self):
+        r = dienst().post_wiedergabe_csv("", {"kanal": "warte1"})
+        import api_system
+        roh = api_system.ABLAGE[r["id"]][3].decode()
+        zeilen = roh.strip().splitlines()
+        self.assertEqual(zeilen[0], "start;kanal;geraet;datei;name;art;dauer_s;vollstaendig")
+        self.assertEqual(len(zeilen), 4)
+        self.assertIn(";Warte1;", zeilen[1])
+        h = dienst()
+        h.get_wiedergabe_datei("/api/wiedergabe/datei", {"h": [H1]})
+        self.assertEqual(h.antworten[-1][1]["anzahl_30_tage"], 3)
+
+    def test_aufbewahrung(self):
+        WG.schreiben()
+        self.assertEqual(WG.aufraeumen(30), 1)                        # nur der Eintrag älter als 30 Tage
+        self.assertEqual(self.zeilen_db(), 5)
+
+    def test_nicht_in_der_sicherung(self):
+        WG.schreiben()
+        import sqlite3
+        p = os.path.join(self.t.name, "kopie.db")
+        open(p, "wb").write(DB.sicherung_bytes(True))
+        self.assertEqual(sqlite3.connect(p).execute("SELECT COUNT(*) FROM wiedergabe").fetchone()[0], 0)
+        self.assertEqual(self.zeilen_db(), 6)
+
+    def test_rechte(self):
+        self.assertTrue(R.erlaubt("lesen", "GET", "/api/wiedergabe"))
+        self.assertTrue(R.erlaubt("lesen", "POST", "/api/wiedergabe/csv", b"{}"))       # Export für jede Rolle
+        self.assertFalse(R.erlaubt("inhalte", "POST", "/api/einstellungen", json.dumps({"wiedergabe": {"an": False}}).encode()))
+
+    def test_api_und_mcp_nur_lesen(self):
+        AT.schalten(True)
+        token = AT.neu("Auswertung", "lesen")[1]
+        alt = MCP.anfrage
+        MCP.anfrage = lambda m, p, daten=None, roh=False: (lambda h: (h.get_wiedergabe(p.split("?")[0], __import__("urllib.parse").parse.parse_qs(p.partition("?")[2])),
+                                                                          h.antworten[-1][1])[1])(dienst())
+        try:
+            s, d, _ = API.bearbeiten("GET", "/api/v1/wiedergabe?tv=warte1", {"Authorization": "Bearer " + token}, b"", True, "10.2.2.2")
+            self.assertEqual(s, 200, d)
+            self.assertEqual({x["file"]: x["plays"] for x in d["daten"]["files"]}, {H1: 2, H2: 1})
+            self.assertFalse(MCP.WERKZEUGE["get_playback_report"][3])                     # liest nur
+        finally:
+            MCP.anfrage = alt
+
+    def test_rueckbau(self):
+        WG.schreiben()
+        umzug.rueckbau(3)                                             # zurück auf 0.83: Tabelle weg
+        self.assertEqual(DB._lesen("SELECT COUNT(*) FROM sqlite_master WHERE name = 'wiedergabe'")[0][0], 0)
+        self.assertEqual(DB._lesen("PRAGMA user_version")[0][0], 3)
+        DB.schliessen()
+        DB.oeffnen(os.path.join(self.t.name, "signagecast.db"))      # erneutes Update baut sie wieder
+        self.assertEqual(self.zeilen_db(), 0)
+
+
+class Lasttest(Grund):
+    def test_eine_million_unter_2_sekunden(self):
+        jetzt = int(time.time())
+        dateien = [f"{i:016x}" for i in range(400)]
+        zeilen = [(jetzt - (i * 7) % (89 * 86400), KANAELE[i % 3], "0123abcd" if i % 2 else WG.VIDEOSTREAM, dateien[i % 400],
+                   f"Datei {i % 400}", ("playlist", "video", "einspieler")[i % 3], 8.0, i % 5 != 0) for i in range(1_000_000)]
+        for i in range(0, len(zeilen), 100_000):
+            DB.wiedergabe_schreiben(zeilen[i:i + 100_000])
+        for q in ({}, {"kanal": ["warte1"]}, {"von": [time.strftime("%Y-%m-%d", time.localtime(jetzt - 89 * 86400))]},
+                  {"datei": ["Datei 7"]}, {"art": ["video"]}):
+            h = dienst()
+            start = time.time()
+            h.get_wiedergabe("/api/wiedergabe", q)
+            dauer = time.time() - start
+            self.assertLess(dauer, 2.0, (q, dauer))
+            self.assertGreater(h.antworten[-1][1]["anzahl"], 0, q)
+
+
+class Agent(unittest.TestCase):
+    """Agent 2.3: puffert die Berichte der Seite auf der Datenpartition (übersteht Neustart und Offline-Zeit) und liefert
+    sie gebündelt nach; Gelieferte verschwinden, ein Fehler behält alles."""
+
+    def setUp(self):
+        self.A = agent()
+        self.t = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def offline(self, gesendet, code=200):
+        def anfrage(pfad, daten=None, roh=None, zeit=20):
+            if code is None:
+                raise OSError("Server weg")
+            gesendet.append((pfad, daten))
+            return code, b'{"ok": true}'
+        o = self.A.Offline(types.SimpleNamespace(server=types.SimpleNamespace(anfrage=anfrage), kontakt=time.time(), soll={}))
+        o.wurzel = self.t.name
+        return o
+
+    def test_puffern_und_nachliefern(self):
+        self.assertEqual(self.A.VERSION, "2.3")
+        gesendet = []
+        o = self.offline(gesendet, code=None)                        # Server weg
+        self.assertTrue(o.wg_aufnehmen(json.dumps({"eintraege": [eintrag() for _ in range(500)]}).encode()))   # die Seite schickt höchstens 500
+        self.assertTrue(o.wg_aufnehmen(json.dumps({"eintraege": [eintrag() for _ in range(200)]}).encode()))
+        o.wg_nachliefern()
+        self.assertEqual(len(open(os.path.join(self.t.name, "wiedergabe.jsonl")).read().splitlines()), 700)   # nichts verloren
+        o2 = self.offline(gesendet)                                    # Neustart des Agenten, Server wieder da
+        o2.wg_nachliefern()
+        self.assertEqual([(p, len(d["eintraege"])) for p, d in gesendet], [("/player/wiedergabe", 500), ("/player/wiedergabe", 200)])
+        self.assertFalse(os.path.exists(os.path.join(self.t.name, "wiedergabe.jsonl")))
+
+    def test_alter_server_behaelt_alles(self):
+        gesendet = []
+        o = self.offline(gesendet, code=404)
+        o.wg_aufnehmen(json.dumps({"eintraege": [eintrag()]}).encode())
+        o.wg_nachliefern()
+        self.assertEqual(len(open(os.path.join(self.t.name, "wiedergabe.jsonl")).read().splitlines()), 1)
+
+    def test_grenze_und_unsinn(self):
+        o = self.offline([])
+        o.WG_MAX = 100
+        self.assertTrue(o.wg_aufnehmen(json.dumps({"eintraege": [eintrag() for _ in range(5)]}).encode()))
+        self.assertFalse(o.wg_aufnehmen(json.dumps({"eintraege": [eintrag()]}).encode()))    # voll: die Seite behält ihre
+        self.assertFalse(o.wg_aufnehmen(b"kein json"))
+        o.wurzel = ""
+        self.assertFalse(o.wg_aufnehmen(json.dumps({"eintraege": [eintrag()]}).encode()))    # ohne Datenpartition
+
+
+class Seite(unittest.TestCase):
+    """TV-Seite: meldet nur Playlist, Videofenster und Einspieler – nie in Vorschau oder Entwurf."""
+
+    def test_nur_erlaubte_stellen(self):
+        www = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "www")
+        s, p = open(os.path.join(www, "seite.js"), encoding="utf-8").read(), open(os.path.join(www, "player.js"), encoding="utf-8").read()
+        self.assertIn("const aktiv = !SCV && !VORSCHAU && !VORSCHAU_LAYOUT && !ENTWURF", s)
+        import re
+        moeglich = {"playlist", "video", "einspieler", "live", "youtube", "radio", "durchsage", "aufruf"}
+        zeilen = [z for z in (s + p).splitlines() if "WG.start(" in z or "wgStart(" in z]
+        arten = {w for z in zeilen for w in re.findall(r'"([a-z]+)"', z) if w in moeglich}
+        self.assertEqual(arten, {"playlist", "video", "einspieler"})
+        for nie in ("durchsage", "aufruf", "radio", "live"):
+            self.assertNotIn(f'"{nie}", soll', s + p)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -167,6 +167,8 @@ STANDARD = {
     # Mediathek (seit 0.72, app/mediathek.py): Katalog über der Prüfsumme {h: {"name", "tags", "ab", "bis"}};
     # umwandeln = Videos, die der Browser nicht sicher abspielt, im Hintergrund in H.264 umwandeln
     "mediathek": {"umwandeln": True, "dateien": {}},
+    # Wiedergabeberichte (seit 0.84, wiedergabe.py): an, Aufbewahrung in Tagen (danach nachts gelöscht)
+    "wiedergabe": {"an": True, "tage": 90},
     # Meldung per Webhook (seit 0.16): eigener Port (SC_WEBHOOK_PORT, Standard 8890), nur mit geheimem Schlüssel
     "webhook": {"aktiv": False, "token": ""},
     # Durchsage-Pult (seit 0.19): Zugänge nur für Meldungen; Passwort nur als Hash; fernseher leer = alle
@@ -634,6 +636,10 @@ def pruefen(e):
     if isinstance(al, dict):
         if "vorlagen" in al: s["alarm"]["vorlagen"] = [_text(v, 200) for v in (al["vorlagen"] or [])[:10] if str(v).strip()]
         if "ton" in al: s["alarm"]["ton"] = bool(al["ton"])
+    wg = e.get("wiedergabe")
+    if isinstance(wg, dict):                      # seit 0.84
+        if "an" in wg: s["wiedergabe"]["an"] = bool(wg["an"])
+        if "tage" in wg: s["wiedergabe"]["tage"] = _zahl(wg["tage"], 1, 3650, int)
     wh = e.get("webhook", {})
     if "aktiv" in wh: s["webhook"]["aktiv"] = bool(wh["aktiv"])
     if "token" in wh: s["webhook"]["token"] = _text(wh.get("token") or "", 64, r"[A-Za-z0-9_-]*")

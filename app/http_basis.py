@@ -6,6 +6,7 @@ import json, os, re, time, urllib.request
 from ha import HAFehler
 from http.server import SimpleHTTPRequestHandler
 import aufruf as AR
+import wiedergabe as WG
 import durchsage as DS
 import einstellungen as E
 import meldung as M
@@ -22,6 +23,7 @@ from api_quellen import QuellenRouten   # noqa: E402 – schon beim Laden gebrau
 from api_sicherung import SicherungRouten   # noqa: E402 – schon beim Laden gebraucht
 from api_speicherorte import SpeicherorteRouten   # noqa: E402 – schon beim Laden gebraucht
 from api_gruppen import GruppenRouten   # noqa: E402 – schon beim Laden gebraucht (seit 0.82)
+from api_wiedergabe import WiedergabeRouten   # noqa: E402 – schon beim Laden gebraucht (seit 0.84)
 
 
 class Router:
@@ -52,7 +54,7 @@ class Router:
         return self.rest[methode]
 
 
-class Bearbeiter(KanaeleRouten, GruppenRouten, GeraeteRouten, LayoutsRouten, QuellenRouten, MedienRouten, LiveRouten, RadioRouten, EinstellungenRouten, SpeicherorteRouten, SicherungRouten, SystemRouten, SimpleHTTPRequestHandler):
+class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, LayoutsRouten, QuellenRouten, MedienRouten, LiveRouten, RadioRouten, EinstellungenRouten, SpeicherorteRouten, SicherungRouten, SystemRouten, SimpleHTTPRequestHandler):
     """Datendienst auf 127.0.0.1:8080: TV-Seite und Verwaltungs-API. api_get/api_post wählen die Route über ROUTER;
     jede Route ist eine Methode eines Mixins (api_*.py) mit genau den Anweisungen der früheren if-Kette (seit 0.72.2)."""
 
@@ -245,6 +247,10 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, GeraeteRouten, LayoutsRouten, Que
             else:
                 ok = streams.qualitaet_melden(vid, str(d.get("stufe", "")), str(d.get("beste", "")), str(d.get("phase", "")))
             return self.antwort(200 if ok else 400, {"ok": ok})
+        if p == "/wiedergabe":                    # seit 0.84: Wiedergabebericht der TV-Seite der Render-Kette (Streammodus)
+            t = fernseher(str(d.get("kanal", "")))  # nur 127.0.0.1 – die Seiten der Geräte melden über 8890
+            n = WG.aufnehmen(d.get("eintraege"), t["id"], WG.VIDEOSTREAM, einst()["wiedergabe"]["an"]) if t else 0
+            return self.antwort(200, {"ok": True, "angenommen": n})
         if not p.startswith("/api/"):
             return self.antwort(403, {"ok": False})
         if not self.zugelassen("verwaltung"):         # Verwaltungs-API: nur über zugang.py
@@ -265,7 +271,7 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, GeraeteRouten, LayoutsRouten, Que
 
 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
-from kern import BILDER, NETZ, WWW, einst, qn, streams   # noqa: E402
+from kern import BILDER, NETZ, WWW, einst, fernseher, qn, streams   # noqa: E402
 from tvseite import datei_mit_range, kamera_bild, mjpeg_weiterleiten, tv_daten   # noqa: E402
 
 
@@ -274,5 +280,6 @@ import zugang as ZG   # noqa: E402
 from api_playlists import pl_antwort   # noqa: E402
 import api_kanaele, api_geraete, api_layouts, api_quellen, api_medien, api_live, api_radio, api_einstellungen, api_speicherorte, api_sicherung, api_system   # noqa: E402
 import api_gruppen   # noqa: E402
+import api_wiedergabe   # noqa: E402
 
-ROUTER = Router(api_kanaele.ROUTEN + api_gruppen.ROUTEN + api_geraete.ROUTEN + api_layouts.ROUTEN + api_quellen.ROUTEN + api_medien.ROUTEN + api_live.ROUTEN + api_radio.ROUTEN + api_einstellungen.ROUTEN + api_speicherorte.ROUTEN + api_sicherung.ROUTEN + api_system.ROUTEN)
+ROUTER = Router(api_kanaele.ROUTEN + api_gruppen.ROUTEN + api_wiedergabe.ROUTEN + api_geraete.ROUTEN + api_layouts.ROUTEN + api_quellen.ROUTEN + api_medien.ROUTEN + api_live.ROUTEN + api_radio.ROUTEN + api_einstellungen.ROUTEN + api_speicherorte.ROUTEN + api_sicherung.ROUTEN + api_system.ROUTEN)

@@ -49,6 +49,7 @@ accounts, credentials and secrets.
 | Radio | `GET`/`POST /radio` · `GET /radio/suche` · `DELETE /radio/{id}` |
 | Devices | `GET /geraete` · `GET /geraete/wartend` · `POST /geraete/annahme` |
 | Change log | `GET /protokoll` |
+| Playback reports (since 0.84) | `GET /wiedergabe` – plays, total time and complete plays per file; filters `from`, `to` (YYYY-MM-DD), `tv`, `group`, `file`, `tag`, `kind`, `limit`. Read only |
 | Calling (since 0.83) | `GET`/`POST /aufrufe` · `POST /aufrufe/{id}/aufruf` · `POST /aufrufe/{id}/erledigt` · `DELETE /aufrufe/{id}` – queue **without names**; `POST /aufrufe` takes `number`, `target`, `call_now` and (API only) `name`, `salutation`. Example and privacy: [CALLING.md](CALLING.md) |
 | Channel groups (since 0.82) | `GET`/`POST /kanalgruppen` · `PATCH`/`DELETE /kanalgruppen/{id}` · `POST /kanalgruppen/{group}/sammelaktion` (bulk action: `action` layout, schedule, video or sound; `preview: true` only lists the channels). Ticker and announcements take `groups` as target |
 
@@ -91,6 +92,8 @@ MCP-Servers** (dieselben Funktionen; kein Notfall, keine Updates, Sicherungen, P
   200); Fehler immer `{"fehler": {"code", "text"}}` mit 400/401/403/404/405/429; höchstens 120 Anfragen je Minute und
   Token; Änderungen im Protokoll als „API &lt;Name&gt;“. Beschreibung aller Adressen: `/api/v1/openapi.json`.
 - Die drei Beispiele oben gelten unverändert.
+- **Wiedergabeberichte (seit 0.84):** `GET /wiedergabe` – Anzahl, Gesamtdauer und vollständige Wiedergaben je Datei, Filter
+  `from`, `to` (JJJJ-MM-TT), `tv`, `group`, `file`, `tag`, `kind`, `limit`; nur lesen.
 - **Aufruf (seit 0.83):** `GET`/`POST /aufrufe`, `POST /aufrufe/{id}/aufruf` (`again` = erneut), `POST /aufrufe/{id}/erledigt`,
   `DELETE /aufrufe/{id}` – damit eine Praxissoftware Aufrufe anlegt und auslöst (`name`/`salutation` nur über die API;
   gelesen werden Namen nie). Beispiel und Datenschutz: [AUFRUF.md](AUFRUF.md).

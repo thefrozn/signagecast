@@ -169,6 +169,15 @@ D += [("get_aufruf", "d", "GET", "/api/aufruf", None, "verwaltung"),
 W += [("w_pult_aufruf_get", "w", "GET", "/pult/aufruf", None, "pult"),
       ("w_pult_aufruf_post", "w", "POST", "/pult/aufruf", {"aktion": "neu", "nummer": "17"}, "pult")]
 
+# seit 0.84: Wiedergabeberichte (Verwaltung; TV-Seite der Render-Kette nur 127.0.0.1; Browser-Gerät per Anzeige-Schlüssel;
+# Player signiert)
+D += [("get_wiedergabe", "d", "GET", "/api/wiedergabe", None, "verwaltung"),
+      ("get_wiedergabe_datei", "d", "GET", f"/api/wiedergabe/datei?h={H16}", None, "verwaltung"),
+      ("post_wiedergabe_csv", "d", "POST", "/api/wiedergabe/csv", {}, "verwaltung"),
+      ("tv_wiedergabe", "d", "POST", "/wiedergabe", {"kanal": "tv", "eintraege": []}, "player_tv")]
+W += [("w_wiedergabe_anzeige", "w", "POST", "/wiedergabe", {"eintraege": []}, "anzeige"),
+      ("w_player_wiedergabe", "w", "POST", "/player/wiedergabe", {"eintraege": []}, "geraet")]
+
 ENDPUNKTE = D + W + V
 # Bewusst ohne Anmeldung (Ziel 5: alle anderen müssen ohne gültige Anmeldung abgelehnt werden)
 OFFEN = {"tvseite", "player_tv", "offen"}

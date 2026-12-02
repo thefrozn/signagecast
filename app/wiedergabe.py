@@ -1,0 +1,139 @@
+# SignageCast – Wiedergabeberichte (seit 0.84): was wann wo lief – Playlist-Einträge, Dateien im Videofenster und
+# Einspieler, je Zeile Kanal, Gerät, Datei, Start, Dauer und ob vollständig. NICHT erfasst: Live-Videos, Radio,
+# Durchsagen, Aufrufe (die TV-Seite meldet sie gar nicht).
+#
+# Wer meldet: die TV-Seite selbst – im Streammodus die der Render-Kette (Gerät „Videostream“, je Kanal), im Direktmodus
+# die auf dem Gerät: Raspberry Pi/PC über ihren Agenten (puffert auch offline auf der Datenpartition und liefert nach),
+# Browser-Geräte über ihren Anzeige-Schlüssel (puffern im Browser). Kanal und Gerät setzt immer der Server aus der
+# Anmeldung, nie die Meldung.
+# Schreiben gebündelt: aufnehmen() legt nur in einen Puffer im Speicher, schleife() schreibt alle 30 s in EINER
+# Transaktion – die Wiedergabe wartet nie auf die Datenbank. Aufbewahrung einstellbar (Standard 90 Tage), nachts gelöscht.
+# Einstellungen: einstellungen.json › wiedergabe {an, tage}; standardmäßig an.
+import re, threading, time
+
+import datenbank as DB
+
+ARTEN = ("playlist", "video", "einspieler")
+VIDEOSTREAM = "Videostream"
+PUFFER_HOECHSTENS = 20000           # Zeilen im Speicher, falls die Datenbank klemmt (danach werden neue verworfen)
+JE_MELDUNG = 500
+DATEI = re.compile(r"[0-9a-f]{16}|einspieler:[a-z0-9]{2,12}|medium:[a-z0-9-]{1,24}")
+_sperre = threading.Lock()
+_puffer = []
+zustand = {"geschrieben": 0, "verworfen": 0, "fehler": ""}
+
+
+def _gueltig(x, jetzt):
+    """Eine Meldung der TV-Seite prüfen -> (zeit, datei, name, art, dauer, voll) oder None."""
+    if not isinstance(x, dict):
+        return None
+    datei, art = x.get("d"), x.get("a")
+    if not isinstance(datei, str) or not DATEI.fullmatch(datei) or art not in ARTEN:
+        return None
+    try:
+        start, dauer = int(x.get("s")), float(x.get("t"))
+    except (TypeError, ValueError):
+        return None
+    if not (jetzt - 40 * 86400 < start <= jetzt + 300) or not (0 <= dauer <= 86400):
+        return None
+    name = x.get("n") if isinstance(x.get("n"), str) else ""
+    name = "".join(c for c in name if ord(c) >= 32)[:80]
+    return start, datei, name, art, round(dauer, 1), 1 if x.get("v") is True else 0
+
+
+def aufnehmen(eintraege, kanal, geraet, an=True):
+    """Meldungen eines Kanals/Geräts in den Puffer. -> Anzahl angenommen (ungültige still verworfen)."""
+    if not an or not isinstance(eintraege, list):
+        return 0
+    jetzt = time.time()
+    neu = []
+    for x in eintraege[:JE_MELDUNG]:
+        z = _gueltig(x, jetzt)
+        if z:
+            neu.append((z[0], str(kanal)[:12], str(geraet)[:40], z[1], z[2], z[3], z[4], z[5]))
+    with _sperre:
+        platz = PUFFER_HOECHSTENS - len(_puffer)
+        if len(neu) > platz:
+            zustand["verworfen"] += len(neu) - max(platz, 0)
+            neu = neu[:max(platz, 0)]
+        _puffer.extend(neu)
+    return len(neu)
+
+
+def schreiben():
+    """Puffer in die Datenbank (eine Transaktion). Scheitert es, bleibt der Puffer für den nächsten Versuch."""
+    with _sperre:
+        zeilen = list(_puffer)
+    if not zeilen or not DB.aktiv():
+        return 0
+    try:
+        DB.wiedergabe_schreiben(zeilen)
+    except DB.FEHLER as f:
+        zustand["fehler"] = str(f)[:200]
+        return 0
+    with _sperre:
+        del _puffer[:len(zeilen)]
+    zustand["geschrieben"] += len(zeilen)
+    zustand["fehler"] = ""
+    return len(zeilen)
+
+
+def aufraeumen(tage):
+    """Ältere Zeilen als die Aufbewahrung löschen. -> Anzahl."""
+    if not DB.aktiv():
+        return 0
+    try:
+        return DB.wiedergabe_loeschen_vor(time.time() - int(tage) * 86400)
+    except DB.FEHLER:
+        return 0
+
+
+def schleife(einst):
+    """Alle 30 s schreiben, einmal je Nacht (gegen 3 Uhr) aufräumen. einst() -> Einstellungen."""
+    erledigt = None
+    while True:
+        time.sleep(30)
+        schreiben()
+        heute = time.strftime("%Y-%m-%d")
+        if time.localtime().tm_hour == 3 and erledigt != heute:
+            erledigt = heute
+            aufraeumen(einst()["wiedergabe"]["tage"])
+
+
+# ---------- Auswertung ----------
+def zeitraum(von, bis):
+    """'YYYY-MM-DD' (Ortszeit) -> (von_s, bis_s); bis einschließlich. Ohne Angaben: die letzten 30 Tage."""
+    def tag(s):
+        return time.mktime(time.strptime(s, "%Y-%m-%d"))
+    jetzt = time.time()
+    try:
+        b = tag(bis) + 86400 if bis else jetzt + 1
+        v = tag(von) if von else b - 30 * 86400
+    except (TypeError, ValueError):
+        raise ValueError("Zeitraum: JJJJ-MM-TT") from None
+    return int(v), int(b)
+
+
+def auswerten(von_s, bis_s, kanaele=None, dateien=None, art=None, suche=""):
+    """Summen je Datei (meistgespielt zuerst); suche: Teil des Namens (Groß/klein egal)."""
+    schreiben()                                     # was im Puffer steht, gehört schon dazu
+    if not DB.aktiv():
+        return []
+    aus = [{"datei": d, "name": n, "art": a, "anzahl": c, "dauer_s": round(t or 0, 1), "vollstaendig": v, "zuletzt": z}
+           for d, n, a, c, t, v, z in DB.wiedergabe_summen(von_s, bis_s, kanaele, dateien, art)]
+    if suche:
+        s = suche.lower()
+        aus = [x for x in aus if s in (x["name"] or "").lower() or s == x["datei"]]
+    return aus
+
+
+def zeilen(von_s, bis_s, kanaele=None, dateien=None, art=None, hoechstens=100000):
+    schreiben()
+    if not DB.aktiv():
+        return []
+    return [dict(zip(DB.WG_SPALTEN, z)) for z in DB.wiedergabe_zeilen(von_s, bis_s, kanaele, dateien, art, hoechstens)]
+
+
+def anzahl(datei, tage=30):
+    schreiben()
+    return DB.wiedergabe_anzahl(datei, time.time() - tage * 86400) if DB.aktiv() else 0

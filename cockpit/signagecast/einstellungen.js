@@ -247,7 +247,13 @@ async function protokollSeite(inhalt) {
       <div class="zeile"><label for="prFilter">${esc(P.quelle)}</label><select id="prFilter"><option value="">${esc(P.alle)}</option>
         ${["verwaltung", "pult", "webhook", "system"].map((q) => `<option value="${q}" ${q === filter ? "selected" : ""}>${esc(P.quellen[q])}</option>`).join("")}</select></div>
       ${l.length ? protTabelle(l.slice(0, n)) + (l.length > n ? `<div class="zeile"><button class="knopf" id="prMehr">${esc(P.mehr)}</button></div>` : "")
-        : `<p class="leise">${esc(P.leer)}</p>`}</div>`;
+        : `<p class="leise">${esc(P.leer)}</p>`}</div>
+      <div class="karte"><h2>${esc(T.wg.einstTitel)}</h2><p class="leise">${esc(T.wg.einstText)} <a href="#wiedergabe">${esc(T.reiter.wiedergabe)}</a></p>
+        <div class="zeile"><label>${esc(T.wg.einstAn)}</label>${schalter("wgAn", E.wiedergabe.an)}</div>
+        <div class="zeile"><label for="wgTage">${esc(T.wg.tage)}</label><input type="number" id="wgTage" min="1" max="3650" value="${E.wiedergabe.tage}" class="b80"></div>
+        ${ROLLE === "verwalten" ? `<div class="zeile"><button class="knopf haupt" id="wgOk">${esc(T.speichern)}</button></div>` : ""}</div>`;
+    if ($("#wgOk")) $("#wgOk").onclick = (e) => speichernE({ wiedergabe: { an: inhalt.querySelector("[name=wgAn]").checked,
+                                                                          tage: Math.max(1, Math.min(3650, Number($("#wgTage").value) || 90)) } }, e.target);   // seit 0.84
     $("#prFilter").onchange = (e) => { filter = e.target.value; n = 100; zeichnen(); };
     if ($("#prMehr")) $("#prMehr").onclick = () => { n += 200; zeichnen(); };
   };

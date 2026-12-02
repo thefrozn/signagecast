@@ -16,7 +16,7 @@ let ROLLE = "verwalten";                                           // seit 0.77:
 const DOCKER = EIGEN && cockpit.signagecastBetrieb !== "server";  // seit 0.75: 19090 gibt es auch auf LXC/VM/ISO
 const hostSync = () => DOCKER ? T.hostSync.replace(" (Proxmox)", "") : T.hostSync;   // im Container ist der Host selten Proxmox
 const IMAGE = "ghcr.io/thefrozn/signagecast:latest";
-const SEITEN = { uebersicht, fernseher: fernseherSeite, gruppen: gruppenSeite, player: (i) => playerSeite(i, false), einrichten: (i) => playerSeite(i, true), layout: layoutSeite, quellen: quellenSeite,
+const SEITEN = { uebersicht, fernseher: fernseherSeite, gruppen: gruppenSeite, wiedergabe: wiedergabeSeite, player: (i) => playerSeite(i, false), einrichten: (i) => playerSeite(i, true), layout: layoutSeite, quellen: quellenSeite,
                  medien: mitOrte(medienSeite), galerie: mitOrte(galerieSeite), einspieler: einspielerSeite,
                  streams: teile(liveKopf, streamsSeite), kategorien: kategorienSeite, automatik: automatikSeite, radio: radioSeite,
                  einstellungen: einstellungenSeite,

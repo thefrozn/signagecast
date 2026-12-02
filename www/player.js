@@ -36,6 +36,11 @@ const STUFEN = ["tiny", "small", "medium", "large", "hd720", "hd1080", "hd1440",
 const PRUEFUNG = { startetNichtS: 30, puffertS: 15, stehtS: 20, startMeldenS: 30, endeVorWechselS: 20 };
 const ALLGEMEIN = { anzahl: 3, fensterS: 600, sperreS: 300, erneutS: 300, gutS: 60 };
 
+// Wiedergabebericht (seit 0.84, siehe seite.js: SC_WG): das Videofenster ist eine Stelle („vf“) – was dort lief.
+const wgDatei = (u) => (window.SC_WG ? window.SC_WG.datei(u) : null);
+const wgStart = (d, n, a, soll) => { if (window.SC_WG) window.SC_WG.start("vf", d, n, a, soll || undefined); };
+const wgEnde = (voll) => { if (window.SC_WG) window.SC_WG.ende("vf", voll); };
+
 class LivePlayer {
   constructor(box, texte) {
     this.box = box;
@@ -124,7 +129,10 @@ class LivePlayer {
       if (!(e.folien || []).length) return;
       this.einspieler = { kette: e.folien.slice(1), knr: 0, kid: e.id, kname: e.name, kton: e.ton, ton: e.ton, start: Date.now() };
       this.ketteGlied(e.folien[0]);
-    } else this.einspieler = { ...e, start: Date.now() };
+    } else {
+      this.einspieler = { ...e, start: Date.now() };
+      wgStart(e.art === "playlist" ? null : "einspieler:" + e.id, e.name, "einspieler", e.art === "bild" ? e.dauer_s : 0);
+    }
     window.dispatchEvent(new CustomEvent("einspieler-start", { detail: { ton: e.ton } }));
   }
 
@@ -132,11 +140,14 @@ class LivePlayer {
     const k = this.einspieler;
     Object.assign(k, { id: `${k.kid}-${k.knr}`, name: k.kname, art: f.art === "bild" ? "bild" : "video", url: f.url, dauer_s: f.dauer_s,
                        start: Date.now() });
+    wgStart(wgDatei(f.url), f.name || k.kname, "einspieler", f.art === "bild" ? f.dauer_s : 0);   // seit 0.84: jedes Glied
   }
 
   einspielerEnde() {
     if (!this.einspieler) return;
     const k = this.einspieler;
+    // seit 0.84: Wiedergabebericht – ein Video gilt als vollständig, wenn es bis (fast) zum Ende lief; ein Bild nach seiner Dauer
+    wgEnde(this.video && this.video.duration > 0 ? this.video.currentTime >= this.video.duration - 1.5 : undefined);
     if (k.kette && k.kette.length) {         // Playlist: nächstes Glied statt Ende
       if (this.video) { this.video.remove(); this.video = null; }
       if (this.frame) { this.frame.remove(); this.frame = null; }
@@ -218,6 +229,7 @@ class LivePlayer {
     const ton = m.art === "video" && this.ton === "tiere";
     this.einspieler = { id: "medium-" + m.id, name: m.name, art: m.art === "bild" ? "bild" : "video", url: m.url, ton,
                         dauer_s: m.dauer_s, medium: true, start: Date.now() };
+    wgStart(wgDatei(m.url), m.name, "video", m.art === "bild" ? m.dauer_s : 0);           // seit 0.84: Datei im Videofenster
     window.dispatchEvent(new CustomEvent("einspieler-start", { detail: { ton } }));
   }
 

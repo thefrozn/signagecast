@@ -127,3 +127,8 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     **Durchsage-Pult** (eigene Seite für den Empfang), die Einstellungen (Anzeige-Art, Ziele, Vollbild) erweitern die
     vorhandene Kachel **Durchsage-Pult** (Punkt 3: erst eine Kachel erweitern), das Recht dafür ist ein Pult-Recht unter
     *Konten & Zugang*, der Teil am Bildschirm ist der Baustein *Aufruf*.
+17. **Medien › Wiedergabe** (seit 0.84) – die Wiedergabeberichte werten Dateien über alle Kanäle aus: kein Ding, das man
+    anlegt (keine eigenen Objekte), keine Eigenschaft einer einzelnen Datei (sie vergleicht viele) → eine Seite auf der
+    zweiten Ebene von *Medien*, wo die Dateien sind. Die Zahl für eine Datei steht in ihrer aufgeklappten Zeile (Punkt 12).
+    An/aus und Aufbewahrung sind globale Einstellungen des Betriebs → *Einstellungen › System › Protokoll* (erweitert
+    einen vorhandenen Reiter, Punkt 5).

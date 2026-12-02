@@ -24,6 +24,7 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Data source | Datenquelle | Where an element gets its values (JSON, feed, iCal, CSV, camera). | Quelle (alone / allein), Feed |
 | Media | Medien | All own pictures, videos and PDFs (menu item). Alle eigenen Bilder, Videos und PDFs (Menüpunkt). | Mediathek (UI) |
 | File | Datei | One picture, video or PDF under Media › Files, with tags and validity. Ein Bild, Video oder PDF unter Medien › Dateien, mit Schlagwörtern und Gültigkeit. | Medium (in the UI / in der Oberfläche) |
+| Playback report | Wiedergabebericht | What played where, when and how long (since 0.84, Media › Playback): playlist entries, files in the video window, clips – never live videos, radio, announcements or calls. Was wo wann wie lange lief. | Statistik, Log |
 | Tag | Schlagwort | A word on a file for filters (and playlists from 0.73). Ein Wort an einer Datei zum Filtern. | Label, Etikett |
 | Validity | Gültigkeit | Period in which a file may play (valid from/until). Zeitraum, in dem eine Datei laufen darf. | Laufzeit |
 | Playlist | Playlist | Pictures, PDFs and videos one after another, fixed (own entries with duration and times) or automatic (all files with a tag); since 0.73, before *gallery*. Bilder, PDFs und Videos nacheinander, fest oder automatisch. | Galerie (since 0.73), Album, Diashow |

@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.84.0 (unreleased)
+- **Playback reports:** Media › **Playback** shows what played how often and for how long – playlist entries, files in
+  the video window and clips (never live videos, radio, announcements or calls): filter by period, channel, channel group,
+  file, tag and kind, sums per file, download as CSV; the opened row of a file under Media › Files says “played N times in
+  the last 30 days”. In stream mode the server records (device “Video stream”); in direct mode every device – Raspberry Pi
+  and PC through **agent 2.3** (comes from the server by itself; buffers on the data partition, also while the server is
+  unreachable, and delivers later), browser devices keep reports in the browser until delivered. Channel and device always
+  come from the sign-in, never from the report. Written in bundles every 30 s, the playback never waits. On by default;
+  switch off and set how long to keep them (default 90 days, deleted at night) under Settings › System › Log. Not part of
+  the backup (size). Read through the API (`GET /api/v1/wiedergabe`) and MCP (`get_playback_report`).
+
 ## v0.83.0 (2026-12-02)
 - **Calling system for practices:** a **queue** in the announcement panel (number and/or name with title, destination;
   *Call*, *Call again*, *Done*, *Remove*; keyboard: Alt+N, Enter, Shift+Enter, Tab – and large buttons for tablets). A call

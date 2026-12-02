@@ -6,7 +6,7 @@
 // ---------- Texte ----------
 const TEXTE = {
   de: {
-    reiter: { uebersicht: "Übersicht", fernseher: "Kanäle", gruppen: "Gruppen", player: "Geräte", einrichten: "+ Neues Gerät", layout: "Layouts", quellen: "Datenquellen", live: "Übersicht", streams: "Sammlung", kategorien: "Themen", automatik: "Live-Videos", radio: "Radiosender", einspieler: "Einspieler", anzeige: "Anzeige",
+    reiter: { uebersicht: "Übersicht", fernseher: "Kanäle", gruppen: "Gruppen", wiedergabe: "Wiedergabe", player: "Geräte", einrichten: "+ Neues Gerät", layout: "Layouts", quellen: "Datenquellen", live: "Übersicht", streams: "Sammlung", kategorien: "Themen", automatik: "Live-Videos", radio: "Radiosender", einspieler: "Einspieler", anzeige: "Anzeige",
               video: "Regeln", suche: "Live-Video-Suche", verbindung: "Verbindung", medien: "Dateien", updates: "Updates", sicherung: "Sicherung",
               allgemein: "Allgemein", ha: "Home Assistant", benachrichtigung: "Benachrichtigungen", zugang: "Konten & Zugang", leistung: "Leistung", zustand: "Zustand", pult: "Durchsage-Pult", durchsage: "Durchsage", notfall: "Notfall", einstellungen: "Einstellungen", protokoll: "Protokoll", ki: "KI-Assistenten", fern: "Fernstandorte", galerie: "Playlists", speicher: "Speicher", speicherorte: "Speicherorte" },
     pu: { titel: "Durchsage-Pult", text: "Eine eigene Seite, z. B. für die Rezeption: nur Meldungen und Durchsagen an ausgewählte Kanäle – keine Einstellungen. Adresse:",
@@ -241,6 +241,15 @@ const TEXTE = {
           vscodeWin: "Windows-PowerShell verschluckt Anführungszeichen – dort besser den Eintrag in die mcp.json kopieren:",
           kopieren: "Kopieren", kopiert: "Kopiert", anleitung: "Anleitung (auch Verbindung per SSH)" },
     // Gerüst je Ding (seit 0.66, docs/UI-RULES.md Punkt 2): Liste, Detail mit Übersicht → Fachreitern → Verlauf, Löschen unten
+    wg: { text: "Was wie oft und wie lange lief: Playlist-Einträge, Dateien im Videofenster und Einspieler (keine Live-Videos, kein Radio, keine Durchsagen oder Aufrufe). Geräte im Direktmodus liefern auch nach einer Offline-Zeit nach.",
+          csv: "Als CSV herunterladen", von: "von", bis: "bis", alleKanaele: "alle Kanäle", alleGruppen: "alle Gruppen", alleArten: "alles",
+          alleSchlagwoerter: "alle Schlagwörter", datei: "Datei (Name)", zeigen: "Zeigen",
+          arten: { playlist: "Playlist", video: "Videofenster", einspieler: "Einspieler" },
+          spDatei: "Datei", spArt: "Wo", spAnzahl: "Anzahl", spDauer: "Gesamtdauer", spVoll: "vollständig", spZuletzt: "zuletzt",
+          summe: (n, d) => `${n} Wiedergaben von ${d} Dateien`, keine: "Keine Wiedergaben in diesem Zeitraum.",
+          aus: "Die Wiedergabeberichte sind ausgeschaltet – es kommt nichts Neues dazu.", einschalten: "Einschalten (Einstellungen › System › Protokoll)",
+          einstTitel: "Wiedergabeberichte", einstText: "Erfasst, was auf den Bildschirmen lief (Medien › Wiedergabe). Ältere Einträge löscht SignageCast nachts von selbst; sie sind nicht Teil der Sicherung.",
+          einstAn: "Wiedergabeberichte an", tage: "Aufbewahren (Tage)", lief: (n) => n === 1 ? "lief 1-mal in den letzten 30 Tagen" : `lief ${n}-mal in den letzten 30 Tagen` },
     ar: { titel: "Aufruf (Wartezimmer)", text: "Im Durchsage-Pult eine Warteschlange führen und Patienten oder Kunden an einen Raum oder Schalter aufrufen – auf dem Bildschirm (Baustein „Aufruf“, optional kurz als Vollbild) mit Gong und Sprachausgabe. Bedienen dürfen es Pult-Zugänge mit dem Recht „Aufruf“ (Konten & Zugang).",
           an: "Aufrufsystem an", anzeige: "Am Bildschirm zeigen", anzeigen: { nummer: "nur die Nummer", nachname: "Nachname mit Anrede", voll: "vollen Namen" },
           anzeigeText: "Gilt auch für die Sprachausgabe. Bei „nur die Nummer“ verlässt kein Name das Pult; ein Name dient dann nur dem Personal.",

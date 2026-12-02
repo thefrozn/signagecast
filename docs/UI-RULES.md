@@ -123,3 +123,7 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     panel** (its own page for the reception), the settings (display, destinations, full screen) extend the existing tile
     **Announcement panel** (point 3: extend a tile before adding one), the right to use it is a panel right under
     *Accounts & access*, the screen part is the layout element *Calling*.
+17. **Media › Playback** (since 0.84) – playback reports evaluate files across channels: not a thing you create (no list
+    of own objects), not a property of one file (it compares many) → a page on the second level of *Media*, where the
+    files are. The count for one file sits in its opened row (point 12). Switching reports on/off and how long to keep
+    them is a global setting of operation → *Settings › System › Log* (extends an existing tab, point 5).

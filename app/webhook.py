@@ -7,6 +7,7 @@ import json, os, re, secrets, subprocess, threading, time, urllib.request
 from http.server import BaseHTTPRequestHandler
 from ha import HAFehler
 import aufruf as AR
+import wiedergabe as WG
 import durchsage as DS
 import fernwartung as FW
 import mcp as MCP
@@ -48,6 +49,14 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
                 n = int(self.headers.get("Content-Length") or 0)
                 if pfad in ("/mcp", "/mcp/koppeln"):
                     return self.mcp(pfad, n, ZG.pruefen(self, "ki_koppeln" if pfad == "/mcp/koppeln" else "ki"))
+                if pfad == "/wiedergabe" and ZG.anzeige_cookie(self):    # seit 0.84: Bericht eines Browser-Geräts (Direktmodus)
+                    g, t = ZG.pruefen(self, "anzeige", pfad)
+                    try:
+                        d = json.loads(self.rfile.read(min(n, 400_000)) or b"{}")
+                    except ValueError:
+                        d = {}
+                    k = WG.aufnehmen(d.get("eintraege") if isinstance(d, dict) else None, t["id"], g["id"], einst()["wiedergabe"]["an"])
+                    return self.antwort(200, {"ok": True, "angenommen": k})
                 if pfad in ("/tv/koppeln", "/tv/koppeln/status"):
                     ZG.bremse(self, "tv_koppeln")
                     return self.tv_koppeln(pfad, self.rfile.read(min(n, 1024)) if n else b"")
@@ -478,6 +487,13 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
         elif pfad == "/player/bild" and (roh[:2] == b"\xff\xd8" or roh[:8] == b"\x89PNG\r\n\x1a\n"):   # PNG seit 0.36 (grim ohne JPEG)
             PL.bild_ablegen(g, roh)                    # seit 0.83 nur im Speicher (kann einen Aufruf mit Namen zeigen)
             antwort, typ = b'{"ok": true}', "application/json"
+        elif pfad == "/player/wiedergabe":              # seit 0.84 (Agent 2.3): gesammelte Berichte, auch nach Offline-Zeit
+            try:
+                d = json.loads(roh or b"{}")
+            except ValueError:
+                d = {}
+            k = WG.aufnehmen(d.get("eintraege") if isinstance(d, dict) else None, g.get("tv") or "", g["id"], einst()["wiedergabe"]["an"])
+            antwort, typ = json.dumps({"ok": True, "angenommen": k}).encode(), "application/json"
         elif pfad == "/player/protokoll":
             PL.datei_ablegen(g, ".log", roh[-300_000:])
             antwort, typ = b'{"ok": true}', "application/json"

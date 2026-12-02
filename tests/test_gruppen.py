@@ -514,7 +514,7 @@ class Rueckbau(Grund):
         K.kanaele_setzen("warte", ["empfang"])
         K.gruppen_setzen("warte", [g["id"]])
         K.gruppen_setzen("leer", [leer["id"]])
-        self.assertEqual(umzug.rueckbau(2), 3)
+        self.assertEqual(umzug.rueckbau(2), DB.VERSION)                 # vom aktuellen Schema (0.82: 3, seit 0.84: 4) auf 2
         k = {x["name"]: x for x in DB.konten_lesen()}
         self.assertEqual(k["warte"]["kanaele"], ["empfang", "warte1", "warte2"])
         self.assertEqual(k["leer"]["kanaele"], ["gesperrt"])           # 0.81 läse leer als „alle“
@@ -539,7 +539,7 @@ class Rueckbau(Grund):
         r = subprocess.run([sys.executable, os.path.join(os.path.dirname(HB.__file__), "..", "werkzeug", "db_rueckbau.py"), os.path.dirname(alt)],
                            env=dict(os.environ, SC_DATEN=self.t.name), capture_output=True, text=True, timeout=60)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("Schema 3 → 2", r.stdout)
+        self.assertIn(f"Schema {DB.VERSION} → 2", r.stdout)
         r = subprocess.run([sys.executable, os.path.join(os.path.dirname(HB.__file__), "..", "werkzeug", "db_rueckbau.py"), os.path.dirname(alt)],
                            env=dict(os.environ, SC_DATEN=self.t.name), capture_output=True, text=True, timeout=60)
         self.assertEqual((r.returncode, "passt" in r.stdout), (0, True))          # zweites Mal: nichts zu tun

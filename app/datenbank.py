@@ -11,6 +11,7 @@
 #   playlist_eintrag    Einträge der Playlists (vorher DATEN/galerie/eintraege.json)
 #   api_token           Tokens der öffentlichen API /api/v1 (seit 0.80, neu – nur SHA-256), Schalter in meta "api_an"
 #   kanalgruppe         Kanalgruppen (seit 0.82, neu): benannte Auswahl von Kanälen – vererben nichts
+#   wiedergabe          Wiedergabeberichte (seit 0.84, neu): eine Zeile je gespielter Datei/Einspieler (wiedergabe.py)
 # Jeder Datensatz steht als JSON in einer Spalte „daten“ – so bleiben die Formen der Module (und damit alle Antworten
 # der API) genau wie bisher; Tabellen, Schlüssel und Reihenfolge („pos“) sorgen für Transaktionen und Ordnung.
 #
@@ -47,6 +48,14 @@ MIGRATIONEN = [
     """
     CREATE TABLE kanalgruppe (id TEXT PRIMARY KEY, pos INTEGER NOT NULL, daten TEXT NOT NULL);
     """,
+    # 4 (0.84.0): Wiedergabeberichte (wiedergabe.py) – eigene Spalten statt JSON: Auswertung über viele Zeilen
+    """
+    CREATE TABLE wiedergabe (nr INTEGER PRIMARY KEY, zeit INTEGER NOT NULL, kanal TEXT NOT NULL, geraet TEXT NOT NULL,
+                             datei TEXT NOT NULL, name TEXT NOT NULL, art TEXT NOT NULL, dauer REAL NOT NULL, voll INTEGER NOT NULL);
+    CREATE INDEX wiedergabe_zeit ON wiedergabe (zeit);
+    CREATE INDEX wiedergabe_datei ON wiedergabe (datei, zeit);
+    CREATE INDEX wiedergabe_kanal ON wiedergabe (kanal, zeit);
+    """,
 ]
 VERSION = len(MIGRATIONEN)
 # Rückbau je Schritt (seit 0.82): eine ältere Version lehnt eine Datenbank mit neuerem Schema ab. „Zurück auf vorige
@@ -55,6 +64,7 @@ VERSION = len(MIGRATIONEN)
 RUECKBAU = {
     2: "DROP TABLE IF EXISTS api_token;",
     3: "DROP TABLE IF EXISTS kanalgruppe;",
+    4: "DROP TABLE IF EXISTS wiedergabe;",
 }
 GEHEIM = ("konto", "ki_zugang", "api_token")  # nur in Sicherungen „mit Zugangsdaten“
 MARKE = "json_uebernommen"
@@ -353,6 +363,54 @@ def gruppen_schreiben(liste):
         _liste(con, "kanalgruppe", "id", liste)
 
 
+# ---------- Wiedergabeberichte (seit 0.84) ----------
+WG_SPALTEN = ("zeit", "kanal", "geraet", "datei", "name", "art", "dauer", "voll")
+
+
+def wiedergabe_schreiben(zeilen):
+    """Gebündelt: viele Zeilen in EINER Transaktion (Tupel in der Reihenfolge WG_SPALTEN)."""
+    if zeilen:
+        with transaktion() as con:
+            con.executemany(f"INSERT INTO wiedergabe ({', '.join(WG_SPALTEN)}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", zeilen)
+
+
+def wiedergabe_loeschen_vor(zeit):
+    with transaktion() as con:
+        return con.execute("DELETE FROM wiedergabe WHERE zeit < ?", (int(zeit),)).rowcount
+
+
+def _wg_filter(von, bis, kanaele, dateien, art):
+    w, p = ["zeit >= ?", "zeit < ?"], [int(von), int(bis)]
+    for spalte, werte in (("kanal", kanaele), ("datei", dateien)):
+        if werte is not None:
+            werte = list(werte)[:2000]
+            if not werte:
+                return "0", []
+            w.append(f"{spalte} IN ({', '.join('?' * len(werte))})")
+            p += werte
+    if art:
+        w.append("art = ?")
+        p.append(art)
+    return " AND ".join(w), p
+
+
+def wiedergabe_summen(von, bis, kanaele=None, dateien=None, art=None):
+    """Summen je Datei im Zeitraum: [(datei, name, art, anzahl, dauer_s, vollstaendig, zuletzt)], meistgespielt zuerst."""
+    w, p = _wg_filter(von, bis, kanaele, dateien, art)
+    return _lesen(f"SELECT datei, MAX(name), MIN(art), COUNT(*), SUM(dauer), SUM(voll), MAX(zeit) FROM wiedergabe WHERE {w} "
+                  "GROUP BY datei ORDER BY COUNT(*) DESC, datei", p)
+
+
+def wiedergabe_zeilen(von, bis, kanaele=None, dateien=None, art=None, hoechstens=100000):
+    w, p = _wg_filter(von, bis, kanaele, dateien, art)
+    return _lesen(f"SELECT {', '.join(WG_SPALTEN)} FROM wiedergabe WHERE {w} ORDER BY zeit LIMIT ?", p + [int(hoechstens)])
+
+
+def wiedergabe_anzahl(datei, seit):
+    z = _lesen("SELECT COUNT(*) FROM wiedergabe WHERE datei = ? AND zeit >= ?", (datei, int(seit)))
+    return z[0][0] if z else 0
+
+
 def meta_lesen(schluessel, standard=None):
     z = _lesen("SELECT wert FROM meta WHERE schluessel = ?", (schluessel,))
     return z[0][0] if z else standard
@@ -377,6 +435,7 @@ def sicherung_bytes(mit_geheimnissen):
             if not mit_geheimnissen:
                 for tab in GEHEIM:
                     kopie.execute(f"DELETE FROM {tab}")
+            kopie.execute("DELETE FROM wiedergabe")    # seit 0.84: Wiedergabeberichte nicht in der Sicherung (Größe)
             kopie.execute("VACUUM")
         finally:
             kopie.close()
