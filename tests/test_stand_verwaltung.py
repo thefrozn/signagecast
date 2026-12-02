@@ -77,5 +77,18 @@ class Staende(unittest.TestCase):
         self.assertFalse([r for r in API.ROUTEN if r[1].startswith(("/updates", "/aktualis", "/stand"))])
 
 
+class Werkzeug(unittest.TestCase):
+    def test_docker_image_hat_jedes_werkzeug_von_start_sh(self):
+        """Release-Test 0.85: start.sh rief werkzeug/stand.py auf, das Image enthielt es nicht – der Container startete nicht."""
+        import re
+        wurzel = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+        start = open(os.path.join(wurzel, "docker", "start.sh"), encoding="utf-8").read()
+        docker = open(os.path.join(wurzel, "Dockerfile"), encoding="utf-8").read()
+        kopiert = re.findall(r"^COPY (\S+(?: \S+)*) /opt/signagecast/?(\S*)$", docker, re.M)
+        ziele = {z if z else q for *qs, z in kopiert for q in qs[0].split()}
+        for pfad in sorted(set(re.findall(r"/opt/signagecast/([\w/.-]+\.(?:py|sh))", start))):
+            self.assertTrue(any(pfad == z or pfad.startswith(z.rstrip("/") + "/") for z in ziele if z), pfad)
+
+
 if __name__ == "__main__":
     unittest.main()
