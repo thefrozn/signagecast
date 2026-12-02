@@ -111,6 +111,7 @@ DE = {
     "upd_laeuft": "Es läuft bereits ein Update – bitte warten",
     "upd_aktion": "Unbekannte Update-Aktion",
     "upd_container": "Im Docker-/Podman-Betrieb wird über das Image aktualisiert (docker pull)",
+    "upd_kein_stand": "Es gibt keinen Stand vor dem Update",
     # Einstellungen prüfen (seit 0.19.3)
     "e_zahl": "keine Zahl: {w}",
     "e_bereich": "{w} liegt nicht zwischen {lo} und {hi}",

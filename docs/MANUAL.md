@@ -430,6 +430,14 @@ streams, logs and automatic backups. Uploads (gallery, media, PDFs, pictures, ba
 Below twice the reserve the to-do list and notifications (event “Storage getting low or full”) warn; at the reserve
 uploads and the clip cache stop, everything already there keeps running.
 
+### Going back to an older version (state before the update, since 0.85)
+Before every update SignageCast saves the **state before the update** – program and data, complete (media as hard links,
+no extra space). **Settings → System → Updates → Restore state before the update** brings exactly this state back:
+everything changed since the update (new playlists, uploads, accounts) is gone afterwards. This is the only way back –
+data are never converted backwards. The last two states are kept; after restoring, the next restore leads to the older
+one. If an update fails, the state before it comes back by itself. Docker/Podman: the container restores the data and
+then waits for the previous image – details in [INSTALL.md](INSTALL.md#going-back-to-an-older-version-since-085-only-through-the-state-before-the-update).
+
 ### Pictures and files from a NAS or cloud (storage locations, since 0.48)
 **Settings → Storage locations:** add a **WebDAV** address (Nextcloud/ownCloud: Files → Settings → WebDAV; best with an
 app password), an **SMB** share (`smb://nas/share/folder`, SMB3 only, best a read-only account) or a **folder on the
@@ -683,6 +691,13 @@ bleiben unberührt.
 zeigt Reiter von *Übersicht* (Status, Schnellaktionen) bis *Verlauf* (was mit genau diesem Kanal oder Gerät passiert ist).
 Löschen steht unten, mit dem Hinweis, wo das Ding noch verwendet wird. Die Player-Images für neue Geräte lädst du unter
 Einstellungen → System → Updates.
+
+**Seit 0.85: Stand vor dem Update.** Vor jedem Update sichert SignageCast Programm und Daten vollständig (Medien als
+Hardlinks, ohne zusätzlichen Platz). **Einstellungen → System → Updates → Stand vor dem Update wiederherstellen** holt
+genau diesen Stand zurück – was seit dem Update geändert wurde (neue Playlists, Uploads, Zugänge), ist danach weg. Nur so
+geht es zurück auf eine ältere Version; Daten werden nie rückwärts umgebaut. Die letzten zwei Stände bleiben; nach einem
+Wiederherstellen führt das nächste zum älteren. Misslingt ein Update, kommt der Stand davor von selbst zurück.
+Docker/Podman: der Container stellt die Daten wieder her und wartet dann auf das vorige Image ([INSTALL.md](INSTALL.md)).
 
 **Seit 0.67:** dasselbe für Layouts (Kacheln mit Vorschau; geöffnet: Übersicht → Designer → Verlauf), Galerien
 (Übersicht → Bilder & Seiten → Verlauf), Einspieler (Übersicht → Einstellungen → Verlauf) und Datenquellen (Verlauf und

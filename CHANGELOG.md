@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.85.0 (unreleased)
+
+- **State before the update – the only way back to an older version** (replaces “back to the previous version”):
+  before every update SignageCast saves program and data completely (`werkzeug/stand.py`: database as a consistent
+  SQLite copy, small files copied, media files as hard links – no extra space; checked before restoring). *Settings ›
+  System › Updates › Restore state before the update* brings exactly this state back – everything changed after the
+  update is gone afterwards. The last two states are kept; after restoring, the next one is the older. Not enough room
+  for the state above the storage reserve: no update. **Downgrades only work this way**: the backward database
+  migrations of 0.82–0.84 (`db_rueckbau.py`, converting channel groups back into channel lists) are removed.
+- **Failed updates still roll back by themselves** – now to the complete state before the update. If the installation
+  fails before the state is saved, nothing changes and the previous version keeps running.
+- **Proxmox:** SignageCast cannot take a Proxmox snapshot from inside the container (it would need rights on the host);
+  INSTALL.md shows how to take one on the host in addition.
+- **Docker/Podman:** before the first start of a new image the container saves the data (`/data/.staende`, root only).
+  *Restore state before the update* restarts the container, which restores the data and then waits for the previous
+  image (the log names it). Data from 0.84 and older are labelled “vor 0.85” (those versions did not record their
+  version).
+- Docs: INSTALL (EN/DE) explains that downgrades only work through the state before the update; MANUAL, HOW-IT-WORKS,
+  GLOSSARY (“state before the update”).
+
 ## v0.84.0 (2026-12-02)
 - **Playback reports:** Media › **Playback** shows what played how often and for how long – playlist entries, files in
   the video window and clips (never live videos, radio, announcements or calls): filter by period, channel, channel group,

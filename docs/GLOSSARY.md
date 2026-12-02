@@ -39,6 +39,7 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | API token | API-Token | Key for your own programs on the REST API /api/v1 (since 0.80): read only or read and write, optional expiry, shown once. Schlüssel für eigene Programme an der REST-API: nur lesen oder lesen und schreiben, Ablauf optional, einmal sichtbar. | API key, Zugangsschlüssel |
 | Role | Rolle | What an admin account may do (since 0.77): Manage, Content, Read only; Content can be limited to channels (since 0.78) and channel groups (since 0.82). Was ein Zugang der Verwaltung darf: Verwalten, Inhalte, Nur lesen; Inhalte lässt sich auf Kanäle beschränken. | Rechte (for the panel / für das Pult), Gruppe |
 | Backup | Sicherung | Encrypted copy of all settings. | Export |
+| State before the update | Stand vor dem Update | Complete copy of program and data made automatically before every update (since 0.85); *Restore state before the update* brings exactly it back – the only way to an older version. The last two are kept. | Back to previous version, Rollback, Downgrade |
 | Log | Protokoll | List of changes and events. | Verlauf (page-wide / seitenweit) |
 | History | Verlauf | The log of one thing on its detail page. Protokoll eines einzelnen Dings. | – |
 

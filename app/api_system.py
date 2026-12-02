@@ -1,7 +1,7 @@
 # SignageCast – Datendienst, Ding „System“: Zustand, Updates, Protokoll, Zu erledigen, Downloads.
 # Teil des Datendienstes (seit 0.72.2 aus dienst.py herausgelöst, Inhalt unverändert). Die Teile nutzen gegenseitig
 # ihre Namen – die Importe dafür stehen am Dateiende, damit sich die Teile im Kreis importieren dürfen.
-import json, os, radio, re, secrets, socket, time, urllib.request, wache
+import json, os, radio, re, secrets, signal, socket, threading, time, urllib.request, wache
 from streams import DATEN
 import einstellungen as E
 import meldung as M
@@ -15,6 +15,8 @@ import speicher as SP
 # ---------- Updates (LXC/nativ): Anfrage an das root-Skript werkzeug/aktualisieren.sh ----------
 UPDATE_ANFRAGE = os.path.join(DATEN, "update-anfrage")
 UPDATE_AKTIONEN = ("pruefen", "system", "sicherheit", "signagecast", "zurueck", "tailscale")
+STAENDE_LISTE = os.path.join(DATEN, "staende.json")         # seit 0.85: Stände vor dem Update (schreibt root, nur Version/Zeit)
+STAND_ANFRAGE = os.path.join(DATEN, ".stand-wiederherstellen")   # Container: beim nächsten Start wiederherstellen (start.sh)
 
 
 def updates_moeglich():
@@ -28,9 +30,30 @@ def update_status(aktion=None):
         return None
 
 
+def staende():
+    """Stände vor dem Update (neuester zuerst): [{version, zeit}] – Pfade und Inhalte sieht die Verwaltung nie."""
+    try:
+        liste = json.load(open(STAENDE_LISTE))
+    except (OSError, ValueError):
+        return []
+    return [{"version": str(x.get("version", ""))[:20], "zeit": int(x.get("zeit") or 0)} for x in liste
+            if isinstance(x, dict)][:2]
+
+
 def update_anfragen(aktion):
+    if CONTAINER and aktion == "zurueck":
+        # Docker/Podman: start.sh holt die Daten beim nächsten Start zurück; dafür endet der Dienst gleich (Neustart durch
+        # restart: unless-stopped). Danach das vorige Image starten (die Verwaltung nennt es).
+        if not staende():
+            raise M.Meldung("upd_kein_stand")
+        with open(STAND_ANFRAGE, "w") as f:
+            f.write("1")
+        threading.Timer(2, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
+        return
     if not updates_moeglich():
         raise M.Meldung("upd_container")
+    if aktion == "zurueck" and not staende():
+        raise M.Meldung("upd_kein_stand")
     if aktion not in UPDATE_AKTIONEN:
         raise M.Meldung("upd_aktion")
     st = update_status() or {}
@@ -42,13 +65,10 @@ def update_anfragen(aktion):
 
 
 def update_info():
-    vorher = None
-    try:
-        vorher = open("/opt/signagecast.vorher/VERSION").read().strip()
-    except OSError:
-        pass
+    st = staende()
     return {"ok": True, "moeglich": updates_moeglich(), "betrieb": "container" if CONTAINER else "lxc", "version": VERSION,
-            "neue_version": zustand.get("neue_version"), "vorher": vorher, "letzte": update_status(),
+            "neue_version": zustand.get("neue_version"), "vorher": st[0]["version"] if st else None, "staende": st,
+            "letzte": update_status(),
             "pruefung": update_status("pruefen"), "anfrage_offen": os.path.exists(UPDATE_ANFRAGE)}
 
 
