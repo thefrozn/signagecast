@@ -62,6 +62,9 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Video stream | Videostream | The HLS output of a channel (stream mode). Only in the channel’s “Video stream” tab. Die Ausgabe eines Kanals. |
 | Direct mode / stream mode | Direktmodus / Streammodus | How a device shows a channel: page in the device’s browser or finished video from the server. |
 | Player image | Player-Image | The system image written to a Raspberry Pi or PC. |
+| Compact image | Kompakt-Image | Since 0.86: system image for a Raspberry Pi 4/5 (4 GB or more) that is the server *and* shows a channel on its own HDMI output (device “This computer (HDMI)”, as with the installation ISO). Server und Anzeige auf einem Pi. |
+| System partition A/B | Systempartition A/B | Since 0.86, compact image: the two read-only copies of the system; an update goes to the free one and is tried once before it counts. Die zwei schreibgeschützten Kopien des Systems; ein Update geht in die freie. |
+| Data partition | Datenpartition | Since 0.86, compact image: the writable part of the card with settings, media and the states before the update. Der beschreibbare Teil der Karte. |
 
 ## Kept on purpose / Bewusst so belassen (since 0.68)
 
