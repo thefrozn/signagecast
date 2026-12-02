@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.83.0 (unreleased)
+## v0.83.0 (2026-12-02)
 - **Calling system for practices:** a **queue** in the announcement panel (number and/or name with title, destination;
   *Call*, *Call again*, *Done*, *Remove*; keyboard: Alt+N, Enter, Shift+Enter, Tab – and large buttons for tablets). A call
   appears on the screens of the destination's channels or channel groups – element **“Calling (waiting room)”** with the
@@ -18,6 +18,19 @@
 - **Device screenshots in memory only:** the picture of a device (Devices › picture) can show a call, so it is no longer
   saved as a file – after a restart of the service the last picture is gone; old picture files are removed at start. The
   service also writes no core dump (`LimitCORE=0`).
+- **Tested:** 926 automatic tests (36 new: queue in the panel, displays, destination by channel group, midnight and
+  restart empty the queue, rights of panel, admin, API and MCP, speech in memory and never blocking the screens – and a
+  privacy test: after calls with a test name in every display mode, through panel and API, the name is in no file of the
+  data folder, not in the settings, the database, the log, two fresh backups or the service's output). An independent
+  review before the release found gaps (device screenshots saved as files, done entries kept until midnight, limited
+  accounts reaching other destinations, speech holding all screens) – all closed and covered by tests. In a real browser:
+  panel login, *Call now*, the TV page shows “Number 17 → room” full screen without the name and without JavaScript errors.
+  Proxmox LXC 0.82.0 → this version and back and update again, Docker update and backups, admin pages at 1280/390 px and
+  the live API, Pi image 0.82.0 in the ARM64 emulator, installation ISO and PC player image of this version in VMs with
+  Secure Boot: all as before.
+  Measured against 0.82.0 on the same machine, alternating, four runs each (one run of the regular two-run measurement was
+  an outlier, 87 % in direct mode; repeated with four runs as agreed): stream 93.2 % CPU / 861 MB (0.82.0: 92.5 % /
+  866 MB), 25 fps, no lost frames; direct mode 69.2 % / 588 MB (70.0 % / 588 MB), 60 fps, no stutter over 50 ms.
 
 ## v0.82.0 (2026-12-01)
 - **Channel groups:** under Channels › **Groups** a named selection of channels (e.g. “Waiting room”, “North site”); a
