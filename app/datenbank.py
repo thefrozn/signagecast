@@ -435,13 +435,15 @@ def wiedergabe_summen(von, bis, kanaele=None, dateien=None, art=None):
 
 def wiedergabe_zeilen(von, bis, kanaele=None, dateien=None, art=None, hoechstens=100000):
     """Die NEUESTEN höchstens `hoechstens` Zeilen, zeitlich aufsteigend."""
-    aus = []
+    aus, ab = [], von
     for teil in _wg_teile(dateien):
-        w, p = _wg_filter(von, bis, kanaele, teil, art)
+        w, p = _wg_filter(ab, bis, kanaele, teil, art)
         aus += _wg_lesen(f"SELECT {', '.join(WG_SPALTEN)} FROM wiedergabe WHERE {w} ORDER BY zeit DESC LIMIT ?", p + [int(hoechstens)])
-    if len(aus) > hoechstens or len(_wg_teile(dateien)) > 1:
-        aus = sorted(aus, key=lambda z: -z[0])[:int(hoechstens)]   # z[0] = zeit (WG_SPALTEN)
-    return list(reversed(aus))
+        if len(aus) > hoechstens:                   # nach jedem Teil auf die neuesten N kürzen (Speicher: höchstens 2 × N)
+            aus = sorted(aus, key=lambda z: -z[0])[:int(hoechstens)]   # z[0] = zeit (WG_SPALTEN)
+        if len(aus) >= hoechstens:                  # spätere Teile: nur noch, was die neuesten N noch verdrängen kann
+            ab = max(ab, min(z[0] for z in aus))
+    return sorted(aus, key=lambda z: z[0])
 
 
 def wiedergabe_anzahl(datei, seit):
