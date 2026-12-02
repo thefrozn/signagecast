@@ -328,6 +328,60 @@ class Werkzeug(unittest.TestCase):
         self.assertEqual(z, ["root:*:1::::::", "tvadmin:$y$abc:2::::::", "neu:!:1::::::"])   # nur Benutzer des Systems
 
 
+class Testquelle(unittest.TestCase):
+    """Sicherheit (seit 0.86): Testdateien für Updates nur aus dem root-Ordner, nur echte Dateien, feste Form. Bis 0.85
+    las root sie aus /etc/signagecast (gehört dem Dienst-Benutzer): Downgrade und root-Dateien per Link nach außen."""
+    def setUp(self):
+        sys.path.insert(0, os.path.join(BASIS, "werkzeug"))
+        import testquelle
+        self.TQ = testquelle
+        self.t = tempfile.TemporaryDirectory()
+        self.o = os.path.join(self.t.name, "root")
+        os.mkdir(self.o, 0o700)
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def schreib(self, name, inhalt):
+        with open(os.path.join(self.o, name), "w") as f:
+            f.write(inhalt)
+
+    def test_gueltig(self):
+        self.schreib("update-quelle", "http://127.0.0.1:8765\n")
+        self.schreib("update-tag", "v9.9.9\n")
+        self.assertEqual(self.TQ.lesen(self.o, "update-quelle"), "http://127.0.0.1:8765")
+        self.assertEqual(self.TQ.lesen(self.o, "update-tag"), "v9.9.9")
+        self.assertEqual(self.TQ.lesen(self.o, "anderes"), "")
+
+    def test_link_wird_nicht_gelesen(self):
+        geheim = os.path.join(self.t.name, "shadow")
+        with open(geheim, "w") as f:
+            f.write("v1.2.3")                                           # selbst in gültiger Form: Link zählt nie
+        os.symlink(geheim, os.path.join(self.o, "update-tag"))
+        self.assertEqual(self.TQ.lesen(self.o, "update-tag"), "")
+        os.unlink(os.path.join(self.o, "update-tag"))
+        ordner_link = os.path.join(self.t.name, "link")
+        os.symlink(self.o, ordner_link)                                  # auch der Ordner darf kein Link sein
+        self.schreib("update-tag", "v1.2.3")
+        self.assertEqual(self.TQ.lesen(ordner_link, "update-tag"), "")
+
+    def test_nur_feste_form(self):
+        for name, wert in (("update-tag", "root:$y$abc:1::"), ("update-tag", "v1.2"), ("update-quelle", "file:///etc/shadow"),
+                           ("update-quelle", "http://x/$(id)"), ("update-quelle", "https://" + "a" * 300)):
+            self.schreib(name, wert)
+            self.assertEqual(self.TQ.lesen(self.o, name), "", wert)
+
+    def test_ordner_fuer_andere_offen_abgelehnt(self):
+        self.schreib("update-tag", "v1.2.3")
+        os.chmod(self.o, 0o770)
+        self.assertEqual(self.TQ.lesen(self.o, "update-tag"), "")
+
+    def test_nicht_mehr_aus_etc(self):
+        s = open(os.path.join(BASIS, "werkzeug", "aktualisieren.sh"), encoding="utf-8").read()
+        self.assertNotIn("/etc/signagecast/update-", s)
+        self.assertIn('TESTORDNER=$ROOTDIR; [ -n "$KOMPAKT" ] && TESTORDNER=$DATEN/.system', s)
+
+
 class Skripte(unittest.TestCase):
     def lies(self, *p):
         return open(os.path.join(BASIS, *p), encoding="utf-8").read()

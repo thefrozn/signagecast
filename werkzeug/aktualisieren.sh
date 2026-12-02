@@ -38,8 +38,12 @@ except ValueError: l = []
 print(l[0]["name"] if l else "")'
 }
 KOMPAKT=""; [ -f /usr/lib/signagecast-kompakt/kompakt ] && KOMPAKT=/opt/signagecast/kompakt/kompakt.py
-# Nur für Tests: andere Adresse für Releases (Datei gehört root). Die Signatur wird trotzdem geprüft.
-QUELLE_BASIS=$(cat /etc/signagecast/update-quelle 2>/dev/null || echo "https://github.com/$REPO/releases/download")
+# Nur für Tests: andere Adresse bzw. Version für Releases. Die Signatur wird trotzdem geprüft. Seit 0.86 nur aus dem
+# root-Ordner (Kompakt-Image: .system der Datenpartition), nur echte Dateien von root, feste Form (werkzeug/testquelle.py) –
+# bis 0.85 lagen sie in /etc/signagecast, das dem Dienst-Benutzer gehört (Downgrade, root-Dateien per Link nach außen)
+TESTORDNER=$ROOTDIR; [ -n "$KOMPAKT" ] && TESTORDNER=$DATEN/.system
+testdatei() { python3 -I "$(dirname "$(readlink -f "$0")")/testquelle.py" "$TESTORDNER" "$1" 2>/dev/null; }
+QUELLE_BASIS=$(testdatei update-quelle); QUELLE_BASIS=${QUELLE_BASIS:-https://github.com/$REPO/releases/download}
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
 
 json() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
@@ -135,7 +139,7 @@ zurueck() {   # $1 = Aktion für den Status. Neuesten Stand vor dem Update wiede
 signagecast_aktualisieren() {
   status signagecast laeuft "neueste Version wird ermittelt"
   TAG=$(curl -fsSL -m 20 "https://api.github.com/repos/$REPO/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -1)
-  [ -f /etc/signagecast/update-tag ] && TAG=$(cat /etc/signagecast/update-tag)          # nur für Tests
+  TT=$(testdatei update-tag); [ -n "$TT" ] && TAG=$TT                                   # nur für Tests
   [ -n "$TAG" ] || { status signagecast fehler "keine Version gefunden"; return 1; }
   JETZT=$(cat /opt/signagecast/VERSION)
   if [ "v$JETZT" = "$TAG" ]; then status signagecast ok "bereits aktuell ($JETZT)"; return 0; fi
