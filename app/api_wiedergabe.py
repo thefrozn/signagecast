@@ -6,6 +6,7 @@
 # Teil des Datendienstes – die Importe aus den anderen Teilen stehen am Dateiende.
 import csv, io, re, time
 
+import datenbank as DB
 import gruppen as GR
 CSV_HOECHSTENS = 100000              # Zeilen je CSV (die neuesten); mehr: Zeitraum kleiner wählen
 import meldung as M
@@ -95,8 +96,9 @@ class WiedergabeRouten:
             w.writerow([csv_wert(x) for x in (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(z["zeit"])), namen.get(z["kanal"], z["kanal"]),
                         geraete.get(z["geraet"], z["geraet"]), z["datei"], z["name"], z["art"], z["dauer"], "ja" if z["voll"] else "nein")])
         name = time.strftime("wiedergabe-%Y-%m-%d.csv")
+        zu_viele = dateien is not None and len(dateien) > DB.WG_IN_HOECHSTENS   # Suche/Schlagwort trifft sehr viele Dateien
         return {"id": ablegen(name, "text/csv", puffer.getvalue()), "name": name, "zeilen": len(zeilen),
-                "gekuerzt": len(zeilen) >= CSV_HOECHSTENS}
+                "gekuerzt": len(zeilen) >= CSV_HOECHSTENS or zu_viele}
 
 
 # Routen: (Methode, Art, Pfad oder Muster, Platz in der ursprünglichen Kette, Bearbeiter-Methode)

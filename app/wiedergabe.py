@@ -16,12 +16,14 @@ import datenbank as DB
 ARTEN = ("playlist", "video", "einspieler")
 VIDEOSTREAM = "Videostream"
 PUFFER_HOECHSTENS = 20000           # Zeilen im Speicher, falls die Datenbank klemmt (danach werden neue verworfen)
-JE_MELDUNG = 500
-JE_MINUTE = 1000                    # höchstens so viele Zeilen je Gerät und Minute (Bremse: niemand schreibt die Platte voll)
+JE_MELDUNG = 200                    # Zeilen je Meldung (Seite und Agent schicken höchstens so viele)
+JE_MINUTE = 200                     # höchstens so viele Zeilen je Gerät und Minute (echt: 6–20; Bremse gegen volle Platte)
+FRUEHERE_HOECHSTENS = 10            # gemerkte frühere Kanäle je Gerät
 DATEI = re.compile(r"[0-9a-f]{16}|einspieler:[a-z0-9]{2,12}|medium:[a-z0-9-]{1,24}")
 _sperre = threading.Lock()
 _puffer = []
-_minute = {}                        # Gerät -> (Minute, Zeilen) für JE_MINUTE
+_minute = {}                        # (Gerät, Kanal) -> (Minute, Zeilen) für JE_MINUTE
+_frueher = {}                       # Gerät -> Kanäle, die es seit dem Start des Dienstes hatte (Kanal zur Zeit der Wiedergabe)
 zustand = {"geschrieben": 0, "verworfen": 0, "fehler": ""}
 
 
@@ -47,15 +49,24 @@ def _gueltig(x, jetzt, tage=40):
 def aufnehmen(eintraege, kanal, geraet, an=True, tage=90, kanaele=None):
     """Meldungen eines Kanals/Geräts in den Puffer. -> Anzahl angenommen (ungültige still verworfen) oder None, wenn das
     Gerät gebremst ist (über JE_MINUTE) – dann nimmt es nichts und der Absender behält alles für später.
-    kanaele: vorhandene Kanäle – ist der Kanal der Meldung (k, zur Zeit der Wiedergabe) einer davon, gilt er; sonst kanal."""
+    kanaele: vorhandene Kanäle. Der Kanal der Meldung (k, zur Zeit der Wiedergabe) gilt nur, wenn es ihn gibt UND das Gerät
+    ihn hatte (jetzt oder früher seit dem Start des Dienstes) – sonst der aktuelle. Ein Gerät kann so keinem fremden Kanal
+    etwas zuschreiben."""
     if not an or not isinstance(eintraege, list):
         return 0
     jetzt = time.time()
+    with _sperre:
+        eigene = set(_frueher.get(geraet, ())) if kanaele else set()
+        if kanaele and kanal:
+            liste = [x for x in _frueher.get(geraet, []) if x != kanal] + [kanal]
+            _frueher[geraet] = liste[-FRUEHERE_HOECHSTENS:]
+            if len(_frueher) > 5000:
+                _frueher.clear()
     neu = []
     for x in eintraege[:JE_MELDUNG]:
         z = _gueltig(x, jetzt, tage)
         if z:
-            k = z[6] if kanaele and z[6] in kanaele else kanal
+            k = z[6] if kanaele and z[6] in kanaele and z[6] in eigene else kanal
             neu.append((z[0], str(k)[:12], str(geraet)[:40], z[1], z[2], z[3], z[4], z[5]))
     minute = int(jetzt // 60)
     with _sperre:

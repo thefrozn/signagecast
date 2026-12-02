@@ -4,7 +4,7 @@ What is checked before a version is published, and where you can see the results
 
 ## 1. Automatic tests – on every push (public)
 
-- `sh werkzeug/tests.sh` runs all Python tests in [`tests/`](../tests) (since 0.84.0: 966 tests), compiles every module
+- `sh werkzeug/tests.sh` runs all Python tests in [`tests/`](../tests) (since 0.84.0: 968 tests), compiles every module
   and checks the shell scripts with shellcheck. Run it yourself in a checkout; it needs only `python3` (plus
   `python3-pyzipper` for the backup tests).
 - [`tests/endpunkte_erwartet.json`](../tests/endpunkte_erwartet.json) records the answer of **every API endpoint**
@@ -35,7 +35,7 @@ Things that could not be tested on real hardware are marked as *untested* in the
 ## Deutsch
 
 - **Automatisch bei jedem Push (öffentlich):** `sh werkzeug/tests.sh` – alle Python-Tests in `tests/` (seit 0.84.0:
-  966), Übersetzbarkeit, shellcheck; dazu `tests/endpunkte_erwartet.json` mit der Antwort jedes API-Wegs. Läuft auf
+  968), Übersetzbarkeit, shellcheck; dazu `tests/endpunkte_erwartet.json` mit der Antwort jedes API-Wegs. Läuft auf
   GitHub Actions samt Probestart des Container-Images; die Protokolle sind öffentlich.
 - **Vor jedem Release auf frischen Test-Instanzen:** Update von der Vorversion (Proxmox-LXC und Docker auf demselben
   Datenträger), Browser-Test ohne JavaScript-Fehler, Test der neuen Funktion über die echten Ports (auch was abgelehnt

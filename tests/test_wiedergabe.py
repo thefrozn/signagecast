@@ -51,6 +51,7 @@ class Grund(unittest.TestCase):
         DB.uebernehmen({})
         WG._puffer.clear()
         WG._minute.clear()
+        WG._frueher.clear()
         self.alt_e = copy.deepcopy(kern.einst())
         e = copy.deepcopy(self.alt_e)
         tv = e["fernseher"][0]
@@ -114,11 +115,10 @@ class Review084(Grund):
     """Funde der unabhängigen Prüfung vor dem Release 0.84 – je ein Test, der vorher fehlschlug."""
 
     def test_bremse_je_geraet(self):
-        self.assertEqual(WG.aufnehmen([eintrag() for _ in range(500)], "warte1", "0123abcd"), 500)
-        self.assertEqual(WG.aufnehmen([eintrag() for _ in range(500)], "warte1", "0123abcd"), 500)
-        self.assertIsNone(WG.aufnehmen([eintrag()], "warte1", "0123abcd"))           # über 1000 je Minute: nichts, später
+        self.assertEqual(WG.aufnehmen([eintrag() for _ in range(500)], "warte1", "0123abcd"), 200)   # höchstens 200 je Meldung
+        self.assertIsNone(WG.aufnehmen([eintrag()], "warte1", "0123abcd"))           # über 200 je Minute: nichts, später
         self.assertEqual(WG.aufnehmen([eintrag()], "warte1", "0123abce"), 1)           # anderes Gerät nicht betroffen
-        self.assertEqual(len(WG._puffer), 1001)
+        self.assertEqual(len(WG._puffer), 201)
 
     def test_nicht_aelter_als_aufbewahrung(self):
         alt = eintrag(s=time.time() - 10 * 86400)
@@ -126,9 +126,15 @@ class Review084(Grund):
         self.assertEqual(WG.aufnehmen([alt], "warte1", "b", tage=90), 1)
 
     def test_kanal_zur_zeit_der_wiedergabe(self):
-        x = dict(eintrag(), k="empfang")
-        WG.aufnehmen([x, dict(eintrag(), k="gibtsnicht"), eintrag()], "warte1", "g", kanaele=set(KANAELE))
+        WG.aufnehmen([dict(eintrag(), k="warte2")], "empfang", "g", kanaele=set(KANAELE))   # Gerät hatte „empfang“
+        WG._puffer.clear()
+        WG.aufnehmen([dict(eintrag(), k="empfang"), dict(eintrag(), k="gibtsnicht"), eintrag()], "warte1", "g", kanaele=set(KANAELE))
         self.assertEqual([z[1] for z in WG._puffer], ["empfang", "warte1", "warte1"])
+
+    def test_kein_fremder_kanal(self):
+        """Nachprüfung 0.84: ein Gerät kann keinem Kanal etwas zuschreiben, den es nie hatte."""
+        WG.aufnehmen([dict(eintrag(), k="warte2")], "warte1", "g", kanaele=set(KANAELE))
+        self.assertEqual([z[1] for z in WG._puffer], ["warte1"])
 
     def test_csv_ohne_formeln_neueste_zeilen(self):
         import api_wiedergabe as AW, api_system
@@ -149,6 +155,12 @@ class Review084(Grund):
         self.assertNotIn(";alt;", roh)                                          # die ältesten fallen weg, nicht die neuesten
         self.assertEqual(AW.csv_wert("-1"), "'-1")
         self.assertEqual(AW.csv_wert("Sommer"), "Sommer")
+        alt = DB.WG_IN_HOECHSTENS
+        DB.WG_IN_HOECHSTENS = 0                                                    # Suche trifft „zu viele“ Dateien
+        try:
+            self.assertTrue(dienst().post_wiedergabe_csv("", {"datei": "Sommer"})["gekuerzt"])
+        finally:
+            DB.WG_IN_HOECHSTENS = alt
 
     def test_filter_falscher_typ(self):
         from meldung import Meldung
@@ -328,13 +340,13 @@ class Agent(unittest.TestCase):
         self.assertEqual(self.A.VERSION, "2.3")
         gesendet = []
         o = self.offline(gesendet, code=None)                        # Server weg
-        self.assertTrue(o.wg_aufnehmen(json.dumps({"eintraege": [eintrag() for _ in range(500)]}).encode()))   # die Seite schickt höchstens 500
-        self.assertTrue(o.wg_aufnehmen(json.dumps({"eintraege": [eintrag() for _ in range(200)]}).encode()))
+        for n in (200, 200, 100):                                      # die Seite schickt höchstens 200 je Meldung
+            self.assertTrue(o.wg_aufnehmen(json.dumps({"eintraege": [eintrag() for _ in range(n)]}).encode()))
         o.wg_nachliefern()
-        self.assertEqual(len(open(os.path.join(self.t.name, "wiedergabe.jsonl")).read().splitlines()), 700)   # nichts verloren
+        self.assertEqual(len(open(os.path.join(self.t.name, "wiedergabe.jsonl")).read().splitlines()), 500)   # nichts verloren
         o2 = self.offline(gesendet)                                    # Neustart des Agenten, Server wieder da
         o2.wg_nachliefern()
-        self.assertEqual([(p, len(d["eintraege"])) for p, d in gesendet], [("/player/wiedergabe", 500), ("/player/wiedergabe", 200)])
+        self.assertEqual([(p, len(d["eintraege"])) for p, d in gesendet], [("/player/wiedergabe", 200)] * 2 + [("/player/wiedergabe", 100)])
         self.assertFalse(os.path.exists(os.path.join(self.t.name, "wiedergabe.jsonl")))
 
     def test_alter_server_behaelt_alles(self):
@@ -371,8 +383,16 @@ class Agent(unittest.TestCase):
         for _ in range(3):
             o.wg_aufnehmen(json.dumps({"eintraege": [eintrag() for _ in range(500)]}).encode())
         o.wg_nachliefern()
-        self.assertEqual(gesendet, [500, 500])
-        self.assertEqual(len(open(os.path.join(self.t.name, "wiedergabe.jsonl")).read().splitlines()), 1000)   # nur der erste Teil raus
+        self.assertEqual(gesendet, [200, 200])                                          # Teile zu 200 (Bremse des Servers)
+        self.assertEqual(len(open(os.path.join(self.t.name, "wiedergabe.jsonl")).read().splitlines()), 400)    # nur der erste Teil raus
+
+    def test_unicode_zeilentrenner(self):
+        """Nachprüfung 0.84: U+2028 im Namen zerreißt keine Zeile."""
+        gesendet = []
+        o = self.offline(gesendet)
+        o.wg_aufnehmen(json.dumps({"eintraege": [dict(eintrag(), n="Plakat\u2028Herbst\x85")]}).encode())
+        o.wg_nachliefern()
+        self.assertEqual([d["eintraege"][0]["n"] for _, d in gesendet], ["Plakat\u2028Herbst\x85"])
 
     def test_grenze_und_unsinn(self):
         o = self.offline([])

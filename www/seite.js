@@ -83,7 +83,7 @@ const WG = (() => {
   async function senden() {
     if (!liste.length || sendet) return;           // nur ein Versand zugleich (sonst Doppelte und Verlust)
     sendet = true;
-    const teil = liste.slice(0, 500), ab = new AbortController(), uhr = setTimeout(() => ab.abort(), 30000);
+    const teil = liste.slice(0, 200), ab = new AbortController(), uhr = setTimeout(() => ab.abort(), 30000);
     try {
       const r = await fetch("/wiedergabe", { method: "POST", headers: { "Content-Type": "application/json" },
                                              body: JSON.stringify({ kanal: TV, eintraege: teil }), signal: ab.signal });

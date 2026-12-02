@@ -242,7 +242,7 @@ const TEXTE = {
           kopieren: "Kopieren", kopiert: "Kopiert", anleitung: "Anleitung (auch Verbindung per SSH)" },
     // Gerüst je Ding (seit 0.66, docs/UI-RULES.md Punkt 2): Liste, Detail mit Übersicht → Fachreitern → Verlauf, Löschen unten
     wg: { text: "Was wie oft und wie lange lief: Playlist-Einträge, Dateien im Videofenster und Einspieler (keine Live-Videos, kein Radio, keine Durchsagen oder Aufrufe). Geräte im Direktmodus liefern auch nach einer Offline-Zeit nach.",
-          csv: "Als CSV herunterladen", von: "von", bis: "bis", alleKanaele: "alle Kanäle", alleGruppen: "alle Gruppen", alleArten: "alles",
+          csv: "Als CSV herunterladen", gekuerzt: "Die CSV ist gekürzt (höchstens 100 000 Zeilen bzw. 2000 Dateien) – bitte Zeitraum oder Filter enger wählen.", von: "von", bis: "bis", alleKanaele: "alle Kanäle", alleGruppen: "alle Gruppen", alleArten: "alles",
           alleSchlagwoerter: "alle Schlagwörter", datei: "Datei (Name)", zeigen: "Zeigen",
           arten: { playlist: "Playlist", video: "Videofenster", einspieler: "Einspieler" },
           spDatei: "Datei", spArt: "Wo", spAnzahl: "Anzahl", spDauer: "Gesamtdauer", spVoll: "vollständig", spZuletzt: "zuletzt",

@@ -296,7 +296,7 @@ class Offline:
             liste = None
         if not isinstance(liste, list) or not self.wurzel:
             return False
-        zeilen = "".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n" for x in liste[:500] if isinstance(x, dict))
+        zeilen = "".join(json.dumps(x, ensure_ascii=True, separators=(",", ":")) + "\n" for x in liste[:200] if isinstance(x, dict))
         p = self.pfad("wiedergabe.jsonl")
         with self.wg_sperre:                         # eigene Sperre: die Seite (Dateien, Index) wartet nie auf fsync
             try:
@@ -316,7 +316,7 @@ class Offline:
         return True
 
     def wg_nachliefern(self):
-        """Gesammeltes an den Server, in Teilen zu 500, nur ein Durchgang zugleich; genau die angenommenen Zeilen fallen
+        """Gesammeltes an den Server, in Teilen zu 200, nur ein Durchgang zugleich; genau die angenommenen Zeilen fallen
         vorne aus der Datei. Gebremst (Server: zu viele in dieser Minute) oder Fehler: aufhören, später weiter."""
         if self.wg_laeuft:
             return
@@ -325,12 +325,12 @@ class Offline:
             p = self.pfad("wiedergabe.jsonl")
             try:
                 with self.wg_sperre:
-                    zeilen = open(p, encoding="utf-8", errors="replace").read().splitlines()
+                    zeilen = [z for z in open(p, encoding="utf-8", errors="replace").read().split("\n") if z]
             except OSError:
                 return
             geliefert = 0
             while geliefert < len(zeilen):
-                stueck = zeilen[geliefert:geliefert + 500]
+                stueck = zeilen[geliefert:geliefert + 200]
                 teil = []
                 for z in stueck:
                     try:
@@ -349,7 +349,7 @@ class Offline:
                 return
             with self.wg_sperre:
                 try:
-                    alle = open(p, encoding="utf-8", errors="replace").read().splitlines()   # inzwischen Neues dazugekommen
+                    alle = [z for z in open(p, encoding="utf-8", errors="replace").read().split("\n") if z]   # inzwischen Neues dazu
                     rest = alle[geliefert:]
                     if rest:
                         self.schreiben("wiedergabe.jsonl", ("\n".join(rest) + "\n").encode())

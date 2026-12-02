@@ -46,6 +46,7 @@ async function wiedergabeSeite(inhalt) {
   $("#wgCsv").onclick = (e) => aktion(e.target, async () => {
     const r = await senden("/api/wiedergabe/csv", filter());
     herunterladen("/api/ablage", { id: r.id }, r.name, "text/csv");
+    $("#wgAus").innerHTML = r.gekuerzt ? `<span class="warn">${esc(W.gekuerzt)}</span>` : "";
   }, null);
   await zeigen();
 }

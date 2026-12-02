@@ -397,11 +397,14 @@ def _wg_lesen(sql, werte=()):
         con.close()
 
 
+WG_IN_HOECHSTENS = 2000
+
+
 def _wg_filter(von, bis, kanaele, dateien, art):
     w, p = ["zeit >= ?", "zeit < ?"], [int(von), int(bis)]
     for spalte, werte in (("kanal", kanaele), ("datei", dateien)):
         if werte is not None:
-            werte = list(werte)[:2000]
+            werte = list(werte)[:WG_IN_HOECHSTENS]
             if not werte:
                 return "0", []
             w.append(f"{spalte} IN ({', '.join('?' * len(werte))})")

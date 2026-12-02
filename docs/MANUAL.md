@@ -355,8 +355,9 @@ round; the pages of one PDF count as one play. *Complete* means a picture was sh
 to its end – interrupted (layout change, next item early) it is not complete. In stream mode the server counts once per
 channel while its stream runs – also when only the admin's live preview or someone else in the network watches. A report
 keeps the file name it had (also after the file is deleted) until it is removed after the keep time; mind that for file
-names with personal data. Switched off, new reports are dropped; existing ones stay until their keep time. At most 1000
-reports per device and minute are accepted (devices deliver the rest later); a CSV holds the newest 100,000 rows (choose a
+names with personal data. Switched off, new reports are dropped; existing ones stay until their keep time. At most 200
+reports per device and minute are accepted (devices deliver the rest later); a device reports the channel
+of the time of playing, but only a channel it actually had – never another one; a CSV holds the newest 100,000 rows (choose a
 shorter period for more). Size: roughly 250 bytes per play.
 
 ### Calling patients or customers (since 0.83)
@@ -742,7 +743,8 @@ der nächsten Runde; die Seiten eines PDFs zählen als eine Wiedergabe. *Vollst�
 zum Ende – unterbrochen (Layoutwechsel) nicht. Im Streammodus zählt der Server einmal je Kanal, solange sein Stream läuft –
 auch wenn nur die Live-Vorschau oder sonst jemand im Netz zusieht. Ein Bericht behält den Dateinamen von damals bis zur
 Löschung nach der Aufbewahrung (Achtung bei Dateinamen mit Personenbezug). Ausgeschaltet werden neue Meldungen verworfen,
-vorhandene bleiben bis zum Ablauf. Höchstens 1000 Meldungen je Gerät und Minute (Geräte liefern den Rest später); eine CSV
+vorhandene bleiben bis zum Ablauf. Höchstens 200 Meldungen je Gerät und Minute (Geräte liefern den Rest später); ein Gerät meldet den Kanal
+zur Zeit der Wiedergabe, aber nur einen, den es wirklich hatte – nie einen fremden; eine CSV
 enthält die neuesten 100 000 Zeilen. Größe: etwa 250 Byte je Wiedergabe.
 
 **Aufrufsystem (seit 0.83):** Warteschlange im Durchsage-Pult, Aufruf an ein **Ziel** (Raum/Schalter) am Bildschirm
