@@ -281,6 +281,7 @@ async function medienSeite(inhalt) {
       <div class="zeile"><label for="mtEAb">${esc(S.ab)}</label><input type="date" id="mtEAb" value="${esc(r.ab.slice(0, 10))}">
         <label for="mtEBis">${esc(S.bis)}</label><input type="date" id="mtEBis" value="${esc(r.bis.slice(0, 10))}"></div>
       <p class="leise">${esc(S.gueltigText)}</p>
+      <p class="leise" id="mtELief" aria-live="polite"></p>
       ${r.medium ? `<div class="zeile"><label>${schalter("mtEVideo", r.videofenster)} ${esc(S.imVideofenster)}</label>
         ${r.art === "bild" ? `<label for="mtEDauer">${esc(T.medDauer)}</label><input type="number" id="mtEDauer" class="b80" min="1" max="3600" value="${r.dauer_s}">` : ""}</div>` : ""}
       <div class="zeile"><button class="knopf haupt" id="mtESpeichern">${esc(T.speichern)}</button></div>
@@ -289,6 +290,10 @@ async function medienSeite(inhalt) {
       <div class="loeschen"><p class="leise">${esc(v.length ? D.verwendetVon(v.join(", ")) : D.nichtVerwendet)}</p>
         <button class="knopf gefahr" id="mtEWeg">${esc(S.loeschen)}</button></div>`; };
   const detailAn = (r) => {
+    // seit 0.84: wie oft die Datei zuletzt lief (Wiedergabeberichte) – nachgeladen, damit das Aufklappen nicht wartet
+    holen("/api/wiedergabe/datei?h=" + encodeURIComponent(r.h || r.id)).then((d) => {
+      if ($("#mtELief") && d.ok && d.an) $("#mtELief").innerHTML = `${esc(T.wg.lief(d.anzahl_30_tage))} · <a href="#wiedergabe">${esc(T.reiter.wiedergabe)}</a>`;
+    }).catch(() => {});
     $("#mtESpeichern").onclick = (e) => aktion(e.target, async () => {
       const d = { id: r.id, name: $("#mtName").value, tags: $("#mtETags").value, ab: $("#mtEAb").value, bis: $("#mtEBis").value };
       if (r.medium) { d.videofenster = inhalt.querySelector("[name=mtEVideo]").checked; if ($("#mtEDauer")) d.dauer_s = Number($("#mtEDauer").value) || 10; }

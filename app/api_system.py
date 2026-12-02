@@ -102,7 +102,7 @@ def update_schleife():
 
 ABLAGE = {}                                       # id -> (gültig bis, Dateiname, Typ, Inhalt) – Downloads aus dem Browser
 ABLAGE_S, ABLAGE_MAX = 300, 3
-ABLAGE_TYPEN = ("application/json", "text/markdown")
+ABLAGE_TYPEN = ("application/json", "text/markdown", "text/csv")   # text/csv seit 0.84 (Wiedergabeberichte)
 
 
 def ablegen(name, typ, inhalt):

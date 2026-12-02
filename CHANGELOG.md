@@ -1,5 +1,34 @@
 # Changelog
 
+## v0.84.0 (2026-12-02)
+- **Playback reports:** Media › **Playback** shows what played how often and for how long – playlist entries, files in
+  the video window and clips (never live videos, radio, announcements or calls): filter by period, channel, channel group,
+  file, tag and kind, sums per file, download as CSV; the opened row of a file under Media › Files says “played N times in
+  the last 30 days”. In stream mode the server records (device “Video stream”); in direct mode every device – Raspberry Pi
+  and PC through **agent 2.3** (comes from the server by itself; buffers on the data partition, also while the server is
+  unreachable, and delivers later), browser devices keep reports in the browser until delivered. Channel and device always
+  come from the sign-in, never from the report. Written in bundles every 30 s, the playback never waits. On by default;
+  switch off and set how long to keep them (default 90 days, deleted at night) under Settings › System › Log. Not part of
+  the backup (size). Read through the API (`GET /api/v1/wiedergabe`) and MCP (`get_playback_report`).
+- Limits and safety of the reports: at most 200 reports per device and minute (devices keep the rest and deliver later),
+  never older than the keep time; reports from devices are stored before the server confirms them, the rest
+  when the service stops (nothing lost on an update or restart); reports go into the database in bundles, are evaluated on their own read connection and
+  deleted in small steps, so nothing else waits; the backup is built table by table without them; values starting with
+  `= + - @` get a `'` in the CSV (no formulas in spreadsheets). Details in the manual.
+
+- **Tested:** 972 automatic tests (46 new: recording rules, filters and sums, CSV without formulas and with the newest
+  rows, rights, settings, the agent's file on the data partition with power cuts and broken lines, one delivery at a
+  time, the server's limit per device and minute, the channel of the time of playing, many devices reporting at once,
+  reports kept when the service stops, a backup without the reports – and a load test: one million rows, every
+  evaluation under 2 seconds). Independent reviews before the release found gaps (no limit per device, formulas in the
+  CSV, the backup copying all reports, long queries holding the database, double or lost deliveries, reports lost when
+  the service stopped shortly after a delivery – found by the emulator test) – all closed and covered by tests.
+  Proxmox LXC 0.83.0 → this version and back and update again, Docker update and backups, admin pages at 1280/390 px,
+  the live API and calling end to end, Pi image 0.83.0 in the ARM64 emulator (agent update to 2.3, reports from the
+  time without server delivered later), installation ISO and PC player image of this version in VMs with Secure Boot:
+  all as before. Measured against 0.83.0: stream 107.0 % CPU / 860 MB (before 107.2 % / 853 MB), 25 fps, nothing
+  lost; direct mode 85.5 % / 590 MB (86.5 % / 587 MB), 60 fps, no stutter – not worse.
+
 ## v0.83.0 (2026-12-02)
 - **Calling system for practices:** a **queue** in the announcement panel (number and/or name with title, destination;
   *Call*, *Call again*, *Done*, *Remove*; keyboard: Alt+N, Enter, Shift+Enter, Tab – and large buttons for tablets). A call

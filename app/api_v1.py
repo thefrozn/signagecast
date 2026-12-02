@@ -96,6 +96,7 @@ ROUTEN = [
     ("GET", "/geraete/wartend", "list_pending_devices", True),
     ("POST", "/geraete/annahme", "accept_device", False),
     ("GET", "/protokoll", "get_log", True),
+    ("GET", "/wiedergabe", "get_playback_report", False),
     ("GET", "/aufrufe", "list_calls", False),
     ("POST", "/aufrufe", "create_call", False),
     ("POST", "/aufrufe/{id}/aufruf", "call_entry", False),

@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import signal, ssl, threading, wache
 from streams import DATEN
 import aufruf as AR
+import wiedergabe as WG
 import hardware as HW
 import player as PL
 from kern import NETZ, PultServer, Server, einst, qn, streams, zustand   # noqa: E402
@@ -60,6 +61,10 @@ def main():
         # Verlauf (Diagramme) beim Stoppen/Update sichern – sonst fehlen bis zu 5 min Werte
         if qn.verlauf:
             qn.verlauf.speichern()
+        try:                                      # seit 0.84: Wiedergabeberichte im Puffer nicht verlieren (Update, Neustart)
+            WG.schreiben()
+        except Exception as ex:                   # noqa: BLE001 – beim Beenden nie hängen bleiben
+            print("Wiedergabeberichte beim Beenden:", ex, flush=True)
         os._exit(0)
     signal.signal(signal.SIGTERM, beenden)
     signal.signal(signal.SIGINT, beenden)
@@ -96,7 +101,7 @@ def main():
                  wetter_schleife, zeit_schleife, qn.schleife, verlauf_ha_schleife, sicherung_schleife,
                  update_auto_schleife, unwetter_schleife, benachrichtigung_schleife, fotograf.schleife,
                  pdf_schleife, schalten_schleife, player_schleife, todo_schleife, samsung_schleife, NETZ.schleife, ausgabe_schleife, abgleich_schleife,
-                 AR.schleife):                               # seit 0.83: Aufrufe um Mitternacht vergessen
+                 AR.schleife, lambda: WG.schleife(einst)):   # seit 0.83: Aufrufe um Mitternacht vergessen; 0.84: Berichte schreiben
         threading.Thread(target=ziel, daemon=True).start()
     threading.Thread(target=wache.schleife, daemon=True,
                      args=(streams, zustand, lambda: [(t["id"], wache.BASIS_PORT + t["nr"]) for t in einst()["fernseher"]

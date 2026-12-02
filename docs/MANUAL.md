@@ -32,7 +32,7 @@ Since 0.65 the admin page follows four simple ideas (details for developers: [UI
 | **Devices** | – | The players at the TV – Raspberry Pi, PC or browser device ([PLAYER.md](PLAYER.md)). The list shows state in plain words, the channel and the last change; *Open* shows tabs *Overview* (status, picture, commands), *Remote management*, *Settings* and *History*; *Remove* at the bottom. *+ New device* creates images and pairs players. Since 0.70 a device that shows a code (Samsung display/TV or any TV browser at `…:8890/samsung`, Pi with the pairing image) appears on top as *New device waiting* – compare the code, *Accept* or *Decline* |
 | **Layouts** | – | Tiles with a preview, state, where used and last change; *Edit* opens the designer, the tabs *Overview* (preview, usage, copy, export, versions) and *History* sit next to it; *Delete* at the bottom (not while a channel uses the layout) |
 | **Data sources** | – | Every source as a row with state and last value; an assistant for JSON APIs, feeds, iCal, CSV (also as uploaded file) and cameras |
-| **Media** | Files · Playlists · Clips | Since 0.72 **Files** is the media library: all pictures, videos and PDFs in one table with preview, type, state (*playing*, *until …*, *from …*, *expired*), where used and date; filter by search, type, state and tags; *Edit* opens the row (name, tags, valid from/until, video window on/off, duration, add to a playlist, delete everywhere); playlists as a table – open one for *Overview*, *Pictures & pages* and *History*; clips as a table – open one for *Overview* (*Show now*), *Settings* and *History* |
+| **Media** | Files · Playlists · Clips · Playback | Since 0.72 **Files** is the media library: all pictures, videos and PDFs in one table with preview, type, state (*playing*, *until …*, *from …*, *expired*), where used and date; filter by search, type, state and tags; *Edit* opens the row (name, tags, valid from/until, video window on/off, duration, add to a playlist, delete everywhere); playlists as a table – open one for *Overview*, *Pictures & pages* and *History*; clips as a table – open one for *Overview* (*Show now*), *Settings* and *History* |
 | **Live videos** | Collection · Topics | Search state and *Search now* above the list of all live streams – click one for details on the right; topics (edit, create, switch on/off, search terms) |
 | **Radio stations** | – | Your stations, suggestions for your location, search by name |
 | **Settings** | tiles | General · Home Assistant · Notifications · **Accounts & access** · AI assistants · Storage locations · Announcement panel · Live videos (nightly search, minutes per stream, daylight, blocked words, YouTube API) · Remote sites · **System** (health, updates incl. the player images for new devices, backup, log) |
@@ -340,6 +340,26 @@ chosen TVs for 15 min – 12 h, optionally red), **switch layout for a while** (
 carousel, switches back by itself) and **switch TVs on/off** via Home Assistant (TVs with a switch entity). The panel
 shows what is currently set, with “switch back” / “end”. Every panel action is in the log (announcements without text).
 
+### Playback reports (since 0.84)
+Media › **Playback** shows what played how often and for how long: playlist entries, files in the video window and clips
+(never live videos, radio, announcements or calls). Filter by period, channel, channel group, file, tag and kind; the table
+sums per file (plays, total time, share played completely, last time); **Download as CSV** gives the single plays. In
+Media › Files the opened row of a file says “played N times in the last 30 days”. In stream mode the server records (device
+“Video stream”), in direct mode each device – Raspberry Pi and PC through their agent (2.3) also while the server is
+unreachable, delivered later; browser devices keep them in the browser until delivered. On by default; switch off and set
+how many days to keep (default 90, older entries are deleted at night) under Settings › System › **Log**. Reports are not
+part of the backup (size). Also through the API (`GET /api/v1/wiedergabe`) and MCP (`get_playback_report`).
+
+Good to know: every picture/page shown and every video or clip played counts once, also the same file again in the next
+round; the pages of one PDF count as one play. *Complete* means a picture was shown for its full duration or a video played
+to its end – interrupted (layout change, next item early) it is not complete. In stream mode the server counts once per
+channel while its stream runs – also when only the admin's live preview or someone else in the network watches. A report
+keeps the file name it had (also after the file is deleted) until it is removed after the keep time; mind that for file
+names with personal data. Switched off, new reports are dropped; existing ones stay until their keep time. At most 200
+reports per device and minute are accepted (devices deliver the rest later); a device reports the channel
+of the time of playing, but only a channel it actually had – never another one; a CSV holds the newest 100,000 rows (choose a
+shorter period for more). Size: roughly 250 bytes per play.
+
 ### Calling patients or customers (since 0.83)
 For practices and counters: a **queue** in the announcement panel, calls to a **destination** (room/counter) on the screen
 – element **“Calling (waiting room)”** with the last calls, optionally a few seconds full screen – with chime and speech.
@@ -571,7 +591,7 @@ It is never shown again. Create a new one and update the senders.
 ## Deutsch (kurz)
 
 **So ist die Verwaltung aufgebaut (seit 0.65):** Das Menü zeigt Dinge, die du anlegst und pflegst – Übersicht ·
-**Kanäle** (Kanäle, Gruppen) · Geräte · Layouts · Datenquellen · **Medien** (Dateien, Playlists, Einspieler) · **Live-Videos** (Sammlung,
+**Kanäle** (Kanäle, Gruppen) · Geräte · Layouts · Datenquellen · **Medien** (Dateien, Playlists, Einspieler, Wiedergabe) · **Live-Videos** (Sammlung,
 Themen) · **Radiosender**. Rechts getrennt stehen die **Einstellungen** als Kacheln: Allgemein, Home Assistant,
 Benachrichtigungen, **Konten & Zugang** (alle Anmeldungen: Verwaltung, Pult, KI-Assistenten, Webhook), KI-Assistenten,
 Speicherorte, Durchsage-Pult, Live-Videos (Nachtsuche, Minuten je Live-Video, YouTube-API), Fernstandorte und **System**
@@ -709,6 +729,23 @@ starten und melden. **Änderungsprotokoll** (Einstellungen → System → Protok
 Anleitung kopieren, Antwort mit „Text einfügen …“ übernehmen; der Import repariert und nennt jede Änderung; Format in
 [LAYOUT-FORMAT.md](LAYOUT-FORMAT.md)). **Pult-Rechte** je Zugang: Laufschrift-Meldung, Layout vorübergehend
 umschalten, Fernseher über HA ein/aus; seit 0.83 **Aufrufe bedienen**.
+
+**Wiedergabeberichte (seit 0.84):** Medien › **Wiedergabe** zeigt, was wie oft und wie lange lief – Playlist-Einträge,
+Dateien im Videofenster und Einspieler (nie Live-Videos, Radio, Durchsagen oder Aufrufe). Filter Zeitraum, Kanal,
+Kanalgruppe, Datei, Schlagwort und Art; Summen je Datei (Anzahl, Gesamtdauer, Anteil vollständig, zuletzt); **Als CSV
+herunterladen** liefert die einzelnen Wiedergaben. In der aufgeklappten Zeile einer Datei unter Medien › Dateien steht
+„lief N-mal in den letzten 30 Tagen“. Im Streammodus erfasst der Server (Gerät „Videostream“), im Direktmodus jedes Gerät –
+Pi und PC über ihren Agenten (2.3) auch ohne Server und liefern nach, Browser-Geräte halten sie im Browser bis zur
+Lieferung. Standardmäßig an; ausschalten und Aufbewahrung (Standard 90 Tage, ältere nachts gelöscht) unter Einstellungen ›
+System › **Protokoll**. Nicht Teil der Sicherung (Größe). Auch über API (`GET /api/v1/wiedergabe`) und MCP
+(`get_playback_report`). Gut zu wissen: Jedes gezeigte Bild/jede Seite und jedes Video zählt einmal, auch dieselbe Datei in
+der nächsten Runde; die Seiten eines PDFs zählen als eine Wiedergabe. *Vollständig* = Bild seine ganze Dauer bzw. Video bis
+zum Ende – unterbrochen (Layoutwechsel) nicht. Im Streammodus zählt der Server einmal je Kanal, solange sein Stream läuft –
+auch wenn nur die Live-Vorschau oder sonst jemand im Netz zusieht. Ein Bericht behält den Dateinamen von damals bis zur
+Löschung nach der Aufbewahrung (Achtung bei Dateinamen mit Personenbezug). Ausgeschaltet werden neue Meldungen verworfen,
+vorhandene bleiben bis zum Ablauf. Höchstens 200 Meldungen je Gerät und Minute (Geräte liefern den Rest später); ein Gerät meldet den Kanal
+zur Zeit der Wiedergabe, aber nur einen, den es wirklich hatte – nie einen fremden; eine CSV
+enthält die neuesten 100 000 Zeilen. Größe: etwa 250 Byte je Wiedergabe.
 
 **Aufrufsystem (seit 0.83):** Warteschlange im Durchsage-Pult, Aufruf an ein **Ziel** (Raum/Schalter) am Bildschirm
 (Baustein **„Aufruf (Wartezimmer)“**, optional kurz als Vollbild) mit Gong und Sprachausgabe. Einrichten unter

@@ -4,7 +4,7 @@
 "use strict";
 Object.assign(TEXTE, {
   en: {
-    reiter: { uebersicht: "Overview", fernseher: "Channels", gruppen: "Groups", player: "Devices", einrichten: "+ New device", layout: "Layouts", quellen: "Data sources", live: "Overview", streams: "Collection", kategorien: "Topics", automatik: "Live videos", radio: "Radio stations", einspieler: "Clips", anzeige: "Display",
+    reiter: { uebersicht: "Overview", fernseher: "Channels", gruppen: "Groups", wiedergabe: "Playback", player: "Devices", einrichten: "+ New device", layout: "Layouts", quellen: "Data sources", live: "Overview", streams: "Collection", kategorien: "Topics", automatik: "Live videos", radio: "Radio stations", einspieler: "Clips", anzeige: "Display",
               video: "Rules", suche: "Live video search", verbindung: "Connection", medien: "Files", updates: "Updates", sicherung: "Backup",
               allgemein: "General", ha: "Home Assistant", benachrichtigung: "Notifications", zugang: "Accounts & access", leistung: "Performance", zustand: "Health", pult: "Announcement panel", durchsage: "Announcement", notfall: "Emergency", einstellungen: "Settings", protokoll: "Log", ki: "AI assistants", fern: "Remote sites", galerie: "Galleries", speicher: "Storage", speicherorte: "Storage locations" },
     pu: { titel: "Announcement panel", text: "A separate page, e.g. for the reception: only messages and announcements to chosen channels – no settings. Address:",
@@ -238,6 +238,15 @@ Object.assign(TEXTE, {
           unverschluesselt: "These programs connect unencrypted in your home network (like the panel) – use them only in a trusted network. Encrypted: Claude Desktop or SSH (see guide).",
           vscodeWin: "Windows PowerShell swallows quotes – there, better copy the entry into mcp.json:",
           kopieren: "Copy", kopiert: "Copied", anleitung: "Guide (also connecting via SSH)" },
+    wg: { text: "What played how often and for how long: playlist entries, files in the video window and clips (no live videos, radio, announcements or calls). Devices in direct mode also deliver after a time offline.",
+          csv: "Download as CSV", gekuerzt: "The CSV is cut short: it holds the newest 100,000 rows – choose a narrower period for older ones.", von: "from", bis: "to", alleKanaele: "all channels", alleGruppen: "all groups", alleArten: "everything",
+          alleSchlagwoerter: "all tags", datei: "File (name)", zeigen: "Show",
+          arten: { playlist: "Playlist", video: "Video window", einspieler: "Clip" },
+          spDatei: "File", spArt: "Where", spAnzahl: "Plays", spDauer: "Total time", spVoll: "complete", spZuletzt: "last",
+          summe: (n, d) => `${n} plays of ${d} files`, keine: "Nothing played in this period.",
+          aus: "Playback reports are switched off – nothing new is added.", einschalten: "Switch on (Settings › System › Log)",
+          einstTitel: "Playback reports", einstText: "Records what played on the screens (Media › Playback). SignageCast deletes older entries by itself at night; they are not part of the backup.",
+          einstAn: "Playback reports on", tage: "Keep (days)", lief: (n) => n === 1 ? "played once in the last 30 days" : `played ${n} times in the last 30 days` },
     ar: { titel: "Calling (waiting room)", text: "Keep a queue in the announcement panel and call patients or customers to a room or counter – on the screen (element “Calling”, optionally briefly full screen) with chime and speech. Panel accounts with the right “Calling” may use it (Accounts & access).",
           an: "Calling system on", anzeige: "Show on screen", anzeigen: { nummer: "the number only", nachname: "surname with title", voll: "the full name" },
           anzeigeText: "Also applies to speech. With “the number only” no name leaves the panel; a name is then only for the staff.",
@@ -476,6 +485,7 @@ Object.assign(TEXTE, {
       ar_name: "Name: at most 60 characters, title Ms, Mr or none", ar_ziel: "Unknown destination – please choose one from the list",
       ar_unbekannt: "This entry does not exist (any more)", ar_viele: "At most {n} entries in the queue", ar_leer: "Please give a number or a name",
       ar_kanal: "No (allowed) channel is set for this destination",
+      wg_zeitraum: "Period: date as YYYY-MM-DD", wg_filter: "Playback report filters: text only",
       gr_name: "Name of the group: 1–40 characters", gr_doppelt: "A group with this name already exists",
       gr_viele: "At most {n} groups", gr_unbekannt: "This group does not exist (any more)",
       gr_kanal: "Unknown channel {k} (at most 100 channels per group)", gr_leer: "The chosen groups contain no channel",

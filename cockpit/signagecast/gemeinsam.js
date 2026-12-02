@@ -96,7 +96,7 @@ const mitOrte = (f) => async (i) => {
 // Die Einstellungen stehen getrennt am Ende und öffnen eine Kachelseite (KACHELN); Durchsage und Notfall sind Knöpfe im Kopf.
 // Die Kennungen der Seiten (#fernseher = Kanäle, #automatik = Einstellungen → Live-Videos …) bleiben gleich, alte leitet ALT weiter.
 const BEREICHE = [["uebersicht", ["uebersicht"]], ["fernseher", ["fernseher", "gruppen"]], ["player", ["player"]], ["layout", ["layout"]],
-                  ["quellen", ["quellen"]], ["medien", ["medien", "galerie", "einspieler"]], ["live", ["streams", "kategorien"]],
+                  ["quellen", ["quellen"]], ["medien", ["medien", "galerie", "einspieler", "wiedergabe"]], ["live", ["streams", "kategorien"]],
                   ["radio", ["radio"]], ["einstellungen", ["einstellungen"]]];
 const NEBEN = ["durchsage", "notfall"];                                // Seiten ohne Menüpunkt (Knöpfe im Kopf)
 const UNTER = { einrichten: "player" };                               // Seiten unter einer anderen (seit 0.65: „+ Neues Gerät“ unter Geräte)
@@ -123,7 +123,7 @@ function reiterZeichnen() {
     nav.appendChild(k);
   }
   const anker = { benachrichtigung: "#get-notified-when-something-breaks", medien: "#own-pictures-and-videos-instead-of-or-between-live-cams",
-                  fernseher: "#show-something-different-at-night", gruppen: "#channel-groups-since-082", pult: "#announcements-from-the-reception",
+                  fernseher: "#show-something-different-at-night", gruppen: "#channel-groups-since-082", wiedergabe: "#playback-reports-since-084", pult: "#announcements-from-the-reception",
                   durchsage: "#announcements-from-the-reception", notfall: "#announcements-from-the-reception", galerie: "#show-a-folder-of-pictures-gallery-since-045",
                   speicherorte: "#pictures-and-files-from-a-nas-or-cloud-storage-locations-since-048",
                   streams: "#live-videos-overview-collection-automation-since-056",
@@ -216,7 +216,7 @@ function hinweiseZeichnen() {
 // Dateien im Browser-Cache). Alle 2 min die Version des Dienstes prüfen; ändert sie sich, Hinweis mit „Neu laden“ – kein
 // automatisches Neuladen, damit Eingaben nicht verloren gehen. Der Knopf holt die Dateien am Cache vorbei und lädt neu.
 let VERSION_START = null;
-const VERWALTUNG_DATEIEN = ["tv.css", "gruppen.js", "layout.js", "csvimport.js", "quellen.js", "speicherorte.js", "live.js", "tv.js", "index.html"];
+const VERWALTUNG_DATEIEN = ["tv.css", "gruppen.js", "wiedergabe.js", "layout.js", "csvimport.js", "quellen.js", "speicherorte.js", "live.js", "tv.js", "index.html"];
 function versionPruefen() {
   holen("/api/status").then((s) => {
     if (!s || !s.version) return;

@@ -645,7 +645,7 @@ class LiveVideos056(unittest.TestCase):
         self.assertLess(idx.index("live.js"), idx.index("tv.js"))          # live.js vor tv.js (SEITEN braucht die Funktionen)
         # seit 0.65 (UI-Regel): Live-Videos = Sammlung + Themen, Automatik ist eine Einstellungs-Kachel, Einspieler unter Medien
         self.assertIn('["live", ["streams", "kategorien"]]', tv)
-        self.assertIn('["medien", ["medien", "galerie", "einspieler"]]', tv)
+        self.assertIn('["medien", ["medien", "galerie", "einspieler", "wiedergabe"]]', tv)   # Wiedergabe seit 0.84
         self.assertIn('["automatik", ["automatik"]]', tv)
         self.assertIn('suche: "automatik", video: "automatik", live: "streams"', tv)
         for f in ("liveKopf", "streamsSeite", "kategorienSeite", "automatikSeite"):

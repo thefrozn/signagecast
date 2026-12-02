@@ -19,6 +19,7 @@ BEWUSST_OFFEN = {
     "tv_stil", "tv_fehlt",
     # Meldungen der TV-Seite an den Datendienst (nur 127.0.0.1:8080)
     "tv_m_strike", "tv_m_qualitaet", "tv_m_naechster", "tv_m_allgemein",
+    "tv_wiedergabe",                     # seit 0.84: Wiedergabebericht der Render-Kette (Kanal geprüft, Gerät „Videostream“)
     # Pult-/Webhook-Port: Kopplung neuer Geräte, Leistungstest, Anmeldeseiten, MCP-Kopplung per Einmal-Code
     "w_koppel_samsung", "w_koppel_tv", "w_tv_koppeln", "w_tv_koppeln_status", "w_test", "w_test_hls", "w_test_info",
     "w_test_ergebnis", "w_pult_seite", "w_pult_anmelden", "w_mcp_koppeln", "w_player_koppeln", "w_player_koppeln_status",

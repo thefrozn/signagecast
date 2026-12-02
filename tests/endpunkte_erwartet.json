@@ -1117,6 +1117,51 @@
    "typ": "application/json"
   }
  },
+ "get_wiedergabe": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "an",
+    "anzahl",
+    "bis",
+    "ms",
+    "ok",
+    "summen",
+    "tage",
+    "von"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "get_wiedergabe_datei": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "an",
+    "anzahl_30_tage",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "get_zeitzonen": {
   "mit": {
    "code": 200,
@@ -3022,6 +3067,28 @@
    "typ": "application/json"
   }
  },
+ "post_wiedergabe_csv": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "gekuerzt",
+    "id",
+    "name",
+    "ok",
+    "zeilen"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "tv_bild": {
   "mit": {
    "code": 404,
@@ -3280,6 +3347,17 @@
     "ok"
    ],
    "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_wiedergabe": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "angenommen",
+    "ok"
+   ],
+   "ok": true,
    "typ": "application/json"
   }
  },
@@ -4098,6 +4176,27 @@
    "typ": "application/json"
   }
  },
+ "w_player_wiedergabe": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "angenommen",
+    "gebremst",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "pause": 1,
+   "typ": "application/json"
+  }
+ },
  "w_pult_abmelden": {
   "mit": {
    "code": 200,
@@ -4452,6 +4551,25 @@
  },
  "w_unbekannt": {
   "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "w_wiedergabe_anzeige": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "angenommen",
+    "ok"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
    "code": 404,
    "felder": [
     "ok"

@@ -922,6 +922,18 @@ def w_apply_to_channel_group(a):
             "note": "" if a.get("preview") else "written to each channel – later changes per channel as usual"}
 
 
+# ---------- Wiedergabeberichte (seit 0.84) ----------
+def w_get_playback_report(a):
+    """Was wie oft lief – Summen je Datei (Playlist-Einträge, Dateien im Videofenster, Einspieler; nie Live-Videos, Radio,
+    Durchsagen, Aufrufe)."""
+    q = {k2: a[k1] for k1, k2 in (("from", "von"), ("to", "bis"), ("tv", "kanal"), ("group", "gruppe"), ("file", "datei"),
+                                    ("tag", "schlagwort"), ("kind", "art")) if a.get(k1)}
+    d = get("/api/wiedergabe", **q)
+    return {"on": d["an"], "keep_days": d["tage"], "plays": d["anzahl"],
+            "files": [{"file": x["datei"], "name": x["name"], "kind": x["art"], "plays": x["anzahl"], "seconds": x["dauer_s"],
+                       "complete": x["vollstaendig"], "tags": x.get("schlagwoerter", [])} for x in d["summen"][:int(a.get("limit") or 200)]]}
+
+
 # ---------- Aufrufsystem (seit 0.83) ----------
 # Listen NIE mit Namen (Datenschutz). Namen anlegen geht nur über die REST-API (Praxissoftware mit Token) – die Felder
 # name/salutation stehen in NUR_API und sind für MCP-Assistenten weder sichtbar noch erlaubt.
@@ -1132,6 +1144,11 @@ WERKZEUGE = {
     "accept_device": (w_accept_device, "Accept a waiting device with the 6-digit code shown on its screen (ask the user for it), "
                       "give it a name and the TV id (channel) it should show.", schema({"code": S, "name": S, "tv": S}, ["code", "name"]), True),
     "get_log": (w_get_log, "Change log (who changed what and when).", schema({"limit": I}), False),
+    "get_playback_report": (w_get_playback_report, "Since 0.84: playback report – how often and how long each file (playlist entries, "
+                            "files in the video window, clips) played: from/to (YYYY-MM-DD, default the last 30 days), tv, group (channel "
+                            "group id), file (part of the name or file id), tag, kind (playlist, video, clip = einspieler), limit. Read only.",
+                            schema({"from": S, "to": S, "tv": S, "group": S, "file": S, "tag": S,
+                                    "kind": {"type": "string", "enum": ["playlist", "video", "einspieler"]}, "limit": I}), False),
     "list_calls": (w_list_calls, "Since 0.83: calling system for practices – destinations (rooms/counters) and the queue WITHOUT names "
                    "(number, destination, status). Names are never available here.", schema({}), False),
     "create_call": (w_create_call, "Since 0.83: add an entry to the calling queue with a number (and destination); call_now = call it at once "
