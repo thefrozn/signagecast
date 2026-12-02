@@ -382,6 +382,201 @@ class Testquelle(unittest.TestCase):
         self.assertIn('TESTORDNER=$ROOTDIR; [ -n "$KOMPAKT" ] && TESTORDNER=$DATEN/.system', s)
 
 
+class Pruefung086(unittest.TestCase):
+    """Funde der unabhängigen Prüfung vor dem Release 0.86 – jeder Test schlägt mit dem Code davor fehl."""
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.daten = os.path.join(self.t.name, "daten")
+        os.makedirs(os.path.join(self.daten, "config"))
+        self.p = mock.patch.multiple(KW, DATEN=self.daten, CONFIG=os.path.join(self.daten, "config"),
+                                     STAENDE=os.path.join(self.daten, ".staende"), ROOT_UID=os.getuid(),
+                                     STAND=os.path.join(BASIS, "werkzeug", "stand.py"))
+        self.p.start()
+        sys.path.insert(0, os.path.join(BASIS, "werkzeug"))
+        try:
+            import sicher_schreiben
+            self.SS = sicher_schreiben
+        except ImportError:                                             # Code vor 0.86 (Gegenprobe)
+            self.SS = None
+
+    def tearDown(self):
+        self.p.stop()
+        self.t.cleanup()
+
+    # --- kritisch: installieren.sh schrieb als root durch Links im Ordner des Dienst-Benutzers
+    def test_sicher_schreiben_folgt_keinem_link(self):
+        self.assertIsNotNone(self.SS, "werkzeug/sicher_schreiben.py fehlt")
+        opfer = os.path.join(self.t.name, "passwd")
+        open(opfer, "w").write("root:x:0:0\n")
+        os.chmod(opfer, 0o644)
+        ziel = os.path.join(self.daten, "config", "mediamtx.yml")
+        os.symlink(opfer, ziel)
+        with self.assertRaises(OSError):
+            self.SS.lesen(ziel)                                         # liest nicht durch den Link
+        with self.assertRaises(OSError):
+            self.SS.rechte(ziel, 0o600)                                 # ändert nicht das Ziel des Links
+        self.SS.schreiben(ziel, 0o600, b"neu")                          # ersetzt den Link
+        self.assertEqual(open(opfer).read(), "root:x:0:0\n")
+        self.assertEqual(oct(os.stat(opfer).st_mode & 0o777), "0o644")
+        self.assertFalse(os.path.islink(ziel))
+        self.assertEqual((open(ziel).read(), oct(os.stat(ziel).st_mode & 0o777)), ("neu", "0o600"))
+
+    def test_sicher_schreiben_nur_im_ordner_des_dienstes(self):
+        self.assertIsNotNone(self.SS, "werkzeug/sicher_schreiben.py fehlt")
+        fremd = os.path.join(self.t.name, "fremd")
+        os.makedirs(fremd)
+        with mock.patch.object(self.SS, "besitzer", return_value=(os.getuid() + 1, os.getgid())), self.assertRaises(SystemExit):
+            self.SS.schreiben(os.path.join(fremd, "umgebung"), 0o600, b"x")   # z. B. config -> /etc
+        self.assertEqual(os.listdir(fremd), [])
+        fifo = os.path.join(self.daten, "config", "rohr")
+        os.mkfifo(fifo)
+        with self.assertRaises(OSError):
+            self.SS.lesen(fifo)                                          # keine Pipe (blockierte das Update)
+
+    def test_installieren_schreibt_nie_per_pfad_in_etc_signagecast(self):
+        s = open(os.path.join(BASIS, "installieren.sh"), encoding="utf-8").read()
+        for muster in ("> /etc/signagecast/", "chown signagecast:signagecast /etc/signagecast/", "chmod 600 /etc/signagecast/",
+                       "touch /etc/signagecast/"):
+            self.assertNotIn(muster, s)
+        self.assertIn("sicher_schreiben.py", s)
+
+    # --- kritisch: erster Start kopierte als root in einen Ordner, in dem der Dienst-Benutzer Links legen kann
+    def lauf_attrappe(self, blkid="ext4"):
+        aufrufe = []
+
+        def lauf(*b, **k):
+            aufrufe.append(b[0])
+            out = blkid if b[0] == "blkid" else ""
+            return subprocess.CompletedProcess(list(b), 0, out, "")
+        return aufrufe, lauf
+
+    def test_vorlage_nur_nach_dem_formatieren(self):
+        os.mkdir(os.path.join(self.daten, ".system"), 0o700)
+        open(os.path.join(self.daten, ".system", "gefuellt"), "w").write("x")
+        os.rmdir(os.path.join(self.daten, "config"))                    # der Dienst-Benutzer hat config gelöscht …
+        os.symlink("/etc/passwd", os.path.join(self.daten, "hdmi-start"))   # … und einen Link hingelegt
+        aufrufe, lauf = self.lauf_attrappe()
+        echt = os.path.exists
+        with mock.patch.object(KW, "lauf", lauf), mock.patch.object(KW.os.path, "exists", lambda p: p == "/dev/x7" or echt(p)):
+            KW.datenpartition("/dev/x")
+        self.assertNotIn("cp", aufrufe)
+        self.assertNotIn("mkfs.ext4", aufrufe)
+
+    def test_ohne_marke_neu_formatieren_dann_fuellen(self):
+        aufrufe, lauf = self.lauf_attrappe()
+        echt = os.path.exists
+        with mock.patch.object(KW, "lauf", lauf), mock.patch.object(KW.os.path, "exists", lambda p: p == "/dev/x7" or echt(p)), \
+                mock.patch.object(KW, "VORLAGE", self.daten), mock.patch.object(KW.os, "chown"):
+            KW.datenpartition("/dev/x")
+        self.assertLess(aufrufe.index("mkfs.ext4"), aufrufe.index("cp"))
+        self.assertTrue(os.path.exists(os.path.join(self.daten, ".system", "gefuellt")))
+
+    # --- mittel: root las aktualisierung.json über den Pfad (Pipe/Link hielt den Start auf)
+    def test_start_haengt_nicht_an_einer_pipe(self):
+        import threading
+        os.mkfifo(os.path.join(self.daten, "aktualisierung.json"))
+        th = threading.Thread(target=KW.ab_auswerten, args=(KW.System(), "/dev/x", 5), daemon=True)
+        th.start()
+        th.join(5)
+        self.assertFalse(th.is_alive())
+
+    def test_partitionen_in_einem_schritt(self):
+        import shutil
+        sf = shutil.which("sfdisk") or ("/sbin/sfdisk" if os.path.exists("/sbin/sfdisk") else None)
+        if not sf:
+            self.skipTest("sfdisk fehlt")
+        img = os.path.join(self.t.name, "karte.img")
+        with open(img, "wb") as f:
+            f.truncate(6660 * 2 ** 20)
+        subprocess.run([sf, "-q", img], input="label: dos\nstart=2048, size=512MiB, type=c\nsize=512MiB, type=c\nsize=512MiB, type=c\n"
+                       "type=5\nsize=5120MiB, type=83\n", text=True, check=True)
+        with open(img, "r+b") as f:
+            f.truncate(16 * 2 ** 30)
+        schreiben = []
+
+        def lauf(*b, eingabe=None, pruefen=True, **k):
+            b = list(b)
+            if b[0] in ("partx", "udevadm"):
+                return subprocess.CompletedProcess(b, 0, "", "")
+            b[0] = sf
+            if eingabe is not None:
+                schreiben.append(b)
+            return subprocess.run(b, input=eingabe, capture_output=True, text=True, check=pruefen)
+        with mock.patch.object(KW, "lauf", lauf):
+            KW.partitionen_anlegen(img)
+            KW.partitionen_anlegen(img)                                 # zweites Mal: nichts
+        self.assertEqual(len(schreiben), 1)                             # Tabelle in EINEM Schritt (Stromausfall: ganz oder gar nicht)
+        teile = subprocess.run([sf, "-d", img], capture_output=True, text=True).stdout
+        self.assertIn("img7 :", teile)
+        self.assertNotIn("img8 :", teile)
+
+    # --- mittel: unterbrochener erster Start gab ein neues, auf 19090 ungültiges Passwort
+    def test_startpasswort_bleibt_nach_unterbrechung(self):
+        sy = KW.System()
+        sy.schreiben("startpasswort", "AbcdEfghJkmn23")
+        gesetzt = []
+        with mock.patch.object(KW, "lauf", lambda *b, eingabe=None, **k: gesetzt.append(eingabe)), \
+                mock.patch.object(KW, "shadow_eintrag", return_value="x"), mock.patch.object(KW, "shadow_sichern"):
+            KW.startpasswort(sy)
+        self.assertEqual(gesetzt[0], "tvadmin:AbcdEfghJkmn23\n")
+        self.assertEqual(gesetzt[1], "AbcdEfghJkmn23")                  # derselbe für den Zugang auf 19090
+
+    # --- mittel: Wiederherstellen misslang, die alte Seite blieb fest eingetragen
+    def test_wiederherstellen_misslungen_zurueck_zur_vorigen_seite(self):
+        os.mkdir(KW.STAENDE, 0o700)
+        sy = KW.System()
+        sy.schreiben("ab.json", json.dumps({"phase": "zurueck_angefordert", "von": 6, "nach": 5, "stand": "gibt-es-nicht",
+                                            "version_nach": "0.86.0"}))
+        echt = KW.lauf
+        neustart = []
+        with mock.patch.object(KW, "autoboot_setzen") as ab, mock.patch.object(KW, "status"), \
+                mock.patch.object(KW, "lauf", lambda *b, **k: neustart.append(b) if b[0] == "systemctl" else echt(*b, **k)):
+            KW.ab_auswerten(sy, "/dev/x", 6)
+        ab.assert_called_once_with("/dev/x", 5, 6)
+        self.assertEqual(neustart, [("systemctl", "reboot")])
+
+    # --- klein: autoboot.txt nach Stromausfall falsch/fehlt, p1 vor „ok“, Hinweis bei fehlendem tryboot
+    def test_autoboot_passend_zum_zustand(self):
+        sy = KW.System()
+        sy.schreiben("ab.json", json.dumps({"phase": "ok", "von": 5, "nach": 6}))
+        neustart = []
+        with mock.patch.object(KW, "autoboot", return_value={}), mock.patch.object(KW, "autoboot_setzen") as ab, \
+                mock.patch.object(KW, "lauf", lambda *b, **k: neustart.append(b)):
+            KW.ab_auswerten(sy, "/dev/x", 5)                            # gestartet ist die alte Seite, bestätigt die neue
+        ab.assert_called_once_with("/dev/x", 6, 5)
+        self.assertEqual(neustart, [("systemctl", "reboot")])
+        q = open(os.path.join(BASIS, "kompakt", "kompakt.py"), encoding="utf-8").read()
+        b = q[q.index("def bestaetigen"):]
+        self.assertLess(b.index("p1_auffrischen(platte"), b.index('ab.update(phase="ok"'))
+
+    def test_hinweis_wenn_tryboot_nie_startete(self):
+        os.mkdir(KW.STAENDE, 0o700)
+        open(os.path.join(self.daten, "notiz"), "w").write("x")
+        r = subprocess.run([sys.executable, "-I", KW.STAND, "anlegen", KW.STAENDE, "0.86.0", "--daten", self.daten, "--etc",
+                            KW.CONFIG], capture_output=True, text=True)
+        sy = KW.System()
+        sy.schreiben("ab.json", json.dumps({"phase": "probe", "von": 5, "nach": 6, "stand": r.stdout.strip(), "version_nach": "9"}))
+        with mock.patch.object(KW, "status") as st:
+            KW.ab_auswerten(sy, "/dev/x", 5)
+        self.assertIn("EEPROM", st.call_args[0][3])
+
+    def test_datenpartition_noexec_und_dienste_nur_mit_ihr(self):
+        q = open(os.path.join(BASIS, "kompakt", "kompakt.py"), encoding="utf-8").read()
+        self.assertIn('"noatime,nosuid,nodev,noexec"', q)
+        for d in ("signagecast.conf", "signagecast-hdmi.conf", "signagecast-mediamtx.conf", "signagecast-kompakt.service",
+                  "signagecast-kompakt-ab.service"):
+            self.assertIn("ConditionPathIsMountPoint=/var/lib/signagecast", open(os.path.join(BASIS, "kompakt", d)).read(), d)
+
+    # --- mittel: Streammodus wirkte auch auf LXC/ISO/Docker (z. B. nach Einspielen einer Sicherung vom Pi)
+    def test_streammodus_nur_auf_dem_kompakt_image(self):
+        with mock.patch.object(KOMPAKT, "aktiv", return_value=False):
+            self.assertTrue(KOMPAKT.streammodus({"streammodus": False}))
+        with mock.patch.object(KOMPAKT, "aktiv", return_value=True):
+            self.assertFalse(KOMPAKT.streammodus({"streammodus": False}))
+            self.assertTrue(KOMPAKT.streammodus({"streammodus": True}))
+        self.assertIn("PL.STREAMMODUS = lambda: KOMPAKT.streammodus(einst())", open(os.path.join(BASIS, "app", "dienst.py")).read())
+
+
 class Skripte(unittest.TestCase):
     def lies(self, *p):
         return open(os.path.join(BASIS, *p), encoding="utf-8").read()

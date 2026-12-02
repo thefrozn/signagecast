@@ -74,6 +74,12 @@ def plan_merken():
         pass
 
 
+def streammodus(e):
+    """Darf ein Gerät den Stream nehmen? Die Einstellung „Streammodus“ gilt nur auf dem Kompakt-Image – eine von dort
+    eingespielte Sicherung (streammodus: false) ändert auf LXC, ISO und Docker nichts."""
+    return bool(e.get("streammodus", True)) or not aktiv()
+
+
 def hostname_ok(name):
     return isinstance(name, str) and len(name) <= 63 and bool(HOSTNAME.fullmatch(name))
 

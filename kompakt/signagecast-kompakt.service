@@ -3,6 +3,7 @@ Description=SignageCast Kompakt-Image – Startbildschirm am HDMI, Hotspot ohne 
 After=signagecast-kompakt-start.service NetworkManager.service
 Requires=signagecast-kompakt-start.service
 ConditionPathExists=/usr/lib/signagecast-kompakt/kompakt
+ConditionPathIsMountPoint=/var/lib/signagecast
 
 [Service]
 ExecStart=/usr/bin/python3 -I /opt/signagecast/kompakt/kompakt.py waechter

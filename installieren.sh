@@ -98,8 +98,8 @@ fi
 install -d -o signagecast -g signagecast -m 750 /var/lib/signagecast
 install -d -o signagecast -g signagecast -m 700 /etc/signagecast
 if [ "$PORT" != 8888 ] || [ -f /etc/signagecast/umgebung ]; then
-  echo "SC_STREAM_PORT=$PORT" > /etc/signagecast/umgebung
-  chown signagecast:signagecast /etc/signagecast/umgebung && chmod 600 /etc/signagecast/umgebung
+  # seit 0.86 über sicher_schreiben.py: der Ordner gehört dem Dienst-Benutzer – nie einem Link dort folgen
+  echo "SC_STREAM_PORT=$PORT" | python3 -I "$QUELLE/werkzeug/sicher_schreiben.py" schreiben /etc/signagecast/umgebung 600
 fi
 chown -R signagecast:signagecast /etc/signagecast /var/lib/signagecast
 
@@ -134,10 +134,11 @@ mv /opt/signagecast.neu /opt/signagecast
 # MCP-Schnittstelle (seit 0.39): ein KI-Assistent startet sie per SSH – ssh <benutzer>@<host> signagecast-mcp
 printf '#!/bin/sh\nexec python3 /opt/signagecast/app/mcp.py "$@"\n' > /usr/local/bin/signagecast-mcp && chmod 755 /usr/local/bin/signagecast-mcp
 # Startfassung mit einem Pfad "tv"; der Datendienst schreibt danach die Pfade aller Fernseher hinein
-if [ ! -f /etc/signagecast/mediamtx.yml ] || grep -q "runOnDemand: /usr/local/bin\|{ABSCHALTEN}" /etc/signagecast/mediamtx.yml; then
-  sed "s#{PFADE}#  tv:\n    runOnDemand: /opt/signagecast/render/tv-render.sh#" /opt/signagecast/render/mediamtx.yml > /etc/signagecast/mediamtx.yml
+SICHER="python3 -I $QUELLE/werkzeug/sicher_schreiben.py"      # seit 0.86: kein Link im Ordner des Dienstes wird verfolgt
+if ! $SICHER lesen /etc/signagecast/mediamtx.yml >/dev/null || $SICHER lesen /etc/signagecast/mediamtx.yml | grep -q "runOnDemand: /usr/local/bin\|{ABSCHALTEN}"; then
+  sed "s#{PFADE}#  tv:\n    runOnDemand: /opt/signagecast/render/tv-render.sh#" /opt/signagecast/render/mediamtx.yml | $SICHER schreiben /etc/signagecast/mediamtx.yml 600
 fi
-chown signagecast:signagecast /etc/signagecast/mediamtx.yml && chmod 600 /etc/signagecast/mediamtx.yml
+$SICHER rechte /etc/signagecast/mediamtx.yml 600
 
 echo "== Cockpit-Erweiterung"
 rm -rf /usr/share/cockpit/signagecast && cp -r "$QUELLE/cockpit/signagecast" /usr/share/cockpit/signagecast
@@ -209,7 +210,7 @@ if [ "$HDMI" = 1 ] && [ "$UMGEBUNG" = none ]; then
   mkdir -p /etc/systemd/system/seatd.service.d
   printf '[Service]\nExecStart=\nExecStart=%s -g video\n' "$(command -v seatd)" > /etc/systemd/system/seatd.service.d/signagecast.conf
   install -m 644 /opt/signagecast/render/signagecast-hdmi.service /etc/systemd/system/signagecast-hdmi.service
-  touch /etc/signagecast/hdmi
+  [ -f /etc/signagecast/hdmi ] && [ ! -L /etc/signagecast/hdmi ] || printf '' | $SICHER schreiben /etc/signagecast/hdmi 644
 fi
 # Kompakt-Image für den Pi (seit 0.86, Marke legt kompakt/bauen.sh an): Start (Modell, Datenpartition, A/B), Wächter
 # (Startbildschirm am HDMI, Hotspot, Passwort-Datei) und Bestätigung einer neuen Systempartition; dazu Vorrang für die

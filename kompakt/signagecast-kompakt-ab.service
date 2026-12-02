@@ -3,6 +3,7 @@ Description=SignageCast Kompakt-Image – neue Systempartition nach einem Update
 After=signagecast.service signagecast-hdmi.service signagecast-kompakt-start.service
 Requires=signagecast-kompakt-start.service
 ConditionPathExists=/usr/lib/signagecast-kompakt/kompakt
+ConditionPathIsMountPoint=/var/lib/signagecast
 
 [Service]
 Type=oneshot

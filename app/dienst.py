@@ -17,6 +17,7 @@ import wiedergabe as WG
 import datenbank as DB
 import hardware as HW
 import player as PL
+import kompakt as KOMPAKT
 from kern import NETZ, PultServer, Server, einst, qn, streams, zustand   # noqa: E402
 from tvseite import ha_schleife, kalender_schleife, unwetter_schleife, verlauf_ha_schleife, wetter_schleife, zeit_schleife, zeitzone_setzen   # noqa: E402
 from kette import ausgabe_schleife, kette_laeuft, ohne_grafik, render_schreiben   # noqa: E402
@@ -50,7 +51,9 @@ def main():
     datenbank_start()
     render_schreiben(einst())
     zeitzone_setzen()
-    PL.STREAMMODUS = lambda: einst().get("streammodus", True)     # seit 0.86 (aus: alle Geräte im Direktmodus)
+    # seit 0.86 (aus: alle Geräte im Direktmodus) – nur auf dem Kompakt-Image; eine von dort eingespielte Sicherung ändert
+    # auf LXC/ISO/Docker nichts
+    PL.STREAMMODUS = lambda: KOMPAKT.streammodus(einst())
     PL.hdmi_erststart([t["id"] for t in einst()["fernseher"]], "Dieser Rechner (HDMI)" if einst().get("sprache") != "en" else "This computer (HDMI)")
     try:
         n = streams.einsortieren()                # seit 0.37: nach dem Update alte Funde gleich in ihre Kategorien

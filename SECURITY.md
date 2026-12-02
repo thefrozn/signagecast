@@ -68,6 +68,9 @@ have made root install an older (genuinely signed) version, or – with a link t
 file's content to an address of their choice. Since 0.86 these files are read only from a folder that belongs to root
 (`/var/lib/signagecast-aktualisierung`, on the compact image `/var/lib/signagecast/.system`), only as plain files of root
 (no link) and only in a fixed form (`vX.Y.Z`, `http(s)://…`) – `werkzeug/testquelle.py`. Found during the work on 0.86.
+Likewise `installieren.sh` wrote and `chown`ed files in `/etc/signagecast` following links (a link `mediamtx.yml →
+/etc/passwd` gave root with the next update); since 0.86 it writes there only through `werkzeug/sicher_schreiben.py`
+(directory handle, `O_NOFOLLOW`, new file then rename, the folder must belong to the service user).
 
 ## Compact image (since 0.86)
 
@@ -92,7 +95,9 @@ vorher die JSON-Dateien). In Sicherungen nur *mit Zugangsdaten*; die alten Datei
 **Root-Werkzeug (seit 0.86):** Die Testdateien `update-quelle` und `update-tag` liest `aktualisieren.sh` (root) nur noch
 aus einem Ordner von root, nur als echte Datei von root und nur in fester Form. Bis 0.85 lagen sie in `/etc/signagecast`
 (gehört dem Dienst-Benutzer) – wer ihn übernommen hatte, konnte root eine ältere signierte Version installieren lassen
-oder per Link root-Dateien nach außen schicken. **Kompakt-Image:** Startpasswort entsteht erst am Gerät und steht nur
+oder per Link root-Dateien nach außen schicken. Ebenso schrieb `installieren.sh` bei jedem Update als root in
+`/etc/signagecast` und änderte Besitzer, wobei es Links folgte (Link `mediamtx.yml → /etc/passwd` = root beim nächsten
+Update); seit 0.86 nur noch über `werkzeug/sicher_schreiben.py`. **Kompakt-Image:** Startpasswort entsteht erst am Gerät und steht nur
 bis zur Änderung am HDMI; Systempartitionen schreibgeschützt; Einrichtungsseite nur, solange der Hotspot läuft.
 
 **Unterstützte Versionen:** nur die **neueste Version**. Aktualisieren unter *Einstellungen › System › Updates* (ein Klick

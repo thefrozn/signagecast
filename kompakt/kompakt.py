@@ -250,13 +250,16 @@ def p1_auffrischen(platte, kennung, wurzel):
     lauf("mount", "-o", "ro", teil(platte, BOOT[wurzel]), quelle)
     try:
         with P1(platte) as p1:
-            for n in os.listdir(p1):
-                if n not in ("autoboot.txt",):
-                    p = os.path.join(p1, n)
-                    shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.unlink(p)
+            # erst überschreiben, dann Überzähliges löschen: ein Stromausfall mittendrin lässt einen startbaren Satz zurück
             for n in os.listdir(quelle):
                 q = os.path.join(quelle, n)
-                (shutil.copytree if os.path.isdir(q) else shutil.copy2)(q, os.path.join(p1, n))
+                if os.path.isdir(q):
+                    shutil.copytree(q, os.path.join(p1, n), dirs_exist_ok=True)
+                else:
+                    shutil.copy2(q, os.path.join(p1, n))
+            for n in set(os.listdir(p1)) - set(os.listdir(quelle)) - {"autoboot.txt"}:
+                p = os.path.join(p1, n)
+                shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.unlink(p)
             cmd = os.path.join(p1, "cmdline.txt")
             if os.path.exists(cmd) and kennung:
                 t = re.sub(r"root=PARTUUID=[0-9a-f]{8}-0\d", f"root=PARTUUID={kennung}-0{wurzel}", open(cmd).read())
@@ -318,35 +321,74 @@ def meldung_zu_klein(grund):
 
 
 # ---------- erster Start ----------
+GEFUELLT = ".system/gefuellt"                # Marke: Datenpartition frisch formatiert und aus der Vorlage gefüllt
+
+
+def partitionen_anlegen(platte):
+    """p6 (System B, leer) und p7 (Daten bis zum Ende der Karte) in EINEM Schreibvorgang der Tabelle anlegen – ein
+    Stromausfall lässt sie also entweder ganz oder gar nicht zurück. sfdisk statt parted: das System läuft aus p5 (in der
+    erweiterten Partition) – nur die Tabelle ändern und dem Kernel die neuen Partitionen einzeln melden (partx)."""
+    alt = lauf("sfdisk", "-d", platte).stdout
+    zeilen = alt.splitlines()
+    if any(re.search(r"\D7 : ", z) for z in zeilen):
+        return
+    if any(re.search(r"\D6 : ", z) for z in zeilen):                # aus einer älteren, halben Einteilung: weg damit
+        zeilen = [z for z in zeilen if not re.search(r"\D6 : ", z)]
+    neu = []
+    for z in zeilen:
+        if re.search(r"\D4 : ", z):                                  # erweiterte Partition bis zum Ende der Karte
+            z = re.sub(r"size= *\d+, *", "", z)
+        neu.append(z)
+    neu += [f"size={ROOT_MB}MiB, type=83", "type=83"]
+    lauf("sfdisk", "-q", "--no-reread", "--no-tell-kernel", "--force", platte, eingabe="\n".join(neu) + "\n")
+    lauf("partx", "-u", "--nr", "4", platte, pruefen=False)
+    lauf("partx", "-a", "--nr", "6:7", platte, pruefen=False)
+    lauf("udevadm", "settle", pruefen=False)
+
+
 def datenpartition(platte):
-    """Beim ersten Start p6 (System B, leer) und p7 (Daten bis zum Ende der Karte) anlegen, p7 formatieren und aus der
-    Vorlage füllen. Danach nur einhängen."""
+    """Beim ersten Start p6 und p7 anlegen, p7 formatieren und aus der Vorlage füllen; danach nur einhängen. Gefüllt wird
+    NUR direkt nach dem Formatieren (leeres Dateisystem, noch nie dem Dienst-Benutzer gehört) – nie in einen Ordner, in
+    dem der Dienst-Benutzer Links hinterlassen könnte. Fehlt die Marke (Stromausfall beim ersten Füllen), wird neu
+    formatiert: es gibt dann noch keine Daten."""
     p7 = teil(platte, 7)
     if not os.path.exists(p7):
         log("erster Start: System B und Datenpartition anlegen")
-        # sfdisk statt parted: das System läuft aus p5 (in der erweiterten Partition) – nur die Tabelle ändern, dem Kernel
-        # die neuen Partitionen einzeln melden (partx), nichts neu einlesen
-        lauf("sfdisk", "-q", "--no-reread", "--no-tell-kernel", "--force", "-N", "4", platte, eingabe=", +\n")
-        lauf("sfdisk", "-q", "--no-reread", "--no-tell-kernel", "--force", "--append", platte, eingabe=f"size={ROOT_MB}MiB, type=83\n")
-        lauf("sfdisk", "-q", "--no-reread", "--no-tell-kernel", "--force", "--append", platte, eingabe="type=83\n")
-        lauf("partx", "-u", "--nr", "4", platte, pruefen=False)
-        lauf("partx", "-a", "--nr", "6:7", platte)
-        lauf("udevadm", "settle", pruefen=False)
+        partitionen_anlegen(platte)
         for _ in range(50):
             if os.path.exists(p7):
                 break
             time.sleep(0.2)
-        # 4-KB-Blöcke, wenige Inodes reichen nicht für viele kleine Galeriebilder – Standard von mke2fs (16 KB je Inode)
-        lauf("mkfs.ext4", "-q", "-F", "-L", "SCDATEN", "-m", "1", p7)
-    if not os.path.ismount(DATEN):
-        os.makedirs(DATEN, exist_ok=True)
-        lauf("mount", "-o", "noatime,nosuid,nodev", p7, DATEN)
-    if not os.path.exists(os.path.join(DATEN, "config")):
-        log("Datenpartition aus der Vorlage füllen")
-        lauf("cp", "-a", VORLAGE + "/.", DATEN + "/")
-        st = os.stat(VORLAGE)
-        os.chown(DATEN, st.st_uid, st.st_gid)
-        os.chmod(DATEN, 0o750)
+    if os.path.ismount(DATEN):
+        lauf("umount", DATEN, pruefen=False)
+    os.makedirs(DATEN, exist_ok=True)
+    formatiert = lauf("blkid", "-o", "value", "-s", "TYPE", p7, pruefen=False).stdout.strip() == "ext4"
+    if formatiert:
+        lauf("mount", "-o", "noatime,nosuid,nodev,noexec", p7, DATEN)
+        try:
+            st = os.stat(os.path.join(DATEN, GEFUELLT), follow_symlinks=False)
+            gefuellt = st.st_uid == ROOT_UID and (st.st_mode & 0o170000) == 0o100000 \
+                and os.lstat(os.path.join(DATEN, ".system")).st_uid == ROOT_UID
+        except OSError:
+            gefuellt = False
+        if gefuellt:
+            return
+        log("Datenpartition nicht fertig gefüllt (erster Start unterbrochen) – neu formatieren")
+        lauf("umount", DATEN)
+    lauf("mkfs.ext4", "-q", "-F", "-L", "SCDATEN", "-m", "1", p7)
+    lauf("mount", "-o", "noatime,nosuid,nodev,noexec", p7, DATEN)
+    log("Datenpartition aus der Vorlage füllen")
+    lauf("cp", "-a", VORLAGE + "/.", DATEN + "/")                    # in ein frisch formatiertes, leeres Dateisystem
+    st = os.stat(VORLAGE)
+    os.chown(DATEN, st.st_uid, st.st_gid)
+    os.chmod(DATEN, 0o750)
+    os.makedirs(os.path.join(DATEN, ".system"), mode=0o700, exist_ok=True)
+    os.chmod(os.path.join(DATEN, ".system"), 0o700)
+    with open(os.path.join(DATEN, GEFUELLT), "w") as f:
+        f.write(time.strftime("%Y-%m-%d %H:%M:%S"))
+        f.flush()
+        os.fsync(f.fileno())
+    os.sync()
 
 
 def startpasswort(sy):
@@ -354,9 +396,13 @@ def startpasswort(sy):
     Image. Steht am HDMI-Ausgang, bis es geändert ist."""
     if sy.lesen("eingerichtet"):
         return
-    pw = "".join(secrets.choice(PW_ZEICHEN) for _ in range(14))
+    # erst das Passwort ablegen, dann setzen: unterbricht ein Stromausfall den ersten Start, nimmt der nächste dasselbe
+    # (sonst hätte der Zugang auf 19090 ein nie gezeigtes Passwort)
+    pw = (sy.lesen("startpasswort") or "").strip()
+    if len(pw) < 12 or any(c not in PW_ZEICHEN for c in pw):
+        pw = "".join(secrets.choice(PW_ZEICHEN) for _ in range(14))
+        sy.schreiben("startpasswort", pw)
     lauf("chpasswd", eingabe=f"tvadmin:{pw}\n")
-    sy.schreiben("startpasswort", pw)
     sy.schreiben("startpasswort.abdruck", shadow_eintrag("tvadmin"))
     py = ('import sys; sys.path.insert(0, "/opt/signagecast/app"); import konten\n'
           'if not konten.vorhanden(): konten.anlegen("tvadmin", sys.stdin.read(), start=True)')
@@ -460,26 +506,70 @@ def ab_auswerten(sy, platte, nr):
             ab.update(phase="zurueck", zeit=int(time.time()))
             sy.schreiben("ab.json", json.dumps(ab))
             if phase == "probe":
+                # Ohne Probe-Start (die neue Seite hat sich nie gemeldet) kann der Bootloader tryboot nicht (Pi 4 mit altem
+                # EEPROM) – sagen, statt nur „fehlgeschlagen“
+                hinweis = "" if ab.get("probe_gestartet") else (" – die neue Systempartition wurde nie gestartet: Bootloader "
+                                                                 "(EEPROM) des Pi aktualisieren (rpi-eeprom-update)")
                 status("signagecast", "signagecast", "zurueck", f"Update auf {ab.get('version_nach')} fehlgeschlagen – "
-                       f"Stand vor dem Update wiederhergestellt (Version {v}, Seite {seite(nr)})")
+                       f"Stand vor dem Update wiederhergestellt (Version {v}, Seite {seite(nr)}){hinweis}")
             else:
                 status("zurueck", "zurueck", "zurueck", f"Stand vor dem Update wiederhergestellt (Version {v}, Seite {seite(nr)})")
         except Exception as f:
             ab.update(phase="fehler", fehler=str(f)[:300])
             sy.schreiben("ab.json", json.dumps(ab))
-            status("zurueck", "zurueck", "fehler", f"Stand vor dem Update nicht wiederhergestellt: {f}")
+            if phase == "zurueck_angefordert":
+                # Wiederherstellen gewollt, aber die Daten ließen sich nicht zurückholen: die alte Version liefe auf den
+                # Daten der neuen – also wieder die Seite fest eintragen, von der wir kamen, und dorthin neu starten
+                status("zurueck", "zurueck", "fehler", f"Stand vor dem Update nicht wiederhergestellt ({f}) – zurück zu "
+                       f"Version {ab.get('version_nach')}")
+                autoboot_setzen(platte, ab.get("nach"), nr)
+                os.sync()
+                lauf("systemctl", "reboot", pruefen=False)
+            else:
+                status("zurueck", "zurueck", "fehler", f"Stand vor dem Update nicht wiederhergestellt: {f}")
         return
     if phase in ("probe",) and nr == ab.get("nach"):
+        ab["probe_gestartet"] = int(time.time())
+        sy.schreiben("ab.json", json.dumps(ab))
         log("neue Seite", seite(nr), "läuft zur Probe – bestätigt wird nach der Gesundheitsprüfung")
         return
+    # autoboot.txt passt zum Zustand? (FAT ist nicht stromausfallsicher: fehlt sie oder zeigt woandershin, neu schreiben)
+    fest = {"ok": ab.get("nach"), "zurueck": nr, "fehler": nr}.get(phase)
+    if fest in WURZEL.values():
+        try:
+            if autoboot(platte).get("all") != BOOT[fest]:
+                log("autoboot.txt passte nicht zum Zustand – neu geschrieben")
+                autoboot_setzen(platte, fest, andere(fest))
+                if fest != nr:                      # die bestätigte Seite ist eine andere: dorthin neu starten
+                    os.sync()
+                    lauf("systemctl", "reboot", pruefen=False)
+                    return
+        except Exception as f:
+            log("autoboot.txt nicht geprüft:", f)
     # unterbrochenes Update (Stromausfall beim Klonen/Installieren): die alte Seite läuft unverändert
+    st = datei_im_datenordner("aktualisierung.json")
+    if st.get("phase") == "laeuft":
+        status(st.get("aktion") or "signagecast", st.get("aktion") or "signagecast", "fehler",
+               "Update unterbrochen (Stromausfall oder Neustart) – es hat sich nichts geändert")
+
+
+def datei_im_datenordner(name):
+    """JSON-Datei des Dienstes als root lesen: über das Handle, kein Link, nur eine echte Datei, höchstens 64 KB, nie
+    blockierend (eine untergeschobene Pipe oder /dev/zero hielte sonst den Start auf)."""
+    import stat as st_
     try:
-        st = json.load(open(os.path.join(DATEN, "aktualisierung.json")))
-        if st.get("phase") == "laeuft":
-            status(st.get("aktion") or "signagecast", st.get("aktion") or "signagecast", "fehler",
-                   "Update unterbrochen (Stromausfall oder Neustart) – es hat sich nichts geändert")
+        dfd = os.open(DATEN, NUR_ROOT)
+        try:
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dfd)
+        finally:
+            os.close(dfd)
+        with os.fdopen(fd, "rb") as f:
+            if not st_.S_ISREG(os.fstat(f.fileno()).st_mode):
+                return {}
+            d = json.loads(f.read(65536) or b"{}")
+        return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
-        pass
+        return {}
 
 
 def bestaetigen():
@@ -496,14 +586,14 @@ def bestaetigen():
     while time.time() < bis:
         if gesund(ab.get("version_nach")):
             autoboot_setzen(platte, nr, andere(nr))
+            try:                                    # erst p1 (Pi 3, alte Bootloader), dann „ok“ – siehe ab_auswerten
+                p1_auffrischen(platte, kennung, nr)
+            except Exception as f:
+                log("p1 nicht aufgefrischt:", f)
             ab.update(phase="ok", zeit=int(time.time()))
             sy.schreiben("ab.json", json.dumps(ab))
             status(ab.get("aktion", "signagecast"), ab.get("aktion", "signagecast"), "ok",
                    ab.get("meldung_ok") or f"aktualisiert von {ab.get('version_von')} auf {ab.get('version_nach')} (Seite {seite(nr)})")
-            try:
-                p1_auffrischen(platte, kennung, nr)
-            except Exception as f:
-                log("p1 nicht aufgefrischt:", f)
             log("Seite", seite(nr), "fest eingetragen")
             return
         time.sleep(10)

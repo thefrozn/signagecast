@@ -34,6 +34,11 @@
   signed version or send a root-only file (via a link) to an address of their choice. Now only from a root-owned folder,
   only as plain root files, only in a fixed form ([SECURITY](SECURITY.md)). Found during this release; a test fails
   with the old code.
+- **Security:** on every update `installieren.sh` (root) wrote `umgebung`, `mediamtx.yml` and `hdmi` in `/etc/signagecast`
+  and changed their owner – following links there. Whoever had taken over the service user could have turned e.g.
+  `mediamtx.yml` into a link to `/etc/passwd` and become root with the next update. Now through
+  `werkzeug/sicher_schreiben.py` (directory handle, no links, new file then rename). Found by the independent review
+  before this release; a test fails with the old code.
 - `installieren.sh` also runs on arm64 and inside a system that is not running (`SC_CHROOT=1`, used for the image and
   for updates of the compact image).
 
