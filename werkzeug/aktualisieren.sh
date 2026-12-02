@@ -5,8 +5,10 @@
 #   system       alle System-Updates installieren (apt-get upgrade, Konfigurationen bleiben)
 #   sicherheit   nur Sicherheitsupdates (Quelle Debian-Security)
 #   signagecast  neueste Version holen – nur mit gültiger minisign-Signatur –, vorher Einstellungen sichern, danach
-#                prüfen, ob der Dienst läuft; sonst automatisch zurück zur vorigen Version
-#   zurueck      vorige Version wiederherstellen
+#                prüfen, ob der Dienst läuft; sonst automatisch zurück auf den Stand vor dem Update
+#   zurueck      „Stand vor dem Update wiederherstellen“ (seit 0.85): Programm UND Daten genau wie vor dem letzten
+#                Update (werkzeug/stand.py; den Stand legt installieren.sh vor jedem Update an). Downgrades gehen nur so –
+#                es gibt keine Rückwärts-Migrationen. Was nach dem Update geändert wurde, ist danach weg.
 #   tailscale    Tailscale für Player an anderen Standorten einrichten (seit 0.42): offizielles Paket (Schlüssel per
 #                Prüfsumme festgeschrieben), Kernel-TUN (nie Userspace – dann wäre die Verwaltungs-API aus dem Tailnet
 #                offen), Dienst an, der Dienst-Benutzer darf sich per Link anmelden (--operator)
@@ -17,13 +19,21 @@ REPO=thefrozn/signagecast
 SCHLUESSEL=RWS+1ozfjYuftY7DYt4RjDJLsJKenGkFL7prSxRjeDuk3c+++cclZqgD
 DATEN=/var/lib/signagecast
 ANFRAGE=$DATEN/update-anfrage
-VORHER=/opt/signagecast.vorher
 # Eigener Ordner nur für root: Dateien in $DATEN gehören dem Dienst-Benutzer – dort schreibt root nichts außer dem Status
 # (mktemp + mv ersetzt auch einen untergeschobenen Symlink, statt ihm zu folgen)
 ROOTDIR=/var/lib/signagecast-aktualisierung
 install -d -m 700 -o root -g root "$ROOTDIR"
-SICHERUNG=$ROOTDIR/vor-update.tar.gz
+STAENDE=$ROOTDIR/staende                 # Stände vor dem Update (nur root), die letzten zwei
 LOG=$ROOTDIR/letztes.log
+# stand.py liegt zusätzlich hier (nur root): die Reparatur beim Start des Dienstes braucht es auch, wenn ein Stromausfall
+# mitten im Tausch das Programm-Verzeichnis kurz fehlen ließ (render/signagecast.service, ExecStartPre)
+STANDWERKZEUG=$ROOTDIR/stand.py
+neuester_stand() {   # Name des neuesten VOLLSTÄNDIGEN Stands (halbe .neu-Ordner zählen nie)
+  python3 -I "$STANDWERKZEUG" liste "$STAENDE" 2>/dev/null | python3 -c 'import json,sys
+try: l = json.load(sys.stdin)
+except ValueError: l = []
+print(l[0]["name"] if l else "")'
+}
 # Nur für Tests: andere Adresse für Releases (Datei gehört root). Die Signatur wird trotzdem geprüft.
 QUELLE_BASIS=$(cat /etc/signagecast/update-quelle 2>/dev/null || echo "https://github.com/$REPO/releases/download")
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
@@ -88,42 +98,27 @@ dienst_gesund() {   # $1 = erwartete Version; bis zu 60 s warten
   return 1
 }
 
-zurueck() {   # vorige Version und die Einstellungen von vor dem Update wiederherstellen
-  [ -d "$VORHER" ] || { status zurueck fehler "keine vorige Version vorhanden"; return 1; }
-  ALT=$(cat "$VORHER/VERSION" 2>/dev/null)
+zurueck() {   # $1 = Aktion für den Status. Neuesten Stand vor dem Update wiederherstellen (Programm und Daten)
+  install -m 600 /opt/signagecast/werkzeug/stand.py "$STANDWERKZEUG"   # liegt im Programm, das gleich ersetzt wird
+  [ -n "$(neuester_stand)" ] || { status "$1" fehler "kein Stand vor dem Update vorhanden"; return 1; }
   systemctl stop signagecast
-  # seit 0.82: Datenbank auf das Schema der vorigen Version zurückbauen (sie lehnt ein neueres ab) – mit diesem Programm,
-  # solange es noch hier liegt; als Dienst-Benutzer (Eigentümer der Datenbank)
-  # Nur wenn die Datenbank neuer ist UND der Rückbau scheitert (Rückgabe 3), bleibt diese Version – die vorige würde die
-  # Datenbank ablehnen und ohne Zugänge starten. Jeder andere Fehler (z. B. nach einem halben Update): zurück wie bisher.
-  if [ -f /opt/signagecast/werkzeug/db_rueckbau.py ]; then
-    RB=0
-    runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json SC_DATEN=/var/lib/signagecast \
-      python3 /opt/signagecast/werkzeug/db_rueckbau.py "$VORHER" || RB=$?
-    if [ "$RB" = 3 ]; then
-      systemctl start signagecast
-      if dienst_gesund "$(cat /opt/signagecast/VERSION 2>/dev/null)"; then
-        status "$1" fehler "Datenbank lässt sich nicht auf Version $ALT zurückbauen – diese Version läuft weiter"
-      else
-        status "$1" fehler "Datenbank lässt sich nicht auf Version $ALT zurückbauen, und diese Version startet nicht"
-      fi
-      return 1
-    fi
+  if ! ALT=$(python3 -I "$STANDWERKZEUG" wiederherstellen "$STAENDE" --programm /opt/signagecast \
+             --liste-nach "$DATEN/staende.json" 2>"$ROOTDIR/stand-fehler"); then
+    systemctl start signagecast
+    status "$1" fehler "Stand vor dem Update nicht wiederhergestellt: $(tail -1 "$ROOTDIR/stand-fehler")"
+    return 1
   fi
-  rm -rf /opt/signagecast.fehlgeschlagen
-  mv /opt/signagecast /opt/signagecast.fehlgeschlagen && mv "$VORHER" /opt/signagecast
-  # als Dienst-Benutzer auspacken (seine eigenen Ordner) – root folgt so keinem untergeschobenen Symlink
-  [ -f "$SICHERUNG" ] && runuser -u signagecast -- tar xzf - -C / --no-same-owner --no-overwrite-dir < "$SICHERUNG"
-  for u in signagecast.service signagecast-mediamtx.service; do
-    [ -f "/opt/signagecast/render/$u" ] && install -m 644 "/opt/signagecast/render/$u" "/etc/systemd/system/$u"
+  for u in signagecast.service signagecast-mediamtx.service signagecast-hdmi.service; do
+    [ -f "/opt/signagecast/render/$u" ] && [ -f "/etc/systemd/system/$u" ] && install -m 644 "/opt/signagecast/render/$u" "/etc/systemd/system/$u"
   done
   if [ -d /opt/signagecast/cockpit/signagecast ] && [ -d /usr/share/cockpit ]; then
     rm -rf /usr/share/cockpit/signagecast && cp -r /opt/signagecast/cockpit/signagecast /usr/share/cockpit/signagecast
   fi
+  rm -rf /opt/signagecast.vorher                                # gehört zum alten Weg (bis 0.84)
   systemctl daemon-reload
   systemctl restart signagecast
-  rm -rf /opt/signagecast.fehlgeschlagen
-  if dienst_gesund "$ALT"; then status "$1" zurueck "zurück auf Version $ALT"; else status "$1" fehler "zurück auf $ALT, aber der Dienst läuft nicht"; fi
+  if dienst_gesund "$ALT"; then status "$1" zurueck "Stand vor dem Update wiederhergestellt (Version $ALT)"
+  else status "$1" fehler "Stand $ALT wiederhergestellt, aber der Dienst läuft nicht"; fi
 }
 
 signagecast_aktualisieren() {
@@ -148,21 +143,24 @@ signagecast_aktualisieren() {
   if [ "$ERWARTET" != "$(sha256sum "$ARBEIT/$A" | awk '{print $1}')" ]; then
     rm -rf "$ARBEIT"; status signagecast fehler "Prüfsumme falsch – Update abgelehnt"; return 1
   fi
-  # Einstellungen und Daten (ohne Caches/Browserprofile) für die Rückkehr sichern
-  status signagecast laeuft "sichere Einstellungen"
-  # als Dienst-Benutzer packen (Symlinks bleiben Symlinks), root legt die Datei in seinem eigenen Ordner ab
-  TEILE=$(cd / && ls -d etc/signagecast var/lib/signagecast/streams.json var/lib/signagecast/strikes.json \
-      var/lib/signagecast/qualitaet.json var/lib/signagecast/verlauf.json var/lib/signagecast/bilder 2>/dev/null | tr '\n' ' ')
-  # shellcheck disable=SC2086
-  (cd / && runuser -u signagecast -- tar czf - $TEILE) > "$SICHERUNG.neu" && mv "$SICHERUNG.neu" "$SICHERUNG"
-  chmod 600 "$SICHERUNG"
+  # Den Stand vor dem Update (Programm und Daten) legt installieren.sh an – merken, welcher bisher der neueste war:
+  # nur wenn DIESES Update einen neuen angelegt hat, geht das automatische Zurück darauf (sonst wäre nichts zu holen)
+  [ -f /opt/signagecast/werkzeug/stand.py ] && install -m 600 /opt/signagecast/werkzeug/stand.py "$STANDWERKZEUG"
+  VORHER_STAND=$(neuester_stand)
   tar xzf "$ARBEIT/$A" -C "$ARBEIT"
   Q=$(find "$ARBEIT" -maxdepth 2 -name installieren.sh -printf '%h\n' | head -1)
   NEU=$(cat "$Q/VERSION")
   status signagecast laeuft "installiere $NEU"
-  if ! sh "$Q/installieren.sh" >"$LOG" 2>&1; then
-    status signagecast laeuft "Installation fehlgeschlagen – gehe zurück"
-    rm -rf "$ARBEIT"; zurueck signagecast; return 1
+  if ! SC_STAENDE="$STAENDE" sh "$Q/installieren.sh" >"$LOG" 2>&1; then
+    install -m 600 "$Q/werkzeug/stand.py" "$STANDWERKZEUG" 2>/dev/null || true   # neuere Fassung liest den neuen Stand sicher
+    rm -rf "$ARBEIT"
+    if [ -n "$(neuester_stand)" ] && [ "$(neuester_stand)" != "$VORHER_STAND" ]; then
+      status signagecast laeuft "Installation fehlgeschlagen – gehe zurück"; zurueck signagecast
+    else                                                        # vor dem Stand gescheitert: es hat sich nichts geändert
+      systemctl start signagecast
+      status signagecast fehler "Installation fehlgeschlagen, nichts geändert: $(tail -1 "$LOG")"
+    fi
+    return 1
   fi
   rm -rf "$ARBEIT"
   if dienst_gesund "$NEU"; then

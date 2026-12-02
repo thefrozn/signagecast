@@ -101,24 +101,20 @@ def sicherung_zip_einspielen(roh, passwort=None, mit_strikes=True):
     os.makedirs(BILDER, exist_ok=True)
     for name, inhalt in dateien.items():
         if name.startswith("bilder/") and S.BILD.fullmatch(name[7:]):
-            with open(os.path.join(BILDER, name[7:]), "wb") as f:
-                f.write(inhalt)
+            JD.roh_schreiben(os.path.join(BILDER, name[7:]), inhalt)     # nie an Ort und Stelle (Stand vor dem Update)
     os.makedirs(MEDIEN, exist_ok=True)
     for name, inhalt in dateien.items():
         if name.startswith("medien/") and re.fullmatch(r"[0-9a-f]{16}\.(jpg|png|mp4|webm)", name[7:]):
-            with open(os.path.join(MEDIEN, name[7:]), "wb") as f:
-                f.write(inhalt)
+            JD.roh_schreiben(os.path.join(MEDIEN, name[7:]), inhalt)
     for name, inhalt in dateien.items():
         m = re.fullmatch(r"pdf/([0-9a-f]{16})/(\d{1,3})\.jpg", name)
         if m:
             os.makedirs(os.path.join(PDF_ORDNER, m.group(1)), exist_ok=True)
-            with open(os.path.join(PDF_ORDNER, m.group(1), m.group(2) + ".jpg"), "wb") as f:
-                f.write(inhalt)
+            JD.roh_schreiben(os.path.join(PDF_ORDNER, m.group(1), m.group(2) + ".jpg"), inhalt)
     for name, inhalt in dateien.items():
         if name.startswith("quelldateien/") and Q.DATEI_NAME.fullmatch(name[13:]):
             os.makedirs(Q.DATEIEN, exist_ok=True)
-            with open(os.path.join(Q.DATEIEN, name[13:]), "wb") as f:
-                f.write(inhalt)
+            JD.roh_schreiben(os.path.join(Q.DATEIEN, name[13:]), inhalt)
     if "verlauf.json" in dateien and qn.verlauf:
         reihen = json.loads(dateien["verlauf.json"])
         with qn.verlauf.sperre:

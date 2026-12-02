@@ -58,14 +58,8 @@ MIGRATIONEN = [
     """,
 ]
 VERSION = len(MIGRATIONEN)
-# Rückbau je Schritt (seit 0.82): eine ältere Version lehnt eine Datenbank mit neuerem Schema ab. „Zurück auf vorige
-# Version“ (werkzeug/aktualisieren.sh, läuft mit DIESER Fassung) baut deshalb vorher bis auf deren Schema zurück –
-# nur Tabellen, die es dort nicht gibt. Jeder neue Schritt in MIGRATIONEN braucht hier seinen Rückbau.
-RUECKBAU = {
-    2: "DROP TABLE IF EXISTS api_token;",
-    3: "DROP TABLE IF EXISTS kanalgruppe;",
-    4: "DROP TABLE IF EXISTS wiedergabe;",
-}
+# Kein Rückbau (seit 0.85): eine ältere Version bekommt beim Zurückgehen ihren eigenen Stand vor dem Update zurück
+# (werkzeug/stand.py) – Rückwärts-Migrationen gibt es nicht.
 GEHEIM = ("konto", "ki_zugang", "api_token")  # nur in Sicherungen „mit Zugangsdaten“
 MARKE = "json_uebernommen"
 
@@ -117,25 +111,6 @@ def _migrieren(con):
         except BaseException:
             con.execute("ROLLBACK")
             raise
-
-
-def rueckbau(ziel):
-    """Schema auf den Stand ziel (Anzahl Schritte der älteren Version) zurückbauen. Nur bei angehaltenem Dienst."""
-    con = verbindung()
-    ist = con.execute("PRAGMA user_version").fetchone()[0]
-    with _sperre:
-        for nr in range(ist, ziel, -1):
-            con.execute("BEGIN IMMEDIATE")
-            try:
-                for befehl in RUECKBAU[nr].split(";"):
-                    if befehl.strip():
-                        con.execute(befehl)
-                con.execute(f"PRAGMA user_version={nr - 1}")
-                con.execute("COMMIT")
-            except BaseException:
-                con.execute("ROLLBACK")
-                raise
-    return ist
 
 
 def verbindung():

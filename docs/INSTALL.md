@@ -176,9 +176,9 @@ Settings, layouts and data are not touched by a reset.
 - **MediaMTX** (stream server) from its GitHub release, checksum verified, to `/opt/mediamtx`.
 - **Users:** `signagecast` (system user without login, runs all services) and `tvadmin` (admin login for Cockpit, in
   the group `systemd-journal` to read the logs; random initial password, see above).
-- **Folders:** program `/opt/signagecast` (previous version `/opt/signagecast.vorher` for “back to the previous
-  version”), settings `/etc/signagecast` (700), data `/var/lib/signagecast` (750), update backups
-  `/var/lib/signagecast-aktualisierung` (root only), Cockpit extension `/usr/share/cockpit/signagecast`, command
+- **Folders:** program `/opt/signagecast`, settings `/etc/signagecast` (700), data `/var/lib/signagecast` (750), the
+  states before the last two updates (program and data, media as hard links) `/var/lib/signagecast-aktualisierung/staende`
+  (root only), Cockpit extension `/usr/share/cockpit/signagecast`, command
   `/usr/local/bin/signagecast-mcp` (MCP for AI assistants), initial password `/root/signagecast-startpasswort` (until changed).
 - **systemd units** in `/etc/systemd/system`: `signagecast.service` (data service, only 127.0.0.1:8080),
   `signagecast-mediamtx.service` (stream, starts the render chain on demand), `signagecast-aktualisieren.path/.service`
@@ -224,9 +224,29 @@ All ways keep a backup unless you delete the data on purpose. Export a backup fi
 
 ## Updates
 
-- **Proxmox / Debian:** in the admin under **Settings → Einstellungen → System → Updates** (signed packages, automatic return to the previous
-  version on errors) or by running the install command again – see [how it works](HOW-IT-WORKS.md#updates-and-backups).
+- **Proxmox / Debian:** in the admin under **Settings → System → Updates** (signed packages, automatic return to the
+  state before the update on errors) or by running the install command again – see [how it works](HOW-IT-WORKS.md#updates-and-backups).
 - **Docker / Podman / NAS:** pull the new image and recreate the container; the data in `/data` stays.
+
+### Going back to an older version (since 0.85: only through the state before the update)
+
+Before every update SignageCast saves the **state before the update**: program and data, complete (media files as hard
+links, so they take no extra space – unless `/var/lib/signagecast` is on its own disk, then they are copied; there has to
+be room above the 2 GB / 10 % reserve, otherwise the update does not start). Only files of the service user and root
+are saved, never caches (browser profiles). If the power fails while a state is being restored, the next start of the
+service finishes the swap. The last two states are kept. **Downgrades only work this way** – data are never converted
+backwards. Restoring brings back exactly that state: everything changed after the update (new playlists, uploads,
+accounts …) is gone afterwards.
+
+- **Proxmox / Debian / ISO:** *Settings → System → Updates → Restore state before the update*. SignageCast cannot take
+  a Proxmox snapshot from inside the container (it would need rights on the host) – if you want one in addition, take it
+  on the host before the update (`pct snapshot <ID> vor-update`).
+- **Docker / Podman / NAS:** the container saves the data before the first start of a new image (in `/data/.staende`,
+  root only). *Settings → System → Updates → Restore state before the update* restarts the container, which restores the
+  data and then waits (log: “Jetzt das Image … starten”). Start the previous image on the same volume, e.g. in
+  `compose.yaml` `image: ghcr.io/thefrozn/signagecast:0.85.0`, then `docker compose up -d`. Starting the new image again
+  updates again.
+- After restoring, the next restore leads to the older of the two states.
 
 ---
 
@@ -257,6 +277,19 @@ kommt nur der Menüpunkt „SignageCast“ dazu, deine Einstellungen bleiben. Po
 sobald es einen Zugang gibt (Neuinstallation: `tvadmin`).
 Cockpit kann Erweiterungen nicht pro Benutzer ausblenden – wer sich an diesem Cockpit anmelden darf, kann auch
 SignageCast einstellen. Docker/Podman nutzt 19090, weil auf vielen Servern Cockpit schon 9090 belegt.
+
+**Zurück auf eine ältere Version (seit 0.85) – nur über den „Stand vor dem Update“:** Vor jedem Update sichert
+SignageCast Programm und Daten vollständig (Mediendateien als Hardlinks, ohne zusätzlichen Platz – liegt
+`/var/lib/signagecast` auf einer eigenen Platte, werden sie kopiert; über der Reserve von 2 GB / 10 % muss Platz sein,
+sonst startet das Update nicht). Gesichert werden nur Dateien des Dienst-Benutzers und von root, nie Caches. Fällt beim
+Wiederherstellen der Strom aus, bringt der nächste Start des Dienstes den Tausch zu Ende. Die letzten zwei Stände bleiben. **Downgrades
+gehen nur so** – Daten werden nie rückwärts umgebaut. Wiederherstellen holt genau diesen Stand zurück: Was nach dem
+Update geändert wurde (neue Playlists, Uploads, Zugänge …), ist danach weg. Proxmox/Debian/ISO: *Einstellungen → System
+→ Updates → Stand vor dem Update wiederherstellen* (einen Proxmox-Snapshot kann SignageCast aus dem Container nicht
+anlegen – wer einen möchte, legt ihn vor dem Update auf dem Host an: `pct snapshot <ID> vor-update`). Docker/Podman/NAS:
+derselbe Knopf startet den Container neu, er stellt die Daten wieder her und wartet dann; danach das vorige Image auf
+demselben Volume starten (`image: ghcr.io/thefrozn/signagecast:<Version>`). Nach einem Wiederherstellen führt das
+nächste zum älteren der zwei Stände.
 
 **Eigene Verwaltung auf 19090 (seit 0.75, alle Installationsarten):** dieselbe Verwaltung mit eigener Anmeldung –
 benannte Zugänge, der Verlauf zeigt, wer was geändert hat. Docker/Podman mit http (https über deinen Reverse-Proxy),

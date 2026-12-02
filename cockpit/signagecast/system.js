@@ -252,9 +252,24 @@ async function updatesSeite(inhalt) {
   const wann = (x) => (x && x.ts ? new Date(x.ts * 1000).toLocaleString(E.sprache === "en" ? "en-GB" : "de-DE", { dateStyle: "short", timeStyle: "short" }) : (x && x.zeit) || "");
   const zeichnen = async () => {
     const d = await holen("/api/updates");
+    // seit 0.85: Stand vor dem Update – Programm und Daten wie vor dem letzten Update (Downgrades nur so)
+    const staende = d.staende || [], laeuftSchon = (d.letzte && d.letzte.phase === "laeuft") || d.anfrage_offen;
+    const standKarte = (container) => `<div class="karte"><h2>${esc(T.upStaende)}</h2>
+        <p class="leise">${esc(container ? T.upStaendeDocker : T.upStaendeText)}</p>
+        ${staende.length ? `<ul>${staende.map((s) => `<li>${esc(T.upStandZeile(s.version, new Date(s.zeit * 1000).toLocaleString(ORT())))}</li>`).join("")}</ul>
+          <div class="zeile"><button class="knopf" data-a="zurueck" ${laeuftSchon ? "disabled" : ""}>${esc(T.upZurueck(staende[0].version))}</button></div>`
+          : `<p>${esc(T.upKeinStand)}</p>`}</div>`;
+    const knoepfe = () => inhalt.querySelectorAll("[data-a]").forEach((k) => {
+      k.onclick = (e) => {
+        if (k.dataset.a === "zurueck" && !confirm(d.moeglich ? T.upZurueckFrage(staende[0].version) : T.upZurueckFrageDocker(staende[0].version))) return;
+        aktion(e.target, async () => { await senden("/api/updates/anfrage", { aktion: k.dataset.a }); setTimeout(() => zeichnen().catch(() => {}), 1500); }, T.upGestartet);
+      };
+    });
     if (!d.moeglich) {
       inhalt.innerHTML = `<div class="karte"><h2>Updates</h2><p>${esc(T.upContainer)}</p>
-        <pre>docker pull ghcr.io/thefrozn/signagecast:latest\ndocker compose up -d</pre><p class="leise">Podman: podman auto-update</p></div>`;
+        <pre>docker pull ghcr.io/thefrozn/signagecast:latest\ndocker compose up -d</pre><p class="leise">Podman: podman auto-update</p></div>
+        ${d.betrieb === "container" ? standKarte(true) : ""}`;
+      knoepfe();
       return;
     }
     const p = d.pruefung || {}, pakete = p.pakete || [], sicher = pakete.filter((x) => x.sicherheit).length;
@@ -266,7 +281,6 @@ async function updatesSeite(inhalt) {
         <p>${esc(T.upInstalliert)}: <b>${esc(d.version)}</b> · ${esc(T.upNeueste)}: <b>${esc(neueste || "–")}</b>${neuer ? "" : ` <span class="gut">${esc(T.upAktuell)}</span>`}</p>
         <p class="leise">${esc(T.upScText)}</p>
         <div class="zeile">${neuer ? `<button class="knopf haupt" data-a="signagecast" ${laeuft ? "disabled" : ""}>${esc(T.upJetzt)}</button>` : ""}
-          ${d.vorher ? `<button class="knopf" data-a="zurueck" ${laeuft ? "disabled" : ""}>${esc(T.upZurueck(d.vorher))}</button>` : ""}
           <a href="https://github.com/thefrozn/signagecast/releases" target="_blank" rel="noopener">${esc(T.aenderungen)}</a></div></div>
       <div class="karte"><h2>${esc(T.upSystem)}</h2>
         <p>${p.zeit ? `${pakete.length ? esc(T.upAnzahl(pakete.length, sicher)) : esc(T.upKeine)} · ${esc(T.upGeprueft)} ${esc(wann(p))}` : esc(T.upNie)}
@@ -275,6 +289,7 @@ async function updatesSeite(inhalt) {
         <div class="zeile"><button class="knopf" data-a="pruefen" ${laeuft ? "disabled" : ""}>${esc(T.upPruefen)}</button>
           ${pakete.length ? `<button class="knopf haupt" data-a="system" ${laeuft ? "disabled" : ""}>${esc(T.upAlle)}</button>` : ""}
           ${sicher ? `<button class="knopf" data-a="sicherheit" ${laeuft ? "disabled" : ""}>${esc(T.upNurSicher)}</button>` : ""}</div></div>
+      ${standKarte(false)}
       <div class="karte"><h2>${esc(T.upLetzte)}</h2><p>${l ? `<b>${esc(T.upAktion[l.aktion] || l.aktion)}</b> · ${esc(T.upPhase[l.phase] || l.phase)}${E.sprache === "de" || l.phase === "fehler" ? " · " + esc(l.meldung) : ""} · ${esc(wann(l))}` : "–"}</p></div>
       <div class="karte"><h2>${esc(T.upAuto)}</h2>
         <div class="zeile"><label>${esc(T.upAutoSystem)}</label><select id="upSys">${["melden", "sicherheit", "auto"].map((k) => `<option value="${k}" ${k === U.system ? "selected" : ""}>${esc(T.upModus[k])}</option>`).join("")}</select></div>
@@ -282,12 +297,7 @@ async function updatesSeite(inhalt) {
         <div class="zeile"><label>${esc(T.upFenster)}</label><input type="time" id="upVon" value="${esc(U.fenster_von)}"> – <input type="time" id="upBis" value="${esc(U.fenster_bis)}"></div>
         <p class="leise">${esc(T.upAutoText)}</p>
         <div class="zeile"><button class="knopf haupt" id="upOk">${esc(T.speichern)}</button></div></div>`;
-    inhalt.querySelectorAll("[data-a]").forEach((k) => {
-      k.onclick = (e) => {
-        if (k.dataset.a === "zurueck" && !confirm(T.upZurueckFrage)) return;
-        aktion(e.target, async () => { await senden("/api/updates/anfrage", { aktion: k.dataset.a }); setTimeout(() => zeichnen().catch(() => {}), 1500); }, T.upGestartet);
-      };
-    });
+    knoepfe();
     $("#upOk").onclick = (e) => speichernE({ updates: { system: $("#upSys").value, signagecast: $("#upSc").value,
                                                         fenster_von: $("#upVon").value, fenster_bis: $("#upBis").value } }, e.target);
     clearInterval(timer);

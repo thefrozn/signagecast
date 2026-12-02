@@ -167,19 +167,3 @@ def beim_start(daten):
     n = {k: len(v) for k, v in d.items()}
     print(f"Datenbank: JSON-Dateien übernommen {n}", flush=True)
     return True
-
-
-def rueckbau(ziel):
-    """„Zurück auf vorige Version“ mit älterem Datenbank-Schema (seit 0.82; aufgerufen von werkzeug/db_rueckbau.py,
-    Dienst angehalten). Vorher: Zugänge, die über Kanalgruppen beschränkt sind, bekommen die Kanäle ihrer Gruppen als
-    Kanal-Liste – die ältere Version kennt keine Gruppen und läse sonst „keine Liste = alle Kanäle“. Ohne Kanal die
-    Kennung „gesperrt“ (kein Kanal heißt so): weniger Rechte, nie mehr. Dann die neueren Tabellen weg (datenbank.rueckbau)."""
-    import gruppen as GR
-    if ziel < 3 and DB.aktiv():
-        konten = DB.konten_lesen()
-        for k in konten:
-            if k.get("rolle") == "inhalte" and k.get("gruppen"):
-                kan = list(dict.fromkeys(list(k.get("kanaele") or []) + GR.kanaele_von(k["gruppen"])))
-                k["kanaele"] = kan[:8] or ["gesperrt"]    # mehr als 8: die ältere Version nimmt nur 8 – weniger, nie mehr
-        DB.konten_schreiben(konten)
-    return DB.rueckbau(ziel)

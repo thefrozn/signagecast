@@ -1,5 +1,47 @@
 # Changelog
 
+## v0.85.0 (2026-12-02)
+
+- **State before the update – the only way back to an older version** (replaces “back to the previous version”):
+  before every update SignageCast saves program and data completely (`werkzeug/stand.py`: database as a consistent
+  SQLite copy, small files copied, media files as hard links – no extra space; checked before restoring). *Settings ›
+  System › Updates › Restore state before the update* brings exactly this state back – everything changed after the
+  update is gone afterwards. The last two states are kept; after restoring, the next one is the older. Not enough room
+  for the state above the storage reserve: no update. **Downgrades only work this way**: the backward database
+  migrations of 0.82–0.84 (`db_rueckbau.py`, converting channel groups back into channel lists) are removed.
+- **Failed updates still roll back by themselves** – now to the complete state before the update. If the installation
+  fails before the state is saved, nothing changes and the previous version keeps running.
+- **Proxmox:** SignageCast cannot take a Proxmox snapshot from inside the container (it would need rights on the host);
+  INSTALL.md shows how to take one on the host in addition.
+- **Docker/Podman:** before the first start of a new image the container saves the data (`/data/.staende`, root only).
+  *Restore state before the update* restarts the container, which restores the data and then waits for the previous
+  image (the log names it). Data from 0.84 and older are labelled “vor 0.85” (those versions did not record their
+  version).
+- **Safe as root:** the data folder belongs to the service user, so the tool never follows a link there – it works only
+  through directory handles (`O_NOFOLLOW`, `*at` calls); the folder of the states must belong to root (700, no link,
+  also in Docker); every path in a state is checked; a restored folder belongs to root until it is complete, then gets
+  its owners from the bottom up. A power cut in the middle of the swap is finished at the next start of the service.
+  Re-uploading a picture or restoring a backup now replaces files instead of writing them in place (so a state stays
+  exact). Found by an independent review before the release, each covered by a test.
+- Docs: INSTALL (EN/DE) explains that downgrades only work through the state before the update; MANUAL, HOW-IT-WORKS,
+  GLOSSARY (“state before the update”).
+
+- **Tested:** 1000 automatic tests (33 new, 5 removed with the backward migrations they tested – with the user's
+  consent): state exactly as before the update (database including the changes still in its WAL file, settings,
+  program), a playlist made after the update gone after restoring, two states kept, no update without room, media as
+  hard links, a medium written in place detected, a folder swapped for a link while creating or restoring (nothing is
+  read or written elsewhere), a forged path with `..`, the states folder readable by others or a link, a power cut in
+  every phase of the swap, Docker volume, nothing via MCP/API, every tool `docker/start.sh` calls is in the image.
+  Independent reviews before the release found gaps (root following links in the service user's folder, states folder
+  inside the Docker volume, the wrong state after an aborted run, the database copy missing its WAL changes) – all
+  closed and covered by tests; the release test found the Docker image missing the tool. Proxmox LXC 0.84.0 → this
+  version, state before the update restored exactly (new playlist gone), updated again, then a deliberately broken
+  update (signed with a key that only exists on the throwaway container) rolled back by itself with the data exact;
+  Docker 0.84.0 → this version, restored, image 0.84.0 started with exactly the data from before; admin pages, live
+  API, calling, Pi image 0.84.0 in the ARM64 emulator, installation ISO and PC player image in VMs with Secure Boot: all
+  as before. Measured against 0.84.0: stream 85.7 % CPU / 858 MB (before 88.1 % / 856 MB), 25 fps, nothing lost;
+  direct mode 68.0 % / 594 MB (66.6 % / 583 MB), 60 fps, no stutter – not worse.
+
 ## v0.84.0 (2026-12-02)
 - **Playback reports:** Media › **Playback** shows what played how often and for how long – playlist entries, files in
   the video window and clips (never live videos, radio, announcements or calls): filter by period, channel, channel group,

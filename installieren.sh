@@ -98,7 +98,24 @@ mkdir -p /opt/signagecast.neu/cockpit && cp -r "$QUELLE/cockpit/signagecast" /op
 chown -R root:root /opt/signagecast.neu && chmod -R a+rX,go-w /opt/signagecast.neu
 chmod 755 /opt/signagecast.neu/render/tv-render.sh /opt/signagecast.neu/werkzeug/aktualisieren.sh \
   /opt/signagecast.neu/werkzeug/startpasswort.sh /opt/signagecast.neu/werkzeug/deinstallieren.sh
-# Vorige Version aufheben – für „Zurück zur vorigen Version“ und die automatische Rückkehr nach einem fehlerhaften Update
+# Stand vor dem Update (seit 0.85): Programm und Daten vollständig sichern, bevor sich etwas ändert – „Stand vor dem
+# Update wiederherstellen“ und die automatische Rückkehr holen genau ihn zurück (werkzeug/stand.py, die letzten zwei).
+# Bei einer Neuinstallation gibt es nichts zu sichern. Scheitert die Sicherung (z. B. zu wenig Platz): kein Update.
+install -d -m 700 -o root -g root /var/lib/signagecast-aktualisierung
+install -m 600 "$QUELLE/werkzeug/stand.py" /var/lib/signagecast-aktualisierung/stand.py   # auch für die Reparatur beim Start
+python3 -I "$QUELLE/werkzeug/stand.py" reparieren "${SC_STAENDE:-/var/lib/signagecast-aktualisierung/staende}" || true
+if [ -f /opt/signagecast/VERSION ] && [ -f /etc/signagecast/einstellungen.json ]; then
+  echo "== Stand vor dem Update"
+  systemctl stop signagecast 2>/dev/null || true
+  if ! python3 -I "$QUELLE/werkzeug/stand.py" anlegen "${SC_STAENDE:-/var/lib/signagecast-aktualisierung/staende}" \
+       "$(cat /opt/signagecast/VERSION)" --programm /opt/signagecast --liste-nach /var/lib/signagecast/staende.json; then
+    echo "Stand vor dem Update ließ sich nicht sichern – Update abgebrochen, die bisherige Version läuft weiter"
+    rm -rf /opt/signagecast.neu
+    systemctl start signagecast 2>/dev/null || true
+    exit 1
+  fi
+fi
+# Vorige Version zusätzlich als Ordner (die automatische Rückkehr von Versionen bis 0.84 braucht ihn beim Update hierher)
 rm -rf /opt/signagecast.vorher /opt/signagecast.alt; [ -d /opt/signagecast ] && mv /opt/signagecast /opt/signagecast.vorher
 mv /opt/signagecast.neu /opt/signagecast
 # MCP-Schnittstelle (seit 0.39): ein KI-Assistent startet sie per SSH – ssh <benutzer>@<host> signagecast-mcp

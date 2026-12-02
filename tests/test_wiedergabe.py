@@ -1,6 +1,6 @@
 # Wiedergabeberichte (seit 0.84): Meldungen prüfen (Kanal/Gerät setzt der Server, nur Playlist/Videofenster/Einspieler),
 # gebündelt schreiben, Auswertung mit Filtern (Zeitraum, Kanal, Gruppe, Datei, Schlagwort, Art), CSV, „lief N-mal“,
-# Aufbewahrung, abschaltbar, nicht in der Sicherung, Rückbau; Agent 2.3 puffert auf der Datenpartition (auch offline) und
+# Aufbewahrung, abschaltbar, nicht in der Sicherung; Agent 2.3 puffert auf der Datenpartition (auch offline) und
 # liefert nach; Lasttest: 1 Million Einträge, Auswertung unter 2 Sekunden.
 import copy, json, os, sys, tempfile, time, types, unittest
 
@@ -342,15 +342,6 @@ class Auswertung(Grund):
             self.assertFalse(MCP.WERKZEUGE["get_playback_report"][3])                     # liest nur
         finally:
             MCP.anfrage = alt
-
-    def test_rueckbau(self):
-        WG.schreiben()
-        umzug.rueckbau(3)                                             # zurück auf 0.83: Tabelle weg
-        self.assertEqual(DB._lesen("SELECT COUNT(*) FROM sqlite_master WHERE name = 'wiedergabe'")[0][0], 0)
-        self.assertEqual(DB._lesen("PRAGMA user_version")[0][0], 3)
-        DB.schliessen()
-        DB.oeffnen(os.path.join(self.t.name, "signagecast.db"))      # erneutes Update baut sie wieder
-        self.assertEqual(self.zeilen_db(), 0)
 
 
 class Lasttest(Grund):

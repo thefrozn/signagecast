@@ -108,8 +108,8 @@ not changed. A test checks that every field `tv_daten()` delivers is also set by
 ## Updates and backups
 
 **Updates tab** (LXC and native installations): available Debian updates (security updates marked) and the latest
-SignageCast release, with buttons to check, install all, install security updates only, update SignageCast and return
-to the previous version. Optionally automatic – system (all or security only) and SignageCast separately – but only
+SignageCast release, with buttons to check, install all, install security updates only, update SignageCast and restore
+the state before the update. Optionally automatic – system (all or security only) and SignageCast separately – but only
 within a maintenance window and only while nobody is watching. Default: notify only.
 
 - **Signed releases:** from v0.13.0 every release is signed with [minisign](https://jedisct1.github.io/minisign/).
@@ -124,8 +124,14 @@ within a maintenance window and only while nobody is watching. Default: notify o
   description). The container image on GHCR carries an SPDX SBOM and provenance as build attestations
   (`docker buildx imagetools inspect ghcr.io/thefrozn/signagecast:X.Y.Z --format "{{ json .SBOM }}"`). Feed them to
   a scanner such as Grype or Trivy, e.g. `grype sbom:signagecast-player-vX.Y.Z.cdx.json`.
-- **Safe update:** settings and data are backed up first; the previous version is kept. If SignageCast does not run
-  within a minute after the update, it returns to the previous version automatically.
+- **Safe update (since 0.85: state before the update):** before anything changes, `installieren.sh` stops the service
+  and saves program and data completely with `werkzeug/stand.py` (database as a consistent SQLite copy, small files
+  copied, media files as hard links – they are only ever replaced by new files, never written in place; checked again
+  before restoring). The last two states are kept (root only). If SignageCast does not run within a minute after the
+  update, the state before the update comes back automatically. *Restore state before the update* brings it back by hand.
+  There are no backward database migrations: going back to an older version means exactly its own data from before the
+  update. Docker/Podman: `docker/start.sh` saves the data before the first start of a new image and restores them on
+  request (then the previous image has to be started).
 - **How it works:** the admin page runs without root rights. It only drops a request file with one word (`pruefen`,
   `system`, `sicherheit`, `signagecast`, `zurueck`); a systemd path unit starts the fixed root script
   `werkzeug/aktualisieren.sh`, which accepts only these actions – no sudo, no polkit.

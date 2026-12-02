@@ -33,6 +33,8 @@ COPY player /opt/signagecast/player
 COPY cockpit/signagecast /opt/signagecast/cockpit/signagecast
 COPY profile /opt/signagecast/profile
 COPY docker/start.sh /opt/signagecast/docker/start.sh
+# seit 0.85: Stand vor dem Update (start.sh sichert die Daten vor dem ersten Start einer neuen Version)
+COPY werkzeug/stand.py /opt/signagecast/werkzeug/stand.py
 RUN chmod -R a+rX,go-w /opt/signagecast && chmod 755 /opt/signagecast/render/tv-render.sh /opt/signagecast/docker/start.sh \
  && printf '#!/bin/sh\nexec python3 /opt/signagecast/app/mcp.py "$@"\n' > /usr/local/bin/signagecast-mcp && chmod 755 /usr/local/bin/signagecast-mcp
 
