@@ -21,7 +21,7 @@
 # schrittweisen Migrationen (MIGRATIONEN) – spätere Releases hängen Schritte an, nie ändern.
 # Beim Start: integrity_check; scheitert sie, steht das unter zustand["integritaet"] (Übersicht › Zu erledigen).
 # Übernahme der JSON-Dateien: uebernehmen() in EINER Transaktion; erst danach gilt aktiv() (Marke in meta).
-import contextlib, json, os, sqlite3, tempfile, threading
+import contextlib, json, os, sqlite3, tempfile, threading, time
 
 DATEN = os.environ.get("SC_DATEN", "/var/lib/signagecast")
 NAME = "signagecast.db"
@@ -374,9 +374,27 @@ def wiedergabe_schreiben(zeilen):
             con.executemany(f"INSERT INTO wiedergabe ({', '.join(WG_SPALTEN)}) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", zeilen)
 
 
-def wiedergabe_loeschen_vor(zeit):
-    with transaktion() as con:
-        return con.execute("DELETE FROM wiedergabe WHERE zeit < ?", (int(zeit),)).rowcount
+def wiedergabe_loeschen_vor(zeit, stueck=10000):
+    """In Stücken löschen – jede kurze Transaktion gibt die Sperre wieder frei (Anmeldung, Protokoll warten nie lange)."""
+    alle = 0
+    while True:
+        with transaktion() as con:
+            n = con.execute("DELETE FROM wiedergabe WHERE nr IN (SELECT nr FROM wiedergabe WHERE zeit < ? LIMIT ?)",
+                            (int(zeit), int(stueck))).rowcount
+        alle += n
+        if n < stueck:
+            return alle
+        time.sleep(0.05)
+
+
+def _wg_lesen(sql, werte=()):
+    """Auswertungen über viele Zeilen: eigene, nur lesende Verbindung OHNE die gemeinsame Sperre (WAL: Lesen blockiert
+    Schreiben nicht) – eine lange Abfrage hält niemanden auf."""
+    con = sqlite3.connect(f"file:{pfad()}?mode=ro", uri=True, timeout=10)
+    try:
+        return con.execute(sql, werte).fetchall()
+    finally:
+        con.close()
 
 
 def _wg_filter(von, bis, kanaele, dateien, art):
@@ -397,17 +415,19 @@ def _wg_filter(von, bis, kanaele, dateien, art):
 def wiedergabe_summen(von, bis, kanaele=None, dateien=None, art=None):
     """Summen je Datei im Zeitraum: [(datei, name, art, anzahl, dauer_s, vollstaendig, zuletzt)], meistgespielt zuerst."""
     w, p = _wg_filter(von, bis, kanaele, dateien, art)
-    return _lesen(f"SELECT datei, MAX(name), MIN(art), COUNT(*), SUM(dauer), SUM(voll), MAX(zeit) FROM wiedergabe WHERE {w} "
-                  "GROUP BY datei ORDER BY COUNT(*) DESC, datei", p)
+    return _wg_lesen(f"SELECT datei, MAX(name), MIN(art), COUNT(*), SUM(dauer), SUM(voll), MAX(zeit) FROM wiedergabe WHERE {w} "
+                     "GROUP BY datei ORDER BY COUNT(*) DESC, datei", p)
 
 
 def wiedergabe_zeilen(von, bis, kanaele=None, dateien=None, art=None, hoechstens=100000):
+    """Die NEUESTEN höchstens `hoechstens` Zeilen, zeitlich aufsteigend."""
     w, p = _wg_filter(von, bis, kanaele, dateien, art)
-    return _lesen(f"SELECT {', '.join(WG_SPALTEN)} FROM wiedergabe WHERE {w} ORDER BY zeit LIMIT ?", p + [int(hoechstens)])
+    return list(reversed(_wg_lesen(f"SELECT {', '.join(WG_SPALTEN)} FROM wiedergabe WHERE {w} ORDER BY zeit DESC LIMIT ?",
+                                   p + [int(hoechstens)])))
 
 
 def wiedergabe_anzahl(datei, seit):
-    z = _lesen("SELECT COUNT(*) FROM wiedergabe WHERE datei = ? AND zeit >= ?", (datei, int(seit)))
+    z = _wg_lesen("SELECT COUNT(*) FROM wiedergabe WHERE datei = ? AND zeit >= ?", (datei, int(seit)))
     return z[0][0] if z else 0
 
 
@@ -430,12 +450,19 @@ def sicherung_bytes(mit_geheimnissen):
         ziel = os.path.join(t, NAME)
         kopie = sqlite3.connect(ziel, isolation_level=None)
         try:
+            # seit 0.84: Tabelle für Tabelle OHNE die Wiedergabeberichte (sie können GB groß werden – /tmp liegt oft im RAM)
+            _migrieren(kopie)
+            kopie.execute("PRAGMA foreign_keys=OFF")
             with _sperre:
-                verbindung().backup(kopie)
-            if not mit_geheimnissen:
-                for tab in GEHEIM:
-                    kopie.execute(f"DELETE FROM {tab}")
-            kopie.execute("DELETE FROM wiedergabe")    # seit 0.84: Wiedergabeberichte nicht in der Sicherung (Größe)
+                quelle = verbindung()
+                tabellen = [z[0] for z in quelle.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+                            if z[0] != "wiedergabe" and (mit_geheimnissen or z[0] not in GEHEIM)]
+                kopie.execute("BEGIN")
+                for tab in tabellen:
+                    zeilen = quelle.execute(f"SELECT * FROM {tab}").fetchall()
+                    if zeilen:
+                        kopie.executemany(f"INSERT INTO {tab} VALUES ({', '.join('?' * len(zeilen[0]))})", zeilen)
+                kopie.execute("COMMIT")
             kopie.execute("VACUUM")
         finally:
             kopie.close()

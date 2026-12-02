@@ -17,14 +17,16 @@ ARTEN = ("playlist", "video", "einspieler")
 VIDEOSTREAM = "Videostream"
 PUFFER_HOECHSTENS = 20000           # Zeilen im Speicher, falls die Datenbank klemmt (danach werden neue verworfen)
 JE_MELDUNG = 500
+JE_MINUTE = 1000                    # höchstens so viele Zeilen je Gerät und Minute (Bremse: niemand schreibt die Platte voll)
 DATEI = re.compile(r"[0-9a-f]{16}|einspieler:[a-z0-9]{2,12}|medium:[a-z0-9-]{1,24}")
 _sperre = threading.Lock()
 _puffer = []
+_minute = {}                        # Gerät -> (Minute, Zeilen) für JE_MINUTE
 zustand = {"geschrieben": 0, "verworfen": 0, "fehler": ""}
 
 
-def _gueltig(x, jetzt):
-    """Eine Meldung der TV-Seite prüfen -> (zeit, datei, name, art, dauer, voll) oder None."""
+def _gueltig(x, jetzt, tage=40):
+    """Eine Meldung der TV-Seite prüfen -> (zeit, datei, name, art, dauer, voll, kanal-der-meldung) oder None."""
     if not isinstance(x, dict):
         return None
     datei, art = x.get("d"), x.get("a")
@@ -34,24 +36,39 @@ def _gueltig(x, jetzt):
         start, dauer = int(x.get("s")), float(x.get("t"))
     except (TypeError, ValueError):
         return None
-    if not (jetzt - 40 * 86400 < start <= jetzt + 300) or not (0 <= dauer <= 86400):
-        return None
+    if not (jetzt - min(40, tage) * 86400 < start <= jetzt + 300) or not (0 <= dauer <= 86400):
+        return None                             # älter als die Aufbewahrung (höchstens 40 Tage nachgeliefert) oder Zukunft
     name = x.get("n") if isinstance(x.get("n"), str) else ""
     name = "".join(c for c in name if ord(c) >= 32)[:80]
-    return start, datei, name, art, round(dauer, 1), 1 if x.get("v") is True else 0
+    k = x.get("k") if isinstance(x.get("k"), str) else ""
+    return start, datei, name, art, round(dauer, 1), 1 if x.get("v") is True else 0, k
 
 
-def aufnehmen(eintraege, kanal, geraet, an=True):
-    """Meldungen eines Kanals/Geräts in den Puffer. -> Anzahl angenommen (ungültige still verworfen)."""
+def aufnehmen(eintraege, kanal, geraet, an=True, tage=90, kanaele=None):
+    """Meldungen eines Kanals/Geräts in den Puffer. -> Anzahl angenommen (ungültige still verworfen) oder None, wenn das
+    Gerät gebremst ist (über JE_MINUTE) – dann nimmt es nichts und der Absender behält alles für später.
+    kanaele: vorhandene Kanäle – ist der Kanal der Meldung (k, zur Zeit der Wiedergabe) einer davon, gilt er; sonst kanal."""
     if not an or not isinstance(eintraege, list):
         return 0
     jetzt = time.time()
     neu = []
     for x in eintraege[:JE_MELDUNG]:
-        z = _gueltig(x, jetzt)
+        z = _gueltig(x, jetzt, tage)
         if z:
-            neu.append((z[0], str(kanal)[:12], str(geraet)[:40], z[1], z[2], z[3], z[4], z[5]))
+            k = z[6] if kanaele and z[6] in kanaele else kanal
+            neu.append((z[0], str(k)[:12], str(geraet)[:40], z[1], z[2], z[3], z[4], z[5]))
+    minute = int(jetzt // 60)
     with _sperre:
+        schluessel = (geraet, kanal)                # je Gerät (Videostream: je Kanal)
+        m, n = _minute.get(schluessel, (minute, 0))
+        n = n if m == minute else 0
+        if n + len(neu) > JE_MINUTE:
+            zustand["gebremst"] = zustand.get("gebremst", 0) + 1
+            return None
+        _minute[schluessel] = (minute, n + len(neu))
+        if len(_minute) > 500:                      # alte Minuten vergessen
+            for g in [g for g, (mm, _) in _minute.items() if mm != minute]:
+                _minute.pop(g, None)
         platz = PUFFER_HOECHSTENS - len(_puffer)
         if len(neu) > platz:
             zustand["verworfen"] += len(neu) - max(platz, 0)

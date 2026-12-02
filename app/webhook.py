@@ -55,8 +55,10 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
                         d = json.loads(self.rfile.read(min(n, 400_000)) or b"{}")
                     except ValueError:
                         d = {}
-                    k = WG.aufnehmen(d.get("eintraege") if isinstance(d, dict) else None, t["id"], g["id"], einst()["wiedergabe"]["an"])
-                    return self.antwort(200, {"ok": True, "angenommen": k})
+                    wg = einst()["wiedergabe"]
+                    k = WG.aufnehmen(d.get("eintraege") if isinstance(d, dict) else None, t["id"], g["id"], wg["an"], wg["tage"],
+                                     {x["id"] for x in einst()["fernseher"]})
+                    return self.antwort(429 if k is None else 200, {"ok": k is not None, "angenommen": k or 0})
                 if pfad in ("/tv/koppeln", "/tv/koppeln/status"):
                     ZG.bremse(self, "tv_koppeln")
                     return self.tv_koppeln(pfad, self.rfile.read(min(n, 1024)) if n else b"")
@@ -492,8 +494,10 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
                 d = json.loads(roh or b"{}")
             except ValueError:
                 d = {}
-            k = WG.aufnehmen(d.get("eintraege") if isinstance(d, dict) else None, g.get("tv") or "", g["id"], einst()["wiedergabe"]["an"])
-            antwort, typ = json.dumps({"ok": True, "angenommen": k}).encode(), "application/json"
+            wg = einst()["wiedergabe"]
+            k = WG.aufnehmen(d.get("eintraege") if isinstance(d, dict) else None, g.get("tv") or "", g["id"], wg["an"], wg["tage"],
+                             {x["id"] for x in einst()["fernseher"]})
+            antwort, typ = json.dumps({"ok": k is not None, "angenommen": k or 0, "gebremst": k is None}).encode(), "application/json"
         elif pfad == "/player/protokoll":
             PL.datei_ablegen(g, ".log", roh[-300_000:])
             antwort, typ = b'{"ok": true}', "application/json"

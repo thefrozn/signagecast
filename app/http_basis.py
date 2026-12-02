@@ -248,9 +248,12 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
                 ok = streams.qualitaet_melden(vid, str(d.get("stufe", "")), str(d.get("beste", "")), str(d.get("phase", "")))
             return self.antwort(200 if ok else 400, {"ok": ok})
         if p == "/wiedergabe":                    # seit 0.84: Wiedergabebericht der TV-Seite der Render-Kette (Streammodus)
+            if not self.zugelassen("seite"):      # nur die Seite selbst – nie über die Verwaltung (19090/Cockpit)
+                return
             t = fernseher(str(d.get("kanal", "")))  # nur 127.0.0.1 – die Seiten der Geräte melden über 8890
-            n = WG.aufnehmen(d.get("eintraege"), t["id"], WG.VIDEOSTREAM, einst()["wiedergabe"]["an"]) if t else 0
-            return self.antwort(200, {"ok": True, "angenommen": n})
+            wg = einst()["wiedergabe"]
+            n = WG.aufnehmen(d.get("eintraege"), t["id"], WG.VIDEOSTREAM, wg["an"], wg["tage"]) if t else 0
+            return self.antwort(429 if n is None else 200, {"ok": n is not None, "angenommen": n or 0})
         if not p.startswith("/api/"):
             return self.antwort(403, {"ok": False})
         if not self.zugelassen("verwaltung"):         # Verwaltungs-API: nur über zugang.py

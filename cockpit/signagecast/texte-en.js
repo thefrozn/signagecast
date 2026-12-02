@@ -485,7 +485,7 @@ Object.assign(TEXTE, {
       ar_name: "Name: at most 60 characters, title Ms, Mr or none", ar_ziel: "Unknown destination – please choose one from the list",
       ar_unbekannt: "This entry does not exist (any more)", ar_viele: "At most {n} entries in the queue", ar_leer: "Please give a number or a name",
       ar_kanal: "No (allowed) channel is set for this destination",
-      wg_zeitraum: "Period: date as YYYY-MM-DD",
+      wg_zeitraum: "Period: date as YYYY-MM-DD", wg_filter: "Playback report filters: text only",
       gr_name: "Name of the group: 1–40 characters", gr_doppelt: "A group with this name already exists",
       gr_viele: "At most {n} groups", gr_unbekannt: "This group does not exist (any more)",
       gr_kanal: "Unknown channel {k} (at most 100 channels per group)", gr_leer: "The chosen groups contain no channel",

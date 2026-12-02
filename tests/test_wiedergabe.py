@@ -50,6 +50,7 @@ class Grund(unittest.TestCase):
         DB.oeffnen(os.path.join(self.t.name, "signagecast.db"))
         DB.uebernehmen({})
         WG._puffer.clear()
+        WG._minute.clear()
         self.alt_e = copy.deepcopy(kern.einst())
         e = copy.deepcopy(self.alt_e)
         tv = e["fernseher"][0]
@@ -102,10 +103,97 @@ class Aufnehmen(Grund):
     def test_wege_setzen_kanal_und_geraet(self):
         """Render-Kette (127.0.0.1): Kanal aus der Meldung, Gerät „Videostream“; unbekannter Kanal: nichts."""
         q = open(os.path.join(os.path.dirname(HB.__file__), "http_basis.py"), encoding="utf-8").read()
-        self.assertIn("WG.aufnehmen(d.get(\"eintraege\"), t[\"id\"], WG.VIDEOSTREAM", q)
+        self.assertIn('WG.aufnehmen(d.get("eintraege"), t["id"], WG.VIDEOSTREAM, wg["an"], wg["tage"])', q)
+        self.assertIn('if not self.zugelassen("seite"):', q)                               # nie über die Verwaltung (Review 0.84)
         w = open(os.path.join(os.path.dirname(HB.__file__), "webhook.py"), encoding="utf-8").read()
-        self.assertIn('t["id"], g["id"], einst()["wiedergabe"]["an"])', w)              # Browser-Gerät: Kanal/Gerät aus dem Schlüssel
-        self.assertIn('g.get("tv") or "", g["id"], einst()["wiedergabe"]["an"])', w)     # Player: aus der signierten Anfrage
+        self.assertIn('t["id"], g["id"], wg["an"], wg["tage"],', w)                       # Browser-Gerät: Gerät aus dem Schlüssel
+        self.assertIn('g.get("tv") or "", g["id"], wg["an"], wg["tage"],', w)             # Player: aus der signierten Anfrage
+
+
+class Review084(Grund):
+    """Funde der unabhängigen Prüfung vor dem Release 0.84 – je ein Test, der vorher fehlschlug."""
+
+    def test_bremse_je_geraet(self):
+        self.assertEqual(WG.aufnehmen([eintrag() for _ in range(500)], "warte1", "0123abcd"), 500)
+        self.assertEqual(WG.aufnehmen([eintrag() for _ in range(500)], "warte1", "0123abcd"), 500)
+        self.assertIsNone(WG.aufnehmen([eintrag()], "warte1", "0123abcd"))           # über 1000 je Minute: nichts, später
+        self.assertEqual(WG.aufnehmen([eintrag()], "warte1", "0123abce"), 1)           # anderes Gerät nicht betroffen
+        self.assertEqual(len(WG._puffer), 1001)
+
+    def test_nicht_aelter_als_aufbewahrung(self):
+        alt = eintrag(s=time.time() - 10 * 86400)
+        self.assertEqual(WG.aufnehmen([alt], "warte1", "a", tage=5), 0)
+        self.assertEqual(WG.aufnehmen([alt], "warte1", "b", tage=90), 1)
+
+    def test_kanal_zur_zeit_der_wiedergabe(self):
+        x = dict(eintrag(), k="empfang")
+        WG.aufnehmen([x, dict(eintrag(), k="gibtsnicht"), eintrag()], "warte1", "g", kanaele=set(KANAELE))
+        self.assertEqual([z[1] for z in WG._puffer], ["empfang", "warte1", "warte1"])
+
+    def test_csv_ohne_formeln_neueste_zeilen(self):
+        import api_wiedergabe as AW, api_system
+        jetzt = time.time()
+        WG.aufnehmen([dict(eintrag(d="einspieler:abcd", a="einspieler", s=jetzt - 50), n="=HYPERLINK(\"x\")"),
+                      dict(eintrag(s=jetzt - 3000), n="alt")] + [eintrag(s=jetzt - 100 - i) for i in range(3)], "warte1", "g")
+        alt = AW.CSV_HOECHSTENS
+        AW.CSV_HOECHSTENS = 3
+        try:
+            r = dienst().post_wiedergabe_csv("", {})
+        finally:
+            AW.CSV_HOECHSTENS = alt
+        roh = api_system.ABLAGE[r["id"]][3].decode()
+        self.assertEqual((r["zeilen"], r["gekuerzt"]), (3, True))
+        self.assertIn("'=HYPERLINK", roh)
+        self.assertNotIn(";=HYPERLINK", roh)
+        self.assertNotIn(';"=HYPERLINK', roh)
+        self.assertNotIn(";alt;", roh)                                          # die ältesten fallen weg, nicht die neuesten
+        self.assertEqual(AW.csv_wert("-1"), "'-1")
+        self.assertEqual(AW.csv_wert("Sommer"), "Sommer")
+
+    def test_filter_falscher_typ(self):
+        from meldung import Meldung
+        for d in ({"datei": [1]}, {"kanal": {"a": 1}}, {"von": 5}):
+            with self.assertRaises(Meldung) as f:
+                dienst().post_wiedergabe_csv("", d)
+            self.assertEqual(f.exception.code, "wg_filter", d)
+
+    def test_sicherung_kopiert_berichte_nicht(self):
+        DB.wiedergabe_schreiben([(int(time.time()), "warte1", "g", H1, "x" * 80, "playlist", 8.0, 1)] * 20000)
+        roh = DB.sicherung_bytes(True)
+        self.assertLess(len(roh), 400_000)                                       # 20 000 Zeilen wären mehrere MB
+        import sqlite3
+        p = os.path.join(self.t.name, "k.db")
+        open(p, "wb").write(roh)
+        con = sqlite3.connect(p)
+        self.assertEqual(con.execute("SELECT COUNT(*) FROM wiedergabe").fetchone()[0], 0)
+        self.assertEqual(con.execute("PRAGMA user_version").fetchone()[0], DB.VERSION)
+        self.assertEqual(con.execute("SELECT COUNT(*) FROM meta").fetchone()[0], DB._lesen("SELECT COUNT(*) FROM meta")[0][0])
+        self.assertEqual(DB.aus_sicherung(roh)["playlists"], DB._liste_lesen("playlist"))
+
+    def test_auswertung_haelt_niemanden_auf(self):
+        """Eine lange Auswertung (eigene Leseverbindung) blockiert die übrigen Zugriffe nicht."""
+        import threading
+        DB.wiedergabe_schreiben([(int(time.time()) - i, KANAELE[i % 3], "g", f"{i % 300:016x}", "n", "playlist", 8.0, 1) for i in range(300000)])
+        fertig = threading.Event()
+        threading.Thread(target=lambda: ([DB.wiedergabe_summen(0, time.time() + 1) for _ in range(5)], fertig.set())).start()
+        time.sleep(0.05)
+        start = time.time()
+        DB.konten_lesen(); DB.protokoll_lesen()
+        self.assertLess(time.time() - start, 0.2)
+        fertig.wait(30)
+
+    def test_loeschen_in_stuecken(self):
+        DB.wiedergabe_schreiben([(int(time.time()) - 100 * 86400, "warte1", "g", H1, "n", "playlist", 8.0, 1)] * 25000)
+        self.assertEqual(DB.wiedergabe_loeschen_vor(time.time() - 90 * 86400, stueck=10000), 25000)
+        self.assertEqual(self.zeilen_db(), 0)
+
+    def test_seite_sendet_einzeln_und_voll_nur_am_ende(self):
+        s = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "www", "seite.js"), encoding="utf-8").read()
+        self.assertIn("if (!liste.length || sendet) return;", s)
+        self.assertIn("setTimeout(() => ab.abort(), 30000)", s)
+        self.assertIn("x.soll ? t >= x.soll - 1.5 : false", s)                  # unterbrochen ohne Solldauer: nicht vollständig
+        self.assertIn('/\\/pdf\\//.test(a.f.u)', s)                              # nur PDF-Seiten setzen fort
+        self.assertIn("k: TV,", s)
 
 
 class Auswertung(Grund):
@@ -255,6 +343,36 @@ class Agent(unittest.TestCase):
         o.wg_aufnehmen(json.dumps({"eintraege": [eintrag()]}).encode())
         o.wg_nachliefern()
         self.assertEqual(len(open(os.path.join(self.t.name, "wiedergabe.jsonl")).read().splitlines()), 1)
+
+    def test_nur_ein_durchgang_und_genau_gezaehlt(self):
+        gesendet = []
+        o = self.offline(gesendet)
+        o.wg_aufnehmen(json.dumps({"eintraege": [eintrag() for _ in range(3)]}).encode())
+        o.wg_laeuft = True                                             # ein Durchgang läuft schon
+        o.wg_nachliefern()
+        self.assertEqual(gesendet, [])
+        o.wg_laeuft = False
+        with open(os.path.join(self.t.name, "wiedergabe.jsonl"), "a") as f:
+            f.write('{"kaputt": ')                                    # Stromausfall mitten in einer Zeile
+        o.wg_aufnehmen(json.dumps({"eintraege": [eintrag(d=H2)]}).encode())
+        self.assertEqual(len(open(os.path.join(self.t.name, "wiedergabe.jsonl")).read().splitlines()), 5)   # neue Zeile heil
+        o.wg_nachliefern()
+        self.assertEqual([len(d["eintraege"]) for _, d in gesendet], [4])         # die kaputte fällt weg, die übrigen kommen an
+        self.assertFalse(os.path.exists(os.path.join(self.t.name, "wiedergabe.jsonl")))
+
+    def test_gebremst_haelt_an(self):
+        gesendet = []
+
+        def anfrage(pfad, daten=None, roh=None, zeit=20):
+            gesendet.append(len(daten["eintraege"]))
+            return 200, json.dumps({"ok": len(gesendet) < 2, "gebremst": len(gesendet) >= 2}).encode()
+        o = self.A.Offline(types.SimpleNamespace(server=types.SimpleNamespace(anfrage=anfrage), kontakt=time.time(), soll={}))
+        o.wurzel = self.t.name
+        for _ in range(3):
+            o.wg_aufnehmen(json.dumps({"eintraege": [eintrag() for _ in range(500)]}).encode())
+        o.wg_nachliefern()
+        self.assertEqual(gesendet, [500, 500])
+        self.assertEqual(len(open(os.path.join(self.t.name, "wiedergabe.jsonl")).read().splitlines()), 1000)   # nur der erste Teil raus
 
     def test_grenze_und_unsinn(self):
         o = self.offline([])

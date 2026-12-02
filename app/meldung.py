@@ -79,6 +79,7 @@ DE = {
     "ar_leer": "Bitte eine Nummer oder einen Namen angeben",
     "ar_kanal": "Für dieses Ziel ist kein (erlaubter) Kanal eingestellt",
     "wg_zeitraum": "Zeitraum: Datum als JJJJ-MM-TT",
+    "wg_filter": "Filter der Wiedergabeberichte: nur Text",
     "gr_name": "Name der Gruppe: 1–40 Zeichen",
     "gr_doppelt": "Eine Gruppe mit diesem Namen gibt es schon",
     "gr_viele": "Höchstens {n} Gruppen",

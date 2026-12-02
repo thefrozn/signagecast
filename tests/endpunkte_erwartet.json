@@ -3071,9 +3071,11 @@
   "mit": {
    "code": 200,
    "felder": [
+    "gekuerzt",
     "id",
     "name",
-    "ok"
+    "ok",
+    "zeilen"
    ],
    "ok": true,
    "typ": "application/json"
@@ -4179,6 +4181,7 @@
    "code": 200,
    "felder": [
     "angenommen",
+    "gebremst",
     "ok"
    ],
    "ok": true,

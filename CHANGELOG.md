@@ -10,6 +10,10 @@
   come from the sign-in, never from the report. Written in bundles every 30 s, the playback never waits. On by default;
   switch off and set how long to keep them (default 90 days, deleted at night) under Settings › System › Log. Not part of
   the backup (size). Read through the API (`GET /api/v1/wiedergabe`) and MCP (`get_playback_report`).
+- Limits and safety of the reports: at most 1000 reports per device and minute (devices keep the rest and deliver later),
+  never older than the keep time; reports go into the database in bundles, are evaluated on their own read connection and
+  deleted in small steps, so nothing else waits; the backup is built table by table without them; values starting with
+  `= + - @` get a `'` in the CSV (no formulas in spreadsheets). Details in the manual.
 
 ## v0.83.0 (2026-12-02)
 - **Calling system for practices:** a **queue** in the announcement panel (number and/or name with title, destination;

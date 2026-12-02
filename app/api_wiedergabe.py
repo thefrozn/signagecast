@@ -7,15 +7,22 @@
 import csv, io, re, time
 
 import gruppen as GR
+CSV_HOECHSTENS = 100000              # Zeilen je CSV (die neuesten); mehr: Zeitraum kleiner wählen
 import meldung as M
 import wiedergabe as WG
 
 
 def filter_aus(q):
     """Abfrage (dict mit Listen wie parse_qs oder einfachen Werten) -> (von_s, bis_s, kanaele, dateien, art, suche)."""
-    w = lambda k: (q.get(k) or [""])[0] if isinstance(q.get(k), list) else str(q.get(k) or "")   # noqa: E731
+    def w(k):
+        v = q.get(k)
+        v = (v or [""])[0] if isinstance(v, list) else v
+        if v is not None and not isinstance(v, str):
+            raise M.Meldung("wg_filter")              # z. B. eine Liste im JSON: klare Meldung statt Serverfehler
+        return v or ""
+    v, b = w("von"), w("bis")                         # Typ zuerst (wg_filter), dann das Datum (wg_zeitraum)
     try:
-        von, bis = WG.zeitraum(w("von"), w("bis"))
+        von, bis = WG.zeitraum(v, b)
     except ValueError:
         raise M.Meldung("wg_zeitraum") from None
     kanaele = None
@@ -34,6 +41,12 @@ def filter_aus(q):
         dateien = [datei] if dateien is None or datei in dateien else []
         datei = ""
     return von, bis, kanaele, dateien, art, datei
+
+
+def csv_wert(x):
+    """Gegen Formeln in Tabellenprogrammen: Text, der mit = + - @ (oder Tab/CR) beginnt, bekommt ein ' davor."""
+    x = "" if x is None else str(x)
+    return "'" + x if x[:1] in ("=", "+", "-", "@", "\t", "\r") else x
 
 
 def namen_auffrischen(liste):
@@ -73,14 +86,17 @@ class WiedergabeRouten:
         w = csv.writer(puffer, delimiter=";")
         w.writerow(["start", "kanal", "geraet", "datei", "name", "art", "dauer_s", "vollstaendig"])
         kat = einst()["mediathek"]["dateien"]
-        for z in WG.zeilen(von, bis, kanaele, dateien, art):
+        if suche:                                     # erst die passenden Dateien (aktueller Name), dann die Zeilen
+            dateien = [x["datei"] for x in namen_auffrischen(WG.auswerten(von, bis, kanaele, dateien, art))
+                       if suche.lower() in (x["name"] or "").lower()]
+        zeilen = WG.zeilen(von, bis, kanaele, dateien, art, CSV_HOECHSTENS)
+        for z in zeilen:
             z["name"] = (kat.get(z["datei"]) or {}).get("name") or z["name"]
-            if suche and suche.lower() not in (z["name"] or "").lower():
-                continue
-            w.writerow([time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(z["zeit"])), namen.get(z["kanal"], z["kanal"]),
-                        geraete.get(z["geraet"], z["geraet"]), z["datei"], z["name"], z["art"], z["dauer"], "ja" if z["voll"] else "nein"])
+            w.writerow([csv_wert(x) for x in (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(z["zeit"])), namen.get(z["kanal"], z["kanal"]),
+                        geraete.get(z["geraet"], z["geraet"]), z["datei"], z["name"], z["art"], z["dauer"], "ja" if z["voll"] else "nein")])
         name = time.strftime("wiedergabe-%Y-%m-%d.csv")
-        return {"id": ablegen(name, "text/csv", puffer.getvalue()), "name": name}
+        return {"id": ablegen(name, "text/csv", puffer.getvalue()), "name": name, "zeilen": len(zeilen),
+                "gekuerzt": len(zeilen) >= CSV_HOECHSTENS}
 
 
 # Routen: (Methode, Art, Pfad oder Muster, Platz in der ursprünglichen Kette, Bearbeiter-Methode)

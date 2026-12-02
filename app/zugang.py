@@ -10,6 +10,7 @@
 #   geraet        /player/…: signierte Anfrage eines Players (Schlüssel des Geräts, Zeit ± 5 min)
 #   anzeige_link  /anzeige/<Schlüssel>: Anzeige-Schlüssel eines Geräts
 #   anzeige       Direktmodus über das Cookie sc_anzeige: nur der eigene Kanal, nur Dateien der TV-Seite, nur seine Kameras
+#   seite         Meldungen der TV-Seite an den Datendienst (seit 0.84 /wiedergabe): nur 127.0.0.1, nie mit dem Kopf der Verwaltung
 # Bremse auch für die Anmeldung an der eigenen Verwaltung (verwaltung.py, seit 0.75).
 # Bewusst offen: TV-Seite und Meldungen der TV-Seite an 127.0.0.1:8080, Leistungstest, Kopplungsseiten, Pult-Anmeldung.
 # Abgelehnt wird mit Abgelehnt(code, antwort, pause, kopf) – der Bearbeiter antwortet damit (Pause = Bremse gegen Raten).
@@ -96,6 +97,10 @@ def pruefen(handler, weg, pfad="", roh=b""):
     """Zugang einer Anfrage prüfen. Gibt den angemeldeten Zugang zurück (je Weg: True, Pult-Zugang, KI-Computer,
     (Gerät, Zeit), Gerät oder (Gerät, Kanal)) – oder wirft Abgelehnt."""
     h, ip = handler.headers, handler.client_address[0]
+    if weg == "seite":                                    # seit 0.84: Meldungen der TV-Seite (Render-Kette, nur 127.0.0.1) –
+        if h.get("X-SignageCast"):                        # nie über die Verwaltung (19090/Cockpit) eingespielt
+            raise Abgelehnt(403, {"ok": False})
+        return True
     if weg == "verwaltung":
         if h.get("X-SignageCast") != "1":
             raise Abgelehnt(403, {"ok": False})

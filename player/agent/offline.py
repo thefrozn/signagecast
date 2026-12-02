@@ -100,6 +100,7 @@ class Offline:
         self.weg_seit, self.ok_zeit = 0, 0  # Server antwortet der Seite nicht (seit) / zuletzt geantwortet
         self.laeuft, self.naechster, self.abgleich_zeit, self.soll_alt = False, 0, 0, None
         self.dyn_zeit, self.uhr_geschaetzt, self.uhr_gemerkt, self.http = {}, False, 0, None
+        self.wg_sperre, self.wg_laeuft = threading.Lock(), False   # Wiedergabeberichte (seit 2.3)
 
     # --- Speicher ---
     def pfad(self, *teile):
@@ -296,12 +297,18 @@ class Offline:
         if not isinstance(liste, list) or not self.wurzel:
             return False
         zeilen = "".join(json.dumps(x, ensure_ascii=False, separators=(",", ":")) + "\n" for x in liste[:500] if isinstance(x, dict))
-        with self.sperre:
+        p = self.pfad("wiedergabe.jsonl")
+        with self.wg_sperre:                         # eigene Sperre: die Seite (Dateien, Index) wartet nie auf fsync
             try:
-                if os.path.exists(self.pfad("wiedergabe.jsonl")) and os.path.getsize(self.pfad("wiedergabe.jsonl")) > self.WG_MAX:
+                groesse = os.path.getsize(p) if os.path.exists(p) else 0
+                if groesse > self.WG_MAX:
                     return False                      # voll: die Seite behält ihre Einträge und versucht es später
-                with open(self.pfad("wiedergabe.jsonl"), "a", encoding="utf-8") as f:
-                    f.write(zeilen)
+                with open(p, "a+b") as f:
+                    if groesse:                       # halbe Zeile nach einem Stromausfall: erst abschließen
+                        f.seek(-1, os.SEEK_END)
+                        if f.read(1) != b"\n":
+                            f.write(b"\n")
+                    f.write(zeilen.encode())
                     f.flush()
                     os.fsync(f.fileno())
             except OSError:
@@ -309,40 +316,49 @@ class Offline:
         return True
 
     def wg_nachliefern(self):
-        """Gesammeltes an den Server (in Teilen zu 500); Gelieferte aus der Datei nehmen."""
-        p = self.pfad("wiedergabe.jsonl")
+        """Gesammeltes an den Server, in Teilen zu 500, nur ein Durchgang zugleich; genau die angenommenen Zeilen fallen
+        vorne aus der Datei. Gebremst (Server: zu viele in dieser Minute) oder Fehler: aufhören, später weiter."""
+        if self.wg_laeuft:
+            return
+        self.wg_laeuft = True
         try:
-            with self.sperre:
-                zeilen = open(p, encoding="utf-8").read().splitlines()
-        except OSError:
-            return
-        geliefert = 0
-        while geliefert < len(zeilen):
-            teil = []
-            for z in zeilen[geliefert:geliefert + 500]:
-                try:
-                    teil.append(json.loads(z))
-                except ValueError:
-                    pass
+            p = self.pfad("wiedergabe.jsonl")
             try:
-                code, _ = self.p.server.anfrage("/player/wiedergabe", {"eintraege": teil}, zeit=30)
-            except (OSError, ValueError, PermissionError):
-                break
-            if code != 200:
-                break
-            geliefert += 500
-        if not geliefert:
-            return
-        with self.sperre:
-            try:
-                alle = open(p, encoding="utf-8").read().splitlines()        # inzwischen Neues dazugekommen?
-                rest = alle[min(geliefert, len(zeilen)):]
-                if rest:
-                    self.schreiben("wiedergabe.jsonl", ("\n".join(rest) + "\n").encode())
-                else:
-                    os.unlink(p)
+                with self.wg_sperre:
+                    zeilen = open(p, encoding="utf-8", errors="replace").read().splitlines()
             except OSError:
-                pass
+                return
+            geliefert = 0
+            while geliefert < len(zeilen):
+                stueck = zeilen[geliefert:geliefert + 500]
+                teil = []
+                for z in stueck:
+                    try:
+                        teil.append(json.loads(z))
+                    except ValueError:
+                        pass                          # kaputte Zeile (Stromausfall): weglassen
+                try:
+                    code, roh = self.p.server.anfrage("/player/wiedergabe", {"eintraege": teil}, zeit=30)
+                    ok = code == 200 and json.loads(roh or b"{}").get("ok") is True
+                except (OSError, ValueError, PermissionError):
+                    ok = False
+                if not ok:
+                    break
+                geliefert += len(stueck)
+            if not geliefert:
+                return
+            with self.wg_sperre:
+                try:
+                    alle = open(p, encoding="utf-8", errors="replace").read().splitlines()   # inzwischen Neues dazugekommen
+                    rest = alle[geliefert:]
+                    if rest:
+                        self.schreiben("wiedergabe.jsonl", ("\n".join(rest) + "\n").encode())
+                    else:
+                        os.unlink(p)
+                except OSError:
+                    pass
+        finally:
+            self.wg_laeuft = False
 
     def schritt(self, jetzt):
         """Aus der Hauptschleife: Uhrzeit merken; ändert sich der Stand des Servers (oder fehlt etwas), im Hintergrund abgleichen."""

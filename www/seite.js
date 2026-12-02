@@ -69,8 +69,9 @@ const WG = (() => {
     laufend.delete(stelle);
     const t = (Date.now() - x.s) / 1000;
     if (t < 1) return;                         // nur kurz angetippt (Layoutwechsel): nicht zählen
-    liste.push({ d: x.d, n: x.n, a: x.a, s: Math.floor(x.s / 1000), t: Math.round(t * 10) / 10,
-                 v: voll !== undefined ? !!voll : x.soll ? t >= x.soll - 1.5 : true });
+    // vollständig: ausdrücklich (Video bis zum Ende) oder Bild/Seite für ihre ganze Dauer – sonst (unterbrochen) nicht
+    liste.push({ d: x.d, n: x.n, a: x.a, k: TV, s: Math.floor(x.s / 1000), t: Math.round(t * 10) / 10,
+                 v: voll !== undefined ? !!voll : x.soll ? t >= x.soll - 1.5 : false });
     if (liste.length > MAX) liste = liste.slice(-MAX);
     merken();
   }
@@ -78,16 +79,20 @@ const WG = (() => {
     ende(stelle);
     if (aktiv && d) laufend.set(stelle, { d, n: String(n || "").slice(0, 80), a, s: Date.now(), soll });
   }
+  let sendet = false;
   async function senden() {
-    if (!liste.length) return;
-    const teil = liste.slice(0, 500);
+    if (!liste.length || sendet) return;           // nur ein Versand zugleich (sonst Doppelte und Verlust)
+    sendet = true;
+    const teil = liste.slice(0, 500), ab = new AbortController(), uhr = setTimeout(() => ab.abort(), 30000);
     try {
-      const r = await fetch("/wiedergabe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kanal: TV, eintraege: teil }) });
-      if (r.ok) { liste = liste.slice(teil.length); merken(); }
-    } catch (_) { /* später noch einmal – nichts geht verloren */ }
+      const r = await fetch("/wiedergabe", { method: "POST", headers: { "Content-Type": "application/json" },
+                                             body: JSON.stringify({ kanal: TV, eintraege: teil }), signal: ab.signal });
+      if (r.ok) { liste = liste.slice(teil.length); merken(); }   // 429 (gebremst) oder Fehler: alles bleibt für später
+    } catch (_) { /* später noch einmal – nichts geht verloren */ } finally { clearTimeout(uhr); sendet = false; }
   }
   if (aktiv) { setInterval(senden, 60000); setTimeout(senden, 15000); }
-  return { start, ende, datei, laeuft: (stelle) => (laufend.get(stelle) || {}).d, alleEnden: () => [...laufend.keys()].forEach((k) => ende(k)) };
+  const laenger = (stelle, s) => { const x = laufend.get(stelle); if (x && x.soll) x.soll += s; };   // nächste PDF-Seite
+  return { start, ende, datei, laenger, laeuft: (stelle) => (laufend.get(stelle) || {}).d, alleEnden: () => [...laufend.keys()].forEach((k) => ende(k)) };
 })();
 window.SC_WG = WG;
 const meldungen = {};                         // entity -> {wert, seit}
@@ -762,8 +767,11 @@ function galerieFolie(b) {
   }
   b.galUrl = key;
   // seit 0.84: Wiedergabebericht – die Seiten eines PDFs zählen als eine Wiedergabe der Datei
-  const wgDatei = WG.datei(a.f.u);
-  if (WG.laeuft("pl-" + b.e.id) !== wgDatei) WG.start("pl-" + b.e.id, wgDatei, a.f.n, "playlist", Math.max(3, a.f.d || o.sekunden));
+  // seit 0.84: jede Folie ist eine Wiedergabe – nur die nächste Seite desselben PDFs (gleicher Eintrag i) setzt sie fort
+  const wgDatei = WG.datei(a.f.u), pdfWeiter = WG.laeuft("pl-" + b.e.id) === wgDatei && b.wgI === a.f.i && /\/pdf\//.test(a.f.u) && b.wgU !== a.f.u;
+  if (!pdfWeiter) WG.start("pl-" + b.e.id, wgDatei, a.f.n, "playlist", Math.max(3, a.f.d || o.sekunden));
+  else WG.laenger("pl-" + b.e.id, Math.max(3, a.f.d || o.sekunden));
+  b.wgI = a.f.i; b.wgU = a.f.u;
   const hinten = vorne === folien[0] ? folien[1] : folien[0];
   const zeigen = () => {
     if (b.galUrl !== key) return;
@@ -794,10 +802,13 @@ function galerieFolie(b) {
 function hgGalerieSetzen(hg) {                // Hintergrund als Diashow: erst zeigen, wenn das Bild geladen ist
   if (!hg.galerie || !galerieHolen(hg.galerie).folien.some((x) => !x.v)) return false;
   const h = $("hg"), u = A(galerieUrl(hg.galerie, "eigene", hg.galerie_s || 60, h.clientWidth || 1920, h.clientHeight || 1080, true));   // Hintergrund: ohne Videos
+  const a = galerieAktuell(hg.galerie, "eigene", hg.galerie_s || 60, true);             // seit 0.84: jedes Bild eine Wiedergabe
+  if (a && h.dataset.wg !== a.f.u + "@" + a.beginn_s) {                                   // auch dasselbe Bild in der nächsten Runde
+    h.dataset.wg = a.f.u + "@" + a.beginn_s;
+    WG.start("hg", WG.datei(a.f.u), a.f.n, "playlist", Math.max(3, a.f.d || hg.galerie_s || 60));
+  }
   if (u && h.dataset.galerie !== u) {
     h.dataset.galerie = u;
-    const a = galerieAktuell(hg.galerie, "eigene", hg.galerie_s || 60, true);           // seit 0.84: Wiedergabebericht
-    if (a && WG.laeuft("hg") !== WG.datei(a.f.u)) WG.start("hg", WG.datei(a.f.u), a.f.n, "playlist", Math.max(3, a.f.d || hg.galerie_s || 60));
     const neu = new Image();
     neu.onload = () => { if (h.dataset.galerie === u) h.style.backgroundImage = `url("${u}")`; };
     neu.src = u;
