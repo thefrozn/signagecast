@@ -91,7 +91,7 @@ def paket(version, datei):
     return bom(version, haupt, teile, f"Release-Paket {os.path.basename(datei) if datei else ''}".strip())
 
 
-def pi(version, dpkg, basis, pc=False):
+def pi(version, dpkg, basis, pc=False, kompakt=False):
     teile, gesehen = [], set()
     for z in open(dpkg, encoding="utf-8"):
         f = z.rstrip("\n").split("\t")
@@ -103,6 +103,13 @@ def pi(version, dpkg, basis, pc=False):
             t["properties"] = [{"name": "signagecast:quellpaket", "value": f[3]}]
         teile.append(t)
     teile.sort(key=lambda t: t["bom-ref"])
+    if kompakt:                                # Kompakt-Image (seit 0.86): Server und Anzeige auf einem Pi 4/5
+        for k in komponenten():                # SignageCast-Teile außerhalb von Debian (MediaMTX im Image, Piper bei Bedarf)
+            teile.append({"type": "library", "bom-ref": k["id"], "name": k["name"], "version": k["version"], "purl": k["purl"],
+                          "licenses": [{"license": {"id": k["lizenz"]}}], "externalReferences": [{"type": "website", "url": k["url"]}],
+                          "properties": [{"name": "signagecast:herkunft", "value": k.get("geladen", "") or "im Programm"}]})
+        haupt = {"name": "signagecast-kompakt", "purl": f"pkg:github/{REPO}@v{version}#kompakt"}
+        return bom(version, haupt, teile, f"Kompakt-Image für Raspberry Pi 4/5 (Server und Anzeige) auf Basis {basis}")
     if pc:                                     # PC-Player (seit 0.36): x86-64, UEFI, Debian live
         haupt = {"name": "signagecast-pc-player", "purl": f"pkg:github/{REPO}@v{version}#pc"}
         return bom(version, haupt, teile, f"PC-Player-Image (x86-64, UEFI) auf Basis {basis}")
@@ -112,15 +119,15 @@ def pi(version, dpkg, basis, pc=False):
 
 def main():
     ap = argparse.ArgumentParser(description="SBOM (CycloneDX 1.5) für SignageCast")
-    ap.add_argument("art", choices=("paket", "pi", "pc"))
+    ap.add_argument("art", choices=("paket", "pi", "pc", "kompakt"))
     ap.add_argument("--version", required=True)
     ap.add_argument("--datei", help="paket: Release-Paket (für die Prüfsumme)")
     ap.add_argument("--dpkg", help="pi/pc: Ausgabe von dpkg-query (TSV)")
     ap.add_argument("--basis", default="Raspberry Pi OS Lite (arm64)", help="pi: Grundimage")
     a = ap.parse_args()
-    if a.art in ("pi", "pc") and not a.dpkg:
+    if a.art in ("pi", "pc", "kompakt") and not a.dpkg:
         ap.error(f"{a.art} braucht --dpkg")
-    b = paket(a.version, a.datei) if a.art == "paket" else pi(a.version, a.dpkg, a.basis, pc=a.art == "pc")
+    b = paket(a.version, a.datei) if a.art == "paket" else pi(a.version, a.dpkg, a.basis, pc=a.art == "pc", kompakt=a.art == "kompakt")
     json.dump(b, sys.stdout, indent=1, ensure_ascii=False)
     print()
 

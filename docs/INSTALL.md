@@ -172,7 +172,9 @@ Settings, layouts and data are not touched by a reset.
   libmfx-gen1.2, mesa-va-drivers, pulseaudio, pulseaudio-utils, fonts (roboto, dejavu, open-sans, lato, montserrat,
   ubuntu, cantarell, comic-neue, firacode, noto-core, noto-color-emoji), python3, python3-pyzipper, python3-smbc, curl,
   ca-certificates, openssl, procps, minisign, poppler-utils, cockpit-ws, cockpit-system, cockpit-bridge,
-  cracklib-runtime. With HDMI (`SC_HDMI=1`, ISO): also cage and seatd.
+  cracklib-runtime, util-linux (always present; since 0.86 taskset/ionice/prlimit give the display priority on the compact
+  image). intel-media-va-driver-non-free and libmfx-gen1.2 only on amd64 (since 0.86 the installer also runs on arm64 for
+  the compact image). With HDMI (`SC_HDMI=1`, ISO, compact image): also cage and seatd.
 - **MediaMTX** (stream server) from its GitHub release, checksum verified, to `/opt/mediamtx`.
 - **Users:** `signagecast` (system user without login, runs all services) and `tvadmin` (admin login for Cockpit, in
   the group `systemd-journal` to read the logs; random initial password, see above).

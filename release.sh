@@ -25,14 +25,14 @@ if [ "$TROCKEN" = "--player" ]; then
   P=$(mktemp -d)
   trap 'rm -rf "$P"' EXIT
   # Pi-Image und (seit 0.36) PC-Image: je .json und SBOM signieren
-  for ART in player pc; do
+  for ART in player pc kompakt; do   # seit 0.86 auch das Kompakt-Image (Server und Anzeige auf einem Pi)
     M="signagecast-$ART-$TAG.json"
     echo "== Warten auf das Image ($M)"
     for _ in $(seq 1 90); do gh release download "$TAG" -p "$M" -D "$P" --clobber >/dev/null 2>&1 && break; sleep 20; done
     [ -s "$P/$M" ] || fehler "$M nicht im Release – läuft die Action „Player-Image“? (gh run list -w player.yml)"
     python3 -c 'import json,sys; m=json.load(open(sys.argv[1])); assert m["art"]==sys.argv[3] and m["version"]==sys.argv[2]' "$P/$M" "$V" "signagecast-$ART-image" \
       || fehler "$M passt nicht zu $TAG"
-    minisign -Sqm "$P/$M" -s "$SCHLUESSEL_DATEI" -t "SignageCast $([ $ART = pc ] && echo PC-Player || echo Player) $TAG"
+    minisign -Sqm "$P/$M" -s "$SCHLUESSEL_DATEI" -t "SignageCast $(case $ART in pc) echo PC-Player;; kompakt) echo Kompakt-Image;; *) echo Player;; esac) $TAG"
     minisign -Vqm "$P/$M" -P "$OEFFENTLICH" || fehler "Signatur passt nicht zum öffentlichen Schlüssel"
     gh release upload "$TAG" "$P/$M.minisig" --clobber
     echo "   ok: $M signiert"
@@ -83,7 +83,7 @@ rm -f "$TESTLOG"
 find . -name __pycache__ -prune -exec rm -rf {} +
 if command -v shellcheck >/dev/null; then
   shellcheck -S warning install.sh installieren.sh werkzeug/aktualisieren.sh werkzeug/deinstallieren.sh werkzeug/startpasswort.sh \
-    render/tv-render.sh docker/start.sh proxmox/ct.sh \
+    render/tv-render.sh docker/start.sh proxmox/ct.sh kompakt/bauen.sh \
     || fehler "shellcheck"
 fi
 echo "   ok: $TAG, Tests grün"

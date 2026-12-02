@@ -1,0 +1,390 @@
+# Kompakt-Image für Raspberry Pi 4/5 (seit 0.86): Erkennung, Streammodus, Hostname, Uhrzeit ohne Echtzeituhr,
+# Unterspannung/Drosselung, Vorrang für die Anzeige, A/B-Werkzeug (autoboot.txt, Modellprüfung, Ordner nur für root,
+# Status ohne Link-Verfolgung, Rückkehr der Daten nach misslungenem Update), Image ohne Geheimnisse.
+import importlib.util, json, os, subprocess, sys, tempfile, unittest
+from unittest import mock
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+BASIS = os.path.dirname(HIER)
+sys.path.insert(0, HIER)
+os.environ.setdefault("SC_EINSTELLUNGEN", os.path.join(tempfile.mkdtemp(), "einstellungen.json"))
+os.environ.setdefault("SC_DATEN", tempfile.mkdtemp())
+from dienst_ganz import D        # noqa: E402,F401
+import api_system as AS          # noqa: E402
+import einstellungen as E        # noqa: E402
+import kompakt as KOMPAKT        # noqa: E402
+import mcp as MCP                # noqa: E402
+import api_v1 as V1              # noqa: E402
+import player as PL              # noqa: E402
+from meldung import Meldung      # noqa: E402
+
+_spec = importlib.util.spec_from_file_location("kompakt_werkzeug", os.path.join(BASIS, "kompakt", "kompakt.py"))
+KW = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(KW)
+
+
+class Erkennung(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.marke = os.path.join(self.t.name, "kompakt")
+        self.p = mock.patch.object(KOMPAKT, "MARKE", self.marke)
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+        self.t.cleanup()
+
+    def test_nur_mit_marke(self):
+        self.assertFalse(KOMPAKT.aktiv())
+        self.assertEqual(KOMPAKT.hintergrund(["nice", "-n", "19", "ffmpeg"]), ["nice", "-n", "19", "ffmpeg"])   # sonst wie bisher
+        self.assertTrue(KOMPAKT.uhr_abgeglichen())
+        open(self.marke, "w").write("0.86.0")
+        self.assertTrue(KOMPAKT.aktiv())
+
+    def test_hintergrund_ein_kern_niedrigste_prioritaet_speichergrenze(self):
+        open(self.marke, "w").write("x")
+        with mock.patch.object(KOMPAKT.os, "cpu_count", return_value=4):
+            b = KOMPAKT.hintergrund(["nice", "-n", "19", "ffmpeg", "-i", "x"])
+        self.assertEqual(b[:9], ["taskset", "-c", "3", "nice", "-n", "19", "ionice", "-c", "3"])
+        self.assertEqual(b[9], "prlimit")
+        self.assertTrue(b[10].startswith("--as="))
+        self.assertEqual(b[11:], ["--", "ffmpeg", "-i", "x"])              # das alte nice fällt weg (nicht doppelt)
+
+    def test_umwandlung_auf_dem_kompakt_image(self):
+        """Die Videoumwandlung läuft auf einem Kern, x264 mit einem Thread – sonst unverändert."""
+        import mediathek as MT
+        aufrufe = []
+
+        class Halt(Exception):
+            pass
+
+        def popen(befehl, **k):
+            aufrufe.append(befehl)
+            raise Halt()
+        u = MT.Umwandler.__new__(MT.Umwandler)
+        for an in (False, True):
+            if an:
+                open(self.marke, "w").write("x")
+            with mock.patch.object(MT.subprocess, "Popen", popen), self.assertRaises(Halt):
+                u._umwandeln({"roh": "/x.mov", "dauer": 10}, "/y.mp4")
+        alt, neu = aufrufe
+        self.assertEqual(alt[:3], ["nice", "-n", "19"])
+        self.assertEqual(alt[alt.index("-x264-params") - 1], "2")
+        self.assertEqual(neu[0], "taskset")
+        self.assertEqual(neu[neu.index("-x264-params") - 1], "1")
+        self.assertIn("ionice", neu)
+
+    def test_drosselung(self):
+        d = os.path.join(self.t.name, "get_throttled")
+        with mock.patch.object(KOMPAKT, "DROSSEL", d):
+            self.assertIsNone(KOMPAKT.drosselung())                   # kein Pi
+            open(d, "w").write("0\n")
+            self.assertEqual((KOMPAKT.drosselung()["jetzt"], KOMPAKT.drosselung()["seit_start"]), ([], []))
+            open(d, "w").write("50005\n")                              # Unterspannung + gedrosselt, jetzt und seit dem Start
+            x = KOMPAKT.drosselung()
+            self.assertEqual(x["jetzt"], ["unterspannung", "gedrosselt"])
+            self.assertEqual(x["seit_start"], ["unterspannung", "gedrosselt"])
+            open(d, "w").write("80000")                                # nur früher: Temperaturgrenze
+            self.assertEqual((KOMPAKT.drosselung()["jetzt"], KOMPAKT.drosselung()["seit_start"]), ([], ["temperaturgrenze"]))
+
+    def test_zeitplaene_bleiben_bis_zum_uhrabgleich(self):
+        open(self.marke, "w").write("x")
+        plan = os.path.join(self.t.name, "plan.json")
+        with mock.patch.object(KOMPAKT, "PLAN_UHR", plan):
+            with mock.patch.object(KOMPAKT.ZEIT, "host_synchronisiert", return_value=True):
+                KOMPAKT.plan_merken()
+                gemerkt = json.load(open(plan))["uhrzeit"]
+                json.dump({"uhrzeit": "07:15"}, open(plan, "w"))
+                self.assertEqual(KOMPAKT.plan_uhrzeit(0), KOMPAKT.time.strftime("%H:%M", KOMPAKT.time.localtime(0)))   # echte Uhr
+            with mock.patch.object(KOMPAKT.ZEIT, "host_synchronisiert", return_value=False):
+                self.assertFalse(KOMPAKT.uhr_abgeglichen())
+                self.assertEqual(KOMPAKT.plan_uhrzeit(), "07:15")       # zuletzt gültige Uhrzeit
+                KOMPAKT.plan_merken()                                    # ohne Abgleich nichts merken
+                self.assertEqual(json.load(open(plan))["uhrzeit"], "07:15")
+        self.assertRegex(gemerkt, r"^\d\d:\d\d$")
+
+    def test_hostname(self):
+        for gut in ("signagecast", "praxis-1", "a", "x" * 63):
+            self.assertTrue(KOMPAKT.hostname_ok(gut), gut)
+        for schlecht in ("", "-a", "a-", "A", "a_b", "a.b", "x" * 64, "ä", None, 5):
+            self.assertFalse(KOMPAKT.hostname_ok(schlecht), schlecht)
+
+
+class Streammodus(unittest.TestCase):
+    def test_standard_an_ausser_kompakt(self):
+        self.assertTrue(E.STANDARD["streammodus"])                     # Testrechner ist kein Kompakt-Image
+        self.assertFalse(E.pruefen({"streammodus": False})["streammodus"])
+        self.assertTrue(E.pruefen({"streammodus": 1})["streammodus"])
+
+    def test_aus_heisst_direktmodus(self):
+        g = {"id": "0011aabb", "modell": "pi45", "anzeige_modus": "stream"}
+        with mock.patch.object(PL, "STREAMMODUS", lambda: True):
+            self.assertEqual(PL.modus_fuer(g, {}), "stream")
+        with mock.patch.object(PL, "STREAMMODUS", lambda: False):
+            self.assertEqual(PL.modus_fuer(g, {}), "direkt")
+            self.assertEqual(PL.modus_fuer(dict(g, modell="pi3"), {}), "stream")       # Pi 3 kann nur den Stream (Doku)
+            self.assertEqual(PL.modus_fuer(dict(g, anzeige_modus="direkt"), {}), "direkt")
+
+    def test_ereignis_hardware(self):
+        self.assertTrue(E.STANDARD["benachrichtigung"]["ereignisse"]["hardware"])
+        import benachrichtigung as BN
+        for s in ("de", "en"):
+            self.assertIn("pi_strom", BN.TEXTE[s])
+            self.assertIn("pi_strom_vorbei", BN.TEXTE[s])
+            self.assertEqual(len(BN.texte_drossel(s, ["unterspannung", "gedrosselt"])), 2)
+
+
+class Verwaltung(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.p = mock.patch.multiple(AS, UPDATE_ANFRAGE=os.path.join(self.t.name, "update-anfrage"),
+                                     HOSTNAME_WUNSCH=os.path.join(self.t.name, "hostname-wunsch"),
+                                     STREAM_MARKE=os.path.join(self.t.name, "stream-an"))
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+        self.t.cleanup()
+
+    def test_ausserhalb_abgelehnt(self):
+        with self.assertRaises(Meldung) as f:
+            AS.kompakt_setzen({"hostname": "praxis"})
+        self.assertEqual(f.exception.code, "kompakt_nein")
+        self.assertFalse(AS.kompakt_info()["kompakt"])
+        with self.assertRaises(Meldung) as f:
+            AS.update_anfragen("kompakt")                              # Aktion gibt es nur auf dem Kompakt-Image
+        self.assertIn(f.exception.code, ("upd_aktion", "upd_container"))
+
+    def test_hostname_und_stream(self):
+        with mock.patch.object(AS.KOMPAKT, "aktiv", return_value=True), mock.patch.object(AS, "updates_moeglich", return_value=True), \
+                mock.patch.object(AS, "update_status", return_value={}), mock.patch.object(AS.E, "speichern", side_effect=lambda e: e):
+            for schlecht in ("Praxis 1", "-x", "a" * 64, ""):
+                with self.assertRaises(Meldung) as f:
+                    AS.kompakt_setzen({"hostname": schlecht})
+                self.assertEqual(f.exception.code, "kompakt_hostname")
+            with self.assertRaises(Meldung) as f:
+                AS.kompakt_setzen({"streammodus": "ja"})
+            self.assertEqual(f.exception.code, "kompakt_stream")
+            with self.assertRaises(Meldung):
+                AS.kompakt_setzen({})
+            vorher = AS.einst().get("streammodus")
+            try:
+                AS.kompakt_setzen({"hostname": "praxis-empfang", "streammodus": True})
+                self.assertEqual(open(AS.HOSTNAME_WUNSCH).read(), "praxis-empfang")
+                self.assertTrue(os.path.exists(AS.STREAM_MARKE))
+                self.assertEqual(open(AS.UPDATE_ANFRAGE).read(), "kompakt")
+                os.unlink(AS.UPDATE_ANFRAGE)
+                AS.kompakt_setzen({"streammodus": False})
+                self.assertFalse(os.path.exists(AS.STREAM_MARKE))
+                self.assertEqual(open(AS.UPDATE_ANFRAGE).read(), "kompakt")
+            finally:
+                AS.zustand["einstellungen"] = dict(AS.einst(), streammodus=vorher)
+
+    def test_mcp_und_api(self):
+        self.assertIn("get_server_settings", MCP.WERKZEUGE)
+        self.assertTrue(MCP.WERKZEUGE["update_server_settings"][3])           # ändert -> nur mit Recht „ändern“
+        self.assertFalse(MCP.WERKZEUGE["get_server_settings"][3])
+        wege = {(m, p): w for m, p, w, _ in V1.ROUTEN}
+        self.assertEqual(wege[("GET", "/server")], "get_server_settings")
+        self.assertEqual(wege[("PATCH", "/server")], "update_server_settings")
+        import rollen as R
+        for rolle in ("inhalte", "lesen"):
+            self.assertFalse(R.erlaubt(rolle, "POST", "/api/kompakt", b'{"hostname": "x"}'))   # nur „verwalten“
+            self.assertTrue(R.erlaubt(rolle, "GET", "/api/kompakt"))
+
+    def test_meldungen_de_en(self):
+        import meldung as M
+        en = open(os.path.join(BASIS, "cockpit", "signagecast", "texte-en.js"), encoding="utf-8").read()
+        for k in ("kompakt_nein", "kompakt_leer", "kompakt_hostname", "kompakt_stream"):
+            self.assertIn(k, M.DE)
+            self.assertIn(k + ":", en)
+
+
+class Werkzeug(unittest.TestCase):
+    """kompakt/kompakt.py – das root-Werkzeug, hier mit der eigenen Benutzerkennung statt root."""
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.daten = os.path.join(self.t.name, "daten")
+        os.makedirs(os.path.join(self.daten, "config"))
+        self.p = mock.patch.multiple(KW, DATEN=self.daten, CONFIG=os.path.join(self.daten, "config"),
+                                     STAENDE=os.path.join(self.daten, ".staende"), ROOT_UID=os.getuid(),
+                                     STAND=os.path.join(BASIS, "werkzeug", "stand.py"))
+        self.p.start()
+
+    def tearDown(self):
+        self.p.stop()
+        self.t.cleanup()
+
+    def test_autoboot(self):
+        t = KW.autoboot_text(2, 3)
+        self.assertIn("tryboot_a_b=1", t)
+        self.assertEqual(KW.autoboot_lesen(t), {"all": 2, "tryboot": 3})
+        self.assertEqual(KW.autoboot_lesen(KW.autoboot_text(3, 2)), {"all": 3, "tryboot": 2})
+        self.assertEqual((KW.andere(5), KW.andere(6), KW.BOOT[5], KW.BOOT[6]), (6, 5, 2, 3))
+        self.assertEqual((KW.teil("/dev/mmcblk0", 5), KW.teil("/dev/sda", 7), KW.teil("/dev/vda", 1)),
+                         ("/dev/mmcblk0p5", "/dev/sda7", "/dev/vda1"))
+
+    def test_modell(self):
+        gb = lambda g: int(g * 1024 * 1024)
+        for m, ram in (("Raspberry Pi 4 Model B Rev 1.5", gb(3.7)), ("Raspberry Pi 5 Model B Rev 1.0", gb(7.8)),
+                       ("Raspberry Pi 400 Rev 1.1", gb(3.7)), ("Raspberry Pi Compute Module 4 Rev 1.1", gb(3.8)),
+                       ("linux,dummy-virt", gb(3.9))):
+            self.assertIsNone(KW.zu_klein(m, ram), m)
+        for m, ram in (("Raspberry Pi 3 Model B Plus Rev 1.3", gb(0.9)), ("Raspberry Pi 3 Model B Rev 1.2", gb(7.9)),
+                       ("Raspberry Pi Zero 2 W Rev 1.0", gb(0.4)), ("Raspberry Pi 4 Model B Rev 1.4", gb(1.8)),
+                       ("Raspberry Pi 5 Model B Rev 1.0", gb(1.9)), ("linux,dummy-virt", gb(1.9))):
+            self.assertTrue(KW.zu_klein(m, ram), m)
+
+    def test_system_ordner_nur_root_ohne_links(self):
+        fremd = os.path.join(self.t.name, "fremd")
+        os.makedirs(fremd)
+        os.symlink(fremd, os.path.join(self.daten, ".system"))          # untergeschoben (der Dienst besitzt den Datenordner)
+        sy = KW.System()
+        self.assertFalse(os.path.islink(os.path.join(self.daten, ".system")))
+        self.assertTrue(any(n.startswith(".system-ungueltig-") for n in os.listdir(self.daten)))
+        sy.schreiben("hostname", "x\n")
+        self.assertEqual(os.listdir(fremd), [])                          # nichts ist im fremden Ordner gelandet
+        self.assertEqual(sy.lesen("hostname"), "x\n")
+        os.symlink("/etc/passwd", os.path.join(self.daten, ".system", "shadow"))
+        self.assertIsNone(sy.lesen("shadow"))                            # folgt keinem Link
+        sy.schreiben("shadow", "neu")                                    # ersetzt den Link, statt ihm zu folgen
+        self.assertFalse(os.path.islink(os.path.join(self.daten, ".system", "shadow")))
+        self.assertEqual(oct(os.stat(os.path.join(self.daten, ".system")).st_mode & 0o777), "0o700")
+
+    def test_status_folgt_keinem_link(self):
+        ziel = os.path.join(self.t.name, "opfer")
+        open(ziel, "w").write("unverändert")
+        os.symlink(ziel, os.path.join(self.daten, "aktualisierung.json"))
+        KW.status("signagecast", "signagecast", "ok", "fertig")
+        self.assertEqual(open(ziel).read(), "unverändert")
+        d = json.load(open(os.path.join(self.daten, "aktualisierung.json")))
+        self.assertEqual((d["aktion"], d["phase"], d["meldung"]), ("signagecast", "ok", "fertig"))
+        self.assertTrue(os.path.exists(os.path.join(self.daten, "aktualisierung-signagecast.json")))
+        KW.status_aus_shell("pruefen", json.dumps({"aktion": "pruefen", "phase": "ok", "meldung": "x"}))
+        self.assertEqual(json.load(open(os.path.join(self.daten, "aktualisierung-pruefen.json")))["meldung"], "x")
+
+    def stand_anlegen(self, version):
+        r = subprocess.run([sys.executable, "-I", KW.STAND, "anlegen", KW.STAENDE, version, "--daten", self.daten, "--etc",
+                            KW.CONFIG], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout.strip()
+
+    def test_misslungenes_update_holt_daten_zurueck(self):
+        """Startet nach einem Update wieder die alte Seite (Probe misslungen, Stromausfall): Daten wie vor dem Update,
+        bevor der Dienst startet. .system (A/B-Zustand, Passwort-Datei) gehört zum Gerät und bleibt."""
+        open(os.path.join(self.daten, "config", "einstellungen.json"), "w").write('{"alt": true}')
+        open(os.path.join(self.daten, "notiz.txt"), "w").write("vorher")
+        os.mkdir(KW.STAENDE, 0o700)
+        sy = KW.System()
+        sy.schreiben("shadow", "geheim")
+        name = self.stand_anlegen("0.86.0")
+        # neue Version hat die Daten verändert
+        open(os.path.join(self.daten, "config", "einstellungen.json"), "w").write('{"neu": true}')
+        open(os.path.join(self.daten, "notiz.txt"), "w").write("nachher")
+        open(os.path.join(self.daten, "nur-neu.txt"), "w").write("x")
+        sy.schreiben("ab.json", json.dumps({"phase": "probe", "von": 5, "nach": 6, "stand": name,
+                                            "version_von": "0.86.0", "version_nach": "0.87.0"}))
+        with mock.patch.object(KW, "status") as st:
+            KW.ab_auswerten(sy, "/dev/x", 6)                             # die neue Seite läuft zur Probe: nichts tun
+            self.assertEqual(open(os.path.join(self.daten, "notiz.txt")).read(), "nachher")
+            KW.ab_auswerten(KW.System(), "/dev/x", 5)                    # wieder die alte Seite: Daten zurück
+        self.assertEqual(open(os.path.join(self.daten, "notiz.txt")).read(), "vorher")
+        self.assertEqual(open(os.path.join(self.daten, "config", "einstellungen.json")).read(), '{"alt": true}')
+        self.assertFalse(os.path.exists(os.path.join(self.daten, "nur-neu.txt")))
+        sy = KW.System()
+        self.assertEqual(sy.lesen("shadow"), "geheim")
+        self.assertEqual(sy.json("ab.json")["phase"], "zurueck")
+        self.assertEqual(st.call_args[0][2], "zurueck")
+        with mock.patch.object(KW, "status") as st:                     # beim nächsten Start nichts mehr zu tun
+            KW.ab_auswerten(sy, "/dev/x", 5)
+        st.assert_not_called()
+
+    def test_wiederherstellen_angefordert(self):
+        open(os.path.join(self.daten, "notiz.txt"), "w").write("vorher")
+        os.mkdir(KW.STAENDE, 0o700)
+        name = self.stand_anlegen("0.86.0")
+        open(os.path.join(self.daten, "notiz.txt"), "w").write("nachher")
+        sy = KW.System()
+        sy.schreiben("ab.json", json.dumps({"phase": "zurueck_angefordert", "von": 6, "nach": 5, "stand": name}))
+        with mock.patch.object(KW, "status") as st:
+            KW.ab_auswerten(sy, "/dev/x", 6)
+        self.assertEqual(open(os.path.join(self.daten, "notiz.txt")).read(), "vorher")
+        self.assertEqual(st.call_args[0][:3], ("zurueck", "zurueck", "zurueck"))
+
+    def test_unterbrochenes_update_gemeldet(self):
+        json.dump({"aktion": "signagecast", "phase": "laeuft"}, open(os.path.join(self.daten, "aktualisierung.json"), "w"))
+        KW.ab_auswerten(KW.System(), "/dev/x", 5)
+        d = json.load(open(os.path.join(self.daten, "aktualisierung.json")))
+        self.assertEqual(d["phase"], "fehler")
+
+    def test_passwort_datei_zusammenfuehren(self):
+        sh = os.path.join(self.t.name, "shadow")
+        open(sh, "w").write("root:*:1::::::\ntvadmin:!:1::::::\nneu:!:1::::::\n")
+        with mock.patch.object(KW, "SHADOW", sh):
+            sy = KW.System()
+            sy.schreiben("shadow", "root:*:1::::::\ntvadmin:$y$abc:2::::::\nweg:x:1::::::\n")
+            KW.shadow_einspielen(sy)
+            z = open(sh).read().splitlines()
+        self.assertEqual(z, ["root:*:1::::::", "tvadmin:$y$abc:2::::::", "neu:!:1::::::"])   # nur Benutzer des Systems
+
+
+class Skripte(unittest.TestCase):
+    def lies(self, *p):
+        return open(os.path.join(BASIS, *p), encoding="utf-8").read()
+
+    def test_installieren_im_chroot_startet_nichts(self):
+        s = self.lies("installieren.sh")
+        ende = s.index('if [ -n "$CHROOT" ]; then\n  # nichts starten')
+        self.assertIn("exit 0", s[ende:ende + 400])
+        self.assertNotIn("systemctl restart", s[:ende])                 # vor dem Ausstieg startet nichts
+        self.assertIn('[ -z "$CHROOT" ] && [ -n "${NEUER_ADMIN:-}" ] && ! konten_da', s)   # kein Zugang im Image
+        self.assertIn('if [ -z "$CHROOT" ] && [ -f /opt/signagecast/VERSION ]', s)         # Stand legt kompakt.py an
+        self.assertIn("linux_$([ \"$ARCH\" = arm64 ] && echo arm64 || echo amd64)", s)
+
+    def test_bauen_ohne_geheimnisse_und_streammodus_aus(self):
+        s = self.lies("kompakt", "bauen.sh")
+        self.assertIn("SC_CHROOT=1 SC_HDMI=1 sh installieren.sh", s)
+        self.assertIn("Geheimnis im Image", s)
+        self.assertIn("rm -f /var/lib/signagecast/stream-an", s)
+        self.assertIn("overlayroot=tmpfs", s)
+        self.assertIn("label: dos", s)                                  # MBR: auch ein Pi 3 liest die Karte
+        self.assertNotIn("chpasswd", s)
+        self.assertIn("ConditionPathExists=/var/lib/signagecast/stream-an", self.lies("kompakt", "signagecast-mediamtx.conf"))
+        self.assertIn("ConditionPathExists=!/run/signagecast-zu-klein", self.lies("kompakt", "signagecast.conf"))
+
+    def test_aktualisieren_kompakt(self):
+        s = self.lies("werkzeug", "aktualisieren.sh")
+        self.assertIn('[ -f /usr/lib/signagecast-kompakt/kompakt ] && KOMPAKT=', s)
+        self.assertIn('python3 -I "$KOMPAKT" ab signagecast "$Q"', s)
+        # erst Signatur und Prüfsumme, dann installieren – auch auf dem Kompakt-Image
+        self.assertLess(s.index("Signatur ungültig"), s.index('ab signagecast "$Q"'))
+        self.assertLess(s.index("Prüfsumme falsch"), s.index('ab signagecast "$Q"'))
+        self.assertIn('kompakt) [ -n "$KOMPAKT" ] && python3 -I "$KOMPAKT" ab kompakt ;;', s)
+
+    def test_stand_ohne_system_ordner(self):
+        st = self.lies("werkzeug", "stand.py")
+        self.assertIn('".system")', st)
+
+    def test_piper_arm64(self):
+        import durchsage as DS
+        self.assertEqual(set(DS.PIPER_JE_CPU), {"x86_64", "aarch64"})
+        self.assertTrue(DS.PIPER_JE_CPU["aarch64"]["url"].endswith("piper_linux_aarch64.tar.gz"))
+        self.assertRegex(DS.PIPER_JE_CPU["aarch64"]["sha256"], r"^[0-9a-f]{64}$")
+
+    def test_sbom_kompakt(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as f:
+            f.write("chromium\t1:130\tarm64\tchromium\nbash\t5.2\tarm64\t\n")
+        try:
+            r = subprocess.run([sys.executable, os.path.join(BASIS, "werkzeug", "sbom.py"), "kompakt", "--version", "0.86.0",
+                                "--dpkg", f.name], capture_output=True, text=True)
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        b = json.loads(r.stdout)
+        self.assertEqual(b["metadata"]["component"]["name"], "signagecast-kompakt")
+        namen = {t["name"] for t in b["components"]}
+        self.assertTrue({"chromium", "bash", "MediaMTX"} <= namen, namen)
+
+
+if __name__ == "__main__":
+    unittest.main()

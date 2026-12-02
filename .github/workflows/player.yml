@@ -3,6 +3,7 @@
 # ./release.sh v<version> --player (Schlüssel nur beim Projekt). Von Hand gestartet: nur als Artefakt (7 Tage).
 # Seit 0.36 zusätzlich der PC-Player (x86-64, UEFI): signagecast-pc-v<version>.iso.xz, .json und .cdx.json.
 # Seit 0.52 das Installations-ISO für einen eigenen Rechner: signagecast-server-v<version>.iso und .json.
+# Seit 0.86 das Kompakt-Image (Server und Anzeige auf einem Pi 4/5): signagecast-kompakt-v<version>.img.xz, .json, .cdx.json.
 name: Player-Image
 on:
   push:
@@ -12,7 +13,7 @@ on:
       ziel:
         description: "Welche Images (von Hand)"
         type: choice
-        options: [beide, pi, pc, server]
+        options: [beide, pi, pc, server, kompakt]
         default: beide
 permissions:
   contents: write
@@ -41,6 +42,32 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: player-image
+          path: out/
+          retention-days: 7
+  kompakt:
+    if: github.event_name != 'workflow_dispatch' || inputs.ziel == 'beide' || inputs.ziel == 'kompakt'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q parted e2fsprogs dosfstools fdisk xz-utils zerofree
+      - name: Kompakt-Image bauen
+        run: |
+          V=${GITHUB_REF_NAME#v}
+          case "$GITHUB_REF" in refs/tags/v*) ;; *) V="$(cat VERSION)-test";; esac
+          sudo sh kompakt/bauen.sh out "$V"
+          sudo chown -R "$(id -u)" out
+      - name: An das Release hängen
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 1 30); do gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break; sleep 20; done
+          gh release upload "$GITHUB_REF_NAME" out/* --clobber
+      - if: "!startsWith(github.ref, 'refs/tags/v')"
+        uses: actions/upload-artifact@v4
+        with:
+          name: kompakt-image
           path: out/
           retention-days: 7
   pc:

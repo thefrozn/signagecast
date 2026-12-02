@@ -1,0 +1,927 @@
+#!/usr/bin/python3
+# SignageCast Kompakt-Image für Raspberry Pi 4 und 5 (seit 0.86) – root-Werkzeug, nur Python-Standardbibliothek.
+#
+# Aufbau der Karte (MBR – auch ein Pi 3 muss sie lesen können, um die Meldung „zu klein“ zu zeigen):
+#   p1  FAT  SCBOOT   128 MB  autoboot.txt (Pi 4/5: tryboot_a_b, welche Seite startet) + Startdateien der festen Seite
+#                             (für Pi 3 und alte Pi-4-Bootloader ohne autoboot.txt)
+#   p2  FAT  Boot A   256 MB  Kernel und Firmware der Seite A, cmdline.txt -> p5
+#   p3  FAT  Boot B   256 MB  dasselbe für B -> p6
+#   p4  erweitert
+#   p5  ext4 System A  5 GB   schreibgeschützt (overlayroot: Änderungen nur im RAM)
+#   p6  ext4 System B  5 GB   legt der erste Start an, das erste Update befüllt sie
+#   p7  ext4 SCDATEN   Rest   legt der erste Start an: /var/lib/signagecast (Daten, Einstellungen unter config/ –
+#                             /etc/signagecast ist ein Link dorthin), .staende/ (Stände vor dem Update, nur root),
+#                             .system/ (nur root: A/B-Zustand, Passwort-Datei, Hostname, WLAN, Uhrzeit)
+#
+# Updates schreiben in die freie Seite (System klonen, dann darin installieren bzw. Pakete aktualisieren), sichern den
+# Stand der Daten und starten die neue Seite genau einmal (reboot "0 tryboot"). Läuft sie gesund, wird sie fest
+# eingetragen; sonst startet der Bootloader beim nächsten Mal wieder die alte Seite und die Daten kommen zurück.
+# Server und Anzeige liegen auf derselben Seite – sie werden immer zusammen aktualisiert und zurückgerollt.
+#
+#   kompakt.py start         früh beim Start (vor dem Datendienst): Modell prüfen, Datenpartition, A/B-Auswertung …
+#   kompakt.py waechter      Dienst: Startbildschirm am HDMI, Hotspot ohne Netz, Passwort-Datei sichern, Uhrzeit merken
+#   kompakt.py bestaetigen   nach dem Start einer neuen Seite: gesund? dann fest eintragen, sonst zurück
+#   kompakt.py ab <aktion>   für werkzeug/aktualisieren.sh: signagecast <quelle> | system alle|sicherheit | zurueck |
+#                            kompakt (Hostname, Streammodus)
+#   kompakt.py status <ziel> <json>   Status-Datei für die Verwaltung sicher ablegen
+import json, os, re, secrets, shutil, socket, subprocess, sys, threading, time
+
+MARKE = os.environ.get("SC_KOMPAKT_MARKE", "/usr/lib/signagecast-kompakt/kompakt")
+VORLAGE = "/usr/lib/signagecast-kompakt/daten-vorlage"
+DATEN = os.environ.get("SC_DATEN", "/var/lib/signagecast")
+CONFIG = os.path.join(DATEN, "config")
+STAENDE = os.path.join(DATEN, ".staende")
+PROGRAMM = "/opt/signagecast"
+STAND = os.path.join(PROGRAMM, "werkzeug", "stand.py")
+LAUF = "/run/signagecast-kompakt"
+ZU_KLEIN = "/run/signagecast-zu-klein"
+WURZEL = {"A": 5, "B": 6}
+BOOT = {5: 2, 6: 3}
+ROOT_MB = 5120
+NUR_ROOT = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+RAM_MIN_KB = 3500 * 1024                    # ein Pi mit 4 GB meldet rund 3,7–3,8 GB
+PW_ZEICHEN = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"   # ohne 0/O, 1/l/I (vom Bildschirm abtippen)
+HOSTNAME = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?")
+SHADOW = "/etc/shadow"
+ROOT_UID = 0                                # im Betrieb root; die Tests setzen ihre eigene Kennung
+
+
+def log(*a):
+    print(*a, flush=True)
+
+
+def lauf(*befehl, zeit=600, eingabe=None, pruefen=True, umgebung=None):
+    r = subprocess.run(list(befehl), capture_output=True, text=True, timeout=zeit, input=eingabe,
+                       env=dict(os.environ, **(umgebung or {})))
+    if pruefen and r.returncode != 0:
+        raise RuntimeError(f"{befehl[0]}: {(r.stderr or r.stdout).strip()[-300:]}")
+    return r
+
+
+# ---------- Ordner nur für root auf der Datenpartition ----------
+def root_ordner(pfad):
+    """Handle auf einen Ordner, der root gehört (700) und kein Link ist. /var/lib/signagecast gehört dem Dienst-Benutzer:
+    Ist dort ein fremder Eintrag (Link, Datei, anderer Besitzer), wird er beiseitegelegt und ein eigener angelegt."""
+    try:
+        st = os.lstat(pfad)
+        if not (os.path.isdir(pfad) and not os.path.islink(pfad) and st.st_uid == ROOT_UID and st.st_mode & 0o777 == 0o700):
+            os.rename(pfad, f"{pfad}-ungueltig-{int(time.time())}")
+            log("fremden Eintrag beiseitegelegt:", pfad)
+    except FileNotFoundError:
+        pass
+    try:
+        os.mkdir(pfad, 0o700)
+    except FileExistsError:
+        pass
+    fd = os.open(pfad, NUR_ROOT)
+    st = os.fstat(fd)
+    if st.st_uid != ROOT_UID:
+        os.close(fd)
+        raise RuntimeError(f"{pfad} gehört nicht root")
+    return fd
+
+
+class System:
+    """.system/ auf der Datenpartition (nur root) – alle Zugriffe über das Handle, nie über den Pfad."""
+    def __init__(self):
+        self.fd = root_ordner(os.path.join(DATEN, ".system"))
+
+    def lesen(self, name, standard=None):
+        try:
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=self.fd)
+        except OSError:
+            return standard
+        with os.fdopen(fd) as f:
+            return f.read()
+
+    def json(self, name):
+        try:
+            return json.loads(self.lesen(name) or "{}")
+        except ValueError:
+            return {}
+
+    def schreiben(self, name, inhalt, modus=0o600):
+        tmp = f".{name}.{secrets.token_hex(4)}"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, modus, dir_fd=self.fd)
+        with os.fdopen(fd, "w") as f:
+            f.write(inhalt)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, name, src_dir_fd=self.fd, dst_dir_fd=self.fd)
+
+    def weg(self, name):
+        try:
+            os.unlink(name, dir_fd=self.fd)
+        except FileNotFoundError:
+            pass
+
+    def ordner(self, name):
+        try:
+            os.mkdir(name, 0o700, dir_fd=self.fd)
+        except FileExistsError:
+            pass
+        return os.open(name, NUR_ROOT, dir_fd=self.fd)
+
+
+def status(ziel, aktion, phase, meldung, extra=None):
+    """Status für die Verwaltung (wie werkzeug/aktualisieren.sh): neue Datei im Datenordner über ein Handle anlegen und
+    umbenennen – ein untergeschobener Link wird ersetzt, nie verfolgt."""
+    d = {"aktion": aktion, "phase": phase, "meldung": meldung, "zeit": time.strftime("%Y-%m-%d %H:%M:%S"),
+         "ts": int(time.time()), "neustart_noetig": False}
+    d.update(extra or {})
+    roh = json.dumps(d, ensure_ascii=False) + "\n"
+    dfd = os.open(DATEN, NUR_ROOT)
+    try:
+        for name in ([f"aktualisierung-{ziel}.json"] if ziel else []) + ["aktualisierung.json"]:
+            tmp = f".status.{secrets.token_hex(4)}"
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644, dir_fd=dfd)
+            with os.fdopen(fd, "w") as f:
+                f.write(roh)
+            os.replace(tmp, name, src_dir_fd=dfd, dst_dir_fd=dfd)
+    finally:
+        os.close(dfd)
+
+
+def status_aus_shell(ziel, json_text):
+    """Für aktualisieren.sh: fertiges JSON (eine Zeile) ablegen."""
+    d = json.loads(json_text)
+    dfd = os.open(DATEN, NUR_ROOT)
+    try:
+        name = f"aktualisierung{'-' + ziel if ziel else ''}.json"
+        if not re.fullmatch(r"aktualisierung(-[a-z]{1,20})?\.json", name):
+            raise SystemExit("ungültiges Ziel")
+        tmp = f".status.{secrets.token_hex(4)}"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644, dir_fd=dfd)
+        with os.fdopen(fd, "w") as f:
+            f.write(json.dumps(d, ensure_ascii=False) + "\n")
+        os.replace(tmp, name, src_dir_fd=dfd, dst_dir_fd=dfd)
+    finally:
+        os.close(dfd)
+
+
+# ---------- Karte, Seiten, autoboot.txt ----------
+def wurzel_geraet():
+    spec = next((t[5:] for t in open("/proc/cmdline").read().split() if t.startswith("root=")), "")
+    if spec.startswith("/dev/"):
+        return os.path.realpath(spec)
+    return lauf("findfs", spec, zeit=30).stdout.strip()
+
+
+def karte():
+    """(Platte, Nummer der laufenden Systempartition, Kennung der Platte) – z. B. ("/dev/mmcblk0", 5, "4f2a1c9e")."""
+    g = wurzel_geraet()
+    name = os.path.basename(g)
+    nr = int(open(f"/sys/class/block/{name}/partition").read())
+    platte = "/dev/" + os.path.basename(os.path.dirname(os.path.realpath(f"/sys/class/block/{name}")))
+    spec = next((t[5:] for t in open("/proc/cmdline").read().split() if t.startswith("root=")), "")
+    m = re.fullmatch(r"PARTUUID=([0-9a-f]{8})-0\d", spec)
+    return platte, nr, (m.group(1) if m else "")
+
+
+def teil(platte, nr):
+    return f"{platte}p{nr}" if platte[-1].isdigit() else f"{platte}{nr}"
+
+
+def andere(nr):
+    return WURZEL["B"] if nr == WURZEL["A"] else WURZEL["A"]
+
+
+def seite(nr):
+    return "A" if nr == WURZEL["A"] else "B"
+
+
+def autoboot_text(fest, probe):
+    return (f"# SignageCast Kompakt-Image: welche Seite startet (Pi 4/5, tryboot_a_b) – schreibt kompakt.py\n"
+            f"[all]\ntryboot_a_b=1\nboot_partition={fest}\n[tryboot]\nboot_partition={probe}\n")
+
+
+def autoboot_lesen(text):
+    """{"all": n, "tryboot": m} aus autoboot.txt."""
+    erg, abschnitt = {}, "all"
+    for z in (text or "").splitlines():
+        z = z.strip()
+        m = re.fullmatch(r"\[(\w+)\]", z)
+        if m:
+            abschnitt = m.group(1)
+        m = re.fullmatch(r"boot_partition=(\d+)", z)
+        if m and abschnitt in ("all", "tryboot"):
+            erg[abschnitt] = int(m.group(1))
+    return erg
+
+
+class P1:
+    """p1 (SCBOOT) kurz beschreibbar einhängen."""
+    def __init__(self, platte):
+        self.platte, self.ziel = platte, os.path.join(LAUF, "p1")
+
+    def __enter__(self):
+        os.makedirs(self.ziel, exist_ok=True)
+        lauf("mount", "-t", "vfat", "-o", "rw,noatime,umask=022", teil(self.platte, 1), self.ziel)
+        return self.ziel
+
+    def __exit__(self, *a):
+        os.sync()
+        lauf("umount", self.ziel, pruefen=False)
+
+
+def autoboot_setzen(platte, fest_wurzel, probe_wurzel):
+    with P1(platte) as p1:
+        tmp = os.path.join(p1, "autoboot.neu")
+        with open(tmp, "w") as f:
+            f.write(autoboot_text(BOOT[fest_wurzel], BOOT[probe_wurzel]))
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, os.path.join(p1, "autoboot.txt"))
+
+
+def autoboot(platte):
+    with P1(platte) as p1:
+        try:
+            return autoboot_lesen(open(os.path.join(p1, "autoboot.txt")).read())
+        except OSError:
+            return {}
+
+
+def p1_auffrischen(platte, kennung, wurzel):
+    """Startdateien der festen Seite nach p1 (für Pi 3 – zeigt dann die Meldung – und alte Pi-4-Bootloader ohne
+    autoboot.txt, die p1 direkt starten). Scheitert es, startet ein Pi 4/5 trotzdem über autoboot.txt."""
+    quelle = os.path.join(LAUF, "boot-fest")
+    os.makedirs(quelle, exist_ok=True)
+    lauf("mount", "-o", "ro", teil(platte, BOOT[wurzel]), quelle)
+    try:
+        with P1(platte) as p1:
+            for n in os.listdir(p1):
+                if n not in ("autoboot.txt",):
+                    p = os.path.join(p1, n)
+                    shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.unlink(p)
+            for n in os.listdir(quelle):
+                q = os.path.join(quelle, n)
+                (shutil.copytree if os.path.isdir(q) else shutil.copy2)(q, os.path.join(p1, n))
+            cmd = os.path.join(p1, "cmdline.txt")
+            if os.path.exists(cmd) and kennung:
+                t = re.sub(r"root=PARTUUID=[0-9a-f]{8}-0\d", f"root=PARTUUID={kennung}-0{wurzel}", open(cmd).read())
+                open(cmd, "w").write(t)
+    finally:
+        lauf("umount", quelle, pruefen=False)
+
+
+# ---------- Modell ----------
+def modell():
+    try:
+        return open("/proc/device-tree/model", "rb").read().rstrip(b"\0").decode(errors="replace")
+    except OSError:
+        return ""
+
+
+def zu_klein(m=None, ram_kb=None):
+    """Grund (Text) oder None. Ein Raspberry Pi muss ein Pi 4/400/CM4 oder Pi 5/500/CM5 sein, alle Geräte brauchen
+    mindestens 4 GB RAM. Andere Modelle (z. B. der Emulator der Tests) gelten als passend, wenn der RAM reicht."""
+    m = modell() if m is None else m
+    if ram_kb is None:
+        ram_kb = next((int(z.split()[1]) for z in open("/proc/meminfo") if z.startswith("MemTotal:")), 0)
+    if m.startswith("Raspberry Pi") and not re.search(r"Raspberry Pi (4|400|5|500|Compute Module (4|5))\b", m):
+        return m
+    if ram_kb < RAM_MIN_KB:
+        return f"{m or 'Rechner'}, {round(ram_kb / 1024 / 1024, 1)} GB RAM"
+    return None
+
+
+def konsole(text):
+    """Text auf dem HDMI-Ausgang (Konsole tty1) – nur, solange dort nicht schon das Bild läuft."""
+    try:
+        with open("/dev/tty1", "w") as t:
+            t.write("\033[2J\033[H\033[?25l" + text + "\n")
+    except OSError:
+        pass
+
+
+def meldung_zu_klein(grund):
+    konsole("\n\n   SignageCast – Kompakt-Image\n\n"
+            "   Dieses Gerät ist zu klein für den SignageCast-Server:\n"
+            f"   {grund}\n\n"
+            "   Nötig ist ein Raspberry Pi 4 oder 5 mit mindestens 4 GB Arbeitsspeicher.\n"
+            "   Als Bildschirm-Player nutzt du dieses Gerät mit dem Player-Image (Geräte › Neues Gerät).\n\n"
+            "   This device is too small for the SignageCast server.\n"
+            "   A Raspberry Pi 4 or 5 with at least 4 GB of RAM is required.\n"
+            "   Use this device as a screen player with the player image (Devices › New device).\n")
+
+
+# ---------- erster Start ----------
+def datenpartition(platte):
+    """Beim ersten Start p6 (System B, leer) und p7 (Daten bis zum Ende der Karte) anlegen, p7 formatieren und aus der
+    Vorlage füllen. Danach nur einhängen."""
+    p7 = teil(platte, 7)
+    if not os.path.exists(p7):
+        log("erster Start: System B und Datenpartition anlegen")
+        lauf("parted", "-s", platte, "resizepart", "4", "100%")
+        aus = lauf("parted", "-sm", platte, "unit", "MiB", "print").stdout
+        ende5 = next(float(z.split(":")[2].rstrip("MiB")) for z in aus.splitlines() if z.startswith("5:"))
+        a6, e6 = ende5 + 1, ende5 + 1 + ROOT_MB
+        lauf("parted", "-s", platte, "mkpart", "logical", f"{a6}MiB", f"{e6}MiB")
+        lauf("parted", "-s", platte, "mkpart", "logical", "ext4", f"{e6 + 1}MiB", "100%")
+        lauf("partprobe", platte, pruefen=False)
+        lauf("udevadm", "settle", pruefen=False)
+        for _ in range(50):
+            if os.path.exists(p7):
+                break
+            time.sleep(0.2)
+        # 4-KB-Blöcke, wenige Inodes reichen nicht für viele kleine Galeriebilder – Standard von mke2fs (16 KB je Inode)
+        lauf("mkfs.ext4", "-q", "-F", "-L", "SCDATEN", "-m", "1", p7)
+    if not os.path.ismount(DATEN):
+        os.makedirs(DATEN, exist_ok=True)
+        lauf("mount", "-o", "noatime,nosuid,nodev", p7, DATEN)
+    if not os.path.exists(os.path.join(DATEN, "config")):
+        log("Datenpartition aus der Vorlage füllen")
+        lauf("cp", "-a", VORLAGE + "/.", DATEN + "/")
+        st = os.stat(VORLAGE)
+        os.chown(DATEN, st.st_uid, st.st_gid)
+        os.chmod(DATEN, 0o750)
+
+
+def startpasswort(sy):
+    """Zufälliges Startpasswort für tvadmin (Anmeldung am Pi/Cockpit und Verwaltung auf 19090) – je Gerät neu, nie im
+    Image. Steht am HDMI-Ausgang, bis es geändert ist."""
+    if sy.lesen("eingerichtet"):
+        return
+    pw = "".join(secrets.choice(PW_ZEICHEN) for _ in range(14))
+    lauf("chpasswd", eingabe=f"tvadmin:{pw}\n")
+    sy.schreiben("startpasswort", pw)
+    sy.schreiben("startpasswort.abdruck", shadow_eintrag("tvadmin"))
+    py = ('import sys; sys.path.insert(0, "/opt/signagecast/app"); import konten\n'
+          'if not konten.vorhanden(): konten.anlegen("tvadmin", sys.stdin.read(), start=True)')
+    lauf("runuser", "-u", "signagecast", "--", "env", "SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json",
+         f"SC_DATEN={DATEN}", "python3", "-I", "-c", py, eingabe=pw)
+    sy.schreiben("profil-offen", "1")
+    sy.schreiben("eingerichtet", time.strftime("%Y-%m-%d %H:%M:%S"))
+    shadow_sichern(sy)
+
+
+# ---------- Passwort-Datei, Hostname, WLAN, Uhr ----------
+def shadow_eintrag(name):
+    for z in open(SHADOW):
+        if z.split(":", 1)[0] == name:
+            return z.split(":")[1]
+    return ""
+
+
+def shadow_sichern(sy):
+    sy.schreiben("shadow", open(SHADOW).read(), 0o600)
+
+
+def shadow_einspielen(sy):
+    """Gesicherte Passwörter in /etc/shadow (liegt im RAM) übernehmen – nur Benutzer, die es im System gibt."""
+    alt = {z.split(":", 1)[0]: z for z in (sy.lesen("shadow") or "").splitlines() if ":" in z}
+    if not alt:
+        return
+    zeilen = [alt.get(z.split(":", 1)[0], z) for z in open(SHADOW).read().splitlines()]
+    tmp = SHADOW + ".sc"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o640)
+    with os.fdopen(fd, "w") as f:
+        f.write("\n".join(zeilen) + "\n")
+    st = os.stat(SHADOW)
+    os.chown(tmp, st.st_uid, st.st_gid)
+    os.replace(tmp, SHADOW)
+
+
+def hostname_setzen(name):
+    lauf("hostname", name)
+    with open("/etc/hostname", "w") as f:
+        f.write(name + "\n")
+    hosts = [z for z in open("/etc/hosts").read().splitlines() if not z.startswith("127.0.1.1")]
+    with open("/etc/hosts", "w") as f:
+        f.write("\n".join(hosts + [f"127.0.1.1\t{name}"]) + "\n")
+
+
+def nm_einbinden(sy):
+    """WLAN-Zugänge von NetworkManager auf der Datenpartition (über das Handle eingebunden, folgt keinem Link)."""
+    fd = sy.ordner("nm")
+    try:
+        ziel = "/etc/NetworkManager/system-connections"
+        os.makedirs(ziel, exist_ok=True)
+        if not os.path.ismount(ziel):
+            subprocess.run(["mount", "--bind", f"/proc/self/fd/{fd}", ziel], pass_fds=(fd,), check=True)
+    finally:
+        os.close(fd)
+
+
+def uhr_vorstellen(sy):
+    """Ohne Echtzeituhr: die Uhr mindestens auf den zuletzt gespeicherten Stand stellen (wie fake-hwclock)."""
+    try:
+        t = int(sy.lesen("uhr") or 0)
+    except ValueError:
+        t = 0
+    if t > time.time():
+        time.clock_settime(time.CLOCK_REALTIME, t)
+        log("Uhr auf den zuletzt gespeicherten Stand gestellt:", time.strftime("%Y-%m-%d %H:%M", time.localtime(t)))
+
+
+# ---------- start ----------
+def start():
+    os.makedirs(LAUF, exist_ok=True)
+    grund = zu_klein()
+    if grund:
+        open(ZU_KLEIN, "w").write(grund)
+        meldung_zu_klein(grund)
+        log("zu klein:", grund)
+        return
+    platte, nr, _ = karte()
+    datenpartition(platte)
+    sy = System()
+    uhr_vorstellen(sy)
+    os.close(root_ordner(STAENDE))                 # wie bei Docker: nur root, kein Link (stand.py prüft es auch)
+    lauf(sys.executable, "-I", STAND, "reparieren", STAENDE, pruefen=False)
+    name = (sy.lesen("hostname") or "signagecast").strip()
+    hostname_setzen(name if HOSTNAME.fullmatch(name) else "signagecast")
+    shadow_einspielen(sy)
+    nm_einbinden(sy)
+    ab_auswerten(sy, platte, nr)
+    startpasswort(sy)
+
+
+def ab_auswerten(sy, platte, nr):
+    ab = sy.json("ab.json")
+    phase = ab.get("phase")
+    if phase in ("probe", "zurueck_angefordert") and nr == ab.get("von"):
+        # neue Seite lief nicht (oder nicht gesund) bzw. Wiederherstellen angefordert: Daten zurück, bevor der Dienst startet
+        try:
+            v = lauf(sys.executable, "-I", STAND, "wiederherstellen", STAENDE, ab.get("stand", ""), "--daten", DATEN,
+                     "--etc", CONFIG, "--liste-nach", os.path.join(DATEN, "staende.json")).stdout.strip()
+            ab.update(phase="zurueck", zeit=int(time.time()))
+            sy.schreiben("ab.json", json.dumps(ab))
+            if phase == "probe":
+                status("signagecast", "signagecast", "zurueck", f"Update auf {ab.get('version_nach')} fehlgeschlagen – "
+                       f"Stand vor dem Update wiederhergestellt (Version {v}, Seite {seite(nr)})")
+            else:
+                status("zurueck", "zurueck", "zurueck", f"Stand vor dem Update wiederhergestellt (Version {v}, Seite {seite(nr)})")
+        except Exception as f:
+            ab.update(phase="fehler", fehler=str(f)[:300])
+            sy.schreiben("ab.json", json.dumps(ab))
+            status("zurueck", "zurueck", "fehler", f"Stand vor dem Update nicht wiederhergestellt: {f}")
+        return
+    if phase in ("probe",) and nr == ab.get("nach"):
+        log("neue Seite", seite(nr), "läuft zur Probe – bestätigt wird nach der Gesundheitsprüfung")
+        return
+    # unterbrochenes Update (Stromausfall beim Klonen/Installieren): die alte Seite läuft unverändert
+    try:
+        st = json.load(open(os.path.join(DATEN, "aktualisierung.json")))
+        if st.get("phase") == "laeuft":
+            status(st.get("aktion") or "signagecast", st.get("aktion") or "signagecast", "fehler",
+                   "Update unterbrochen (Stromausfall oder Neustart) – es hat sich nichts geändert")
+    except (OSError, ValueError):
+        pass
+
+
+def bestaetigen():
+    """Nach dem Start der neuen Seite (tryboot): bis zu 15 min warten, bis Datendienst (und HDMI) gesund laufen; dann die
+    Seite fest eintragen. Sonst neu starten – der Bootloader nimmt dann wieder die alte Seite, die Daten kommen zurück."""
+    if os.path.exists(ZU_KLEIN):
+        return
+    sy = System()
+    ab = sy.json("ab.json")
+    platte, nr, kennung = karte()
+    if ab.get("phase") != "probe" or nr != ab.get("nach"):
+        return
+    bis = time.time() + 900
+    while time.time() < bis:
+        if gesund(ab.get("version_nach")):
+            autoboot_setzen(platte, nr, andere(nr))
+            ab.update(phase="ok", zeit=int(time.time()))
+            sy.schreiben("ab.json", json.dumps(ab))
+            status(ab.get("aktion", "signagecast"), ab.get("aktion", "signagecast"), "ok",
+                   ab.get("meldung_ok") or f"aktualisiert von {ab.get('version_von')} auf {ab.get('version_nach')} (Seite {seite(nr)})")
+            try:
+                p1_auffrischen(platte, kennung, nr)
+            except Exception as f:
+                log("p1 nicht aufgefrischt:", f)
+            log("Seite", seite(nr), "fest eingetragen")
+            return
+        time.sleep(10)
+    log("neue Seite nicht gesund – zurück zur alten")
+    ab.update(phase="probe", ungesund=True)
+    sy.schreiben("ab.json", json.dumps(ab))
+    os.sync()
+    lauf("systemctl", "reboot", pruefen=False)
+
+
+def gesund(version):
+    import urllib.request
+    try:
+        if lauf("systemctl", "is-active", "-q", "signagecast", pruefen=False).returncode != 0:
+            return False
+        if version and open(os.path.join(PROGRAMM, "VERSION")).read().strip() != version:
+            return False
+        urllib.request.urlopen("http://127.0.0.1:8080/daten.json", timeout=5).read(1)
+        if os.path.exists("/etc/signagecast/hdmi") and \
+                lauf("systemctl", "is-active", "-q", "signagecast-hdmi", pruefen=False).returncode != 0:
+            return False
+        return True
+    except Exception:
+        return False
+
+
+# ---------- Update in die freie Seite ----------
+def _einhaengen(*a):
+    lauf("mount", *a)
+
+
+def seite_bauen(platte, nr, kennung, aufbau, log_datei):
+    """Freie Seite neu aufbauen: Dateisystem anlegen, laufendes System (unverändert, ohne RAM-Änderungen) und Boot-Dateien
+    klonen, dann aufbau(neu) im chroot. Gibt die Version der neuen Seite zurück."""
+    frei = andere(nr)
+    neu = os.path.join(LAUF, "neu")
+    os.makedirs(neu, exist_ok=True)
+    rp, bp = teil(platte, frei), teil(platte, BOOT[frei])
+    if not os.path.exists(rp):
+        raise RuntimeError(f"Systempartition {seite(frei)} fehlt")
+    haenge = []
+    try:
+        lauf("mkfs.ext4", "-q", "-F", "-L", f"SC-SYSTEM-{seite(frei)}", rp)
+        _einhaengen(rp, neu); haenge.append(neu)
+        quelle = "/media/root-ro" if os.path.ismount("/media/root-ro") else "/"
+        lauf("cp", "-a", "--one-file-system", quelle + "/.", neu + "/", zeit=3600)
+        lauf("mkfs.vfat", "-F", "32", "-n", f"SCBOOT-{seite(frei)}", bp)
+        bz = os.path.join(neu, "boot", "firmware")
+        os.makedirs(bz, exist_ok=True)
+        _einhaengen(bp, bz); haenge.append(bz)
+        lauf("cp", "-r", "/boot/firmware/.", bz + "/")
+        cmd = os.path.join(bz, "cmdline.txt")
+        open(cmd, "w").write(re.sub(r"root=PARTUUID=[0-9a-f]{8}-0\d", f"root=PARTUUID={kennung}-0{frei}", open(cmd).read()))
+        fst = os.path.join(neu, "etc", "fstab")
+        open(fst, "w").write(re.sub(r"PARTUUID=[0-9a-f]{8}-0\d(\s+/boot/firmware)", f"PARTUUID={kennung}-0{BOOT[frei]}\\1",
+                                    open(fst).read()))
+        for d in ("dev", "dev/pts", "proc", "sys"):
+            _einhaengen("--bind", "/" + d, os.path.join(neu, d)); haenge.append(os.path.join(neu, d))
+        dz = os.path.join(neu, DATEN.lstrip("/"))
+        _einhaengen("--bind", DATEN, dz); haenge.append(dz)
+        r = os.path.join(neu, "etc", "resolv.conf")
+        if os.path.lexists(r):
+            os.rename(r, r + ".sc")
+        shutil.copy("/etc/resolv.conf", r)
+        try:
+            aufbau(neu, log_datei)
+        finally:
+            os.unlink(r)
+            if os.path.lexists(r + ".sc"):
+                os.rename(r + ".sc", r)
+        version = open(os.path.join(neu, "opt", "signagecast", "VERSION")).read().strip()
+        if not os.path.exists(os.path.join(neu, "opt", "signagecast", "kompakt", "kompakt.py")):
+            raise RuntimeError("neue Seite unvollständig (kompakt.py fehlt)")
+        return version
+    finally:
+        os.sync()
+        for h in reversed(haenge):
+            lauf("umount", "-l", h, pruefen=False)
+
+
+def chroot(neu, befehl, log_datei, umgebung=None):
+    with open(log_datei, "a") as f:
+        r = subprocess.run(["chroot", neu, "/bin/sh", "-c", befehl], stdout=f, stderr=subprocess.STDOUT, timeout=7200,
+                           env=dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C.UTF-8", **(umgebung or {})))
+    if r.returncode != 0:
+        raise RuntimeError(f"im neuen System fehlgeschlagen ({befehl.split()[0]} …, Code {r.returncode})")
+
+
+def ab_update(aktion, aufbau, meldung_ok=None):
+    sy = System()
+    platte, nr, kennung = karte()
+    log_datei = "/var/lib/signagecast-aktualisierung/letztes.log"
+    os.makedirs(os.path.dirname(log_datei), mode=0o700, exist_ok=True)
+    open(log_datei, "w").close()
+    jetzt = open(os.path.join(PROGRAMM, "VERSION")).read().strip()
+    status(aktion, aktion, "laeuft", f"Seite {seite(andere(nr))} wird vorbereitet (Anzeige läuft weiter)")
+    try:
+        neu_v = seite_bauen(platte, nr, kennung, aufbau, log_datei)
+    except Exception as f:
+        status(aktion, aktion, "fehler", f"Update fehlgeschlagen, nichts geändert: {f}")
+        return 1
+    status(aktion, aktion, "laeuft", "Stand vor dem Update wird gesichert")
+    lauf("systemctl", "stop", "signagecast", pruefen=False)
+    try:
+        name = lauf(sys.executable, "-I", STAND, "anlegen", STAENDE, jetzt, "--daten", DATEN, "--etc", CONFIG,
+                    "--liste-nach", os.path.join(DATEN, "staende.json"), zeit=3600).stdout.strip()
+    except Exception as f:
+        lauf("systemctl", "start", "signagecast", pruefen=False)
+        status(aktion, aktion, "fehler", f"Stand vor dem Update ließ sich nicht sichern – Update abgebrochen: {f}")
+        return 1
+    ab = {"phase": "probe", "aktion": aktion, "von": nr, "nach": andere(nr), "version_von": jetzt, "version_nach": neu_v,
+          "stand": name, "zeit": int(time.time()), "meldung_ok": meldung_ok}
+    sy.schreiben("ab.json", json.dumps(ab))
+    autoboot_setzen(platte, nr, andere(nr))
+    status(aktion, aktion, "laeuft", f"Neustart in Version {neu_v} (Seite {seite(andere(nr))}) – zur Probe")
+    os.sync()
+    lauf("systemctl", "reboot", "0 tryboot", pruefen=False)
+    return 0
+
+
+def ab_signagecast(quelle):
+    if not os.path.exists(os.path.join(quelle, "installieren.sh")):
+        raise SystemExit("Paket ohne installieren.sh")
+
+    def aufbau(neu, log_datei):
+        ziel = os.path.join(neu, "tmp", "signagecast-paket")
+        shutil.rmtree(ziel, ignore_errors=True)
+        shutil.copytree(quelle, ziel, symlinks=True)
+        chroot(neu, "cd /tmp/signagecast-paket && sh installieren.sh && rm -rf /tmp/signagecast-paket", log_datei,
+               {"SC_CHROOT": "1", "SC_HDMI": "1"})
+    return ab_update("signagecast", aufbau)
+
+
+def ab_system(art):
+    def aufbau(neu, log_datei):
+        if art == "sicherheit":
+            chroot(neu, "apt-get update -qq && P=$(apt-get -s -o Debug::NoLocking=1 upgrade | awk '/^Inst / && /-security/ {print $2}')"
+                        " && { [ -z \"$P\" ] || apt-get install -y -qq --only-upgrade -o Dpkg::Options::=--force-confold $P; } && apt-get clean",
+                   log_datei)
+        else:
+            chroot(neu, "apt-get update -qq && apt-get upgrade -y -qq -o Dpkg::Options::=--force-confold && apt-get clean", log_datei)
+        chroot(neu, "rm -rf /var/lib/apt/lists/*", log_datei)
+    return ab_update(art if art == "sicherheit" else "system", aufbau, "System-Updates installiert (Neustart in die aktualisierte Seite)")
+
+
+def ab_zurueck():
+    """„Stand vor dem Update wiederherstellen“: die andere Seite starten (sie enthält die Version vor dem letzten Update)
+    und beim Start die Daten des neuesten Stands zurückholen."""
+    sy = System()
+    platte, nr, _ = karte()
+    try:
+        liste = json.loads(lauf(sys.executable, "-I", STAND, "liste", STAENDE).stdout or "[]")
+    except Exception:
+        liste = []
+    if not liste:
+        status("zurueck", "zurueck", "fehler", "kein Stand vor dem Update vorhanden")
+        return 1
+    neuester = liste[0]
+    frei = andere(nr)
+    probe = os.path.join(LAUF, "andere")
+    os.makedirs(probe, exist_ok=True)
+    try:
+        lauf("mount", "-o", "ro", teil(platte, frei), probe)
+        try:
+            v_andere = open(os.path.join(probe, "opt", "signagecast", "VERSION")).read().strip()
+        finally:
+            lauf("umount", probe, pruefen=False)
+    except Exception:
+        v_andere = ""
+    if v_andere != neuester["version"]:
+        status("zurueck", "zurueck", "fehler", f"Seite {seite(frei)} enthält {v_andere or 'nichts'}, der Stand ist von "
+               f"{neuester['version']} – Wiederherstellen nicht möglich")
+        return 1
+    ab = {"phase": "zurueck_angefordert", "aktion": "zurueck", "von": frei, "nach": nr, "stand": neuester["name"],
+          "version_von": neuester["version"], "version_nach": open(os.path.join(PROGRAMM, "VERSION")).read().strip(),
+          "zeit": int(time.time())}
+    sy.schreiben("ab.json", json.dumps(ab))
+    status("zurueck", "zurueck", "laeuft", f"Neustart in Version {neuester['version']} (Seite {seite(frei)})")
+    lauf("systemctl", "stop", "signagecast", pruefen=False)
+    autoboot_setzen(platte, frei, nr)
+    os.sync()
+    lauf("systemctl", "reboot", pruefen=False)
+    return 0
+
+
+def ab_kompakt():
+    """Aktion „kompakt“ der Verwaltung: gewünschten Hostname übernehmen (Datei hostname-wunsch im Datenordner, nur gültige
+    Namen) und MediaMTX passend zum Streammodus starten oder anhalten (Marke stream-an)."""
+    sy = System()
+    meldungen, fehler = [], False
+    dfd = os.open(DATEN, NUR_ROOT)
+    try:
+        try:
+            fd = os.open("hostname-wunsch", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dfd)
+            with os.fdopen(fd) as f:
+                name = f.read(70).strip()
+            os.unlink("hostname-wunsch", dir_fd=dfd)
+        except FileNotFoundError:
+            name = None
+        except OSError:
+            name = ""
+        try:
+            st = os.stat("stream-an", dir_fd=dfd, follow_symlinks=False)
+            an = (st.st_mode & 0o170000) == 0o100000
+        except FileNotFoundError:
+            an = False
+    finally:
+        os.close(dfd)
+    if name is not None:
+        if HOSTNAME.fullmatch(name or "") and len(name) <= 63:
+            hostname_setzen(name)
+            sy.schreiben("hostname", name + "\n", 0o644)
+            lauf("systemctl", "try-restart", "avahi-daemon", pruefen=False)
+            meldungen.append(f"Hostname {name}")
+        else:
+            fehler = True
+            meldungen.append("ungültiger Hostname")
+    lauf("systemctl", "start" if an else "stop", "signagecast-mediamtx", pruefen=False)
+    meldungen.append("Streammodus an" if an else "Streammodus aus")
+    status("kompakt", "kompakt", "fehler" if fehler else "ok", ", ".join(meldungen), {"hostname": socket.gethostname(), "stream": an})
+    return 1 if fehler else 0
+
+
+# ---------- Wächter: HDMI-Startbildschirm, Hotspot, Sicherung der Passwort-Datei, Uhr ----------
+def adressen():
+    r = lauf("ip", "-4", "-o", "addr", "show", "scope", "global", pruefen=False).stdout
+    return [m.group(1) for m in re.finditer(r"inet (\d+\.\d+\.\d+\.\d+)/", r) if not m.group(1).startswith("10.42.0.")]
+
+
+class Hotspot:
+    """Ohne Netzwerk: WLAN-Hotspot mit Einrichtungsseite (http://10.42.0.1) – nur, solange er läuft. Nach der Einrichtung
+    schaltet er sich ab. (Ungetestet ohne echten Pi.)"""
+    IP = "10.42.0.1"
+
+    def __init__(self):
+        self.an, self.server, self.pw, self.netze, self.fehler = False, None, "", [], ""
+        self.ssid = "SignageCast-" + (open("/etc/machine-id").read().strip()[:4] if os.path.exists("/etc/machine-id") else "pi")
+
+    def wlan_da(self):
+        return os.path.isdir("/sys/class/net/wlan0")
+
+    def starten(self):
+        if self.an or not self.wlan_da():
+            return
+        lauf("rfkill", "unblock", "wifi", pruefen=False)
+        lauf("nmcli", "radio", "wifi", "on", pruefen=False)
+        r = lauf("nmcli", "-t", "-f", "SSID", "device", "wifi", "list", "--rescan", "yes", zeit=40, pruefen=False).stdout
+        self.netze = sorted({z.replace("\\:", ":") for z in r.splitlines() if z})[:30]
+        self.pw = "".join(secrets.choice(PW_ZEICHEN) for _ in range(10))
+        lauf("nmcli", "connection", "delete", "sc-hotspot", pruefen=False)
+        r = lauf("nmcli", "connection", "add", "save", "no", "type", "wifi", "ifname", "wlan0", "con-name", "sc-hotspot",
+                 "autoconnect", "no", "ssid", self.ssid, "802-11-wireless.mode", "ap", "802-11-wireless.band", "bg",
+                 "ipv4.method", "shared", "ipv4.addresses", self.IP + "/24", "wifi-sec.key-mgmt", "wpa-psk",
+                 "wifi-sec.psk", self.pw, pruefen=False)
+        if r.returncode == 0:
+            r = lauf("nmcli", "connection", "up", "sc-hotspot", zeit=60, pruefen=False)
+        if r.returncode != 0:
+            log("Hotspot startet nicht:", (r.stderr or r.stdout)[-200:])
+            return
+        self.an = True
+        log("Hotspot an:", self.ssid)
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        import html, urllib.parse
+        hs = self
+
+        class B(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def senden(self, text):
+                roh = text.encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(roh)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(roh)
+
+            def seite(self, fertig=False):
+                opt = "".join(f"<option>{html.escape(s)}</option>" for s in hs.netze)
+                inhalt = ("<p>Verbinde … / Connecting …</p>" if fertig else
+                          f"<form method=post><label>WLAN<select name=ssid>{opt}<option value=''>…</option></select></label>"
+                          "<label>SSID (anderes / other)<input name=ssid_frei autocapitalize=off></label>"
+                          "<label>Passwort / password<input name=passwort type=password minlength=8 maxlength=63 required></label>"
+                          "<button>Speichern / Save</button></form>" + (f"<p class=f>{html.escape(hs.fehler)}</p>" if hs.fehler else ""))
+                return ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+                        "<title>SignageCast</title><style>body{font:17px system-ui,sans-serif;max-width:28em;margin:2em auto;padding:0 16px;"
+                        "background:#111;color:#eee}label{display:block;margin:1em 0}select,input,button{display:block;width:100%;font:inherit;"
+                        "padding:.6em;margin-top:.3em;box-sizing:border-box}button{background:#2f7d4f;color:#fff;border:0;border-radius:6px}"
+                        f".f{{color:#f88}}</style><h1>SignageCast – WLAN</h1>{inhalt}")
+
+            def do_GET(self):
+                self.senden(self.seite())
+
+            def do_POST(self):
+                n = min(int(self.headers.get("Content-Length") or 0), 4096)
+                f = urllib.parse.parse_qs(self.rfile.read(n).decode(errors="replace"))
+                ssid = (f.get("ssid_frei") or [""])[0].strip() or (f.get("ssid") or [""])[0].strip()
+                pw = (f.get("passwort") or [""])[0]
+                if not ssid or len(ssid) > 32 or not 8 <= len(pw) <= 63:
+                    hs.fehler = "SSID / Passwort (8–63)"
+                    return self.senden(self.seite())
+                self.senden(self.seite(fertig=True))
+                threading.Thread(target=hs.verbinden, args=(ssid, pw), daemon=True).start()
+        try:
+            self.server = ThreadingHTTPServer((self.IP, 80), B)
+            threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        except OSError as f:
+            log("Einrichtungsseite:", f)
+
+    def verbinden(self, ssid, pw):
+        time.sleep(2)
+        self.stoppen()
+        r = lauf("nmcli", "device", "wifi", "connect", ssid, "password", pw, "ifname", "wlan0", zeit=90, pruefen=False)
+        if r.returncode != 0:
+            self.fehler = "Verbindung fehlgeschlagen / connection failed"
+            log("WLAN:", (r.stderr or r.stdout)[-200:])
+        else:
+            self.fehler = ""
+            log("WLAN eingerichtet:", ssid)
+
+    def stoppen(self):
+        if not self.an:
+            return
+        lauf("nmcli", "connection", "down", "sc-hotspot", zeit=30, pruefen=False)
+        lauf("nmcli", "connection", "delete", "sc-hotspot", pruefen=False)
+        if self.server:
+            self.server.shutdown()
+            self.server.server_close()
+            self.server = None
+        self.an = False
+        log("Hotspot aus")
+
+
+def startbildschirm(sy, hs):
+    name = socket.gethostname()
+    ips = adressen()
+    pw = sy.lesen("startpasswort")
+    z = ["", "   SignageCast", ""]
+    if ips:
+        z += [f"   Verwaltung / admin:   https://{ips[0]}:19090", f"                         https://{name}.local:19090"]
+    elif hs.an:
+        z += ["   Kein Netzwerk – WLAN einrichten / no network – set up Wi-Fi:",
+              f"   WLAN „{hs.ssid}“, Passwort / password: {hs.pw}", f"   dann / then:  http://{Hotspot.IP}"]
+    else:
+        z += ["   Warte auf Netzwerk (Kabel oder WLAN) … / waiting for network …"]
+    z += ["", f"   Hostname: {name}", "   Benutzer / user: tvadmin"]
+    z += [f"   Startpasswort / start password: {pw}"] if pw else ["   (Passwort geändert / password changed)"]
+    if hs.fehler:
+        z += ["", "   " + hs.fehler]
+    return "\n".join(z) + "\n"
+
+
+def waechter():
+    if os.path.exists(ZU_KLEIN):
+        while True:
+            time.sleep(3600)
+    sy = System()
+    hs = Hotspot()
+    beginn, zuletzt_bild, shadow_t, uhr_t, profil_t = time.time(), "", 0.0, 0.0, 0.0
+    while True:
+        try:
+            # Passwort-Datei liegt im RAM: jede Änderung (passwd, Cockpit) auf die Datenpartition sichern
+            t = os.stat(SHADOW).st_mtime
+            if t != shadow_t:
+                if shadow_t:
+                    shadow_sichern(sy)
+                    if sy.lesen("startpasswort") and shadow_eintrag("tvadmin") != (sy.lesen("startpasswort.abdruck") or ""):
+                        sy.weg("startpasswort")
+                        sy.weg("startpasswort.abdruck")
+                        log("Startpasswort geändert – nicht mehr am HDMI")
+                shadow_t = t
+            if time.time() - uhr_t > 600:
+                sy.schreiben("uhr", str(int(time.time())))
+                uhr_t = time.time()
+            if sy.lesen("profil-offen") and time.time() - profil_t > 30:
+                profil_t = time.time()
+                profil_einspielen(sy)
+            ips = adressen()
+            if not ips and time.time() - beginn > 120:
+                hs.starten()
+            elif ips and hs.an and not lauf("iw", "dev", "wlan0", "station", "dump", pruefen=False).stdout.strip():
+                hs.stoppen()
+            bild = startbildschirm(sy, hs)        # läuft am HDMI schon der Kanal (cage), ist die Konsole verdeckt
+            if bild != zuletzt_bild:
+                konsole(bild)
+                zuletzt_bild = bild
+        except Exception as f:
+            log("Wächter:", repr(f))
+        time.sleep(5)
+
+
+def profil_einspielen(sy):
+    """Startliste (profile/start.json) einmal über die API einspielen – wie installieren.sh bei einer Neuinstallation."""
+    import urllib.request
+    try:
+        urllib.request.urlopen("http://127.0.0.1:8080/daten.json", timeout=5).read(1)
+        roh = open("/usr/lib/signagecast-kompakt/start.json", "rb").read()
+        anf = urllib.request.Request("http://127.0.0.1:8080/api/sicherung", data=roh,
+                                     headers={"X-SignageCast": "1", "Content-Type": "application/json"})
+        urllib.request.urlopen(anf, timeout=120).read()
+        sy.weg("profil-offen")
+        log("Startliste eingespielt")
+    except Exception as f:
+        log("Startliste noch nicht eingespielt:", f)
+
+
+def main(a):
+    if not os.path.exists(MARKE):
+        raise SystemExit("kein Kompakt-Image")
+    if a[:1] == ["start"]:
+        return start()
+    if a[:1] == ["waechter"]:
+        return waechter()
+    if a[:1] == ["bestaetigen"]:
+        return bestaetigen()
+    if a[:1] == ["status"] and len(a) == 3:
+        return status_aus_shell(a[1], a[2])
+    if a[:1] == ["ab"] and len(a) >= 2:
+        if a[1] == "signagecast" and len(a) == 3:
+            return ab_signagecast(a[2])
+        if a[1] == "system" and len(a) == 3 and a[2] in ("alle", "sicherheit"):
+            return ab_system(a[2])
+        if a[1] == "zurueck":
+            return ab_zurueck()
+        if a[1] == "kompakt":
+            return ab_kompakt()
+    raise SystemExit(__doc__ or "kompakt.py start|waechter|bestaetigen|ab …")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]) or 0)

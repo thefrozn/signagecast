@@ -8,7 +8,11 @@
 # wird am Ende angezeigt und steht in /root/signagecast-startpasswort (nur root), bis es geändert ist – danach löscht
 # signagecast-startpasswort.path die Datei. Ist Cockpit schon installiert, erscheint SignageCast dort als Menüpunkt.
 # Ein erneuter Aufruf aktualisiert Programm und Dienste; Einstellungen und Daten bleiben erhalten.
+# Seit 0.86: SC_CHROOT=1 – Installation in ein System, das gerade nicht läuft (Kompakt-Image für den Pi: Bau des Images
+# und Updates in die freie Systempartition, kompakt/kompakt.py). Dann startet nichts, kein Stand vor dem Update (legt
+# kompakt.py selbst an), kein Startpasswort und kein Zugang (beides erst beim ersten Start des Geräts – nie im Image).
 set -eu
+CHROOT=${SC_CHROOT:-}
 QUELLE=$(cd "$(dirname "$0")" && pwd)
 MTX_VERSION=v1.21.3
 PROFIL=""
@@ -27,12 +31,14 @@ grep -q 'VERSION_ID="13"' /etc/os-release || echo "Warnung: getestet nur mit Deb
 
 # Container (lxc, docker …) oder nativ (VM/echter Rechner)?
 UMGEBUNG=$(systemd-detect-virt -c 2>/dev/null || true); [ -n "$UMGEBUNG" ] || UMGEBUNG=none
+[ -n "$CHROOT" ] && UMGEBUNG=none                 # Image-Bau im Container/chroot: Ziel ist ein echter Rechner (Pi)
+ARCH=$(dpkg --print-architecture 2>/dev/null || echo amd64)
 # Stream-Port: angegeben > gemerkt > 8888
 PORT=${SC_STREAM_PORT:-$(sed -n 's/^SC_STREAM_PORT=//p' /etc/signagecast/umgebung 2>/dev/null || true)}
 PORT=${PORT:-8888}
 case "$PORT" in *[!0-9]*|"") echo "SC_STREAM_PORT muss eine Zahl sein."; exit 1;; esac
 # Ist der Port schon von einem anderen Programm belegt? (MediaMTX von SignageCast selbst ist ok)
-if command -v ss >/dev/null && ss -ltnpH "sport = :$PORT" 2>/dev/null | grep -v '"mediamtx"' | grep -q .; then
+if [ -z "$CHROOT" ] && command -v ss >/dev/null && ss -ltnpH "sport = :$PORT" 2>/dev/null | grep -v '"mediamtx"' | grep -q .; then
   echo "Port $PORT ist schon belegt:"; ss -ltnpH "sport = :$PORT"
   echo "Bitte einen anderen Stream-Port wählen, z. B.:  SC_STREAM_PORT=$((PORT + 11)) sh installieren.sh"
   exit 1
@@ -47,14 +53,19 @@ fi
 apt-get update -qq
 # cracklib-runtime (seit 0.54.1): Wörterbuch für die Passwortprüfung in Cockpit – ohne es meldet „Passwort setzen“
 # „error loading dictionary“ und hält jedes Passwort für schwach (ist nur „empfohlen“, fehlt mit --no-install-recommends)
-apt-get install -y -qq --no-install-recommends xvfb chromium ffmpeg vainfo intel-media-va-driver-non-free libmfx-gen1.2 mesa-va-drivers \
+apt-get install -y -qq --no-install-recommends xvfb chromium ffmpeg vainfo mesa-va-drivers \
   pulseaudio pulseaudio-utils fonts-roboto-unhinted fonts-dejavu-core fonts-open-sans fonts-lato fonts-montserrat \
   fonts-ubuntu fonts-cantarell fonts-comic-neue fonts-firacode fonts-noto-core fonts-noto-color-emoji python3 python3-pyzipper python3-smbc curl ca-certificates openssl procps minisign poppler-utils \
-  cockpit-ws cockpit-system cockpit-bridge cracklib-runtime >/dev/null
+  cockpit-ws cockpit-system cockpit-bridge cracklib-runtime util-linux >/dev/null
+# util-linux (immer vorhanden): taskset, ionice, prlimit – Vorrang für die Anzeige auf dem Kompakt-Image (seit 0.86)
+# Intel-Grafik (VAAPI, Quick Sync) gibt es nur für amd64 – seit 0.86 auch arm64 (Kompakt-Image für den Pi)
+if [ "$ARCH" = amd64 ]; then
+  apt-get install -y -qq --no-install-recommends intel-media-va-driver-non-free libmfx-gen1.2 >/dev/null
+fi
 
 echo "== MediaMTX $MTX_VERSION"
 if ! /opt/mediamtx/mediamtx --version 2>/dev/null | grep -q "$MTX_VERSION"; then
-  T=$(mktemp -d); F=mediamtx_${MTX_VERSION}_linux_amd64.tar.gz
+  T=$(mktemp -d); F=mediamtx_${MTX_VERSION}_linux_$([ "$ARCH" = arm64 ] && echo arm64 || echo amd64).tar.gz
   curl -sSfL -o "$T/$F" "https://github.com/bluenviron/mediamtx/releases/download/$MTX_VERSION/$F"
   curl -sSfL -o "$T/sum" "https://github.com/bluenviron/mediamtx/releases/download/$MTX_VERSION/checksums.sha256"
   (cd "$T" && grep -F "*$F" sum | sha256sum -c - >/dev/null) || { echo "Prüfsumme MediaMTX falsch"; exit 1; }
@@ -94,6 +105,7 @@ chown -R signagecast:signagecast /etc/signagecast /var/lib/signagecast
 echo "== Programm"
 rm -rf /opt/signagecast.neu && mkdir -p /opt/signagecast.neu
 cp -r "$QUELLE/app" "$QUELLE/www" "$QUELLE/render" "$QUELLE/werkzeug" "$QUELLE/player" "$QUELLE/VERSION" /opt/signagecast.neu/
+[ -d "$QUELLE/kompakt" ] && cp -r "$QUELLE/kompakt" /opt/signagecast.neu/   # seit 0.86: Werkzeug des Kompakt-Images
 mkdir -p /opt/signagecast.neu/cockpit && cp -r "$QUELLE/cockpit/signagecast" /opt/signagecast.neu/cockpit/   # für die Rückkehr
 chown -R root:root /opt/signagecast.neu && chmod -R a+rX,go-w /opt/signagecast.neu
 chmod 755 /opt/signagecast.neu/render/tv-render.sh /opt/signagecast.neu/werkzeug/aktualisieren.sh \
@@ -103,8 +115,8 @@ chmod 755 /opt/signagecast.neu/render/tv-render.sh /opt/signagecast.neu/werkzeug
 # Bei einer Neuinstallation gibt es nichts zu sichern. Scheitert die Sicherung (z. B. zu wenig Platz): kein Update.
 install -d -m 700 -o root -g root /var/lib/signagecast-aktualisierung
 install -m 600 "$QUELLE/werkzeug/stand.py" /var/lib/signagecast-aktualisierung/stand.py   # auch für die Reparatur beim Start
-python3 -I "$QUELLE/werkzeug/stand.py" reparieren "${SC_STAENDE:-/var/lib/signagecast-aktualisierung/staende}" || true
-if [ -f /opt/signagecast/VERSION ] && [ -f /etc/signagecast/einstellungen.json ]; then
+[ -n "$CHROOT" ] || python3 -I "$QUELLE/werkzeug/stand.py" reparieren "${SC_STAENDE:-/var/lib/signagecast-aktualisierung/staende}" || true
+if [ -z "$CHROOT" ] && [ -f /opt/signagecast/VERSION ] && [ -f /etc/signagecast/einstellungen.json ]; then
   echo "== Stand vor dem Update"
   systemctl stop signagecast 2>/dev/null || true
   if ! python3 -I "$QUELLE/werkzeug/stand.py" anlegen "${SC_STAENDE:-/var/lib/signagecast-aktualisierung/staende}" \
@@ -130,7 +142,10 @@ echo "== Cockpit-Erweiterung"
 rm -rf /usr/share/cockpit/signagecast && cp -r "$QUELLE/cockpit/signagecast" /usr/share/cockpit/signagecast
 chmod -R a+rX /usr/share/cockpit/signagecast
 systemctl enable --now cockpit.socket >/dev/null 2>&1
-if ! id tvadmin >/dev/null 2>&1; then
+if [ -n "$CHROOT" ]; then
+  # Kompakt-Image: Benutzer ohne Passwort – das Startpasswort entsteht beim ersten Start des Geräts (kompakt.py)
+  id tvadmin >/dev/null 2>&1 || useradd -m -s /bin/bash tvadmin
+elif ! id tvadmin >/dev/null 2>&1; then
   useradd -m -s /bin/bash tvadmin
   # Nie ein bekanntes Passwort für ein Linux-Konto, das sich über Cockpit anmelden kann (seit 0.62 überall zufällig;
   # ohne Doppeldeutiges wie 0/O, 1/l/I, damit man es vom Bildschirm abtippen kann)
@@ -155,7 +170,7 @@ konten_da() {
   runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json SC_DATEN=/var/lib/signagecast \
     python3 -c 'import sys; sys.path.insert(0, "/opt/signagecast/app"); import konten; sys.exit(0 if konten.vorhanden() else 1)' 2>/dev/null
 }
-if [ -n "${NEUER_ADMIN:-}" ] && ! konten_da; then
+if [ -z "$CHROOT" ] && [ -n "${NEUER_ADMIN:-}" ] && ! konten_da; then
   printf '%s' "$STARTPW" | runuser -u signagecast -- env SC_EINSTELLUNGEN=/etc/signagecast/einstellungen.json \
     python3 -c 'import sys; sys.path.insert(0, "/opt/signagecast/app"); import konten; konten.anlegen("tvadmin", sys.stdin.read())'
 fi
@@ -195,9 +210,29 @@ if [ "$HDMI" = 1 ] && [ "$UMGEBUNG" = none ]; then
   install -m 644 /opt/signagecast/render/signagecast-hdmi.service /etc/systemd/system/signagecast-hdmi.service
   touch /etc/signagecast/hdmi
 fi
+# Kompakt-Image für den Pi (seit 0.86, Marke legt kompakt/bauen.sh an): Start (Modell, Datenpartition, A/B), Wächter
+# (Startbildschirm am HDMI, Hotspot, Passwort-Datei) und Bestätigung einer neuen Systempartition; dazu Vorrang für die
+# Anzeige und „Streammodus aus“ als Standard (MediaMTX startet nur mit der Marke stream-an)
+if [ -f /usr/lib/signagecast-kompakt/kompakt ]; then
+  echo "== Kompakt-Image"
+  for u in signagecast-kompakt-start.service signagecast-kompakt.service signagecast-kompakt-ab.service; do
+    install -m 644 "/opt/signagecast/kompakt/$u" "/etc/systemd/system/$u"
+  done
+  for d in signagecast signagecast-hdmi signagecast-mediamtx; do
+    mkdir -p "/etc/systemd/system/$d.service.d"
+    install -m 644 "/opt/signagecast/kompakt/$d.conf" "/etc/systemd/system/$d.service.d/kompakt.conf"
+  done
+  systemctl enable signagecast-kompakt-start.service signagecast-kompakt.service signagecast-kompakt-ab.service >/dev/null 2>&1
+fi
 systemctl daemon-reload
 systemctl enable signagecast signagecast-mediamtx >/dev/null 2>&1
 systemctl enable --now signagecast-aktualisieren.path >/dev/null 2>&1
+if [ -n "$CHROOT" ]; then
+  # nichts starten – das System läuft gerade nicht (Bau des Images bzw. freie Systempartition)
+  [ -f /etc/systemd/system/signagecast-hdmi.service ] && systemctl enable seatd signagecast-hdmi >/dev/null 2>&1
+  echo "Fertig (Version $(cat /opt/signagecast/VERSION), ohne Start)."
+  exit 0
+fi
 if [ -f /root/signagecast-startpasswort ]; then
   systemctl enable --now signagecast-startpasswort.path >/dev/null 2>&1
   systemctl start signagecast-startpasswort.service || true     # schon geändert (z. B. vor dem Update)? dann gleich weg

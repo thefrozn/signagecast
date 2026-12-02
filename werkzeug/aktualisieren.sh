@@ -9,6 +9,9 @@
 #   zurueck      „Stand vor dem Update wiederherstellen“ (seit 0.85): Programm UND Daten genau wie vor dem letzten
 #                Update (werkzeug/stand.py; den Stand legt installieren.sh vor jedem Update an). Downgrades gehen nur so –
 #                es gibt keine Rückwärts-Migrationen. Was nach dem Update geändert wurde, ist danach weg.
+#   kompakt      nur Kompakt-Image (seit 0.86): gewünschten Hostname übernehmen, MediaMTX passend zum Streammodus
+# Auf dem Kompakt-Image für den Pi (seit 0.86) gehen system, sicherheit, signagecast und zurueck in die freie
+# Systempartition (A/B, kompakt/kompakt.py) – das laufende System ist schreibgeschützt.
 #   tailscale    Tailscale für Player an anderen Standorten einrichten (seit 0.42): offizielles Paket (Schlüssel per
 #                Prüfsumme festgeschrieben), Kernel-TUN (nie Userspace – dann wäre die Verwaltungs-API aus dem Tailnet
 #                offen), Dienst an, der Dienst-Benutzer darf sich per Link anmelden (--operator)
@@ -34,6 +37,7 @@ try: l = json.load(sys.stdin)
 except ValueError: l = []
 print(l[0]["name"] if l else "")'
 }
+KOMPAKT=""; [ -f /usr/lib/signagecast-kompakt/kompakt ] && KOMPAKT=/opt/signagecast/kompakt/kompakt.py
 # Nur für Tests: andere Adresse für Releases (Datei gehört root). Die Signatur wird trotzdem geprüft.
 QUELLE_BASIS=$(cat /etc/signagecast/update-quelle 2>/dev/null || echo "https://github.com/$REPO/releases/download")
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
@@ -48,6 +52,11 @@ status_datei() {   # <ziel: aktion oder leer> <aktion> <phase> <meldung> [extra]
   # Inhalt im root-Ordner erzeugen und nur verschieben: Ein Symlink im Datenordner (gehört dem Dienst) wird so ersetzt,
   # nicht verfolgt – root liest und beschreibt dort nichts direkt.
   ZIEL=$1; shift
+  if [ -n "$KOMPAKT" ]; then   # Datenpartition ≠ root-Ordner (RAM): das Werkzeug legt die Datei über ein Handle ab
+    python3 -I "$KOMPAKT" status "$ZIEL" "$(printf '{"aktion": %s, "phase": %s, "meldung": %s, "zeit": %s, "ts": %s, "neustart_noetig": false%s}' \
+      "$(json "$1")" "$(json "$2")" "$(json "$3")" "$(json "$(date '+%Y-%m-%d %H:%M:%S')")" "$(date +%s)" "${4:+, $4}")"
+    return
+  fi
   T=$(mktemp "$ROOTDIR/.status.XXXXXX")
   printf '{"aktion": %s, "phase": %s, "meldung": %s, "zeit": %s, "ts": %s, "neustart_noetig": %s%s}\n' \
     "$(json "$1")" "$(json "$2")" "$(json "$3")" "$(json "$(date '+%Y-%m-%d %H:%M:%S')")" "$(date +%s)" \
@@ -73,6 +82,7 @@ print(json.dumps(pakete))')
 }
 
 system_aktualisieren() {   # $1 = alle | sicherheit
+  if [ -n "$KOMPAKT" ]; then python3 -I "$KOMPAKT" ab system "$1"; return; fi
   status "$2" laeuft "Updates werden installiert"
   apt-get update -qq
   if [ "$1" = sicherheit ]; then
@@ -99,6 +109,7 @@ dienst_gesund() {   # $1 = erwartete Version; bis zu 60 s warten
 }
 
 zurueck() {   # $1 = Aktion für den Status. Neuesten Stand vor dem Update wiederherstellen (Programm und Daten)
+  if [ -n "$KOMPAKT" ]; then python3 -I "$KOMPAKT" ab zurueck; return; fi   # andere Systempartition + Daten
   install -m 600 /opt/signagecast/werkzeug/stand.py "$STANDWERKZEUG"   # liegt im Programm, das gleich ersetzt wird
   [ -n "$(neuester_stand)" ] || { status "$1" fehler "kein Stand vor dem Update vorhanden"; return 1; }
   systemctl stop signagecast
@@ -150,6 +161,10 @@ signagecast_aktualisieren() {
   tar xzf "$ARBEIT/$A" -C "$ARBEIT"
   Q=$(find "$ARBEIT" -maxdepth 2 -name installieren.sh -printf '%h\n' | head -1)
   NEU=$(cat "$Q/VERSION")
+  if [ -n "$KOMPAKT" ]; then   # in die freie Systempartition installieren, dann Neustart zur Probe
+    python3 -I "$KOMPAKT" ab signagecast "$Q"; RC=$?
+    rm -rf "$ARBEIT"; return $RC
+  fi
   status signagecast laeuft "installiere $NEU"
   if ! SC_STAENDE="$STAENDE" sh "$Q/installieren.sh" >"$LOG" 2>&1; then
     install -m 600 "$Q/werkzeug/stand.py" "$STANDWERKZEUG" 2>/dev/null || true   # neuere Fassung liest den neuen Stand sicher
@@ -201,11 +216,12 @@ if [ -z "$AKTION" ] && [ -e "$ANFRAGE" ]; then
 fi
 case "$AKTION" in
   pruefen) pruefen ;;
-  system) system_aktualisieren alle system; STILL=1 pruefen ;;          # Liste danach still auffrischen
-  sicherheit) system_aktualisieren sicherheit sicherheit; STILL=1 pruefen ;;
-  signagecast) signagecast_aktualisieren; STILL=1 pruefen ;;
+  system) system_aktualisieren alle system; [ -n "$KOMPAKT" ] || STILL=1 pruefen ;;   # Liste danach still auffrischen
+  sicherheit) system_aktualisieren sicherheit sicherheit; [ -n "$KOMPAKT" ] || STILL=1 pruefen ;;
+  signagecast) signagecast_aktualisieren; [ -n "$KOMPAKT" ] || STILL=1 pruefen ;;   # Kompakt: startet gleich neu
   zurueck) zurueck zurueck ;;
   tailscale) tailscale_einrichten ;;
+  kompakt) [ -n "$KOMPAKT" ] && python3 -I "$KOMPAKT" ab kompakt ;;
   "") exit 0 ;;
   *) status unbekannt fehler "unbekannte Aktion"; exit 1 ;;
 esac

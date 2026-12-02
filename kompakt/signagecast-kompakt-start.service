@@ -1,0 +1,19 @@
+[Unit]
+Description=SignageCast Kompakt-Image – Start (Modell, Datenpartition, Stand nach einem Update, Startpasswort)
+# früh: vor dem Netzwerk (WLAN-Zugänge liegen auf der Datenpartition) und vor allen SignageCast-Diensten
+DefaultDependencies=no
+After=local-fs.target systemd-udevd.service
+Wants=local-fs.target
+Before=NetworkManager.service avahi-daemon.service cockpit.socket signagecast.service signagecast-hdmi.service signagecast-mediamtx.service signagecast-kompakt.service multi-user.target
+ConditionPathExists=/usr/lib/signagecast-kompakt/kompakt
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 -I /opt/signagecast/kompakt/kompakt.py start
+StandardOutput=journal+console
+StandardError=journal+console
+TimeoutStartSec=1800
+
+[Install]
+WantedBy=multi-user.target

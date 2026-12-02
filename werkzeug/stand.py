@@ -36,7 +36,8 @@ HARDLINK = {"galerie", "medien", "einspieler", "pdf", "bilder", "quelldateien", 
             "sicherungen"}
 CACHE = {"run", ".cache", ".config", ".local"}                     # und alles, was mit chromium beginnt
 LAUFEND = ("update-anfrage", "aktualisierung", "staende.json", ".stand-wiederherstellen")   # bleiben aktuell
-INTERN = (".staende", ".stand-neu", ".stand-alt", ".version")
+# .system (seit 0.86, Kompakt-Image): A/B-Zustand, Passwort-Datei, Hostname, WLAN – gehört zum Gerät, nicht zum Stand
+INTERN = (".staende", ".stand-neu", ".stand-alt", ".version", ".system")
 DB = "signagecast.db"
 ORDNER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 LESEN = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
@@ -551,7 +552,7 @@ def wiederherstellen(basis, name, programm, daten, etc):
             for n in os.listdir(afd):
                 if n in (".stand-neu", ".stand-alt"):
                     continue
-                if _cache(n) or n.startswith(LAUFEND) or n in (".staende", ".version"):
+                if _cache(n) or n.startswith(LAUFEND) or n in (".staende", ".version", ".system"):
                     try:
                         os.stat(n, dir_fd=nfd, follow_symlinks=False)
                     except FileNotFoundError:

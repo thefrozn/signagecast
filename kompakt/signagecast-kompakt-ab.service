@@ -1,0 +1,13 @@
+[Unit]
+Description=SignageCast Kompakt-Image – neue Systempartition nach einem Update prüfen und fest eintragen
+After=signagecast.service signagecast-hdmi.service signagecast-kompakt-start.service
+Requires=signagecast-kompakt-start.service
+ConditionPathExists=/usr/lib/signagecast-kompakt/kompakt
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/signagecast/kompakt/kompakt.py bestaetigen
+TimeoutStartSec=1200
+
+[Install]
+WantedBy=multi-user.target
