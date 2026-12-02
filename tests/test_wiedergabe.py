@@ -155,12 +155,31 @@ class Review084(Grund):
         self.assertNotIn(";alt;", roh)                                          # die ältesten fallen weg, nicht die neuesten
         self.assertEqual(AW.csv_wert("-1"), "'-1")
         self.assertEqual(AW.csv_wert("Sommer"), "Sommer")
+
+
+    def test_viele_dateien_nicht_gekuerzt(self):
+        """Nachprüfung 0.84: mehr Dateien als in eine Abfrage passen – in Teilen abgefragt, nichts fehlt (Tabelle und CSV)."""
+        jetzt = int(time.time())
+        DB.wiedergabe_schreiben([(jetzt - i, "warte1", "g", f"{i:016x}", "n", "playlist", 8.0, 1) for i in range(1, 8)]
+                                + [(jetzt - 1, "warte1", "g", f"{1:016x}", "n", "playlist", 8.0, 1)])
         alt = DB.WG_IN_HOECHSTENS
-        DB.WG_IN_HOECHSTENS = 0                                                    # Suche trifft „zu viele“ Dateien
+        DB.WG_IN_HOECHSTENS = 3
         try:
-            self.assertTrue(dienst().post_wiedergabe_csv("", {"datei": "Sommer"})["gekuerzt"])
+            alle = [f"{i:016x}" for i in range(1, 8)]
+            s = DB.wiedergabe_summen(0, jetzt + 1, dateien=alle)
+            self.assertEqual(len(s), 7)
+            self.assertEqual((s[0][0], s[0][3]), (f"{1:016x}", 2))                    # meistgespielt zuerst, über Teile hinweg
+            z = DB.wiedergabe_zeilen(0, jetzt + 1, dateien=alle, hoechstens=5)
+            self.assertEqual(len(z), 5)
+            zeiten = [x[DB.WG_SPALTEN.index("zeit")] for x in z]
+            self.assertEqual(zeiten, sorted(zeiten))
+            self.assertEqual(min(zeiten), jetzt - 4)                                  # die neuesten fünf
         finally:
             DB.WG_IN_HOECHSTENS = alt
+
+    def test_csv_hinweis_eigenes_feld(self):
+        s = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cockpit", "signagecast", "wiedergabe.js"), encoding="utf-8").read()
+        self.assertIn('$("#wgCsvHinweis").innerHTML = r.gekuerzt', s)                # überschreibt nie „ausgeschaltet“ in #wgAus
 
     def test_filter_falscher_typ(self):
         from meldung import Meldung

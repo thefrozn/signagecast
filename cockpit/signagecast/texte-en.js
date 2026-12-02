@@ -239,7 +239,7 @@ Object.assign(TEXTE, {
           vscodeWin: "Windows PowerShell swallows quotes – there, better copy the entry into mcp.json:",
           kopieren: "Copy", kopiert: "Copied", anleitung: "Guide (also connecting via SSH)" },
     wg: { text: "What played how often and for how long: playlist entries, files in the video window and clips (no live videos, radio, announcements or calls). Devices in direct mode also deliver after a time offline.",
-          csv: "Download as CSV", gekuerzt: "The CSV is cut short (at most 100,000 rows or 2000 files) – please choose a narrower period or filter.", von: "from", bis: "to", alleKanaele: "all channels", alleGruppen: "all groups", alleArten: "everything",
+          csv: "Download as CSV", gekuerzt: "The CSV is cut short: it holds the newest 100,000 rows – choose a narrower period for older ones.", von: "from", bis: "to", alleKanaele: "all channels", alleGruppen: "all groups", alleArten: "everything",
           alleSchlagwoerter: "all tags", datei: "File (name)", zeigen: "Show",
           arten: { playlist: "Playlist", video: "Video window", einspieler: "Clip" },
           spDatei: "File", spArt: "Where", spAnzahl: "Plays", spDauer: "Total time", spVoll: "complete", spZuletzt: "last",

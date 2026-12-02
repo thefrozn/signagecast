@@ -404,7 +404,7 @@ def _wg_filter(von, bis, kanaele, dateien, art):
     w, p = ["zeit >= ?", "zeit < ?"], [int(von), int(bis)]
     for spalte, werte in (("kanal", kanaele), ("datei", dateien)):
         if werte is not None:
-            werte = list(werte)[:WG_IN_HOECHSTENS]
+            werte = list(werte)[:WG_IN_HOECHSTENS]   # Dateien teilt _wg_teile vorher; Kanäle gibt es nie so viele
             if not werte:
                 return "0", []
             w.append(f"{spalte} IN ({', '.join('?' * len(werte))})")
@@ -415,18 +415,33 @@ def _wg_filter(von, bis, kanaele, dateien, art):
     return " AND ".join(w), p
 
 
+def _wg_teile(dateien):
+    """Sehr viele Dateien (z. B. ein Schlagwort mit > WG_IN_HOECHSTENS Dateien): in Teilen abfragen statt zu kürzen."""
+    if dateien is None:
+        return [None]
+    d = list(dict.fromkeys(dateien))
+    return [d[i:i + WG_IN_HOECHSTENS] for i in range(0, len(d), WG_IN_HOECHSTENS)] or [[]]
+
+
 def wiedergabe_summen(von, bis, kanaele=None, dateien=None, art=None):
     """Summen je Datei im Zeitraum: [(datei, name, art, anzahl, dauer_s, vollstaendig, zuletzt)], meistgespielt zuerst."""
-    w, p = _wg_filter(von, bis, kanaele, dateien, art)
-    return _wg_lesen(f"SELECT datei, MAX(name), MIN(art), COUNT(*), SUM(dauer), SUM(voll), MAX(zeit) FROM wiedergabe WHERE {w} "
-                     "GROUP BY datei ORDER BY COUNT(*) DESC, datei", p)
+    aus = []
+    for teil in _wg_teile(dateien):                 # Teile sind getrennte Dateien – Summen je Datei bleiben richtig
+        w, p = _wg_filter(von, bis, kanaele, teil, art)
+        aus += _wg_lesen(f"SELECT datei, MAX(name), MIN(art), COUNT(*), SUM(dauer), SUM(voll), MAX(zeit) FROM wiedergabe WHERE {w} "
+                         "GROUP BY datei", p)
+    return sorted(aus, key=lambda z: (-z[3], z[0]))
 
 
 def wiedergabe_zeilen(von, bis, kanaele=None, dateien=None, art=None, hoechstens=100000):
     """Die NEUESTEN höchstens `hoechstens` Zeilen, zeitlich aufsteigend."""
-    w, p = _wg_filter(von, bis, kanaele, dateien, art)
-    return list(reversed(_wg_lesen(f"SELECT {', '.join(WG_SPALTEN)} FROM wiedergabe WHERE {w} ORDER BY zeit DESC LIMIT ?",
-                                   p + [int(hoechstens)])))
+    aus = []
+    for teil in _wg_teile(dateien):
+        w, p = _wg_filter(von, bis, kanaele, teil, art)
+        aus += _wg_lesen(f"SELECT {', '.join(WG_SPALTEN)} FROM wiedergabe WHERE {w} ORDER BY zeit DESC LIMIT ?", p + [int(hoechstens)])
+    if len(aus) > hoechstens or len(_wg_teile(dateien)) > 1:
+        aus = sorted(aus, key=lambda z: -z[0])[:int(hoechstens)]   # z[0] = zeit (WG_SPALTEN)
+    return list(reversed(aus))
 
 
 def wiedergabe_anzahl(datei, seit):

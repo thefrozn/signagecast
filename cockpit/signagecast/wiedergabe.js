@@ -12,7 +12,7 @@ async function wiedergabeSeite(inhalt) {
   const dauer = (s) => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`;
   const wahl = (id, leer, liste, wert) => `<select id="${id}"><option value="">${esc(leer)}</option>${liste.map(([k, n]) => `<option value="${esc(k)}" ${k === wert ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`;
   inhalt.innerHTML = `<div class="kopfzeile"><h2>${esc(T.reiter.wiedergabe)}</h2><button class="knopf" id="wgCsv">${esc(W.csv)}</button></div>
-    <p class="leise">${esc(W.text)}</p><p id="wgAus"></p>
+    <p class="leise">${esc(W.text)}</p><p id="wgAus"></p><p id="wgCsvHinweis"></p>
     <div class="karte"><div class="zeile wg-filter">
       <label for="wgVon">${esc(W.von)}</label><input type="date" id="wgVon" value="${esc(WG_FILTER.von)}" data-frei>
       <label for="wgBis">${esc(W.bis)}</label><input type="date" id="wgBis" value="${esc(WG_FILTER.bis)}" data-frei>
@@ -46,7 +46,7 @@ async function wiedergabeSeite(inhalt) {
   $("#wgCsv").onclick = (e) => aktion(e.target, async () => {
     const r = await senden("/api/wiedergabe/csv", filter());
     herunterladen("/api/ablage", { id: r.id }, r.name, "text/csv");
-    $("#wgAus").innerHTML = r.gekuerzt ? `<span class="warn">${esc(W.gekuerzt)}</span>` : "";
+    $("#wgCsvHinweis").innerHTML = r.gekuerzt ? `<span class="warn">${esc(W.gekuerzt)}</span>` : "";
   }, null);
   await zeigen();
 }
