@@ -263,7 +263,8 @@ class Nachpruefung085(Grund):
         try:
             os.chmod(anders, 0o700)
             basis = os.path.join(anders, "staende")
-            n, bpfad, fd = ST.anlegen(basis, "0.84.0", None, self.daten, self.etc)
+            with mock.patch.object(ST, "RESERVE", 0), mock.patch.object(ST, "platz_pruefen"):   # /dev/shm ist z. B. in CI
+                n, bpfad, fd = ST.anlegen(basis, "0.84.0", None, self.daten, self.etc)        # nur 64 MB (Platz: eigener Test)
             try:
                 ST.liste_ablegen(bpfad, os.path.join(self.daten, "staende.json"))
             finally:
