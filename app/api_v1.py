@@ -102,6 +102,8 @@ ROUTEN = [
     ("POST", "/aufrufe/{id}/aufruf", "call_entry", False),
     ("POST", "/aufrufe/{id}/erledigt", "finish_call", False),
     ("DELETE", "/aufrufe/{id}", "delete_call", False),
+    ("GET", "/server", "get_server_settings", False),
+    ("PATCH", "/server", "update_server_settings", False),
     ("GET", "/kanalgruppen", "list_channel_groups", True),
     ("POST", "/kanalgruppen", "save_channel_group", False),
     ("PATCH", "/kanalgruppen/{id}", "save_channel_group", False),

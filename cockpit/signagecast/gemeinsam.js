@@ -46,6 +46,7 @@ const dauer = (s) => { const t = Math.floor(s / 86400), h = Math.floor(s % 86400
 const ORT = () => E.sprache === "en" ? "en-GB" : "de-DE";   // Zeitformat nach Sprache der Verwaltung, 24 h (seit 0.23.2)
 const uhrzeit = (ts) => ts ? new Date(ts * 1000).toLocaleTimeString(ORT(), { hour: "2-digit", minute: "2-digit" }) : "–";
 
+let KOMPAKT = false;   // seit 0.86: Kompakt-Image für den Pi (Server und Anzeige auf einem Pi)
 let E = null, KAT_STANDARD = [], KAT_GRENZEN = [40, 6], STUFEN = [], ENTITAETEN = null, BAUSTEINE = {}, SCHRIFTEN = ["Roboto"];
 // YouTube-Qualitätsstufen als Auflösung anzeigen (intern bleiben die YouTube-Namen)
 const STUFE_P = { tiny: "144p", small: "240p", medium: "360p", large: "480p", hd720: "720p", hd1080: "1080p",
@@ -240,6 +241,7 @@ async function einstellungenLaden() {
     try { await senden("/api/einstellungen", { sprache: E.sprache }); } catch (_) { /* nächstes Mal */ }
   } BAUSTEINE = d.bausteine || {}; SCHRIFTEN = d.schriften || SCHRIFTEN;
   T = TEXTE[E.sprache] || TEXTE.de;
+  try { KOMPAKT = !!(await holen("/api/kompakt")).kompakt; } catch (_) { KOMPAKT = false; }   // seit 0.86
 }
 // Rechtshinweise (seit 0.61): YouTube nur privat, Musik öffentlich lizenzpflichtig. Wegklickbar für alle Geräte
 // (hinweise_aus beim Dienst), unter Anzeige wieder einblendbar.

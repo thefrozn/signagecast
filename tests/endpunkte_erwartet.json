@@ -374,6 +374,28 @@
    "typ": "application/json"
   }
  },
+ "get_kompakt": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "drosselung",
+    "hostname",
+    "kompakt",
+    "letzte",
+    "streammodus",
+    "uhr_abgeglichen"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "get_konten": {
   "mit": {
    "code": 200,
@@ -1834,6 +1856,28 @@
   "mit": {
    "code": 200,
    "fehlercode": "ki_adresse",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_kompakt": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "kompakt_nein",
    "felder": [
     "code",
     "fehler",

@@ -750,6 +750,21 @@ def w_update_video_settings(a):
     return w_get_video_settings({})
 
 
+def w_get_server_settings(a):
+    """Seit 0.86: Hostname und Streammodus (änderbar nur auf dem Kompakt-Image für den Raspberry Pi)."""
+    k = get("/api/kompakt")
+    return {"compact_image": k.get("kompakt"), "hostname": k.get("hostname"), "stream_mode": k.get("streammodus"),
+            "clock_synchronized": k.get("uhr_abgeglichen"), "pi_throttling": k.get("drosselung")}
+
+
+def w_update_server_settings(a):
+    neu = {k: a[en] for en, k in (("hostname", "hostname"), ("stream_mode", "streammodus")) if en in a}
+    if not neu:
+        raise Fehler("nothing to change")
+    post("/api/kompakt", neu)
+    return w_get_server_settings({})
+
+
 def w_run_stream_search_now(a):
     """Die Suche dauert oft länger als eine MCP-Antwort warten darf – im Hintergrund starten, der Dienst sucht zu Ende."""
     def suchen():
@@ -1117,6 +1132,11 @@ WERKZEUGE = {
     "update_video_settings": (w_update_video_settings, "Change live video rotation and automatic search (only the given fields).",
                               schema({"videos_active": B, "minutes_per_stream": I, "daytime_only": B, "min_quality": S, "search_active": B,
                                       "search_time": dict(S, description="HH:MM"), "search_max": I, "keep_days": I, "search_terms": A, "exclude_words": A}), True),
+    "get_server_settings": (w_get_server_settings, "Server hostname and stream mode; on the compact image for the Raspberry Pi also whether "
+                            "the clock is synchronized and under-voltage/throttling.", schema({}), False),
+    "update_server_settings": (w_update_server_settings, "Compact image for the Raspberry Pi only: change the hostname (also signagecast.local "
+                               "via mDNS) or switch the stream mode on/off (high load, at most one channel in Full HD).",
+                               schema({"hostname": S, "stream_mode": B}), True),
     "run_stream_search_now": (w_run_stream_search_now, "Run the automatic stream search now (takes a few minutes).", schema({}), True),
     "list_clips": (w_list_clips, "Clips at fixed times (e.g. tagesschau in 100 seconds on the hour) that interrupt the video window.", schema({}), False),
     "save_clip": (w_save_clip, "Create (no id) or change a clip: source tagesschau100/video/youtube, url (video address or YouTube id/link), "

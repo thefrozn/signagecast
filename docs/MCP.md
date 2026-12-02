@@ -97,6 +97,7 @@ the container too (port 8890 must be published, as for the panel).
 | `get_playback_report` | Since 0.84: playback report – plays, total time and complete plays per file (playlist entries, files in the video window, clips) with filters period, channel, group, file, tag, kind. Read only |
 | `list_calls`, `create_call`, `call_entry`, `finish_call`, `delete_call` | Since 0.83: calling system for practices – the queue **without names** (number, destination, status); add an entry **by number only** and call it, call again, done, remove. Names are never readable or accepted here (privacy, [CALLING.md](CALLING.md)) |
 | `list_channel_groups`, `save_channel_group`, `delete_channel_group` | Since 0.82: channel groups – a named selection of channels (e.g. “Waiting room”). A group passes nothing on; deleting it keeps the channels |
+| `get_server_settings`, `update_server_settings` | Since 0.86: hostname and stream mode of the server; on the compact image for the Raspberry Pi also clock synchronized and under-voltage/throttling. Changing works only on the compact image (hostname, stream mode on/off) |
 | `apply_to_channel_group` | Since 0.82: bulk action – write a layout, schedule, video source/playlist or sound to every channel of a group (`preview: true` first lists the channels; afterwards each channel keeps its own value). `announce`, `send_ticker` and `end_ticker` also take `groups` as target |
 
 A computer with the right **only read** sees only the reading tools (status, lists, layouts, preview, templates, topics,
@@ -144,6 +145,9 @@ automatisch per Schlagwort, Videos, Dauer und Zeiten je Eintrag (`set_playlist`,
 **Alternativ per SSH** ohne Schlüssel in SignageCast: `ssh tvadmin@<IP> signagecast-mcp` (vorher einmal
 `ssh-copy-id tvadmin@<IP>`). Claude Code: `claude mcp add signagecast -- ssh -T tvadmin@<IP> signagecast-mcp`.
 Docker: `docker exec -i signagecast signagecast-mcp`.
+
+Seit 0.86 Hostname und Streammodus (`get_server_settings`, `update_server_settings` – ändern nur auf dem Kompakt-Image
+für den Raspberry Pi).
 
 Seit 0.84 Wiedergabeberichte lesen (`get_playback_report`: Anzahl, Gesamtdauer und vollständige Wiedergaben je Datei mit
 Filtern Zeitraum, Kanal, Gruppe, Datei, Schlagwort, Art).

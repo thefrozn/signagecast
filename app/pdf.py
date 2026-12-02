@@ -4,6 +4,7 @@
 import hashlib, os, re, shutil, subprocess, time
 
 from meldung import Meldung
+import kompakt as KOMPAKT
 
 SEITEN_MAX = 50
 KANTE = 2160
@@ -41,8 +42,8 @@ def umwandeln(pfad, ordner, zeit_s=180):
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
     try:
-        r = subprocess.run(["nice", "-n", "10", "pdftoppm", "-jpeg", "-jpegopt", "quality=88", "-scale-to", str(KANTE),
-                            "-f", "1", "-l", str(SEITEN_MAX), pfad, os.path.join(tmp, "s")],
+        r = subprocess.run(KOMPAKT.hintergrund(["nice", "-n", "10", "pdftoppm", "-jpeg", "-jpegopt", "quality=88", "-scale-to",
+                                                str(KANTE), "-f", "1", "-l", str(SEITEN_MAX), pfad, os.path.join(tmp, "s")]),
                            capture_output=True, timeout=zeit_s)
     except subprocess.TimeoutExpired:
         shutil.rmtree(tmp, ignore_errors=True)

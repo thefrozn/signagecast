@@ -467,6 +467,7 @@ async function playerSeite(inhalt, einrichten) {
         <div class="zeile" data-anzeige ${g.modell === "pi3" ? "hidden" : ""}><label>${esc(T.pl.anzeige)}</label><select name="anzeige_modus">${opt(["stream", "direkt"], g.anzeige_modus || "stream", T.pl.am)}</select></div>
         <p class="leise" data-anzeige ${g.modell === "pi3" ? "hidden" : ""}>${esc(T.pl.anzeigeText)}</p>
         <p class="warn" data-stream-cpu hidden>⚠ ${esc(T.pl.streamCpu)}</p>
+        <p class="warn" data-stream-aus hidden>⚠ ${esc(T.pl.streamAus)} <a href="#zustand">${esc(T.bereiche.system)} → ${esc(T.reiter.zustand)}</a></p>
         <div class="zeile"><button class="knopf haupt" data-speichern>${esc(T.speichern)}</button></div>
       ${erweitert(T.pl.wlanAendern, `<p class="leise">${esc(T.pl.wlanAendernText)}</p>
         ${plNetz("w" + g.id, P.wlan, false)}<div class="zeile"><button class="knopf" data-wlan-senden>${esc(T.pl.wlanSenden)}</button></div>`, ` data-wlan`)}
@@ -572,8 +573,9 @@ async function playerSeite(inhalt, einrichten) {
         fvOffen.add(g.id); P = await holenP(); listeZeichnen();
       });
       // seit 0.69: Server ohne Grafik – Hinweis, sobald dieses Gerät den Stream nimmt (Pi 3 immer)
-      const streamCpu = () => { k.querySelector("[data-stream-cpu]").hidden = !P.ohne_grafik
-        || (k.querySelector("[name=modell]").value !== "pi3" && k.querySelector("[name=anzeige_modus]").value !== "stream"); };
+      const streamCpu = () => { const stream = k.querySelector("[name=modell]").value === "pi3" || k.querySelector("[name=anzeige_modus]").value === "stream";
+        k.querySelector("[data-stream-cpu]").hidden = !P.ohne_grafik || !stream || E.streammodus === false;
+        k.querySelector("[data-stream-aus]").hidden = !stream || E.streammodus !== false; };   // seit 0.86: Streammodus ausgeschaltet
       k.querySelector("[name=modell]").onchange = (e) => { k.querySelectorAll("[data-anzeige]").forEach((x) => { x.hidden = e.target.value === "pi3"; }); streamCpu(); };
       k.querySelector("[name=anzeige_modus]").onchange = streamCpu; streamCpu();
       k.querySelector("[data-wlan-senden]").onclick = (e) => aktion(e.target, async () => {

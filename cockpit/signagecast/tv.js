@@ -22,7 +22,7 @@ const SEITEN = { uebersicht, fernseher: fernseherSeite, gruppen: gruppenSeite, w
                  einstellungen: einstellungenSeite,
                  allgemein: allgemeinSeite, ha: (i) => verbindung(i, "ha"), benachrichtigung: (i) => verbindung(i, "benachrichtigung"),
                  pult: (i) => pultSeite(i, "einstellung"), durchsage: (i) => durchsageSeite(i, "durchsage"), notfall: (i) => durchsageSeite(i, "notfall"),
-                 updates: teile(updatesSeite, playerImagesKarte), sicherung: sicherungSeite, zustand: teile(speicherSeite, leistungSeite, umwandelnKarte, abschaltenKarte), zugang: zugangSeite,
+                 updates: teile(updatesSeite, playerImagesKarte), sicherung: sicherungSeite, zustand: teile(speicherSeite, kompaktKarte, leistungSeite, umwandelnKarte, abschaltenKarte), zugang: zugangSeite,
                  protokoll: protokollSeite, ki: (i) => kiSeite(i, "einrichten"), fern: fernSeite, speicherorte: speicherorteSeite };
 // seit 0.76: Läuft die eigene Verwaltung (es gibt Zugänge und 19090 ist an), zeigt Cockpit nur noch den Weg dorthin und
 // die Zugänge – der Rettungsweg, wenn ein Passwort vergessen ist. Ohne Zugang (oder wenn 19090 nicht läuft) bleibt alles wie bisher.

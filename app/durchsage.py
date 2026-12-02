@@ -1,6 +1,6 @@
 # Durchsagen (seit 0.19): Sprachausgabe mit Piper (offline), Gong, Passwörter der Pult-Zugänge.
 # Piper und die Stimmen lädt der Dienst bei Bedarf selbst (ohne root) – nur mit passender Prüfsumme.
-import hashlib, hmac, io, math, os, secrets, struct, subprocess, tarfile, threading, urllib.request, wave
+import hashlib, hmac, io, math, os, platform, secrets, struct, subprocess, tarfile, threading, urllib.request, wave
 from meldung import Meldung
 
 DATEN = os.environ.get("SC_DATEN", "/var/lib/signagecast")
@@ -8,8 +8,14 @@ ORDNER = os.path.join(DATEN, "piper")
 AUDIO = os.path.join(DATEN, "durchsage")
 VOICES = "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0"
 
-PIPER = {"url": "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz",
-         "sha256": "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992"}
+# Piper je Prozessor mit fester Prüfsumme (seit 0.86 auch ARM64 für das Kompakt-Image am Raspberry Pi)
+PIPER_JE_CPU = {
+    "x86_64": {"url": "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz",
+               "sha256": "a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992"},
+    "aarch64": {"url": "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_aarch64.tar.gz",
+                "sha256": "fea0fd2d87c54dbc7078d0f878289f404bd4d6eea6e7444a77835d1537ab88eb"},
+}
+PIPER = PIPER_JE_CPU.get(platform.machine(), PIPER_JE_CPU["x86_64"])
 # Nur Stimmen mit freier Lizenz (Datensatz CC0 oder gemeinfrei). Kerstin ist Standard (weiblich, sanft).
 # Seit 0.69.4 auch Englisch: LJ Speech (gemeinfrei, keithito.com) und Joe (CC0, Nabu Casa). Die Stimme liest den Text so,
 # wie er dasteht – für englische Durchsagen eine englische Stimme wählen.

@@ -49,6 +49,7 @@ BROWSER = "browser"                                    # Browser-Gerät (seit 0.
 AUFLOESUNGEN = ("auto", "720", "1080", "2160")
 ANZEIGE_MODI = ("stream", "direkt")                    # Direktmodus nur Pi 4/5 und PC (Pi 3/Zero 2 W: zu wenig Speicher)
 OHNE_GRAFIK = False      # seit 0.69: setzt der Datendienst nach der Grafik-Erkennung (kein Hardware-Encoder nutzbar)
+STREAMMODUS = lambda: True   # seit 0.86: setzt der Datendienst (Einstellung „Streammodus“; aus = alle im Direktmodus)
 BEFEHLE = ("neustart", "player_neu", "bild", "protokoll", "cec_an", "cec_aus", "erkennen", "systemupdate")
 ONLINE_S = 60
 LAENDER = {"Europe/Berlin": "DE", "Europe/Vienna": "AT", "Europe/Zurich": "CH", "Europe/Amsterdam": "NL", "Europe/Brussels": "BE",
@@ -767,8 +768,9 @@ def modus_fuer(g, bericht=None):
         return "direkt"
     modell = ((bericht or (stand.get(g["id"]) or {}).get("bericht")) or {}).get("modell") or ""
     if g.get("modell") == "pi3" or re.search(r"Pi 3|Zero 2", modell):
-        return "stream"
-    return g.get("anzeige_modus", "stream") if g.get("anzeige_modus") in ANZEIGE_MODI else "stream"
+        return "stream"                                 # kann nur den Stream – bei ausgeschaltetem Streammodus kein Bild (Doku)
+    soll = g.get("anzeige_modus", "stream") if g.get("anzeige_modus") in ANZEIGE_MODI else "stream"
+    return "direkt" if soll == "stream" and not STREAMMODUS() else soll
 
 
 RAM_DIREKT_MIN = 1536     # MB MemTotal: darunter ein Pi mit 1 GB oder weniger – für den Direktmodus zu knapp (Empfehlung ab 2 GB)

@@ -16,6 +16,7 @@
 import hashlib, json, os, re, shutil, subprocess, threading, time
 import datenbank as DB
 import jsondatei as JD
+import kompakt as KOMPAKT
 
 from meldung import Meldung
 import pdf as PDF
@@ -57,7 +58,8 @@ def _pruefsumme(pfad):
 
 def _ffmpeg(args, zeit_s=90):
     try:
-        r = subprocess.run(["nice", "-n", "10", "ffmpeg", "-nostdin", "-v", "error", "-threads", "2"] + args,
+        r = subprocess.run(KOMPAKT.hintergrund(["nice", "-n", "10", "ffmpeg", "-nostdin", "-v", "error", "-threads",
+                                                "1" if KOMPAKT.aktiv() else "2"] + args),
                            capture_output=True, timeout=zeit_s)
     except subprocess.TimeoutExpired:
         raise Meldung("gal_zeit", s=zeit_s) from None

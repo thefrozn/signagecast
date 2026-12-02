@@ -5,6 +5,7 @@ import copy, json, os, re
 import datenbank as DB
 import jsondatei as JD
 import hardware as HW
+import kompakt as KOMPAKT
 import layouts as L
 import mediathek as MT
 import playlist as PLY
@@ -185,6 +186,9 @@ STANDARD = {
               "ton": True},
     # Einrichtungs-Assistent (seit 0.17): nur bei Neuinstallation; vorhandene Einstellungen ohne den Schlüssel gelten als eingerichtet
     "assistent_fertig": False,
+    # Streammodus (seit 0.86): aus = kein Gerät zeigt den Videostream (alle im Direktmodus), MediaMTX läuft nicht. Auf dem
+    # Kompakt-Image für den Pi standardmäßig aus (hohe Last, höchstens ein Kanal in Full HD), sonst an.
+    "streammodus": not KOMPAKT.aktiv(),
     "hinweise_aus": [],                   # seit 0.61: weggeklickte Rechtshinweise in der Verwaltung ("youtube", "musik")
     # Benachrichtigungen (seit 0.16): Kanäle Telegram, E-Mail (SMTP), Home Assistant; Geheimnisse: Bot-Token, SMTP-Passwort
     "benachrichtigung": {
@@ -193,7 +197,8 @@ STANDARD = {
                   "absender": "", "empfaenger": ""},
         "ha": {"aktiv": False, "dienst": "notify.notify"},
         "ereignisse": {"ausfall": True, "update": True, "sicherung": True, "ha": True, "leistung": True, "internet": True,
-                       "speicher": True},                     # seit 0.45
+                       "speicher": True,                      # seit 0.45
+                       "hardware": True},                     # seit 0.86: Unterspannung/Drosselung am Pi (Kompakt-Image)
     },
     # automatische Sicherung (seit 0.12): plan aus/taeglich/woechentlich; mit Zugangsdaten nur mit Passwort (AES-256)
     # ziel (seit 0.48): zusätzlich eine Kopie in einen Speicherort mit Schreibrecht ({"ort", "pfad"}, ort leer = aus)
@@ -586,6 +591,7 @@ def pruefen(e):
     if ss_["mit_geheimnissen"] and ss_["plan"] != "aus" and not ss_["passwort"]:
         raise Meldung("sich_geheim_ohne_pw")
     if "assistent_fertig" in e: s["assistent_fertig"] = bool(e["assistent_fertig"])
+    if "streammodus" in e: s["streammodus"] = bool(e["streammodus"])
     if isinstance(e.get("hinweise_aus"), list):
         s["hinweise_aus"] = sorted({x for x in e["hinweise_aus"] if x in HINWEISE})
     pu = e.get("pult", {})

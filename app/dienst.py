@@ -50,6 +50,7 @@ def main():
     datenbank_start()
     render_schreiben(einst())
     zeitzone_setzen()
+    PL.STREAMMODUS = lambda: einst().get("streammodus", True)     # seit 0.86 (aus: alle Geräte im Direktmodus)
     PL.hdmi_erststart([t["id"] for t in einst()["fernseher"]], "Dieser Rechner (HDMI)" if einst().get("sprache") != "en" else "This computer (HDMI)")
     try:
         n = streams.einsortieren()                # seit 0.37: nach dem Update alte Funde gleich in ihre Kategorien

@@ -55,6 +55,31 @@ function umwandelnKarte(inhalt) {
       <div class="zeile"><button class="knopf haupt" id="okUmw">${esc(T.speichern)}</button></div></div>`;
   $("#okUmw").onclick = (e) => speichernE({ mediathek: { umwandeln: inhalt.querySelector("[name=umwandeln]").checked } }, e.target);
 }
+// Kompakt-Image für den Pi (seit 0.86): Hostname und Streammodus – Betrieb, also System › Zustand (UI-Regel Punkt 5)
+async function kompaktKarte(inhalt) {
+  if (!KOMPAKT) { inhalt.innerHTML = ""; return; }
+  const S = T.kp, k = await holen("/api/kompakt");
+  const dr = k.drosselung || {}, n = (l) => (l || []).map((x) => S.drossel[x] || x).join(", ");
+  inhalt.innerHTML = `<div class="karte"><h2>${esc(S.titel)}</h2><p class="leise">${esc(S.text)}</p>
+      <h3>${esc(S.netzwerk)}</h3>
+      <div class="zeile"><label for="kpHost">${esc(S.hostname)}</label><input id="kpHost" value="${esc(k.hostname)}" maxlength="63" autocapitalize="off" spellcheck="false"></div>
+      <p class="leise">${esc(S.hostnameText(k.hostname))}</p>
+      <h3>${esc(S.stream)}</h3>
+      <div class="zeile"><label>${schalter("kpStream", k.streammodus)} ${esc(S.streamSchalter)}</label></div>
+      <p class="warn">⚠ ${esc(S.streamHinweis)}</p>
+      <div class="zeile"><button class="knopf haupt" id="kpOk">${esc(T.speichern)}</button></div>
+      <h3>${esc(S.zustand)}</h3>
+      <p>${esc(k.uhr_abgeglichen ? S.uhrOk : S.uhrNicht)}</p>
+      <p class="${dr.jetzt && dr.jetzt.length ? "schlecht" : dr.seit_start && dr.seit_start.length ? "warn" : ""}">${esc(
+        dr.jetzt && dr.jetzt.length ? S.drosselJetzt(n(dr.jetzt)) : dr.seit_start && dr.seit_start.length ? S.drosselWar(n(dr.seit_start)) : k.drosselung ? S.drosselOk : S.drosselUnbekannt)}</p></div>`;
+  $("#kpOk").onclick = (e) => aktion(e.target, async () => {
+    const neu = { streammodus: inhalt.querySelector("[name=kpStream]").checked };
+    const h = $("#kpHost").value.trim().toLowerCase();
+    if (h !== k.hostname) neu.hostname = h;
+    await senden("/api/kompakt", neu);
+    E.streammodus = neu.streammodus;
+  }, S.gespeichert);
+}
 function abschaltenKarte(inhalt) {
   inhalt.innerHTML = `<div class="karte"><h2>${esc(T.abschaltenTitel)}</h2>
       <div class="zeile"><label>${esc(T.abschalten)}</label><input type="number" id="abschalten" value="${E.stream.abschalten_s}" min="10" max="3600"></div>
@@ -116,7 +141,7 @@ async function verbindung(inhalt, teil = "ha") {
       <div class="zeile"><label>${esc(T.bnDienst)}</label><input type="text" id="bnHaDienst" value="${esc(B.ha.dienst)}" placeholder="notify.notify"></div>
       <div class="zeile"><button class="knopf" data-test="ha">${esc(T.bnTest)}</button></div>
       <h3>${esc(T.bnEreignisse)}</h3>
-      ${Object.keys(T.bnEr).map((k) => `<div class="zeile"><label><input type="checkbox" data-er="${k}" ${B.ereignisse[k] ? "checked" : ""}> ${esc(T.bnEr[k])}</label></div>`).join("")}
+      ${Object.keys(T.bnEr).filter((k) => k !== "hardware" || KOMPAKT).map((k) => `<div class="zeile"><label><input type="checkbox" data-er="${k}" ${B.ereignisse[k] ? "checked" : ""}> ${esc(T.bnEr[k])}</label></div>`).join("")}
       <div class="zeile"><button class="knopf haupt" id="bnOk">${esc(T.speichern)}</button></div><div id="bnLetzte" class="leise"></div></div>
     <div class="karte" data-teil="ha"><h2>${esc(T.anleitung)}</h2>${T.anleitungText(info.eigene_ip).map((z) => `<p>${esc(z)}</p>`).join("")}
       <pre>${esc(yaml)}</pre><p>${esc(T.anleitungEnde)}</p></div>

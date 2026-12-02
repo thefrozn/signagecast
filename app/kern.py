@@ -10,6 +10,7 @@ import durchsage as DS
 import einstellungen as E
 import fernnetz as FN
 import kizugang as KZ
+import kompakt as KOMPAKT
 import layouts as L
 import meldung as M
 import netz as NZ
@@ -210,7 +211,8 @@ def layout_fuer(t, layouts=None):
         l = next((x for x in layouts if x["id"] == v["layout"]), None)
         if l:
             return l
-    return L.aktuelles_layout(t, layouts, time.strftime("%H:%M"))
+    # seit 0.86: auf dem Kompakt-Image bis zum ersten Uhrabgleich die zuletzt gültige Uhrzeit (sonst die echte)
+    return L.aktuelles_layout(t, layouts, KOMPAKT.plan_uhrzeit())
 
 
 ha = HA(lambda: einst()["ha"]["url"])

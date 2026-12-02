@@ -10,6 +10,7 @@ import einstellungen as E
 import apitoken as AT
 import datenbank as DB
 import kizugang as KZ
+import kompakt as KOMPAKT
 import gruppen as GR
 import konten as KO
 import layouts as L
@@ -170,6 +171,17 @@ def benachrichtigung_schleife():
             elif sp["frei"] > 2.2 * sp["reserve"]:  # etwas Abstand, damit es an der Grenze nicht hin und her meldet
                 melder.vorbei("speicher-rot", "speicher_vorbei", frei=SP.gb(sp["frei"]))
                 melder.vorbei("speicher-gelb", "speicher_vorbei", frei=SP.gb(sp["frei"]))
+            KOMPAKT.plan_merken()                  # seit 0.86 (Kompakt-Image): Uhrzeit für die Zeitpläne merken
+            if stream_marke_abgleichen():           # Streammodus geändert (auch per Sicherung): MediaMTX starten/anhalten
+                try:
+                    update_anfragen("kompakt")
+                except M.Meldung:
+                    pass                           # läuft gerade ein Update: beim nächsten Durchlauf
+            dr = KOMPAKT.drosselung() if KOMPAKT.aktiv() else None   # Unterspannung/Überhitzung laut Firmware
+            if dr and dr["jetzt"]:
+                melder.melden("pi_strom", "hardware", "pi_strom", was=", ".join(BN.texte_drossel(melder.sprache(), dr["jetzt"])))
+            elif dr is not None:
+                melder.vorbei("pi_strom", "pi_strom_vorbei")
             if einst()["ha"]["url"] and zustand["ha_fehler"]:
                 ha_weg = ha_weg or time.time()
                 if time.time() - ha_weg > 300:
@@ -473,7 +485,7 @@ ROUTEN = [
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
 from api_kanaele import ds_melden, durchsage_senden, durchsagen_aktiv   # noqa: E402
 from api_layouts import fotograf   # noqa: E402
-from api_system import eigene_ip, geaenderte_dinge, update_status, updates_moeglich, verwaltung_wer   # noqa: E402
+from api_system import eigene_ip, geaenderte_dinge, stream_marke_abgleichen, update_anfragen, update_status, updates_moeglich, verwaltung_wer   # noqa: E402
 from kern import FERN, HLS_PORT, KI, NETZ, PROJEKT, PROTOKOLL, PultServer, VERSION, VERSIONEN, bn_behalten, einspieler_neu, einst, einst_aussen, fern, fern_sicher, ha, neu_liste, pult_behalten, qn, streams, tailscale_anmelden, tailscale_hier, wetter_neu, zeit_neu, zustand   # noqa: E402
 from kette import dup_hoch, dup_stand, ff_fortschritt, kette_laeuft, kette_neu_starten, kette_pids, render_schreiben   # noqa: E402
 from webhook import WEBHOOK_PORT   # noqa: E402

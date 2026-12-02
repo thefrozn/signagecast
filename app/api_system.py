@@ -10,6 +10,8 @@ import datenbank as DB
 import protokoll as PR
 import quellen as Q
 import speicher as SP
+import kompakt as KOMPAKT
+import jsondatei as JD
 
 
 # ---------- Updates (LXC/nativ): Anfrage an das root-Skript werkzeug/aktualisieren.sh ----------
@@ -54,7 +56,7 @@ def update_anfragen(aktion):
         raise M.Meldung("upd_container")
     if aktion == "zurueck" and not staende():
         raise M.Meldung("upd_kein_stand")
-    if aktion not in UPDATE_AKTIONEN:
+    if aktion not in UPDATE_AKTIONEN and not (aktion == "kompakt" and KOMPAKT.aktiv()):
         raise M.Meldung("upd_aktion")
     st = update_status() or {}
     laeuft = st.get("phase") == "laeuft" and time.time() - os.path.getmtime(os.path.join(DATEN, "aktualisierung.json")) < 3600
@@ -62,6 +64,55 @@ def update_anfragen(aktion):
         raise M.Meldung("upd_laeuft")
     with open(UPDATE_ANFRAGE, "w") as f:
         f.write(aktion)
+
+
+# ---------- Kompakt-Image (seit 0.86): Hostname und Streammodus ----------
+STREAM_MARKE = os.path.join(DATEN, "stream-an")        # liest werkzeug/aktualisieren.sh (Aktion „kompakt“, startet MediaMTX)
+HOSTNAME_WUNSCH = os.path.join(DATEN, "hostname-wunsch")
+
+
+def kompakt_info():
+    dr = KOMPAKT.drosselung() if KOMPAKT.aktiv() else None
+    return {"kompakt": KOMPAKT.aktiv(), "hostname": KOMPAKT.hostname(), "streammodus": einst().get("streammodus", True),
+            "uhr_abgeglichen": KOMPAKT.uhr_abgeglichen(), "drosselung": dr, "letzte": update_status("kompakt")}
+
+
+def stream_marke_abgleichen():
+    """Marke für MediaMTX passend zur Einstellung (auch nach Einspielen einer Sicherung). True, wenn sie sich änderte."""
+    if not KOMPAKT.aktiv():
+        return False
+    soll, ist = bool(einst().get("streammodus")), os.path.exists(STREAM_MARKE)
+    if soll == ist:
+        return False
+    if soll:
+        JD.roh_schreiben(STREAM_MARKE, "1", 0o644)
+    else:
+        os.unlink(STREAM_MARKE)
+    return True
+
+
+def kompakt_setzen(d):
+    """{"hostname": …, "streammodus": bool} – nur auf dem Kompakt-Image. Ausgeführt vom root-Werkzeug (Aktion „kompakt“)."""
+    if not KOMPAKT.aktiv():
+        raise M.Meldung("kompakt_nein")
+    if not isinstance(d, dict) or not ({"hostname", "streammodus"} & set(d)):
+        raise M.Meldung("kompakt_leer")
+    anfrage = False
+    if "hostname" in d:
+        name = str(d["hostname"] or "").strip().lower()
+        if not KOMPAKT.hostname_ok(name):
+            raise M.Meldung("kompakt_hostname")
+        if name != KOMPAKT.hostname():
+            JD.roh_schreiben(HOSTNAME_WUNSCH, name, 0o644)
+            anfrage = True
+    if "streammodus" in d:
+        if not isinstance(d["streammodus"], bool):
+            raise M.Meldung("kompakt_stream")
+        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"streammodus": d["streammodus"]}))
+        anfrage = stream_marke_abgleichen() or anfrage
+    if anfrage:
+        update_anfragen("kompakt")
+    return kompakt_info()
 
 
 def update_info():
@@ -290,6 +341,11 @@ def todo_warnungen(e):
         z = ORTE.zustand.get(o["id"])
         if z and not z["ok"]:
             w.append({"key": "speicherort:" + o["id"], "name": o["name"], "fehler_m": z["fehler_m"]})
+    if not KOMPAKT.uhr_abgeglichen():                      # seit 0.86 (Kompakt-Image ohne Echtzeituhr)
+        w.append({"key": "uhrzeit", "plan": KOMPAKT.plan_uhrzeit()})
+    dr = KOMPAKT.drosselung() if KOMPAKT.aktiv() else None
+    if dr and (dr["jetzt"] or dr["seit_start"]):           # seit 0.86: jetzt oder seit dem Start (dann ruckelte es vielleicht)
+        w.append({"key": "pi_strom", "jetzt": dr["jetzt"], "seit_start": dr["seit_start"]})
     sp = SP.lage(DATEN)                                    # seit 0.45: gelb = Hinweis, rot = Uploads gesperrt
     if sp["stufe"] != "gruen":
         w.append({"key": "speicher", "stufe": sp["stufe"], "frei": SP.gb(sp["frei"]), "reserve": SP.gb(sp["reserve"])})
@@ -446,6 +502,12 @@ class SystemRouten:
         # ca. 10 s messen (läuft im eigenen Anfrage-Thread)
         return {"ergebnis": leistung_test()}
 
+    def get_kompakt(self, pfad, q):
+        return self.antwort(200, kompakt_info())
+
+    def post_kompakt(self, p, d):
+        return kompakt_setzen(d)
+
     def post_updates_anfrage(self, p, d):
         update_anfragen(str(d.get("aktion", "")))
         return {}
@@ -468,11 +530,13 @@ ROUTEN = [
     ('GET', 'exakt', ['/api/zeitzonen'], 24, 'get_zeitzonen'),
     ('GET', 'exakt', ['/api/updates'], 40, 'get_updates'),
     ('GET', 'exakt', ['/api/wache'], 45, 'get_wache'),
+    ('GET', 'exakt', ['/api/kompakt'], 45, 'get_kompakt'),
     ('GET', 'rest', [], 46, 'get_unbekannt'),
     ('POST', 'exakt', ['/api/todo/aus', '/api/todo/ein'], 7, 'post_todo_aus'),
     ('POST', 'exakt', ['/api/leistung/test'], 9, 'post_leistung_test'),
     ('POST', 'exakt', ['/api/updates/anfrage'], 29, 'post_updates_anfrage'),
     ('POST', 'exakt', ['/api/ablage'], 45, 'post_ablage'),
+    ('POST', 'exakt', ['/api/kompakt'], 45, 'post_kompakt'),
     ('POST', 'rest', [], 67, 'post_unbekannt'),
 ]
 

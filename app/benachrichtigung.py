@@ -38,6 +38,9 @@ TEXTE = {
         "speicher_rot": ("SignageCast: Speicher voll – Uploads gesperrt", "Nur noch {frei} GB frei, die Reserve von {reserve} GB ist "
                          "erreicht. Alles läuft weiter, aber Uploads sind gesperrt, bis unter Einstellungen → System → Zustand Platz frei ist."),
         "speicher_vorbei": ("SignageCast: Speicher wieder in Ordnung", "Wieder {frei} GB frei."),
+        "pi_strom": ("SignageCast: Raspberry Pi meldet {was}", "Der Pi meldet gerade: {was}. Die Anzeige kann ruckeln oder der Pi "
+                     "neu starten. Abhilfe: offizielles Netzteil (Pi 4: 5,1 V 3 A, Pi 5: 5,1 V 5 A), Kühlung, Lüftung."),
+        "pi_strom_vorbei": ("SignageCast: Raspberry Pi wieder in Ordnung", "Der Pi meldet keine Unterspannung und keine Drosselung mehr."),
     },
     "en": {
         "ausfall": ("SignageCast: “{tv}” failed", "Playback for the channel “{tv}” has failed (render chain incomplete)."),
@@ -70,8 +73,23 @@ TEXTE = {
         "speicher_rot": ("SignageCast: storage full – uploads blocked", "Only {frei} GB free, the reserve of {reserve} GB is reached. "
                          "Everything keeps running, but uploads are blocked until space is freed under Settings → System → Health."),
         "speicher_vorbei": ("SignageCast: storage OK again", "{frei} GB free again."),
+        "pi_strom": ("SignageCast: Raspberry Pi reports {was}", "The Pi currently reports: {was}. The display may stutter or the Pi "
+                     "may restart. Remedy: official power supply (Pi 4: 5.1 V 3 A, Pi 5: 5.1 V 5 A), cooling, ventilation."),
+        "pi_strom_vorbei": ("SignageCast: Raspberry Pi OK again", "The Pi no longer reports under-voltage or throttling."),
     },
 }
+# Zustände aus kompakt.drosselung() (seit 0.86) – für Betreff und Text
+DROSSEL = {"de": {"unterspannung": "Unterspannung", "takt_begrenzt": "Takt begrenzt", "gedrosselt": "Drosselung",
+                  "temperaturgrenze": "Temperaturgrenze erreicht"},
+           "en": {"unterspannung": "under-voltage", "takt_begrenzt": "frequency capped", "gedrosselt": "throttling",
+                  "temperaturgrenze": "temperature limit reached"}}
+
+
+def texte_drossel(sprache, namen):
+    t = DROSSEL["en" if sprache == "en" else "de"]
+    return [t.get(n, n) for n in namen]
+
+
 # Gründe aus ha.py (HAFehler.code) – auf Deutsch steht der Text von ha.py
 HA_GRUND_EN = {"nicht_erreichbar": "HA not reachable", "kein_trusted": "HA offers no login via trusted networks for this address",
                "kein_benutzer": "trusted_networks: no user assigned to this IP", "abgelehnt": "login rejected",

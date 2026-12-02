@@ -10,6 +10,7 @@
 # MKV, AVI, über Full HD), wandelt der Server im Hintergrund in H.264/AAC (MP4, höchstens 1920 x 1080) um – mit
 # nice 19, begrenzten Threads (zusammen gut 2 Kerne) und immer nur eins zur Zeit, damit die laufenden Fernseher kein Bild verlieren.
 import json, os, re, subprocess, threading, time
+import kompakt as KOMPAKT
 
 from meldung import Meldung
 import layouts as L
@@ -179,7 +180,10 @@ class Umwandler:
                   "-filter_threads", "1", "-vf", skala, "-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p",
                   "-profile:v", "high", "-level", "4.1", "-threads", "2", "-x264-params", "lookahead-threads=1", "-c:a", "aac", "-b:a", "160k", "-ac", "2",
                   "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", ziel]
-        grenze = time.time() + max(900, a["dauer"] * 8)          # hängt etwas, wird abgebrochen
+        if KOMPAKT.aktiv():   # seit 0.86 auf dem Kompakt-Image: x264 mit einem Thread, ein Kern, Speichergrenze (Anzeige vorn)
+            befehl[befehl.index("lookahead-threads=1") - 2] = "1"
+        befehl = KOMPAKT.hintergrund(befehl)
+        grenze = time.time() + max(900, a["dauer"] * (24 if KOMPAKT.aktiv() else 8))   # hängt etwas, wird abgebrochen
         p = subprocess.Popen(befehl, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         try:
             for zeile in p.stdout:

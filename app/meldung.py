@@ -112,6 +112,11 @@ DE = {
     "upd_aktion": "Unbekannte Update-Aktion",
     "upd_container": "Im Docker-/Podman-Betrieb wird über das Image aktualisiert (docker pull)",
     "upd_kein_stand": "Es gibt keinen Stand vor dem Update",
+    # Kompakt-Image (seit 0.86)
+    "kompakt_nein": "Nur auf dem Kompakt-Image für den Raspberry Pi",
+    "kompakt_leer": "Nichts zu ändern (hostname oder streammodus angeben)",
+    "kompakt_hostname": "Hostname: nur Kleinbuchstaben, Ziffern und Bindestrich, höchstens 63 Zeichen, nicht mit - beginnen oder enden",
+    "kompakt_stream": "streammodus muss true oder false sein",
     # Einstellungen prüfen (seit 0.19.3)
     "e_zahl": "keine Zahl: {w}",
     "e_bereich": "{w} liegt nicht zwischen {lo} und {hi}",
