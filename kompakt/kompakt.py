@@ -268,6 +268,39 @@ def p1_auffrischen(platte, kennung, wurzel):
         lauf("umount", quelle, pruefen=False)
 
 
+def neustart(parameter=None):
+    """Neu starten – mit Parameter für die Firmware („0 tryboot“: die Probe-Seite genau einmal). Den Parameter schreibt
+    das Werkzeug selbst nach /run/systemd/reboot-param (dorthin legt ihn auch „systemctl reboot ARG“; so hängt es nicht
+    an logind). Scheitert der Neustart, nie einfach weiterlaufen (der Dienst ist dann angehalten): ohne Parameter, zuletzt
+    erzwungen. Ohne tryboot startet die alte Seite, und die Daten kommen zurück – sicher."""
+    try:
+        if parameter:
+            with open("/run/systemd/reboot-param", "w") as f:
+                f.write(parameter + "\n")
+        else:
+            os.unlink("/run/systemd/reboot-param")
+    except OSError:
+        pass
+    os.sync()
+    try:                                    # auf der Konsole (auch mit „quiet“): wohin der Neustart geht
+        with open("/dev/kmsg", "w") as k:
+            k.write(f"<2>SignageCast: Neustart{' mit ' + parameter if parameter else ''}\n")
+    except OSError:
+        pass
+    for befehl in (["systemctl", "reboot"], ["systemctl", "reboot", "--force"], ["reboot", "-f"]):
+        try:
+            r = lauf(*befehl, pruefen=False, zeit=120)
+        except subprocess.TimeoutExpired:
+            r = subprocess.CompletedProcess(befehl, 1, "", "Zeit abgelaufen")
+        if r.returncode == 0:
+            return
+        log("Neustart gescheitert:", " ".join(befehl), (r.stderr or r.stdout).strip()[-200:])
+        try:
+            status("", "neustart", "fehler", f"Neustart gescheitert ({' '.join(befehl)}): {(r.stderr or r.stdout).strip()[-200:]}")
+        except Exception:
+            pass
+
+
 # ---------- Modell ----------
 def modell():
     try:
@@ -533,7 +566,7 @@ def ab_auswerten(sy, platte, nr):
                        f"zurück zu Version {ab.get('version_nach')}")
                 autoboot_setzen(platte, ab.get("nach"), nr)
                 os.sync()
-                lauf("systemctl", "reboot", pruefen=False)
+                neustart()
             else:
                 status("zurueck", "zurueck", "fehler", f"Stand vor dem Update nicht wiederhergestellt: {f}")
         return
@@ -551,7 +584,7 @@ def ab_auswerten(sy, platte, nr):
                 autoboot_setzen(platte, fest, andere(fest))
                 if fest != nr:                      # die bestätigte Seite ist eine andere: dorthin neu starten
                     os.sync()
-                    lauf("systemctl", "reboot", pruefen=False)
+                    neustart()
                     return
         except Exception as f:
             log("autoboot.txt nicht geprüft:", f)
@@ -610,7 +643,7 @@ def bestaetigen():
     ab.update(phase="probe", ungesund=True)
     sy.schreiben("ab.json", json.dumps(ab))
     os.sync()
-    lauf("systemctl", "reboot", pruefen=False)
+    neustart()
 
 
 def gesund(version):
@@ -719,7 +752,7 @@ def ab_update(aktion, aufbau, meldung_ok=None):
     autoboot_setzen(platte, nr, andere(nr))
     status(aktion, aktion, "laeuft", f"Neustart in Version {neu_v} (Seite {seite(andere(nr))}) – zur Probe")
     os.sync()
-    lauf("systemctl", "reboot", "0 tryboot", pruefen=False)
+    neustart("0 tryboot")
     return 0
 
 
@@ -784,7 +817,7 @@ def ab_zurueck():
     lauf("systemctl", "stop", "signagecast", pruefen=False)
     autoboot_setzen(platte, frei, nr)
     os.sync()
-    lauf("systemctl", "reboot", pruefen=False)
+    neustart()
     return 0
 
 

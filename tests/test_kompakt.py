@@ -559,24 +559,20 @@ class Pruefung086(unittest.TestCase):
         sy = KW.System()
         sy.schreiben("ab.json", json.dumps({"phase": "zurueck_angefordert", "von": 6, "nach": 5, "stand": "gibt-es-nicht",
                                             "version_nach": "0.86.0"}))
-        echt = KW.lauf
-        neustart = []
-        with mock.patch.object(KW, "autoboot_setzen") as ab, mock.patch.object(KW, "status"), \
-                mock.patch.object(KW, "lauf", lambda *b, **k: neustart.append(b) if b[0] == "systemctl" else echt(*b, **k)):
+        with mock.patch.object(KW, "autoboot_setzen") as ab, mock.patch.object(KW, "status"), mock.patch.object(KW, "neustart") as ns:
             KW.ab_auswerten(sy, "/dev/x", 6)
         ab.assert_called_once_with("/dev/x", 5, 6)
-        self.assertEqual(neustart, [("systemctl", "reboot")])
+        ns.assert_called_once_with()
 
     # --- klein: autoboot.txt nach Stromausfall falsch/fehlt, p1 vor „ok“, Hinweis bei fehlendem tryboot
     def test_autoboot_passend_zum_zustand(self):
         sy = KW.System()
         sy.schreiben("ab.json", json.dumps({"phase": "ok", "von": 5, "nach": 6}))
-        neustart = []
         with mock.patch.object(KW, "autoboot", return_value={}), mock.patch.object(KW, "autoboot_setzen") as ab, \
-                mock.patch.object(KW, "lauf", lambda *b, **k: neustart.append(b)):
+                mock.patch.object(KW, "neustart") as ns:
             KW.ab_auswerten(sy, "/dev/x", 5)                            # gestartet ist die alte Seite, bestätigt die neue
         ab.assert_called_once_with("/dev/x", 6, 5)
-        self.assertEqual(neustart, [("systemctl", "reboot")])
+        ns.assert_called_once_with()
         q = open(os.path.join(BASIS, "kompakt", "kompakt.py"), encoding="utf-8").read()
         b = q[q.index("def bestaetigen"):]
         self.assertLess(b.index("p1_auffrischen(platte"), b.index('ab.update(phase="ok"'))
@@ -608,6 +604,25 @@ class Pruefung086(unittest.TestCase):
             self.assertFalse(KOMPAKT.streammodus({"streammodus": False}))
             self.assertTrue(KOMPAKT.streammodus({"streammodus": True}))
         self.assertIn("PL.STREAMMODUS = lambda: KOMPAKT.streammodus(einst())", open(os.path.join(BASIS, "app", "dienst.py")).read())
+
+
+class Neustart(unittest.TestCase):
+    """Release-Test 0.86: „systemctl reboot '0 tryboot'“ scheiterte im Gast, der Fehler wurde übergangen – der Dienst
+    blieb angehalten. Jetzt: Parameter selbst ablegen, scheitert der Neustart, die nächste Stufe."""
+    def test_stufen(self):
+        aufrufe = []
+        codes = iter([1, 1, 0])
+
+        def lauf(*b, **k):
+            aufrufe.append(b)
+            return subprocess.CompletedProcess(list(b), next(codes), "", "kaputt")
+        with mock.patch.object(KW, "lauf", lauf), mock.patch.object(KW, "status"), mock.patch("builtins.open", mock.mock_open()):
+            KW.neustart("0 tryboot")
+        self.assertEqual(aufrufe, [("systemctl", "reboot"), ("systemctl", "reboot", "--force"), ("reboot", "-f")])
+
+    def test_kein_neustart_ohne_ergebnispruefung(self):
+        q = open(os.path.join(BASIS, "kompakt", "kompakt.py"), encoding="utf-8").read()
+        self.assertNotIn('lauf("systemctl", "reboot"', q)
 
 
 class Skripte(unittest.TestCase):
