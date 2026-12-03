@@ -103,6 +103,15 @@ class Helfer(unittest.TestCase):
         UW.durchgang({}, g, {EXT: {"ro": True}}, (1000, 1000), lambda a: befehle.append(a) or (0, ""))
         self.assertEqual(befehle[0][:2], ["umount", "-l"])
 
+    def test_ext4_umstellen_auf_schreiben_legt_ordner_an(self):
+        g = UW.suchen(lsblk(platte("sdd", kinder=[teil("sdd1", EXT, "ext4")])))
+        os.makedirs(os.path.join(UW.WURZEL, EXT))                         # schon nur lesend eingebunden
+        befehle = []
+        f = UW.durchgang({EXT: True}, g, {EXT: {"ro": True}}, (os.getuid(), os.getgid()), lambda a: befehle.append(a) or (0, ""))
+        self.assertEqual(f, {})
+        self.assertEqual(befehle, [["mount", "-o", "remount,rw", os.path.join(UW.WURZEL, EXT)]])
+        self.assertTrue(os.path.isdir(os.path.join(UW.WURZEL, EXT, "SignageCast")))
+
     def test_fehler_beim_einbinden(self):
         g = UW.suchen(lsblk(platte("sdc", kinder=[teil("sdc1", FAT)])))
         f = UW.durchgang({FAT: False}, g, {}, (1000, 1000), lambda a: (32, "wrong fs type"))

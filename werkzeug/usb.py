@@ -187,6 +187,11 @@ def durchgang(wunsch, gefunden, drin, kennung, ausfuehren=befehl):
             code, text = ausfuehren(["mount", "-o", "remount," + ("rw" if wunsch[uuid] else "ro"), os.path.join(WURZEL, uuid)])
             if code:
                 fehler[uuid] = text or "remount"
+            elif wunsch[uuid] and gefunden[uuid]["fs"] == "ext4":      # jetzt mit Schreibrecht: Ordner für den Dienst
+                try:
+                    ext4_ordner(os.path.join(WURZEL, uuid), kennung)
+                except OSError as f:
+                    fehler[uuid] = sauber(f, 200)
     for uuid, schreiben in wunsch.items():
         g = gefunden.get(uuid)
         if not g:
