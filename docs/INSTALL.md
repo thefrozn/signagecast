@@ -75,6 +75,8 @@ hardware video decoding and sound via HDMI are unconfirmed. Feedback welcome.
 
 ## Compact image (Raspberry Pi 4 and 5)
 
+**Short step-by-step guide: [Raspberry Pi](install/RASPBERRY-PI.md)** (DE/EN). Details:
+
 Since 0.86 for a single screen without a separate server: **`signagecast-kompakt-vX.Y.Z.img.xz`** from the
 [latest release](https://github.com/thefrozn/signagecast/releases/latest) (checksum and signature in the `.json` next to
 it, software list in the `.cdx.json`). Needs a **Raspberry Pi 4 or 5 with at least 4 GB** – see [hardware](HARDWARE.md#compact-image-server-and-display-on-one-raspberry-pi-since-086).
@@ -332,7 +334,7 @@ ausführen = Update; Bild per HDMI mit `SC_HDMI=1`), **Docker/Podman** (`docker 
 und **Synology** ([Anleitung](install/SYNOLOGY.md)) – beide per Klick in der Container-App des NAS. Nötig ist ein
 x86-Rechner (Intel/AMD), für 4K mit Intel-Grafik; ohne Grafik starten neue Geräte im Direktmodus, der Stream wird per
 CPU kodiert ([ohne Grafikkarte](HARDWARE.md#without-a-graphics-card)); ARM (Raspberry Pi, ARM-NAS) geht als Server nicht –
-außer dem **Kompakt-Image** (seit 0.86): `signagecast-kompakt-vX.Y.Z.img.xz` mit dem Raspberry Pi Imager auf eine
+außer dem **Kompakt-Image** (seit 0.86, [kurze Anleitung](install/RASPBERRY-PI.md#signagecast-auf-einem-raspberry-pi-kompakt-image)): `signagecast-kompakt-vX.Y.Z.img.xz` mit dem Raspberry Pi Imager auf eine
 **USB-SSD** (empfohlen) oder SD-Karte **A2/„High Endurance“** (ab 16 GB) schreiben; ein **Pi 4 oder 5 mit mindestens
 4 GB** ist dann Server und zeigt am eigenen HDMI einen Kanal. Der Fernseher zeigt beim ersten Start Adresse
 (`https://<IP>:19090`, `https://signagecast.local:19090`), Hostname und das **zufällige Startpasswort** für `tvadmin`

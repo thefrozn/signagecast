@@ -4,9 +4,9 @@
 (function () {
   const T = {
     de: { hinweis: "Demo mit Beispieldaten", vorlage: "Vorlage", tz: "Tageszeit", sprache: "Sprache", auto: "echt (Sonnenstand)",
-          morgen: "Morgen", tag: "Tag", abend: "Abend", nacht: "Nacht", tour: "Tour der Verwaltung" },
+          morgen: "Morgen", tag: "Tag", abend: "Abend", nacht: "Nacht", tour: "Tour der Verwaltung", installieren: "Installieren" },
     en: { hinweis: "Demo with sample data", vorlage: "Template", tz: "Time of day", sprache: "Language", auto: "real (sun position)",
-          morgen: "Morning", tag: "Day", abend: "Evening", nacht: "Night", tour: "Admin tour" },
+          morgen: "Morning", tag: "Day", abend: "Evening", nacht: "Night", tour: "Admin tour", installieren: "Install" },
   };
   const $ = (id) => document.getElementById(id);
   const tv = $("tv"), buehne = $("buehne");
@@ -26,6 +26,8 @@
     document.documentElement.lang = wahl.sprache;
     document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t[el.dataset.t]; });
     $("tour").href = "https://github.com/thefrozn/signagecast/blob/main/docs/" + (wahl.sprache === "en" ? "TOUR.md" : "TOUR.de.md");
+    $("installieren").href = "https://github.com/thefrozn/signagecast/blob/main/" + (wahl.sprache === "en" ? "README.md" : "README.de.md") + "#installation";
+    $("pi").href = "https://github.com/thefrozn/signagecast/blob/main/docs/install/RASPBERRY-PI.md" + (wahl.sprache === "en" ? "" : "#signagecast-auf-einem-raspberry-pi-kompakt-image");
     if (namen) for (const o of $("vorlage").options) o.textContent = (namen[o.value] || {})[wahl.sprache] || o.textContent;
   }
   function laden() {

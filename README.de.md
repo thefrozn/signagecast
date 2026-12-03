@@ -68,6 +68,11 @@ Zum Ausprobieren reicht Docker ohne `/dev/dri` (läuft dann ohne Grafik, siehe u
 starten. Der Rechner kann die TV-Seite auch selbst per HDMI zeigen – ohne zweites Gerät
 ([Details](docs/INSTALL.md#own-computer-installation-iso)).
 
+**Raspberry Pi 4/5 (Kompakt-Image)** – ein Pi ist Server und Anzeige zugleich: `signagecast-kompakt-vX.Y.Z.img.xz` aus dem
+[neuesten Release](https://github.com/thefrozn/signagecast/releases/latest) mit dem Raspberry Pi Imager schreiben, Pi
+an den Fernseher, Adresse und Startpasswort stehen dann auf dem Bildschirm
+([Anleitung](docs/install/RASPBERRY-PI.md#signagecast-auf-einem-raspberry-pi-kompakt-image), auf echtem Pi noch ungetestet).
+
 Weitere Wege (Debian, Windows, QNAP, Synology) und was danach zu öffnen ist: [Installation](#installation).
 
 SignageCast zeigt Uhr, Wetter und auf Wunsch Werte aus **Home Assistant** neben einem großen Fenster mit
@@ -240,7 +245,7 @@ Rundgang mit Bildern aller Bereiche: [Tour](docs/TOUR.de.md).
 Nötig ist ein **x86-Rechner mit Intel-Grafik** (z. B. Mini-PC mit Intel N100) und ein Fernseher, dessen Browser H.265
 abspielt – oder ein Raspberry Pi bzw. PC als Gerät. Mehr: [Hardware](docs/HARDWARE.md#deutsch-kurz). Für einen einzelnen
 Bildschirm ohne eigenen Server: das **Kompakt-Image** (seit 0.86, auf echtem Pi ungetestet) macht einen Raspberry Pi 4/5
-mit 4 GB zu Server und Anzeige in einem – [Installation](docs/INSTALL.md#compact-image-raspberry-pi-4-and-5).
+mit 4 GB zu Server und Anzeige in einem – [Anleitung](docs/install/RASPBERRY-PI.md#signagecast-auf-einem-raspberry-pi-kompakt-image).
 
 **Ohne Grafikkarte geht es auch** (seit 0.69): Findet SignageCast keine nutzbare Grafik, starten neue Geräte im
 **Direktmodus** – das Gerät am Fernseher zeichnet die TV-Seite selbst, der Server braucht dafür kaum Leistung. Der
@@ -251,6 +256,7 @@ Kern mehr je Kanal, solange jemand zuschaut), und die Verwaltung weist darauf hi
 |---|---|---|
 | **Proxmox VE** | ein Befehl in der Shell des Proxmox-Hosts (unten) | [Installation](docs/INSTALL.md#proxmox-ve) |
 | **Eigener Rechner** (Mini-PC, Laptop) | Installations-ISO auf einen USB-Stick – Debian-Installer, auf Wunsch mit Bild per HDMI | [Installation](docs/INSTALL.md#own-computer-installation-iso) |
+| **Raspberry Pi 4/5** (Server und Anzeige in einem) | Kompakt-Image mit dem Raspberry Pi Imager schreiben – *noch nicht auf echtem Pi getestet* | [Pi-Anleitung](docs/install/RASPBERRY-PI.md#signagecast-auf-einem-raspberry-pi-kompakt-image) |
 | **Debian 13** (LXC, VM, PC) | `curl -fsSL https://raw.githubusercontent.com/thefrozn/signagecast/main/install.sh \| sh` | [Installation](docs/INSTALL.md#debian-13) |
 | **Docker / Podman** | `docker run …` oder [`compose.yaml`](compose.yaml) | [Installation](docs/INSTALL.md#docker--podman) |
 | **Windows-PC** | Docker Desktop + ein PowerShell-Befehl (Full HD) – *noch nicht auf echtem Windows getestet* | [Windows-Anleitung](docs/install/WINDOWS.md#deutsch) |
