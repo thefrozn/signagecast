@@ -687,11 +687,9 @@ def seite_bauen(platte, nr, kennung, aufbau, log_datei):
         os.makedirs(bz, exist_ok=True)
         _einhaengen(bp, bz); haenge.append(bz)
         lauf("cp", "-r", "/boot/firmware/.", bz + "/")
-        cmd = os.path.join(bz, "cmdline.txt")
-        open(cmd, "w").write(re.sub(r"root=PARTUUID=[0-9a-f]{8}-0\d", f"root=PARTUUID={kennung}-0{frei}", open(cmd).read()))
-        fst = os.path.join(neu, "etc", "fstab")
-        open(fst, "w").write(re.sub(r"PARTUUID=[0-9a-f]{8}-0\d(\s+/boot/firmware)", f"PARTUUID={kennung}-0{BOOT[frei]}\\1",
-                                    open(fst).read()))
+        ersetzen_in(os.path.join(bz, "cmdline.txt"), r"root=PARTUUID=[0-9a-f]{8}-0\d", f"root=PARTUUID={kennung}-0{frei}")
+        ersetzen_in(os.path.join(neu, "etc", "fstab"), r"PARTUUID=[0-9a-f]{8}-0\d(\s+/boot/firmware)",
+                    f"PARTUUID={kennung}-0{BOOT[frei]}\\1")
         for d in ("dev", "dev/pts", "proc", "sys"):
             _einhaengen("--bind", "/" + d, os.path.join(neu, d)); haenge.append(os.path.join(neu, d))
         dz = os.path.join(neu, DATEN.lstrip("/"))
@@ -714,6 +712,22 @@ def seite_bauen(platte, nr, kennung, aufbau, log_datei):
         os.sync()
         for h in reversed(haenge):
             lauf("umount", "-l", h, pruefen=False)
+
+
+def ersetzen_in(pfad, muster, ersatz):
+    """Genau eine Stelle in einer Datei ersetzen: erst lesen, dann schreiben. (Vor dem Release 0.86 wurde die Datei zum
+    Schreiben geöffnet und damit geleert, bevor sie gelesen wurde – die neue Seite hatte eine leere cmdline.txt und
+    startete nicht.) Kein Treffer: Abbruch statt einer Seite, die nicht startet."""
+    with open(pfad) as f:
+        alt = f.read()
+    neu, n = re.subn(muster, ersatz, alt)
+    if n != 1:
+        raise RuntimeError(f"{pfad}: {n} Treffer statt 1 – neue Seite nicht startbar")
+    with open(pfad + ".neu", "w") as f:
+        f.write(neu)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(pfad + ".neu", pfad)
 
 
 def chroot(neu, befehl, log_datei, umgebung=None):

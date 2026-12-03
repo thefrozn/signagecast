@@ -1,7 +1,7 @@
 # Kompakt-Image für Raspberry Pi 4/5 (seit 0.86): Erkennung, Streammodus, Hostname, Uhrzeit ohne Echtzeituhr,
 # Unterspannung/Drosselung, Vorrang für die Anzeige, A/B-Werkzeug (autoboot.txt, Modellprüfung, Ordner nur für root,
 # Status ohne Link-Verfolgung, Rückkehr der Daten nach misslungenem Update), Image ohne Geheimnisse.
-import importlib.util, json, os, subprocess, sys, tempfile, unittest
+import importlib.util, json, os, re, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -604,6 +604,24 @@ class Pruefung086(unittest.TestCase):
             self.assertFalse(KOMPAKT.streammodus({"streammodus": False}))
             self.assertTrue(KOMPAKT.streammodus({"streammodus": True}))
         self.assertIn("PL.STREAMMODUS = lambda: KOMPAKT.streammodus(einst())", open(os.path.join(BASIS, "app", "dienst.py")).read())
+
+
+class Ersetzen(unittest.TestCase):
+    """Release-Test 0.86: cmdline.txt der neuen Seite war leer (Datei beim Öffnen zum Schreiben geleert, bevor sie
+    gelesen wurde) – die Probe-Seite startete nie."""
+    def test_cmdline_bleibt_erhalten(self):
+        with tempfile.TemporaryDirectory() as t:
+            c = os.path.join(t, "cmdline.txt")
+            open(c, "w").write("console=tty1 root=PARTUUID=ddcab689-05 rootwait overlayroot=tmpfs\n")
+            KW.ersetzen_in(c, r"root=PARTUUID=[0-9a-f]{8}-0\d", "root=PARTUUID=ddcab689-06")
+            self.assertEqual(open(c).read(), "console=tty1 root=PARTUUID=ddcab689-06 rootwait overlayroot=tmpfs\n")
+            with self.assertRaises(RuntimeError):
+                KW.ersetzen_in(c, r"gibt-es-nicht", "x")
+            self.assertIn("overlayroot", open(c).read())
+
+    def test_kein_leeren_vor_dem_lesen(self):
+        q = open(os.path.join(BASIS, "kompakt", "kompakt.py"), encoding="utf-8").read()
+        self.assertIsNone(re.search(r'open\([^)]*"w"\)\.write\([^\n]*open\(', q))
 
 
 class Neustart(unittest.TestCase):
