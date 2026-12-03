@@ -732,7 +732,7 @@
 
 ## v0.61.0 (2026-11-19)
 - **YouTube only for private use – said clearly:** YouTube's terms allow private, non-commercial use only. The Live
-  videos overview, the channel setting *Video window shows* and the README ([YouTube and commercial use](README.md#youtube-and-commercial-use))
+  videos overview, the channel setting *Video window shows* and the README ([YouTube and commercial use](docs/LEGAL.md#youtube-and-commercial-use))
   now say so, including the GEMA note for sound and the hint to prefer direct mode over stream mode for YouTube.
 - **Music in public needs a licence – general note:** Content → Radio, Live videos, the channel's sound setting and the
   README say that sound in public or business places (radio, original sound, clips, own videos) is a public performance

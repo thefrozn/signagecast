@@ -1,0 +1,27 @@
+{
+  "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Vorlage „Praxis – ruhig“. Erfundene Praxis, frei lizenzierte Bilder (QUELLEN.md). Wird von werkzeug/hauptbild.py aufnehmen auf einer Testinstanz eingespielt.",
+  "vorlage": "praxis",
+  "standort": {
+    "breite": 52.52,
+    "laenge": 13.4,
+    "name": "Berlin"
+  },
+  "logo": "bilder/praxis-logo.png",
+  "medien": [
+    "bilder/winter-bruecke.jpg",
+    "bilder/berge-morgen.jpg"
+  ],
+  "texte": {
+    "de": [
+      "Herzlich willkommen in der Praxis am Lindenplatz – wir sind gleich für Sie da."
+    ],
+    "en": [
+      "Welcome to Lindenplatz Practice – we will be with you shortly."
+    ]
+  },
+  "hintergrund": "bilder/winter-wald.jpg",
+  "playlist": {
+    "de": "Wartezimmer",
+    "en": "Waiting room"
+  }
+}

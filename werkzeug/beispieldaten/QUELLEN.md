@@ -1,0 +1,12 @@
+# Beispieldaten für das Hauptbild – Quellen und Lizenzen
+
+Alle Bilder sind frei lizenziert; nichts davon ist eine fremde Marke. Die Praxis „Praxis am Lindenplatz“ ist erfunden,
+ihr Logo (`bilder/praxis-logo.png`) ist für SignageCast gezeichnet (MIT wie das Projekt).
+
+| Datei | Motiv | Urheber | Lizenz | Quelle |
+|---|---|---|---|---|
+| `bilder/winter-wald.jpg` | verschneiter Wald unter blauem Himmel | Val Vesa | CC0 | <https://wordpress.org/photos/photo/613675b130/> |
+| `bilder/winter-bruecke.jpg` | Holzbrücke über einen Bach im verschneiten Wald | Chuck Grimmett | CC0 | <https://wordpress.org/photos/photo/10869719ca/> |
+| `bilder/berge-morgen.jpg` | verschneite Berge im Morgenlicht | shreyadhakal | CC0 | <https://wordpress.org/photos/photo/3236a26a9e/> |
+
+Auf 1600 px verkleinert, sonst unverändert.

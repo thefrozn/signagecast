@@ -6,12 +6,14 @@ Thank you for helping. Questions and ideas are welcome in
 
 ## Before you build
 
-- **Three goals rank equally:** stable, secure and light (see [Principles](README.md#principles)). A change must not
+- **Three goals rank equally:** stable, secure and light (see [Principles](docs/FEATURES.md#principles)). A change must not
   make one of them worse. Changes to the TV page or the render chain are measured before a release
   (CPU, memory, lost frames).
 - **Admin page:** every new feature follows the [UI rules](docs/UI-RULES.md) ([Deutsch](docs/UI-RULES.de.md)).
   Answer the decision tree in section 5 and state the result in the pull request.
 - **Words:** use the terms from the [glossary](docs/GLOSSARY.md), in German and English.
+- **README:** `README.md` and `README.de.md` follow the [README rules](docs/README-RULES.md) ([Deutsch](docs/README-RULES.de.md)) –
+  short shop window, everything else in the [documentation](docs/README.md); `tests/test_readme.py` checks it.
 - **Secrets:** never commit passwords, tokens, API keys or private keys, not even in tests or examples.
 
 ## Pull requests

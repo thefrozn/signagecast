@@ -110,7 +110,7 @@ cat >> "$ARBEIT/notizen.md" <<EOF_NOTIZ
 ### Which file? / Welche Datei?
 - **Raspberry Pi 4/5 as server and display** – \`signagecast-kompakt-$TAG.img.xz\`: write it with Raspberry Pi Imager (*Use custom*, no OS customisation), connect the Pi to the TV, address and start password appear on the screen. [Guide / Anleitung](https://github.com/thefrozn/signagecast/blob/main/docs/install/RASPBERRY-PI.md)
 - **Own computer (mini PC, laptop)** – \`signagecast-server-$TAG.iso\` on a USB stick. [Guide](https://github.com/thefrozn/signagecast/blob/main/docs/INSTALL.md#own-computer-installation-iso)
-- **Proxmox, Debian, Docker, NAS, Windows** – [Installation](https://github.com/thefrozn/signagecast#installation)
+- **Proxmox, Debian, Docker, NAS, Windows** – [Installation](https://github.com/thefrozn/signagecast/blob/main/docs/INSTALL.md)
 - **Raspberry Pi / PC as player at a TV** – \`signagecast-player-…\` / \`signagecast-pc-…\`, better downloaded from the admin (*Devices*). [PLAYER.md](https://github.com/thefrozn/signagecast/blob/main/docs/PLAYER.md)
 EOF_NOTIZ
 cat "$ARBEIT/SHA256SUMS"

@@ -398,11 +398,15 @@ class VideoHerkunft061(unittest.TestCase):
         self.assertIn("YouTube erlaubt nur die private", lese("cockpit", "signagecast", "live.js"))
         self.assertIn("videoRecht", __import__("oberflaeche").tv_js())
         self.assertIn('rechtHinweis("musik", T.radioRecht)', __import__("oberflaeche").tv_js())
-        self.assertIn("**Musik und Ton in der Öffentlichkeit:**", lese("README.de.md"))
-        self.assertIn("ASCAP", lese("README.md"))
+        # seit der README-Regel (2026-12-03) stehen die Rechtstexte in docs/LEGAL*.md – gleich streng geprüft, und beide
+        # READMEs müssen dorthin verlinken
+        self.assertIn("**Musik und Ton in der Öffentlichkeit:**", lese("docs", "LEGAL.de.md"))
+        self.assertIn("ASCAP", lese("docs", "LEGAL.md"))
         self.assertIn('rechtHinweis("musik", L.musik)', lese("cockpit", "signagecast", "live.js"))
-        self.assertIn("## YouTube and commercial use", lese("README.md"))
-        self.assertIn("## YouTube und gewerbliche Nutzung", lese("README.de.md"))
+        self.assertIn("## YouTube and commercial use", lese("docs", "LEGAL.md"))
+        self.assertIn("## YouTube und gewerbliche Nutzung", lese("docs", "LEGAL.de.md"))
+        self.assertIn("(docs/LEGAL.md)", lese("README.md"))
+        self.assertIn("(docs/LEGAL.de.md)", lese("README.de.md"))
         self.assertIn('quelle = "medien" if any(', __import__("dienst_ganz").quelltext())
 
 

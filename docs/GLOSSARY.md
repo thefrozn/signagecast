@@ -66,6 +66,8 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Compact image | Kompakt-Image | Since 0.86: system image for a Raspberry Pi 4/5 (4 GB or more) that is the server *and* shows a channel on its own HDMI output (device “This computer (HDMI)”, as with the installation ISO). Server und Anzeige auf einem Pi. |
 | System partition A/B | Systempartition A/B | Since 0.86, compact image: the two read-only copies of the system; an update goes to the free one and is tried once before it counts. Die zwei schreibgeschützten Kopien des Systems; ein Update geht in die freie. |
 | Data partition | Datenpartition | Since 0.86, compact image: the writable part of the card with settings, media and the states before the update. Der beschreibbare Teil der Karte. |
+| Main picture | Hauptbild | The picture at the top of the README: the real TV page of the current release placed into a photo of a room ([README rules](README-RULES.md), section 8). Neu je Release. |
+| README rules | README-Regel | Fixed structure and limits of README.md/README.de.md ([README-RULES.md](README-RULES.md)); details live in the documentation ([docs/README.md](README.md): Get started, How-to, Reference, Understand / Loslegen, Aufgaben lösen, Nachschlagen, Verstehen). |
 
 ## Kept on purpose / Bewusst so belassen (since 0.68)
 

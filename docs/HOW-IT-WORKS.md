@@ -40,7 +40,7 @@ not changed. A test checks that every field `tv_daten()` delivers is also set by
   server keep YouTube.
 - **Private use (since 0.61 stated in the interface):** YouTube's terms allow private, non-commercial use only. In
   business or public places show own media (video window option `herkunft: "medien"`, set in the business templates,
-  or per channel) – see [README](../README.md#youtube-and-commercial-use). In stream mode the server records the
+  or per channel) – see [legal notes](LEGAL.md#youtube-and-commercial-use). In stream mode the server records the
   picture and passes it on; for YouTube content direct mode (official player on every TV) is the cleaner way.
 - **Stream checks (since 0.31):** every 5 minutes up to 6 streams are checked on YouTube – first those where daylight
   starts within 30 minutes, then daytime streams not checked for 2 hours, then night streams not checked for 6 hours.
