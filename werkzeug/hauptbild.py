@@ -9,6 +9,8 @@
 #                (docs/img/raeume/<raum>.json mit den vier Ecken des Bildschirms), drei Ausschnitte als Varianten,
 #                jede geprüft, die beste wird das Hauptbild (1600 px, JPG unter 400 KB).
 #       python3 hauptbild.py montieren <screenshot.png> <raum.json> <version> <de|en> <ausgabeordner>
+#   editor     – wie aufnehmen, aber der Layout-Editor mit dem Layout der Beispieldaten (Galerie, 1600×900)
+#       python3 hauptbild.py editor <beispieldaten.json> <de|en> <ausgabe.png>
 #   pruefen    – nur die Qualitätsprüfung für ein fertiges Bild (Werte als JSON).
 #       python3 hauptbild.py pruefen <bild.jpg>
 import base64, json, os, socket, struct, subprocess, sys, tempfile, time, urllib.request
@@ -113,79 +115,140 @@ def api(pfad, daten=None):
     return json.load(urllib.request.urlopen(r, timeout=120))
 
 
-def aufnehmen(datei, sprache, ausgabe):
+def tag_zone(von=9.5, bis=11.5):
+    """Leer = Systemzeit, wenn hier gerade Vormittag ist; sonst eine Zeitzone, in der es jetzt zwischen 9:30 und 11:30 ist."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    def stunde(z):
+        t = datetime.now(ZoneInfo(z)) if z else datetime.now()
+        return t.hour + t.minute / 60
+    if von <= stunde("") < bis:
+        return ""
+    for z in ("Europe/Lisbon", "Europe/Berlin", "Europe/Helsinki", "Europe/Moscow", "Asia/Dubai", "Asia/Karachi", "Asia/Dhaka",
+              "Asia/Bangkok", "Asia/Shanghai", "Asia/Tokyo", "Australia/Sydney", "Pacific/Noumea", "Pacific/Auckland",
+              "Pacific/Tongatapu", "Pacific/Kiritimati", "Pacific/Pago_Pago", "Pacific/Honolulu", "America/Anchorage",
+              "America/Los_Angeles", "America/Denver", "America/Chicago", "America/New_York", "America/Halifax",
+              "America/Sao_Paulo", "Atlantic/South_Georgia", "Atlantic/Azores", "Atlantic/Reykjavik"):
+        if von <= stunde(z) < bis:
+            return z
+    raise SystemExit("keine Zeitzone mit Vormittag gefunden")
+
+
+def einspielen(d, basis, sprache, zone):
+    """Beispieldaten auf der Testinstanz einspielen -> (Layout-Kennung, Kanal-Kennung)."""
     sys.path.insert(0, "/opt/signagecast/app")
     import layouts as L
     import mcp
+
+    def bild(rel):
+        art = "image/png" if rel.endswith(".png") else "image/jpeg"
+        return api("/api/bilder", {"daten": f"data:{art};base64," + base64.b64encode(open(os.path.join(basis, rel), "rb").read()).decode()})["bild"]
+    logo = bild(d["logo"])
+    hg = bild(d["hintergrund"]) if d.get("hintergrund") else ""
+    # eigene Playlist für das Videofenster – nur die Bilder der Beispieldaten, nie Reste anderer Tests
+    name = d["playlist"][sprache]
+    for oid in [o["id"] for o in api("/api/einstellungen")["einstellungen"]["galerie"]["ordner"] if o["name"] == name]:
+        api("/api/galerie/ordner", {"aktion": "loeschen", "id": oid})
+    api("/api/galerie/ordner", {"aktion": "neu", "name": name})
+    gid = next(o["id"] for o in api("/api/einstellungen")["einstellungen"]["galerie"]["ordner"] if o["name"] == name)
+    for p in d["medien"]:
+        mcp.w_upload_file({"target": "gallery", "folder": gid, "name": os.path.basename(p),
+                           "data_base64": base64.b64encode(open(os.path.join(basis, p), "rb").read()).decode()})
+    e = dict(api("/api/einstellungen")["einstellungen"], sprache=sprache)
+    e["standort"].update(d["standort"])
+    e["zeit"] = dict(e.get("zeit") or {}, zeitzone=zone)
+    v = json.loads(json.dumps(next(x for x in L.vorlagen(sprache) if x["id"] == d["vorlage"])))
+    lid = "hb" + d["vorlage"][:10]
+    v.update(id=lid, name={"de": "Wartezimmer", "en": "Waiting room"}[sprache])
+    texte = iter(d["texte"][sprache])
+    for el in v["elemente"]:
+        if el["typ"] == "logo":
+            el["optionen"]["bild"] = logo
+        elif el["typ"] == "text":
+            el["optionen"]["text"] = next(texte, el["optionen"]["text"])
+    if hg:                                        # Jahreszeit über den Hintergrund der Vorlage (Abschnitt 8)
+        v["hintergrund"].update(art="bild", bild=hg)
+    e["layouts"] = [x for x in e["layouts"] if x["id"] != lid] + [v]
+    tv = e["fernseher"][0]
+    tv.update(layout=lid, video_quelle="medien", medien_playlist=gid)
+    api("/api/einstellungen", e)
+    return lid, tv["id"]
+
+
+class Chromium:
+    def __init__(self, sprache, port=9333):
+        self.profil = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.cr = subprocess.Popen(["chromium", "--headless=new", "--no-sandbox", "--hide-scrollbars", "--mute-audio",
+                                    "--ignore-certificate-errors", f"--remote-debugging-port={port}",
+                                    f"--user-data-dir={self.profil.name}", f"--lang={sprache}", "about:blank"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(40):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=2)
+                break
+            except OSError:
+                time.sleep(0.5)
+        self.s = Seite(port)
+
+    def foto(self, pfad):
+        with open(pfad, "wb") as f:
+            f.write(base64.b64decode(self.s.rufen("Page.captureScreenshot", format="png")["data"]))
+
+    def ende(self):
+        self.cr.terminate()
+        try:
+            self.cr.wait(15)
+        except subprocess.TimeoutExpired:
+            self.cr.kill()
+        self.profil.cleanup()
+
+
+def aufnehmen(datei, sprache, ausgabe, editor=False):
     basis = os.path.dirname(os.path.abspath(datei))
     d = json.load(open(datei))
-    stunde = time.localtime().tm_hour
-    if not 9 <= stunde < 17 and not os.environ.get("SC_HAUPTBILD_JEDERZEIT"):
-        # die Uhr auf dem Bildschirm ist echt: eine Praxis um 21 Uhr wirkt nicht wie echter Betrieb
-        raise SystemExit("Aufnahme nur zwischen 9 und 17 Uhr (Uhr auf dem Bildschirm ist echt); Probe: SC_HAUPTBILD_JEDERZEIT=1")
+    # Tag simulieren: Die Uhr auf dem Bildschirm ist echt. Ist es hier nicht Tag, bekommt die Testinstanz für die Aufnahme
+    # eine Zeitzone, in der es gerade Vormittag ist (vorhandene Einstellung „Zeitzone“, nichts wird nachbearbeitet)
+    zone = tag_zone()
     vorher = api("/api/einstellungen")["einstellungen"]
-    e = json.loads(json.dumps(vorher))
+    konto = None
     try:
-        def bild(rel):
-            return api("/api/bilder", {"daten": "data:image/jpeg;base64," * rel.endswith(".jpg") + "data:image/png;base64," * rel.endswith(".png")
-                                       + base64.b64encode(open(os.path.join(basis, rel), "rb").read()).decode()})["bild"]
-        logo = bild(d["logo"])
-        hg = bild(d["hintergrund"]) if d.get("hintergrund") else ""
-        # eigene Playlist für das Videofenster – nur die Bilder der Beispieldaten, nie Reste anderer Tests
-        name = d["playlist"][sprache]
-        alt = [o["id"] for o in api("/api/einstellungen")["einstellungen"]["galerie"]["ordner"] if o["name"] == name]
-        for oid in alt:
-            api("/api/galerie/ordner", {"aktion": "loeschen", "id": oid})
-        api("/api/galerie/ordner", {"aktion": "neu", "name": name})
-        e = api("/api/einstellungen")["einstellungen"]
-        e["sprache"] = sprache
-        e["standort"].update(d["standort"])
-        gid = next(o["id"] for o in e["galerie"]["ordner"] if o["name"] == name)
-        for p in d["medien"]:
-            mcp.w_upload_file({"target": "gallery", "folder": gid, "name": os.path.basename(p),
-                               "data_base64": base64.b64encode(open(os.path.join(basis, p), "rb").read()).decode()})
-        e = dict(api("/api/einstellungen")["einstellungen"], sprache=sprache)
-        e["standort"].update(d["standort"])
-        v = json.loads(json.dumps(next(x for x in L.vorlagen(sprache) if x["id"] == d["vorlage"])))
-        lid = "hb" + d["vorlage"][:10]
-        v.update(id=lid, name="Hauptbild " + d["vorlage"])
-        texte = iter(d["texte"][sprache])
-        for el in v["elemente"]:
-            if el["typ"] == "logo":
-                el["optionen"]["bild"] = logo
-            elif el["typ"] == "text":
-                el["optionen"]["text"] = next(texte, el["optionen"]["text"])
-        if hg:                                    # Jahreszeit über den Hintergrund der Vorlage (Abschnitt 8)
-            v["hintergrund"].update(art="bild", bild=hg)
-        e["layouts"] = [x for x in e["layouts"] if x["id"] != lid] + [v]
-        tv = e["fernseher"][0]
-        tv.update(layout=lid, video_quelle="medien", medien_playlist=gid)
-        api("/api/einstellungen", e)
+        lid, tv = einspielen(d, basis, sprache, zone)
         time.sleep(20)
-        port = 9333
-        with tempfile.TemporaryDirectory() as profil:
-            cr = subprocess.Popen(["chromium", "--headless=new", "--no-sandbox", "--hide-scrollbars", "--mute-audio",
-                                   f"--remote-debugging-port={port}", f"--user-data-dir={profil}", "--window-size=1920,1080",
-                                   f"--lang={sprache}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            try:
-                for _ in range(40):
-                    try:
-                        urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=2)
-                        break
-                    except OSError:
-                        time.sleep(0.5)
-                s = Seite(port)
-                s.rufen("Emulation.setDeviceMetricsOverride", width=1920, height=1080, deviceScaleFactor=1, mobile=False)
-                s.rufen("Page.navigate", url=f"http://127.0.0.1:8080/?tv={tv['id']}")
+        c = Chromium(sprache)
+        try:
+            if not editor:
+                c.s.rufen("Emulation.setDeviceMetricsOverride", width=1920, height=1080, deviceScaleFactor=1, mobile=False)
+                c.s.rufen("Page.navigate", url=f"http://127.0.0.1:8080/?tv={tv}")
                 time.sleep(45)                     # Seite, Wetter, Medien und Übergänge zur Ruhe kommen lassen
-                info = s.js(PRUEF_JS)
-                with open(ausgabe, "wb") as f:
-                    f.write(base64.b64decode(s.rufen("Page.captureScreenshot", format="png")["data"]))
-            finally:
-                cr.terminate()
+                info = c.s.js(PRUEF_JS)
+            else:                                  # Galerie: der Layout-Editor mit demselben Layout (16:9, 1600×900)
+                import secrets
+                konto, pw = "hb-bild", "H-" + secrets.token_urlsafe(16)
+                api("/api/konten", {"aktion": "neu", "name": konto, "passwort": pw, "rolle": "verwalten"})
+                c.s.rufen("Emulation.setDeviceMetricsOverride", width=1600, height=900, deviceScaleFactor=1, mobile=False)
+                if zone:                           # Ebenen-Liste rechnet mit der Uhr des Browsers – dieselbe Zeit wie die Seite
+                    c.s.rufen("Emulation.setTimezoneOverride", timezoneId=zone)
+                c.s.rufen("Emulation.setLocaleOverride", locale={"de": "de-DE", "en": "en-GB"}[sprache])
+                c.s.rufen("Page.navigate", url="https://127.0.0.1:19090/")
+                time.sleep(4)
+                c.s.js(f"document.querySelector('#name').value={json.dumps(konto)};document.querySelector('#pw').value={json.dumps(pw)};"
+                       "document.querySelector('form').submit()")
+                time.sleep(6)
+                c.s.rufen("Page.navigate", url="https://127.0.0.1:19090/#layout")
+                time.sleep(8)
+                c.s.js(f"LI = LS.findIndex((l) => l.id === {json.dumps(lid)}); ANSICHT = 'editor'; zeigeSeite('layout')")
+                time.sleep(10)
+                c.s.js("(() => { const r = document.querySelector('.layoutbereich'); if (r) window.scrollTo(0, r.getBoundingClientRect().top + window.scrollY - 118); })()")
+                time.sleep(3)
+                info = {"groesste_schrift_px": 0, "probleme": [] if c.s.js("!!document.querySelector('.leinwand, #leinwand, iframe')") else ["Editor nicht offen"]}
+            c.foto(ausgabe)
+        finally:
+            c.ende()
     finally:
         api("/api/einstellungen", vorher)        # Testinstanz wie vorher
-    info["sprache"], info["vorlage"] = sprache, d["vorlage"]
+        if konto:
+            api("/api/konten", {"aktion": "loeschen", "name": konto})
+    info["sprache"], info["vorlage"], info["zeitzone"] = sprache, d["vorlage"], zone or "System"
     with open(ausgabe + ".json", "w") as f:
         json.dump(info, f, ensure_ascii=False, indent=1)
     print(json.dumps(info, ensure_ascii=False))
@@ -302,7 +365,11 @@ def montieren(screenshot, raum_json, version, sprache, ordner):
         w = pruefen_bild(pfad, anteil, raum.get("alt"), verz)
         w.update(variante=nr, name=name, datei=pfad)
         ergebnisse.append(w)
-    beste = max((w for w in ergebnisse if not w["fehler"]), key=lambda w: (w["schrift_prozent"], w["helligkeit"]), default=None)
+    # bevorzugt die mittlere Variante (Raum gut erkennbar, Bildschirm gut lesbar – Entscheidung 2026-12-03); besteht sie
+    # nicht, die bestandene mit der größten Schrift
+    ok = [w for w in ergebnisse if not w["fehler"]]
+    beste = next((w for w in ok if w["name"] == raum.get("bevorzugt", "mittel")), None) or \
+        max(ok, key=lambda w: (w["schrift_prozent"], w["helligkeit"]), default=None)
     bericht = {"varianten": ergebnisse, "beste": beste and beste["datei"], "aufnahme": info,
                "raum": raum["foto"], "ecken": raum["ecken"]}
     with open(os.path.join(ordner, f"{version}-{sprache}-pruefung.json"), "w") as f:
@@ -315,6 +382,8 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[:1] == ["aufnehmen"] and len(a) == 4:
         sys.exit(aufnehmen(a[1], a[2], a[3]))
+    if a[:1] == ["editor"] and len(a) == 4:
+        sys.exit(aufnehmen(a[1], a[2], a[3], editor=True))
     if a[:1] == ["montieren"] and len(a) == 6:
         sys.exit(montieren(*a[1:]))
     if a[:1] == ["pruefen"] and len(a) == 2:

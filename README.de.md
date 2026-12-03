@@ -20,7 +20,7 @@
   <a href="README.md"><b>English</b></a>
 </p>
 
-<p align="center"><img src="docs/img/hauptbild/v0.87-de.jpg" alt="Ein Fernseher im Wartezimmer zeigt die Praxis-Vorlage mit Begrüßung, Öffnungszeiten, Uhr und Wetter" width="800"></p>
+<p align="center"><img src="docs/img/hauptbild/v0.87-de.jpg" alt="Ein Fernseher im Wartebereich zeigt die Praxis-Vorlage mit Begrüßung, Uhrzeit, Wetter und einem Winterbild" width="800"></p>
 
 <p align="center"><sub>Neu in v0.87: USB-Sticks als Speicher und Sicherungsziel – auch am Raspberry-Pi-Server. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
 

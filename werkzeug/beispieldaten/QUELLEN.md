@@ -9,4 +9,4 @@ ihr Logo (`bilder/praxis-logo.png`) ist für SignageCast gezeichnet (MIT wie das
 | `bilder/winter-bruecke.jpg` | Holzbrücke über einen Bach im verschneiten Wald | Chuck Grimmett | CC0 | <https://wordpress.org/photos/photo/10869719ca/> |
 | `bilder/berge-morgen.jpg` | verschneite Berge im Morgenlicht | shreyadhakal | CC0 | <https://wordpress.org/photos/photo/3236a26a9e/> |
 
-Auf 1600 px verkleinert, sonst unverändert.
+Auf 1600 px verkleinert; bei `berge-morgen.jpg` die schwarzen Balken des Originals abgeschnitten und auf 3:2 zugeschnitten (Videofenster).

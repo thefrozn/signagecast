@@ -20,7 +20,7 @@
   <a href="README.de.md"><b>Deutsch</b></a>
 </p>
 
-<p align="center"><img src="docs/img/hauptbild/v0.87-en.jpg" alt="A TV in a waiting room shows the practice template with welcome text, opening hours, clock and weather" width="800"></p>
+<p align="center"><img src="docs/img/hauptbild/v0.87-en.jpg" alt="A TV in a waiting area shows the practice template with welcome text, clock, weather and a winter picture" width="800"></p>
 
 <p align="center"><sub>New in v0.87: USB sticks as storage and backup target – also on the Raspberry Pi server. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
 

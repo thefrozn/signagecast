@@ -6,6 +6,9 @@ eine `.json` mit den vier Ecken der Bildfläche, den drei Ausschnitten (Variante
 
 | Datei | Raum | Urheber | Lizenz | Quelle |
 |---|---|---|---|---|
-| `wartezimmer-1.jpg` | modernes Wartezimmer mit Wandfernseher | Kevin Baharvand | CC0 | <https://wordpress.org/photos/photo/473697e766/> |
+| `wartebereich-1.jpg` | Wartebereich mit Sesselreihen und Wandfernseher, warmes Licht | Quang Nguyen Vinh | Pexels-Lizenz | <https://www.pexels.com/photo/room-with-armchairs-and-tv-15621208/> |
+
+Geprüft und verworfen: ein CC0-Wartezimmer von WordPress.org (Broschüre mit zwei Personen, Logo-Kärtchen und
+Telefon-Marke auf dem Schreibtisch – ohne Retusche nicht regelkonform).
 
 Weitere Räume (Empfang, Theke/Imbiss, Wohnzimmer, Hotel-Lobby, Büro) kommen vor dem Release dazu, in dem sie dran sind.
