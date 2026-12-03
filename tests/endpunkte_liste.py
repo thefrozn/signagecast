@@ -94,6 +94,10 @@ D += [("get_gruppen", "d", "GET", "/api/gruppen", None, "verwaltung"),
 D += [("get_kompakt", "d", "GET", "/api/kompakt", None, "verwaltung"),
       ("post_kompakt", "d", "POST", "/api/kompakt", {"streammodus": True}, "verwaltung")]
 
+# seit 0.87: USB-Datenträger (Zustand, neu suchen) – außerhalb einer Installation direkt auf dem Rechner „so_usb_nicht“
+D += [("get_speicherorte_usb", "d", "GET", "/api/speicherorte/usb", None, "verwaltung"),
+      ("post_speicherorte_usb", "d", "POST", "/api/speicherorte/usb", {}, "verwaltung")]
+
 W = [  # ---------- Pult-/Webhook-Port ----------
     ("w_koppel_samsung", "w", "GET", "/samsung", None, "offen"),
     ("w_koppel_tv", "w", "GET", "/tv", None, "offen"),

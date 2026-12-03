@@ -58,6 +58,7 @@ const TODO_WARN = {
   internet: (w) => [T.todo.internet(w.seit), "uebersicht"], bild: (w) => [T.todo.bild(w.name, w.befund), "leistung"],
   player_basis: (w) => [T.todo.playerBasis(w.art, w.alt, w.neu), "updates"],
   speicherort: (w) => [T.todo.speicherort(w.name), "speicherorte"],
+  usb: (w) => [T.todo.usb(w.name, w.fehler), "speicherorte"],
   uhrzeit: (w) => [T.todo.uhrzeit(w.plan), "zustand"], pi_strom: (w) => [T.todo.piStrom(w.jetzt, w.seit_start), "zustand"],
   speicher: (w) => [T.todo.speicher(w.stufe, String(w.frei).replace(".", E.sprache === "en" ? "." : ",")), "speicher"],
 };

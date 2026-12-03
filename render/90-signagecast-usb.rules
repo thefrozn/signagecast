@@ -1,0 +1,3 @@
+# SignageCast (seit 0.87): USB-Datenträger an- oder abgesteckt -> signagecast-usb.service prüft die Wunschliste
+# (bindet nur ein, was unter Speicherorte als USB-Datenträger eingetragen ist; Abgezogenes wird ausgehängt)
+ACTION=="add|remove", SUBSYSTEM=="block", ENV{ID_BUS}=="usb", RUN+="/usr/bin/systemctl --no-block start signagecast-usb.service"

@@ -9,6 +9,7 @@ import medien as MED
 import meldung as M
 import speicher as SP
 import speicherorte as SO
+import usbspeicher as USBS
 
 
 # ---------- Abgleich mit Speicherorten (seit 0.48) ----------
@@ -144,6 +145,11 @@ def abgleich_status(oid):
     return {k: st.get(k) for k in ("zeit", "fehler_m", "hinweis_m", "neu", "weg", "anzahl", "unbrauchbar", "laeuft", "jetzt")} if st else None
 
 
+def usb_lage():
+    """Seit 0.87: USB-Datenträger für die Verwaltung – möglich (nur direkt auf einem Rechner) und angeschlossene."""
+    return {"moeglich": USBS.moeglich(), "geraete": USBS.zustand()["geraete"] if USBS.moeglich() else []}
+
+
 class SpeicherorteRouten:
     """Routen der Verwaltungs-API (Teil von Bearbeiter, siehe http_basis.py)."""
 
@@ -151,6 +157,10 @@ class SpeicherorteRouten:
         # seit 0.48 – Passwörter nur als ••••
         return self.antwort(200, {"ok": True, "orte": ORTE.aussen(), "smb": SO.smb_verfuegbar(), "lokal_wurzeln": SO.LOKAL_WURZELN,
                                   "container": CONTAINER})
+
+    def get_speicherorte_usb(self, pfad, q):
+        # seit 0.87: USB-Datenträger (eigene Route – die Antwort von /api/speicherorte bleibt, wie sie war)
+        return self.antwort(200, {"ok": True, "usb": usb_lage()})
 
     def get_speicherorte_ordner(self, pfad, q):
         # Inhalt eines Ordners für den Dateidialog
@@ -165,6 +175,15 @@ class SpeicherorteRouten:
         ORTE.speichern(d.get("orte"))
         self.protokoll_detail = {"text": ", ".join(o["name"] for o in ORTE.orte)[:120] or "–"}
         return {"orte": ORTE.aussen()}
+
+    def post_speicherorte_usb(self, p, d):
+        # seit 0.87: angeschlossene USB-Datenträger neu suchen lassen (der Helfer läuft als root, hier nur der Auftrag)
+        if not USBS.moeglich():
+            raise M.Meldung("so_usb_nicht")
+        seit = int(time.time())
+        USBS.auftrag(ORTE.orte, suchen=True)
+        USBS.warten(seit)
+        return {"usb": usb_lage(), "orte": ORTE.aussen()}
 
     def post_speicherorte_pruefen(self, p, d):
         return {"pruefung": ORTE.pruefen(str(d.get("id", ""))), "orte": ORTE.aussen()}
@@ -211,8 +230,10 @@ class SpeicherorteRouten:
 ROUTEN = [
     ('GET', 'exakt', ['/api/speicherorte'], 6, 'get_speicherorte'),
     ('GET', 'exakt', ['/api/speicherorte/ordner'], 7, 'get_speicherorte_ordner'),
+    ('GET', 'exakt', ['/api/speicherorte/usb'], 7, 'get_speicherorte_usb'),
     ('POST', 'exakt', ['/api/speicherorte'], 13, 'post_speicherorte'),
     ('POST', 'exakt', ['/api/speicherorte/pruefen'], 14, 'post_speicherorte_pruefen'),
+    ('POST', 'exakt', ['/api/speicherorte/usb'], 14, 'post_speicherorte_usb'),
     ('POST', 'exakt', ['/api/speicherorte/lesen'], 15, 'post_speicherorte_lesen'),
     ('POST', 'exakt', ['/api/speicherorte/holen'], 16, 'post_speicherorte_holen'),
 ]

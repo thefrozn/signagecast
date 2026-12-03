@@ -18,7 +18,8 @@ import datenbank as DB
 import hardware as HW
 import player as PL
 import kompakt as KOMPAKT
-from kern import NETZ, PultServer, Server, einst, qn, streams, zustand   # noqa: E402
+import usbspeicher as USBS
+from kern import NETZ, ORTE, PultServer, Server, einst, qn, streams, zustand   # noqa: E402
 from tvseite import ha_schleife, kalender_schleife, unwetter_schleife, verlauf_ha_schleife, wetter_schleife, zeit_schleife, zeitzone_setzen   # noqa: E402
 from kette import ausgabe_schleife, kette_laeuft, ohne_grafik, render_schreiben   # noqa: E402
 from api_kanaele import schalten_schleife   # noqa: E402
@@ -55,6 +56,10 @@ def main():
     # auf LXC/ISO/Docker nichts
     PL.STREAMMODUS = lambda: KOMPAKT.streammodus(einst())
     PL.hdmi_erststart([t["id"] for t in einst()["fernseher"]], "Dieser Rechner (HDMI)" if einst().get("sprache") != "en" else "This computer (HDMI)")
+    try:                                          # seit 0.87: Wunschliste der USB-Datenträger (neu installiert, Update)
+        USBS.auftrag(ORTE.orte)
+    except OSError as ex:
+        print("USB-Datenträger:", ex, flush=True)
     try:
         n = streams.einsortieren()                # seit 0.37: nach dem Update alte Funde gleich in ihre Kategorien
         if n:

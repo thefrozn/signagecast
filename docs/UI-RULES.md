@@ -132,3 +132,8 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     item). It appears only on the compact image. The device *This computer (HDMI)* is the same thing as with the
     installation ISO (no second term). Clock and power warnings are entries under “To do” in the overview; their
     notification is an event in the existing notification settings.
+19. **USB drive** (since 0.87) – you add several and manage them, but they are nothing of their own: a new *type* of the
+    existing thing *storage location* under *Settings › Storage locations* (points 1 and 3, existing tile extended, no
+    menu item). You only choose from the connected drives, never a free path. As target of the automatic backup it
+    appears where storage locations can already be chosen (*Settings › System › Backup*); “unplugged” is an entry under
+    “To do”. LXC and Docker do not have this type – there it is a *folder on the server*.

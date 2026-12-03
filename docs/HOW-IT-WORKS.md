@@ -148,6 +148,14 @@ within a maintenance window and only while nobody is watching. Default: notify o
 in an AES-256 encrypted ZIP with a strong password; automatic backups; restore in the admin or when installing
 (`SC_SICHERUNG=… SC_SICHERUNG_PASSWORT=…`).
 
+**USB drives (since 0.87):** on the ISO and the compact image a USB drive can be a storage location. The data service
+only writes a wish list (`usb-auftrag.json`: UUID, writing yes/no); `signagecast-usb.path` starts the root helper
+`werkzeug/usb.py`, which also runs when a drive is plugged in or out (udev rule) and every 5 minutes. It mounts only
+listed drives under `/media/signagecast/<UUID>` (`nosuid,nodev,noexec,nosymfollow`, read-only without writing) and
+unmounts removed ones; its state (connected drives, errors) is `/run/signagecast-usb/zustand.json`. The data service
+touches the folder only while something is really mounted there – an unplugged drive is an error (“not connected”),
+never an empty folder, so nothing is deleted and backups do not land on the system disk.
+
 ---
 
 ## Deutsch (kurz)
@@ -179,3 +187,8 @@ Pakete mit gültiger Signatur (öffentlicher Schlüssel `RWS+1ozfjYuftY7DYt4RjDJ
 Ab v0.30.0 hat jedes Release eine signierte **SBOM** (CycloneDX) fürs Paket und fürs Pi-Image (alle Pakete mit
 Version); das Container-Image trägt eine SPDX-SBOM als Attestierung.
 Docker/NAS: Update über ein neues Image.
+**USB-Datenträger (seit 0.87):** Auf ISO und Kompakt-Image schreibt der Datendienst nur eine Wunschliste
+(`usb-auftrag.json`: UUID, Schreiben ja/nein); der root-Helfer `werkzeug/usb.py` (Path-Unit, udev beim An-/Abstecken,
+alle 5 Minuten) bindet nur diese unter `/media/signagecast/<UUID>` ein (`nosuid,nodev,noexec,nosymfollow`) und hängt
+abgezogene aus. Zugegriffen wird nur, solange wirklich etwas eingebunden ist – abgezogen gibt es eine Meldung, nie einen
+leeren Ordner: Es wird nichts gelöscht, und keine Sicherung landet auf der Systemplatte.

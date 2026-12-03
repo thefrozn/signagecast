@@ -1,0 +1,12 @@
+[Unit]
+Description=SignageCast – USB-Datenträger für Speicherorte einbinden (feste Abläufe, siehe werkzeug/usb.py)
+After=local-fs.target systemd-udevd.service signagecast-kompakt-start.service
+Before=signagecast.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /opt/signagecast/werkzeug/usb.py
+TimeoutStartSec=5min
+
+[Install]
+WantedBy=multi-user.target

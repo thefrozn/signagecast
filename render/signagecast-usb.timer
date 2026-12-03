@@ -1,0 +1,10 @@
+[Unit]
+Description=SignageCast – USB-Datenträger nachprüfen (falls ein Ein-/Abstecken in einen laufenden Durchgang fiel)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+Unit=signagecast-usb.service
+
+[Install]
+WantedBy=timers.target

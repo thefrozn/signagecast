@@ -11,6 +11,7 @@ import protokoll as PR
 import quellen as Q
 import speicher as SP
 import kompakt as KOMPAKT
+import usbspeicher as USBS
 import jsondatei as JD
 
 
@@ -339,6 +340,10 @@ def todo_warnungen(e):
             w.append({"key": f"player_basis:{art}:{VERSION}", "art": art, "alt": alt, "neu": VERSION})
     for o in ORTE.orte:                                    # seit 0.48: Speicherort beim letzten Zugriff nicht erreichbar
         z = ORTE.zustand.get(o["id"])
+        if o["art"] == "usb" and not USBS.eingebunden(o["adresse"]):
+            # seit 0.87: USB-Datenträger abgezogen (oder nicht einzubinden) – nichts wird gelöscht, Medien laufen weiter
+            w.append({"key": "usb:" + o["id"], "name": o["name"], "fehler": (USBS.geraet(o["adresse"]) or {}).get("fehler") or ""})
+            continue
         if z and not z["ok"]:
             w.append({"key": "speicherort:" + o["id"], "name": o["name"], "fehler_m": z["fehler_m"]})
     if not KOMPAKT.uhr_abgeglichen():                      # seit 0.86 (Kompakt-Image ohne Echtzeituhr)

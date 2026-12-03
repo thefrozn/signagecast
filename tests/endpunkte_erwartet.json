@@ -894,6 +894,25 @@
    "typ": "application/json"
   }
  },
+ "get_speicherorte_usb": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "ok",
+    "usb"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "get_status": {
   "mit": {
    "code": 200,
@@ -2864,6 +2883,28 @@
   "mit": {
    "code": 200,
    "fehlercode": "so_unbekannt",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_speicherorte_usb": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "so_usb_nicht",
    "felder": [
     "code",
     "fehler",

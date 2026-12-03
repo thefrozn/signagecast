@@ -137,6 +137,37 @@ or with [`compose.yaml`](../compose.yaml): `docker compose up -d`. Podman: the s
   recreate the container (`docker compose up -d`, or `docker rm -f signagecast` and the `docker run` line again).
 - The image is built for `linux/amd64` only – ARM devices (Raspberry Pi, ARM NAS) are not supported.
 
+## USB drives (since 0.87)
+
+**Installation ISO, compact image, Debian without container:** nothing to do – add the drive under *Settings → Storage
+locations*, type *USB drive*. A root helper with fixed steps (`werkzeug/usb.py`, `signagecast-usb.service`) mounts only
+the drives you added, by UUID, under `/media/signagecast/<UUID>` with `nosuid,nodev,noexec,nosymfollow`, read-only unless
+writing is allowed; it never touches a disk that holds the system (start from USB SSD). It runs at start, when the list
+changes (`signagecast-usb.path`), when a drive is plugged in or out (udev) and every 5 minutes (`signagecast-usb.timer`).
+
+**Proxmox LXC:** a container cannot mount USB itself. Mount the drive on the Proxmox host and pass it in as *folder on
+the server*:
+
+```bash
+# on the Proxmox host – UUID from: blkid
+mkdir -p /mnt/usb-signagecast
+echo 'UUID=<UUID> /mnt/usb-signagecast auto nofail,nosuid,nodev,noexec 0 0' >> /etc/fstab
+mount /mnt/usb-signagecast
+pct set <ID> -mp1 /mnt/usb-signagecast,mp=/mnt/usb,ro=1     # without ro=1 if backups should go there
+```
+
+then *Settings → Storage locations → Folder on the server* `/mnt/usb`. Writing needs the folder to belong to the
+container's user `signagecast` (unprivileged container: UID 100000 + the UID inside, see `pct exec <ID> -- id signagecast`).
+
+**Docker / Podman:** the same on the host, then `-v /mnt/usb-signagecast:/speicherorte/usb:ro` (or in `compose.yaml`
+under `volumes`) and *Folder on the server* `/speicherorte/usb`. `nofail` lets the host start without the drive.
+
+**Important for LXC and Docker – always use a subfolder of the drive** (e.g. link the playlist to `fotos`, back up into
+`sicherungen`), never its top folder: without the drive the host shows an empty mount folder. A missing subfolder makes
+SignageCast stop with “does not exist” and change nothing; an empty top folder would look like “all pictures deleted”
+to a linked playlist and a backup would land on the host disk. On the ISO and the compact image this cannot happen –
+there SignageCast checks that the drive is really mounted.
+
 ## Ports, login and Cockpit per installation type
 
 | Installation | Admin | TV stream | Initial login |
@@ -219,7 +250,9 @@ Settings, layouts and data are not touched by a reset.
   `signagecast-mediamtx.service` (stream, starts the render chain on demand), `signagecast-aktualisieren.path/.service`
   (updates from the admin: a request file starts a root script with fixed actions – no sudo, no polkit),
   `signagecast-startpasswort.path/.service` (deletes the initial-password file after the change), with HDMI
-  `signagecast-hdmi.service` and a drop-in `seatd.service.d/signagecast.conf`. **Cockpit** (`cockpit.socket`) is enabled.
+  `signagecast-hdmi.service` and a drop-in `seatd.service.d/signagecast.conf`; directly on a computer (ISO, compact image,
+  Debian without container, since 0.87) `signagecast-usb.service/.path/.timer` and the udev rule
+  `/etc/udev/rules.d/90-signagecast-usb.rules` (mount USB drives added as storage location, see below). **Cockpit** (`cockpit.socket`) is enabled.
 - **Ports:** 9090 (Cockpit), 8888 (stream, `SC_STREAM_PORT`), 8890 (players, webhook, panel – only answers signed or
   keyed requests). No firewall rules are changed, no SSH server is installed, no sudo rights are given.
 - **Only when you ask for it in the admin:** Tailscale for remote sites (package source `pkgs.tailscale.com`, key
@@ -367,12 +400,22 @@ root `/etc/signagecast/verwaltung.json` löschen und `systemctl restart signagec
 einen Zugang gibt).
 Einstellungen und Daten bleiben dabei unberührt. Details: [Forgot the password?](#forgot-the-password-reset)
 
+**USB-Datenträger** (seit 0.87): Auf ISO, Kompakt-Image und Debian ohne Container einfach unter *Einstellungen →
+Speicherorte* Art „USB-Datenträger“ wählen – ein root-Helfer mit festem Ablauf bindet nur die eingetragenen nach UUID
+unter `/media/signagecast/<UUID>` ein (`nosuid,nodev,noexec,nosymfollow`, ohne Schreibrecht nur lesend). **Proxmox-LXC
+und Docker:** auf dem Host einbinden (`/etc/fstab` mit `UUID=… /mnt/usb-signagecast auto nofail,nosuid,nodev,noexec`),
+durchreichen (`pct set <ID> -mp1 /mnt/usb-signagecast,mp=/mnt/usb,ro=1` bzw. `-v /mnt/usb-signagecast:/speicherorte/usb:ro`)
+und als *Ordner auf dem Server* eintragen. **Dort immer einen Unterordner** verknüpfen bzw. als Sicherungsziel wählen
+(z. B. `fotos`, `sicherungen`): Ohne Datenträger fehlt er, und SignageCast ändert nichts – der leere oberste Ordner sähe
+sonst aus wie „alles gelöscht“. Details: [USB drives](#usb-drives-since-087).
+
 **Was die Installation am System ändert** (Debian, Proxmox-Container, ISO): Paketquellen um `contrib non-free
 non-free-firmware` ergänzt, Debian-Pakete (Chromium, ffmpeg, Xvfb, PulseAudio, Intel-Videotreiber, Schriften, Python,
 Cockpit …), MediaMTX nach `/opt/mediamtx`, Benutzer `signagecast` (ohne Anmeldung) und `tvadmin`, Ordner
 `/opt/signagecast`, `/etc/signagecast`, `/var/lib/signagecast`, `/var/lib/signagecast-aktualisierung`,
 `/usr/share/cockpit/signagecast`, `/usr/local/bin/signagecast-mcp`, systemd-Dienste `signagecast`,
-`signagecast-mediamtx`, `signagecast-aktualisieren`, `signagecast-startpasswort` (bei HDMI `signagecast-hdmi` + seatd),
+`signagecast-mediamtx`, `signagecast-aktualisieren`, `signagecast-startpasswort` (bei HDMI `signagecast-hdmi` + seatd;
+direkt auf einem Rechner seit 0.87 `signagecast-usb` mit udev-Regel für USB-Datenträger),
 Cockpit eingeschaltet, Ports 9090/8888/8890 (seit 0.75 auch 19090, sobald es einen Zugang gibt). Keine Firewall-Regeln, kein SSH-Server, keine sudo-Rechte. Tailscale nur auf
 Wunsch aus der Verwaltung. Docker/NAS/Windows: nur Image, Container und Volume. Vollständige Liste:
 [What the installation changes](#what-the-installation-changes-on-the-system).

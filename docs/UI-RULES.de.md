@@ -137,3 +137,9 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     Reiter, keine neue Kachel, kein Menüpunkt). Sie erscheint nur auf dem Kompakt-Image. Das Gerät *Dieser Rechner (HDMI)*
     ist dasselbe wie beim Installations-ISO (kein zweiter Begriff). Uhrzeit- und Strom-Warnungen sind Einträge unter „Zu
     erledigen“ in der Übersicht, ihre Benachrichtigung ist ein Ereignis in den vorhandenen Benachrichtigungen.
+19. **USB-Datenträger** (seit 0.87) – man trägt mehrere ein und verwaltet sie, sie sind aber nichts Eigenes: eine neue
+    *Art* des vorhandenen Dings *Speicherort* unter *Einstellungen › Speicherorte* (Punkt 1 und 3, vorhandene Kachel
+    erweitert, kein Menüpunkt). Gewählt wird nur aus den angeschlossenen Datenträgern, nie ein freier Pfad. Als Ziel der
+    automatischen Sicherung erscheint er dort, wo Speicherorte schon wählbar sind (*Einstellungen › System › Sicherung*),
+    „Abgezogen“ ist ein Eintrag unter „Zu erledigen“. In LXC und Docker gibt es die Art nicht – dort ist es ein *Ordner
+    auf dem Server*.

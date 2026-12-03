@@ -1,0 +1,10 @@
+[Unit]
+Description=SignageCast – Wunschliste der USB-Datenträger geändert (startet signagecast-usb.service)
+
+[Path]
+# Der Datendienst (Benutzer signagecast) schreibt hier nur UUIDs und „schreiben ja/nein“; usb.py prüft jeden Wert.
+PathChanged=/var/lib/signagecast/usb-auftrag.json
+Unit=signagecast-usb.service
+
+[Install]
+WantedBy=multi-user.target

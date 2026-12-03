@@ -14,8 +14,8 @@ const SOTEXTE = {
     text: "Ordner auf einem NAS, in einer Cloud (Nextcloud, ownCloud) oder auf dem Server einmal hier eintragen – dann gibt es überall, wo du eine Datei wählst, zusätzlich „Aus Speicherort“. " +
       "Galerie-Ordner und Datenquellen lassen sich außerdem mit einem Ordner bzw. einer Datei verknüpfen und bleiben dann von selbst aktuell.",
     neu: "Neuer Speicherort", keine: "Noch kein Speicherort eingetragen.", name: "Name", art: "Art",
-    artName: { webdav: "WebDAV (Nextcloud, ownCloud, NAS)", smb: "SMB (Windows-Freigabe, NAS)", lokal: "Ordner auf dem Server" },
-    artKurz: { webdav: "WebDAV", smb: "SMB", lokal: "Server-Ordner" },
+    artName: { webdav: "WebDAV (Nextcloud, ownCloud, NAS)", smb: "SMB (Windows-Freigabe, NAS)", lokal: "Ordner auf dem Server", usb: "USB-Datenträger" },
+    artKurz: { webdav: "WebDAV", smb: "SMB", lokal: "Server-Ordner", usb: "USB" },
     adresse: "Adresse", benutzer: "Benutzer", passwort: "Passwort",
     platzhalter: { webdav: "https://cloud.example.org/remote.php/dav/files/name/Bilder/", smb: "smb://nas/freigabe/ordner", lokal: "/mnt/nas/bilder" },
     hilfe: {
@@ -23,7 +23,12 @@ const SOTEXTE = {
       smb: "Nur SMB3 (verschlüsselt ausgehandelt). Benutzer mit Domäne als DOMÄNE\\name. Am besten ein eigenes Konto nur mit Leserechten auf diesen Ordner.",
       lokal: (w, c) => c ? `Im Container: ein Volume nach /speicherorte einbinden, z. B. „- /pfad/zum/nas:/speicherorte/nas:ro“ in compose.yaml. Erlaubt sind Ordner unter ${w}.`
         : `Erlaubt sind Ordner unter ${w}. Proxmox: das NAS auf dem Host einbinden und nur lesbar in den Container reichen, z. B. „pct set <ID> -mp0 /mnt/pve/nas,mp=/mnt/nas,ro=1“.`,
+      usb: "Stick oder Festplatte am USB-Anschluss dieses Rechners (FAT, exFAT, NTFS oder ext4). SignageCast bindet ihn so ein, dass dort nichts ausgeführt werden kann – ohne „Schreiben erlauben“ nur lesend. Abziehen geht jederzeit: Es erscheint ein Hinweis, gelöscht wird nichts.",
     },
+    usbHost: "USB-Datenträger: In LXC und Docker auf dem Host einbinden und wie oben als Ordner durchreichen (siehe INSTALL).",
+    usbWahl: "Datenträger", usbSuchen: "Neu suchen", usbKeiner: "Kein USB-Datenträger gefunden – anstecken und „Neu suchen“ drücken.",
+    usbExt4: "ext4: Mit „Schreiben erlauben“ legt SignageCast dort einen Ordner „SignageCast“ an – als Ziel der Sicherung diesen Ordner wählen.",
+    usbLage: { ok: "angeschlossen", ro: "nur lesend eingebunden", fehlt: "nicht angeschlossen", fehler: (f) => f === "doppelt" ? "zwei Datenträger mit derselben Kennung – einen abziehen" : `nicht eingebunden: ${f}` },
     schreiben: "Schreiben erlauben (nur für das Ziel der automatischen Sicherung nötig)",
     schreibenHinweis: "Ohne diesen Haken liest SignageCast nur – es ändert und löscht dort nie etwas.",
     http: "Achtung: http:// ist unverschlüsselt – Passwort und Dateien gehen lesbar durchs Netz. Wenn möglich https:// verwenden.",
@@ -51,7 +56,7 @@ const SOTEXTE = {
     // Medien, Sicherung, Datenquellen
     sichAus: "Sicherung aus Speicherort", sichGewaehlt: (o, p) => `Gewählt: ${o} – ${p}`,
     sichZiel: "Zusätzlich speichern in", sichZielAus: "– nur auf dem Server –", sichZielOrdner: "Ordner wählen",
-    sichZielHinweis: "Eine Kopie jeder automatischen Sicherung geht dorthin; dort bleiben ebenfalls die letzten wie oben eingestellt. Nur Speicherorte mit Schreibrecht. Experimentell.",
+    sichZielHinweis: "Eine Kopie jeder automatischen Sicherung geht dorthin; dort bleiben ebenfalls die letzten wie oben eingestellt. Nur Speicherorte mit Schreibrecht.",
     sichZielOk: "Kopie im Speicherort angelegt", sichZielFehler: "Kopie in den Speicherort fehlgeschlagen",
     qHerkunft: "Datei aus Speicherort", qWahl: "Datei wählen", qHinweis: "Die Datei wird bei jedem Abruf (Intervall) neu gelesen – Änderungen erscheinen von selbst.",
     experimentell: "experimentell",
@@ -60,8 +65,8 @@ const SOTEXTE = {
     text: "Enter folders on a NAS, in a cloud (Nextcloud, ownCloud) or on the server here once – then every place where you choose a file also offers “From storage location”. " +
       "Playlists and data sources can also be linked to a folder or file and then stay up to date by themselves.",
     neu: "New storage location", keine: "No storage location yet.", name: "Name", art: "Type",
-    artName: { webdav: "WebDAV (Nextcloud, ownCloud, NAS)", smb: "SMB (Windows share, NAS)", lokal: "Folder on the server" },
-    artKurz: { webdav: "WebDAV", smb: "SMB", lokal: "Server folder" },
+    artName: { webdav: "WebDAV (Nextcloud, ownCloud, NAS)", smb: "SMB (Windows share, NAS)", lokal: "Folder on the server", usb: "USB drive" },
+    artKurz: { webdav: "WebDAV", smb: "SMB", lokal: "Server folder", usb: "USB" },
     adresse: "Address", benutzer: "User", passwort: "Password",
     platzhalter: { webdav: "https://cloud.example.org/remote.php/dav/files/name/Pictures/", smb: "smb://nas/share/folder", lokal: "/mnt/nas/pictures" },
     hilfe: {
@@ -69,7 +74,12 @@ const SOTEXTE = {
       smb: "SMB3 only (negotiated encrypted). User with domain as DOMAIN\\name. Best a dedicated account with read-only access to this folder.",
       lokal: (w, c) => c ? `In the container: mount a volume to /speicherorte, e.g. “- /path/to/nas:/speicherorte/nas:ro” in compose.yaml. Allowed are folders below ${w}.`
         : `Allowed are folders below ${w}. Proxmox: mount the NAS on the host and pass it read-only into the container, e.g. “pct set <ID> -mp0 /mnt/pve/nas,mp=/mnt/nas,ro=1”.`,
+      usb: "Stick or hard disk at a USB port of this computer (FAT, exFAT, NTFS or ext4). SignageCast mounts it so that nothing on it can be executed – without “Allow writing” read-only. You can unplug it at any time: a notice appears, nothing is deleted.",
     },
+    usbHost: "USB drives: in LXC and Docker mount them on the host and pass them through as a folder as above (see INSTALL).",
+    usbWahl: "Drive", usbSuchen: "Search again", usbKeiner: "No USB drive found – plug it in and press “Search again”.",
+    usbExt4: "ext4: with “Allow writing” SignageCast creates a folder “SignageCast” there – choose this folder as backup target.",
+    usbLage: { ok: "connected", ro: "mounted read-only", fehlt: "not connected", fehler: (f) => f === "doppelt" ? "two drives with the same ID – unplug one" : `not mounted: ${f}` },
     schreiben: "Allow writing (only needed as target of the automatic backup)",
     schreibenHinweis: "Without this tick SignageCast only reads – it never changes or deletes anything there.",
     http: "Caution: http:// is unencrypted – password and files travel readable through the network. Use https:// if possible.",
@@ -95,7 +105,7 @@ const SOTEXTE = {
     galWartet: "Sync starts shortly …", galNie: "Not synced yet.", galUnbrauchbar: (n) => `${n} files could not be taken`,
     sichAus: "Backup from storage location", sichGewaehlt: (o, p) => `Chosen: ${o} – ${p}`,
     sichZiel: "Also store in", sichZielAus: "– only on the server –", sichZielOrdner: "Choose folder",
-    sichZielHinweis: "A copy of every automatic backup goes there; the last ones as set above are kept there too. Only storage locations with write permission. Experimental.",
+    sichZielHinweis: "A copy of every automatic backup goes there; the last ones as set above are kept there too. Only storage locations with write permission.",
     sichZielOk: "Copy stored in the storage location", sichZielFehler: "Copy to the storage location failed",
     qHerkunft: "File from storage location", qWahl: "Choose file", qHinweis: "The file is read again on every fetch (interval) – changes show up by themselves.",
     experimentell: "experimental",
@@ -109,12 +119,16 @@ async function soLaden(neu) {
 }
 const soName = (id) => ((SO_DATEN && SO_DATEN.orte.find((o) => o.id === id)) || {}).name || id;
 const soGroesse = (b) => b >= 1024 ** 3 ? (b / 1024 ** 3).toFixed(1) + " GB" : b >= 1024 ** 2 ? (b / 1024 ** 2).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+// USB-Datenträger (seit 0.87): „Name · Modell · exFAT · 32 GB“ und Lage („angeschlossen“, „nicht angeschlossen“ …)
+const soUsbText = (g, uuid) => g && g.fs ? [g.name, g.modell, g.fs, g.groesse ? soGroesse(g.groesse) : ""].filter(Boolean).join(" · ") : uuid;
+const soUsbLage = (u, schreiben) => { const L = SOT().usbLage; return !u ? L.fehlt : u.eingebunden ? (schreiben ? L.ok : L.ro) : u.fehler ? L.fehler(u.fehler) : L.fehlt; };
 const soZeit = (ts) => ts ? new Date(ts * 1000).toLocaleString(E && E.sprache === "en" ? "en-GB" : "de-DE", { dateStyle: "short", timeStyle: "short" }) : "";
 
 // ---------- Einstellungen → Speicherorte ----------
 async function speicherorteSeite(inhalt) {
   const S = SOT();
   let d = await soLaden(true), bearbeitet = null, pruefung = {};
+  try { d.usb = (await holen("/api/speicherorte/usb")).usb; } catch (_) { d.usb = null; }   // seit 0.87
   const benutzt = (id) => [
     ...(E.galerie.ordner || []).filter((o) => o.quelle && o.quelle.ort === id).map((o) => S.benutzt.galerie(o.name)),
     ...(E.quellen || []).filter((q) => q.herkunft === "speicherort" && q.speicherort && q.speicherort.ort === id).map((q) => S.benutzt.quelle(q.name)),
@@ -127,7 +141,8 @@ async function speicherorteSeite(inhalt) {
       ${d.orte.length ? d.orte.map((o) => {
         const z = o.zustand, p = pruefung[o.id];
         return `<div class="karte" data-ort="${esc(o.id)}"><h2>${esc(o.name)} <span class="leise">${esc(S.artKurz[o.art])} · ${esc(o.schreiben ? S.lesenSchreiben : S.nurLesen)}</span></h2>
-          <p class="umbruch">${esc(o.adresse)}${o.benutzer ? ` <span class="leise">· ${esc(o.benutzer)}</span>` : ""}</p>
+          <p class="umbruch">${o.art === "usb" ? esc(soUsbText(o.usb, o.adresse)) : esc(o.adresse)}${o.benutzer ? ` <span class="leise">· ${esc(o.benutzer)}</span>` : ""}</p>
+          ${o.art === "usb" ? `<p class="${o.usb && o.usb.eingebunden ? "gut" : "schlecht"}">${esc(soUsbLage(o.usb, o.schreiben))}</p>` : ""}
           ${o.unverschluesselt ? `<p class="warn">${esc(S.http)}</p>` : ""}
           <p class="leise">${!z ? esc(S.nochNicht) : z.ok ? `<span class="gut">✓ ${esc(S.ok)}</span> · ${esc(S.zuletzt)} ${esc(soZeit(z.zeit))}`
             : `<span class="schlecht">✗ ${esc(meldungText(z.fehler_m, S.fehler))}</span> · ${esc(soZeit(z.zeit))}`}</p>
@@ -158,10 +173,12 @@ async function speicherorteSeite(inhalt) {
     if (!o) { z.innerHTML = ""; return; }
     z.innerHTML = `<div class="karte"><h2>${esc(o.id ? o.name : S.neu)}</h2>
       <div class="zeile"><label for="soName">${esc(S.name)}</label><input type="text" id="soName" maxlength="40" value="${esc(o.name)}"></div>
-      <div class="zeile"><label for="soArt">${esc(S.art)}</label><select id="soArt">${["webdav", "smb", "lokal"].map((a) =>
+      <div class="zeile"><label for="soArt">${esc(S.art)}</label><select id="soArt">${["webdav", "smb", "lokal", ...(d.usb && d.usb.moeglich ? ["usb"] : [])].map((a) =>
         `<option value="${a}" ${a === o.art ? "selected" : ""}>${esc(S.artName[a])}</option>`).join("")}</select></div>
       <p class="warn" id="soSmbFehlt" hidden>${esc(S.smbFehlt)}</p>
-      <div class="zeile"><label for="soAdresse">${esc(S.adresse)}</label><input type="text" id="soAdresse" class="voll640" spellcheck="false" value="${esc(o.adresse)}"></div>
+      <div class="zeile" data-adresse><label for="soAdresse">${esc(S.adresse)}</label><input type="text" id="soAdresse" class="voll640" spellcheck="false" value="${esc(o.art === "usb" ? "" : o.adresse)}"></div>
+      <div data-usb hidden><div class="zeile"><label for="soUsb">${esc(S.usbWahl)}</label><select id="soUsb"></select>
+        <button class="knopf" id="soUsbSuchen">${esc(S.usbSuchen)}</button></div><p class="leise" id="soUsbInfo"></p></div>
       <p class="leise" id="soHilfe"></p><p class="warn" id="soHttp" hidden>${esc(S.http)}</p>
       <div data-zugang><div class="zeile"><label for="soBenutzer">${esc(S.benutzer)}</label><input type="text" id="soBenutzer" autocomplete="off" spellcheck="false" value="${esc(o.benutzer)}"></div>
         <div class="zeile"><label for="soPw">${esc(S.passwort)}</label><input type="password" id="soPw" autocomplete="new-password" value="${esc(o.passwort)}"></div></div>
@@ -170,16 +187,37 @@ async function speicherorteSeite(inhalt) {
       <div class="zeile"><button class="knopf haupt" id="soOk">${esc(S.speichern)}</button><button class="knopf" id="soAbbr">${esc(S.abbrechen)}</button></div></div>`;
     const art = () => {
       const a = $("#soArt").value, h = S.hilfe[a];
-      $("#soAdresse").placeholder = S.platzhalter[a];
-      $("#soHilfe").textContent = typeof h === "function" ? h(d.lokal_wurzeln.join(", "), d.container) : h;
-      z.querySelector("[data-zugang]").hidden = a === "lokal";
+      $("#soAdresse").placeholder = S.platzhalter[a] || "";
+      $("#soHilfe").textContent = (typeof h === "function" ? h(d.lokal_wurzeln.join(", "), d.container) : h) +
+        (a === "lokal" && !(d.usb && d.usb.moeglich) ? " " + S.usbHost : "");
+      z.querySelector("[data-zugang]").hidden = a === "lokal" || a === "usb";
+      z.querySelector("[data-adresse]").hidden = a === "usb";
+      z.querySelector("[data-usb]").hidden = a !== "usb";
+      if (a === "usb") usbListe();
       $("#soSmbFehlt").hidden = a !== "smb" || d.smb;
       $("#soHttp").hidden = a !== "webdav" || !/^http:\/\//i.test($("#soAdresse").value.trim());
     };
+    const usbListe = () => {           // seit 0.87: nur angeschlossene Datenträger, die noch nicht eingetragen sind (nie ein freier Pfad)
+      const belegt = new Set(d.orte.filter((x) => x.art === "usb" && x.id !== o.id).map((x) => x.adresse));
+      const g = ((d.usb && d.usb.geraete) || []).filter((x) => x.fs && !belegt.has(x.uuid));
+      const wahl = $("#soUsb").value || (o.art === "usb" ? o.adresse : "");
+      const opt = g.map((x) => `<option value="${esc(x.uuid)}">${esc(soUsbText(x, x.uuid))}</option>`);
+      if (o.art === "usb" && o.adresse && !g.some((x) => x.uuid === o.adresse)) opt.unshift(`<option value="${esc(o.adresse)}">${esc(o.adresse)} (${esc(S.usbLage.fehlt)})</option>`);
+      $("#soUsb").innerHTML = opt.join("");
+      if (wahl) $("#soUsb").value = wahl;
+      const x = g.find((y) => y.uuid === $("#soUsb").value);
+      $("#soUsbInfo").textContent = !opt.length ? S.usbKeiner : x && x.fs === "ext4" ? S.usbExt4 : "";
+      if (!$("#soName").value.trim() && x) $("#soName").placeholder = x.name || x.modell || "USB";
+    };
+    $("#soUsb").onchange = usbListe;
+    $("#soUsbSuchen").onclick = (ev) => aktion(ev.target, async () => {
+      const r = await senden("/api/speicherorte/usb", {}); d.usb = r.usb; d.orte = r.orte; SO_DATEN = d; usbListe();
+    }, null);
     $("#soArt").onchange = art; $("#soAdresse").oninput = art; art();
     $("#soAbbr").onclick = () => { bearbeitet = null; editor(); };
     $("#soOk").onclick = (ev) => aktion(ev.target, async () => {
-      const neu = { id: o.id, name: $("#soName").value.trim(), art: $("#soArt").value, adresse: $("#soAdresse").value.trim(),
+      const neu = { id: o.id, name: $("#soName").value.trim(), art: $("#soArt").value,
+                    adresse: $("#soArt").value === "usb" ? $("#soUsb").value : $("#soAdresse").value.trim(),
                     benutzer: $("#soBenutzer").value.trim(), passwort: $("#soPw").value, schreiben: $("#soSchreiben").checked };
       const liste = o.id ? d.orte.map((x) => x.id === o.id ? neu : x) : [...d.orte, neu];
       await speichern(liste.map((x) => ({ id: x.id, name: x.name, art: x.art, adresse: x.adresse, benutzer: x.benutzer, passwort: x.passwort, schreiben: x.schreiben })));

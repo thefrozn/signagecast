@@ -462,9 +462,17 @@ playlist, layout, background picture, PDF up to 25 MB) run through the normal im
 can be **linked** to a folder of a location: new and changed pictures arrive by themselves (every 5–1440 minutes or
 *Sync now*), deleted ones disappear (can be switched off), the order follows the file names; pictures you upload by hand
 stay. A **data source** can read its file from a location on every fetch (origin *File from storage location*). Under
-**Settings → System → Backup** the automatic backup can also be stored in a location with write permission (experimental). If a
+**Settings → System → Backup** the automatic backup can also be stored in a location with write permission (experimental; on a USB drive no longer experimental since 0.87). If a
 location cannot be reached, nothing is deleted and *To do* shows it. Passwords are never shown again, are not part of
 backups and never reach the log – after restoring a backup on a new server, enter the locations again.
+
+**USB drives (since 0.87, installation ISO and compact image):** plug in a stick or disk, then *Settings → Storage
+locations → New storage location*, type **USB drive**, and pick it from the list of connected drives (FAT, exFAT, NTFS,
+ext4 – *Search again* after plugging in). SignageCast mounts it so that nothing on it can be executed, read-only unless
+you tick *Allow writing* (ext4 with writing: choose the folder “SignageCast” it creates as backup target). As media
+source it works like SMB/WebDAV – the server takes copies, so unplugging never stops playback. Unplugged: an entry under
+*To do*, linked playlists stay as they are, backups keep landing on the server. In LXC and Docker mount the drive on the
+host and pass it through as folder on the server ([INSTALL.md](INSTALL.md#usb-drives-since-087)).
 
 ### Show something only for a while
 Every element has **Only during …** with *from* and *until* (date, optionally a time). Without a time the whole day
@@ -847,7 +855,14 @@ Ordner auf dem Server (unter /mnt, /media, /srv; Docker: Volume nach /speicheror
 lesend. Danach hat jedes Dateifeld den Knopf **Aus Speicherort**. Galerie-Ordner lassen sich mit einem Ordner
 **verknüpfen** (neue/geänderte Bilder kommen von selbst, gelöschte gehen, von Hand hochgeladene bleiben),
 Datenquellen lesen ihre Datei bei jedem Abruf aus dem Speicherort, und die automatische Sicherung kann zusätzlich in
-einen Speicherort mit Schreibrecht (experimentell). Passwörter bleiben nur auf dem Server (nicht in Sicherungen).
+einen Speicherort mit Schreibrecht (experimentell; auf einen USB-Datenträger seit 0.87 nicht mehr). Passwörter bleiben nur auf dem Server (nicht in Sicherungen).
+Seit 0.87: **USB-Datenträger** als Art der Speicherorte (Installations-ISO und Kompakt-Image): Stick oder Festplatte
+anstecken, unter Einstellungen → Speicherorte → Neuer Speicherort → Art „USB-Datenträger“ aus der Liste der
+angeschlossenen wählen (FAT, exFAT, NTFS, ext4). SignageCast bindet ihn so ein, dass darauf nichts ausgeführt werden
+kann; ohne „Schreiben erlauben“ nur lesend (ext4 mit Schreibrecht: Ordner „SignageCast“ als Ziel wählen). Als Ablage für
+Medien wie SMB/WebDAV: Der Server übernimmt Kopien, Abziehen stört die Wiedergabe nie. Abgezogen: Hinweis unter „Zu
+erledigen“, verknüpfte Playlists bleiben, wie sie sind, die Sicherung landet weiter auf dem Server. In LXC und Docker
+den Datenträger auf dem Host einbinden und als Ordner auf dem Server durchreichen ([INSTALL.md](INSTALL.md#usb-drives-since-087)).
 Seit 0.21: **PDF** als Baustein (bis 50 Seiten, blättert nach der Uhr), **Zeitraum** je Baustein
 („ab“/„bis“, ohne Uhrzeit der ganze Tag), **Notfall-Vollbild** (📢 Durchsage oben rechts, Vorlagen unter Einstellungen → Durchsage-Pult; im Pult für Zugänge mit
 dem Recht dazu; Webhook `POST /alarm`, beenden mit `{"aus": true}`) und **Fernseher über Home Assistant schalten**

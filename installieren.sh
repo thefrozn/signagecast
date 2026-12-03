@@ -216,6 +216,16 @@ if [ "$HDMI" = 1 ] && [ "$UMGEBUNG" = none ]; then
   install -m 644 /opt/signagecast/render/signagecast-hdmi.service /etc/systemd/system/signagecast-hdmi.service
   [ -f /etc/signagecast/hdmi ] && [ ! -L /etc/signagecast/hdmi ] || printf '' | $SICHER schreiben /etc/signagecast/hdmi 644
 fi
+# USB-Datenträger als Speicherort (seit 0.87): nur direkt auf einem Rechner (ISO, Kompakt-Image, Debian) – in LXC und
+# Docker bindet der Host ein. Root-Helfer mit festem Ablauf (werkzeug/usb.py): Wunschliste der Verwaltung (Path-Unit),
+# An-/Abstecken (udev) und alle 5 Minuten nachprüfen (Timer); eingebunden mit nosuid,nodev,noexec,nosymfollow.
+if [ "$UMGEBUNG" = none ]; then
+  for u in signagecast-usb.service signagecast-usb.path signagecast-usb.timer; do
+    install -m 644 "/opt/signagecast/render/$u" "/etc/systemd/system/$u"
+  done
+  install -m 644 /opt/signagecast/render/90-signagecast-usb.rules /etc/udev/rules.d/90-signagecast-usb.rules
+  [ -n "$CHROOT" ] || udevadm control --reload >/dev/null 2>&1 || true
+fi
 # Kompakt-Image für den Pi (seit 0.86, Marke legt kompakt/bauen.sh an): Start (Modell, Datenpartition, A/B), Wächter
 # (Startbildschirm am HDMI, Hotspot, Passwort-Datei) und Bestätigung einer neuen Systempartition; dazu Vorrang für die
 # Anzeige und „Streammodus aus“ als Standard (MediaMTX startet nur mit der Marke stream-an)
@@ -233,6 +243,10 @@ fi
 systemctl daemon-reload
 systemctl enable signagecast signagecast-mediamtx >/dev/null 2>&1
 systemctl enable $JETZT signagecast-aktualisieren.path >/dev/null 2>&1
+if [ -f /etc/systemd/system/signagecast-usb.service ]; then
+  systemctl enable signagecast-usb.service >/dev/null 2>&1
+  systemctl enable $JETZT signagecast-usb.path signagecast-usb.timer >/dev/null 2>&1
+fi
 if [ -n "$CHROOT" ]; then
   # nichts starten – das System läuft gerade nicht (Bau des Images bzw. freie Systempartition)
   [ -f /etc/systemd/system/signagecast-hdmi.service ] && systemctl enable seatd signagecast-hdmi >/dev/null 2>&1

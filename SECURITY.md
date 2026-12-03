@@ -79,6 +79,19 @@ it is changed. The system partitions are read-only; root-only state (A/B, the pa
 `.system` on the data partition and is only accessed through directory handles. The Wi-Fi setup page exists only while
 the hotspot is on (no network) and is not reachable from the home network.
 
+## USB drives (since 0.87)
+
+Only on an installation directly on a computer (ISO, compact image). The admin never mounts anything itself: it writes a
+wish list (UUID and “writing allowed”) to `/var/lib/signagecast/usb-auftrag.json`; a root helper with fixed steps
+(`werkzeug/usb.py`) reads it without following links (plain file, one link, at most 16 KB, every UUID in a fixed form),
+considers only disks on the USB bus that hold nothing mounted elsewhere (never the system disk, also when starting from a
+USB SSD), only vfat/exfat/ntfs/ext4 with an explicit type, never two drives with the same UUID, and mounts them under
+`/media/signagecast/<UUID>` (root-owned folders, no link) with `nosuid,nodev,noexec,nosymfollow` – read-only unless
+writing is allowed. Labels and models coming from the drive are shortened and stripped of control characters.
+Mounting a file system means the kernel parses data from the drive; this is the same exposure as any desktop
+automount and needs physical access to plug the drive in – SignageCast only mounts drives an admin added. Access goes
+through the existing storage location checks (relative paths, no escape) and only while the drive is really mounted.
+
 ---
 
 # Sicherheit (Deutsch)
@@ -99,6 +112,12 @@ oder per Link root-Dateien nach außen schicken. Ebenso schrieb `installieren.sh
 `/etc/signagecast` und änderte Besitzer, wobei es Links folgte (Link `mediamtx.yml → /etc/passwd` = root beim nächsten
 Update); seit 0.86 nur noch über `werkzeug/sicher_schreiben.py`. **Kompakt-Image:** Startpasswort entsteht erst am Gerät und steht nur
 bis zur Änderung am HDMI; Systempartitionen schreibgeschützt; Einrichtungsseite nur, solange der Hotspot läuft.
+
+**USB-Datenträger (seit 0.87):** Die Verwaltung bindet nichts selbst ein, sie schreibt nur eine Wunschliste (UUID,
+Schreiben ja/nein). Ein root-Helfer mit festem Ablauf liest sie ohne Link-Verfolgung, nimmt nur Platten am USB ohne
+Systemteile (nie die Systemplatte, auch nicht beim Start von USB-SSD), nur vfat/exfat/ntfs/ext4 mit festem Typ, nie
+zwei mit gleicher UUID, und bindet unter `/media/signagecast/<UUID>` mit `nosuid,nodev,noexec,nosymfollow` ein, ohne
+Schreibrecht nur lesend. Zugriff nur, solange der Datenträger wirklich eingebunden ist.
 
 **Unterstützte Versionen:** nur die **neueste Version**. Aktualisieren unter *Einstellungen › System › Updates* (ein Klick
 oder automatisch).

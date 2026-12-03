@@ -765,6 +765,44 @@ def w_update_server_settings(a):
     return w_get_server_settings({})
 
 
+def _usb_orte():
+    """Speicherorte so, wie POST /api/speicherorte sie erwartet (Passwörter bleiben •••• = unverändert)."""
+    d = get("/api/speicherorte")
+    return d, [{k: o.get(k) for k in ("id", "name", "art", "adresse", "benutzer", "passwort", "schreiben")} for o in d.get("orte") or []]
+
+
+def w_list_usb_storage(a):
+    """Seit 0.87: angeschlossene USB-Datenträger und als Speicherort eingetragene (keine Zugangsdaten – die gibt es bei USB nicht)."""
+    d, u = get("/api/speicherorte"), get("/api/speicherorte/usb").get("usb") or {}
+    return {"available": bool(u.get("moeglich")),
+            "drives": [{"uuid": g.get("uuid"), "name": g.get("name"), "model": g.get("modell"), "filesystem": g.get("fs"),
+                        "size_bytes": g.get("groesse"), "mounted": g.get("eingebunden"), "error": g.get("fehler") or None}
+                       for g in u.get("geraete") or []],
+            "locations": [{"id": o["id"], "name": o["name"], "uuid": o["adresse"], "write": o["schreiben"],
+                           "connected": (o.get("usb") or {}).get("angeschlossen"), "mounted": (o.get("usb") or {}).get("eingebunden")}
+                          for o in d.get("orte") or [] if o.get("art") == "usb"]}
+
+
+def w_add_usb_storage(a):
+    uuid = str(a.get("uuid") or "")
+    if not uuid:
+        raise Fehler("uuid missing (from list_usb_storage → drives)")
+    _, orte = _usb_orte()
+    orte.append({"id": "", "name": str(a.get("name") or ""), "art": "usb", "adresse": uuid, "benutzer": "", "passwort": "",
+                 "schreiben": bool(a.get("write"))})
+    post("/api/speicherorte", {"orte": orte})
+    return w_list_usb_storage({})
+
+
+def w_delete_usb_storage(a):
+    oid = str(a.get("id") or "")
+    _, orte = _usb_orte()
+    if not any(o["id"] == oid and o["art"] == "usb" for o in orte):
+        raise Fehler("no USB storage location with this id (list_usb_storage → locations)")
+    post("/api/speicherorte", {"orte": [o for o in orte if o["id"] != oid]})
+    return w_list_usb_storage({})
+
+
 def w_run_stream_search_now(a):
     """Die Suche dauert oft länger als eine MCP-Antwort warten darf – im Hintergrund starten, der Dienst sucht zu Ende."""
     def suchen():
@@ -1137,6 +1175,14 @@ WERKZEUGE = {
     "update_server_settings": (w_update_server_settings, "Compact image for the Raspberry Pi only: change the hostname (also signagecast.local "
                                "via mDNS) or switch the stream mode on/off (high load, at most one channel in Full HD).",
                                schema({"hostname": S, "stream_mode": B}), True),
+    "list_usb_storage": (w_list_usb_storage, "USB drives (since 0.87, only on an installation directly on a computer: installer ISO, compact "
+                         "image for the Raspberry Pi): connected drives (uuid, label, file system, size, mounted) and the USB drives added "
+                         "as storage locations. In LXC/Docker 'available' is false – there the host mounts the drive.", schema({}), False),
+    "add_usb_storage": (w_add_usb_storage, "Add a connected USB drive (uuid from list_usb_storage → drives) as storage location; write=true "
+                        "allows SignageCast to write there (only needed as backup target), otherwise it is mounted read-only.",
+                        schema({"uuid": S, "name": S, "write": B}, ["uuid"]), True),
+    "delete_usb_storage": (w_delete_usb_storage, "Remove a USB storage location (id from list_usb_storage → locations). The drive is "
+                           "unmounted; nothing on it and nothing already taken over is deleted.", schema({"id": S}, ["id"]), True),
     "run_stream_search_now": (w_run_stream_search_now, "Run the automatic stream search now (takes a few minutes).", schema({}), True),
     "list_clips": (w_list_clips, "Clips at fixed times (e.g. tagesschau in 100 seconds on the hour) that interrupt the video window.", schema({}), False),
     "save_clip": (w_save_clip, "Create (no id) or change a clip: source tagesschau100/video/youtube, url (video address or YouTube id/link), "

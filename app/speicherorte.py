@@ -7,6 +7,9 @@
 #           eingebundenes NAS, per Bind-Mount nur lesbar im Container; Docker: Volume nach /speicherorte)
 #   webdav  https://… (Nextcloud, ownCloud, NAS) – nur Python-Standardbibliothek
 #   smb     smb://server/freigabe/ordner über libsmbclient (Paket python3-smbc), nur SMB3 (siehe smb_konfig)
+#   usb     USB-Datenträger (seit 0.87), Adresse = UUID; eingebunden vom root-Helfer unter /media/signagecast/<UUID>
+#           (usbspeicher.py, werkzeug/usb.py). Nur direkt auf einem Rechner (ISO, Kompakt-Image) – in LXC und Docker
+#           bindet der Host ihn ein und reicht ihn als „Ordner auf dem Server“ durch.
 #
 # Sicherheit:
 # - Zugangsdaten nur in speicherorte.json (Rechte 600), nie in Einstellungen, Sicherungen, Protokoll oder Antworten an die
@@ -17,10 +20,11 @@
 # - Antworten und Dateien haben Obergrenzen; nichts wird ohne Prüfung des freien Speichers geschrieben (Aufrufer).
 import base64, email.utils, importlib.util, json, os, re, secrets, shutil, ssl, stat, threading, time, urllib.error, urllib.parse, urllib.request
 import jsondatei as JD
+import usbspeicher as USBS
 
 from meldung import Meldung
 
-ARTEN = ("lokal", "webdav", "smb")
+ARTEN = ("lokal", "webdav", "smb", "usb")
 MASKE = "••••"
 ZEIT = 20                                    # Sekunden je Netzwerk-Anfrage
 MAX_ORTE = 20
@@ -112,6 +116,18 @@ class Lokal:
             os.remove(self._voll(rel))
         except OSError as ex:
             raise self._fehler(ex) from None
+
+
+class USB(Lokal):
+    """Wie „Ordner auf dem Server“, aber nur, solange der Datenträger wirklich eingebunden ist: Abgezogen ist der Ordner
+    leer – ein Abgleich sähe sonst „alles gelöscht“, eine Sicherung landete auf der Systemplatte (gehört root, ginge
+    ohnehin nicht). So gibt es stattdessen die Meldung so_usb_fehlt, und nichts wird gelöscht."""
+    def __init__(self, k):
+        if not USBS.UUID.fullmatch(k["adresse"]):
+            raise Meldung("so_usb_uuid")
+        if not USBS.eingebunden(k["adresse"]):
+            raise Meldung("so_usb_fehlt")
+        self.wurzel = os.path.realpath(USBS.pfad(k["adresse"]))
 
 
 class _KeinUmleiten(urllib.request.HTTPRedirectHandler):
@@ -352,7 +368,7 @@ class SMB:
         return self._ausfuehren(lambda c: c.unlink(self._url(rel)))
 
 
-ZUGANG = {"lokal": Lokal, "webdav": WebDAV, "smb": SMB}
+ZUGANG = {"lokal": Lokal, "webdav": WebDAV, "smb": SMB, "usb": USB}
 
 
 # ---------- Verwaltung der Speicherorte ----------
@@ -386,7 +402,15 @@ class Speicherorte:
     def aussen(self):
         """Für die Verwaltung – Passwörter nur als ••••, dazu der letzte Zustand."""
         return [dict(o, passwort=MASKE if o["passwort"] else "", zustand=self.zustand.get(o["id"]),
-                     unverschluesselt=o["art"] == "webdav" and o["adresse"].startswith("http://")) for o in self.orte]
+                     unverschluesselt=o["art"] == "webdav" and o["adresse"].startswith("http://"),
+                     **({"usb": self.usb_lage(o)} if o["art"] == "usb" else {})) for o in self.orte]
+
+    @staticmethod
+    def usb_lage(o):
+        """Seit 0.87: angeschlossen/eingebunden – für Übersicht und Verwaltung."""
+        g = USBS.geraet(o["adresse"]) or {}
+        return {"angeschlossen": bool(g.get("fs")), "eingebunden": USBS.eingebunden(o["adresse"]), "fehler": g.get("fehler") or "",
+                "fs": g.get("fs") or "", "groesse": g.get("groesse") or 0, "modell": g.get("modell") or ""}
 
     def ids(self):
         return {o["id"] for o in self.orte}
@@ -427,7 +451,20 @@ class Speicherorte:
             k["schreiben"] = bool(d.get("schreiben"))
             if any(c in k["benutzer"] + k["passwort"] for c in "\r\n\x00"):
                 raise Meldung("so_zugang")
-            if k["art"] == "lokal":
+            if k["art"] == "usb":                   # seit 0.87: nur ein angeschlossener (oder schon eingetragener) Datenträger
+                k["benutzer"] = k["passwort"] = ""
+                if not USBS.moeglich():
+                    raise Meldung("so_usb_nicht")
+                if not USBS.UUID.fullmatch(k["adresse"]):
+                    raise Meldung("so_usb_uuid")
+                if k["adresse"] in {o["adresse"] for o in neu if o["art"] == "usb"}:
+                    raise Meldung("so_usb_doppelt")
+                bekannt = (alt.get(oid) or {}).get("art") == "usb" and alt[oid]["adresse"] == k["adresse"]
+                g = USBS.geraet(k["adresse"])
+                if not g and not bekannt:
+                    raise Meldung("so_usb_fehlt")
+                k["name"] = k["name"] or (g or {}).get("name") or "USB"
+            elif k["art"] == "lokal":
                 k["benutzer"] = k["passwort"] = ""
                 p = os.path.normpath(k["adresse"]) if k["adresse"].startswith("/") else ""
                 if not p or not _unter_wurzel(p) or not _unter_wurzel(os.path.realpath(p)):
@@ -442,7 +479,8 @@ class Speicherorte:
                 teile = [t for t in u.path.split("/") if t]
                 if u.scheme != "smb" or not u.hostname or u.username or u.query or not teile or len(k["adresse"]) > 500:
                     raise Meldung("so_adresse_smb")
-            k["name"] = k["name"] or (u.hostname if k["art"] != "lokal" else os.path.basename(k["adresse"])) or oid
+            if k["art"] != "usb":
+                k["name"] = k["name"] or (u.hostname if k["art"] != "lokal" else os.path.basename(k["adresse"])) or oid
             neu.append(k)
         with self.sperre:
             self.orte = neu
@@ -450,6 +488,7 @@ class Speicherorte:
                 if oid not in ids:
                     self.zustand.pop(oid, None)
             JD.schreiben(self.pfad, {"orte": neu}, 0o600)
+            USBS.auftrag(neu)                    # seit 0.87: Wunschliste für den Helfer (bindet ein bzw. hängt aus)
 
     # --- Zugriff ---
     def _zugang(self, oid):

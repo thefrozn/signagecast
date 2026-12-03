@@ -297,7 +297,7 @@ DE = {
     # seit 0.48: Speicherorte (NAS, Cloud, Ordner auf dem Server)
     "so_unbekannt": "Diesen Speicherort gibt es nicht (mehr) – unter Einstellungen → Speicherorte eintragen",
     "so_viele": "Höchstens {n} Speicherorte",
-    "so_art": "Art: Ordner auf dem Server, WebDAV oder SMB",
+    "so_art": "Art: Ordner auf dem Server, WebDAV, SMB oder USB-Datenträger",
     "so_adresse": "WebDAV-Adresse wie https://cloud.example.org/remote.php/dav/files/name/ (ohne Benutzer und Passwort darin)",
     "so_adresse_smb": "SMB-Adresse wie smb://nas/freigabe oder smb://nas/freigabe/ordner",
     "so_lokal": "Ordner auf dem Server nur unterhalb von {wurzeln} (dort z. B. das NAS einbinden)",
@@ -319,6 +319,11 @@ DE = {
     "so_smb_fehlt": "SMB ist auf diesem Server nicht verfügbar (Paket python3-smbc fehlt – SignageCast aktualisieren)",
     "so_ordner_typ": "Bitte einen Ordner wählen",
     "so_abgleich_viele": "Im Ordner liegen mehr als {n} passende Dateien – nur die ersten {n} wurden übernommen",
+    # seit 0.87: USB-Datenträger
+    "so_usb_fehlt": "Der USB-Datenträger ist nicht angeschlossen – nichts wurde gelöscht, Medien laufen weiter",
+    "so_usb_uuid": "Ungültige Kennung des USB-Datenträgers",
+    "so_usb_nicht": "USB-Datenträger gibt es nur bei einer Installation direkt auf dem Rechner (ISO, Kompakt-Image) – in LXC und Docker den Datenträger auf dem Host einbinden und als Ordner auf dem Server durchreichen",
+    "so_usb_doppelt": "Dieser USB-Datenträger ist schon eingetragen",
     "l_galerie": "ungültiger Galerie-Ordner",
     "l_imp_galerie": "Galerie-Ordner {w} gibt es hier nicht – im Editor einen Ordner wählen",
 }

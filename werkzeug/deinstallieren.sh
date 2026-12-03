@@ -24,7 +24,8 @@ done
 [ -d /opt/signagecast ] || [ -d /etc/signagecast ] || { echo "SignageCast ist hier nicht installiert."; exit 0; }
 
 echo "SignageCast entfernen:"
-echo "  - Dienste signagecast, signagecast-mediamtx, signagecast-hdmi, signagecast-aktualisieren, signagecast-startpasswort"
+echo "  - Dienste signagecast, signagecast-mediamtx, signagecast-hdmi, signagecast-aktualisieren, signagecast-startpasswort, signagecast-usb"
+echo "    (eingebundene USB-Datenträger werden ausgehängt; auf ihnen wird nichts gelöscht)"
 echo "  - /opt/signagecast, /opt/mediamtx, Cockpit-Erweiterung, signagecast-mcp"
 if [ -n "$ALLES" ]; then
   echo "  - ALLE Einstellungen und Daten (/etc/signagecast, /var/lib/signagecast) und die Benutzer signagecast und tvadmin"
@@ -42,14 +43,23 @@ echo "== Sicherung: $SICH"
 
 echo "== Dienste"
 for d in signagecast-hdmi signagecast signagecast-mediamtx signagecast-aktualisieren.path signagecast-aktualisieren \
-         signagecast-startpasswort.path signagecast-startpasswort; do
+         signagecast-startpasswort.path signagecast-startpasswort signagecast-usb.path signagecast-usb.timer signagecast-usb.service; do
   systemctl disable --now "$d" >/dev/null 2>&1 || true
 done
+# seit 0.87: USB-Datenträger aushängen (nur die von SignageCast eingebundenen, nichts darauf löschen)
+for m in /media/signagecast/*; do
+  [ -d "$m" ] || continue
+  if mountpoint -q "$m"; then umount "$m" 2>/dev/null || umount -l "$m" 2>/dev/null || true; fi
+  rmdir "$m" 2>/dev/null || true
+done
+rmdir /media/signagecast 2>/dev/null || true
 for n in Xvfb chromium ffmpeg pulseaudio cage; do pkill -KILL -u signagecast -x "$n" 2>/dev/null || true; done
 rm -f /etc/systemd/system/signagecast.service /etc/systemd/system/signagecast-mediamtx.service \
       /etc/systemd/system/signagecast-hdmi.service /etc/systemd/system/signagecast-aktualisieren.service \
       /etc/systemd/system/signagecast-aktualisieren.path /etc/systemd/system/signagecast-startpasswort.service \
-      /etc/systemd/system/signagecast-startpasswort.path /etc/systemd/system/seatd.service.d/signagecast.conf
+      /etc/systemd/system/signagecast-startpasswort.path /etc/systemd/system/seatd.service.d/signagecast.conf \
+      /etc/systemd/system/signagecast-usb.service /etc/systemd/system/signagecast-usb.path /etc/systemd/system/signagecast-usb.timer \
+      /etc/udev/rules.d/90-signagecast-usb.rules
 rmdir /etc/systemd/system/seatd.service.d 2>/dev/null || true
 systemctl daemon-reload
 

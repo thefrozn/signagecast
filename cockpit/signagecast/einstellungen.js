@@ -681,7 +681,7 @@ async function sicherungSeite(inhalt) {
         ${schreibbar.length ? `<div class="zeile"><label for="sichZielOrt">${esc(SO.sichZiel)}</label><select id="sichZielOrt"><option value="">${esc(SO.sichZielAus)}</option>
             ${schreibbar.map((o) => `<option value="${esc(o.id)}" ${o.id === ziel.ort ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>
             <button class="knopf" id="sichZielOrdner" ${ziel.ort ? "" : "hidden"}>${esc(SO.sichZielOrdner)}</button><span class="leise" id="sichZielPfad">${ziel.ort ? "/" + esc(ziel.pfad) : ""}</span>
-            <span class="leise">(${esc(SO.experimentell)})</span></div><p class="leise">${esc(SO.sichZielHinweis)}</p>` : ""}
+            <span class="leise" id="sichZielExp" ${(orte.find((o) => o.id === ziel.ort) || {}).art === "usb" ? "hidden" : ""}>(${esc(SO.experimentell)})</span></div><p class="leise">${esc(SO.sichZielHinweis)}</p>` : ""}
         <div class="zeile"><button class="knopf haupt" id="autoOk">${esc(T.speichern)}</button></div></div>
       <div class="karte"><h2>${esc(T.sicherungEinspielen)}</h2>
         <div class="zeile"><input type="file" id="datei" data-so="aus" accept=".zip,.json,application/zip,application/json">
@@ -703,7 +703,10 @@ async function sicherungSeite(inhalt) {
     };
     $("#datei").onchange = () => { ortWahl = null; $("#sichOrtWahl").textContent = ""; };
     if ($("#sichZielOrt")) {
-      $("#sichZielOrt").onchange = () => { ziel = { ort: $("#sichZielOrt").value, pfad: "" }; $("#sichZielOrdner").hidden = !ziel.ort; $("#sichZielPfad").textContent = ziel.ort ? "/" : ""; };
+      $("#sichZielOrt").onchange = () => {
+        ziel = { ort: $("#sichZielOrt").value, pfad: "" }; $("#sichZielOrdner").hidden = !ziel.ort; $("#sichZielPfad").textContent = ziel.ort ? "/" : "";
+        $("#sichZielExp").hidden = (orte.find((o) => o.id === ziel.ort) || {}).art === "usb";   // seit 0.87: USB nicht mehr experimentell
+      };
       $("#sichZielOrdner").onclick = async () => {
         const w = await soWaehlen({ ordner: true, nurSchreiben: true });
         if (!w) return;

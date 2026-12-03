@@ -315,6 +315,7 @@ const TEXTE = {
     todo: { uhrzeit: (p) => `Uhrzeit noch nicht abgeglichen (kein Netz zum Zeitserver?) – Zeitpläne bleiben bis dahin auf dem Stand von ${p}`,
             piStrom: (j, w) => (j && j.length ? "Raspberry Pi meldet gerade: " : "Raspberry Pi meldete seit dem Start: ") + (j && j.length ? j : w).map((x) => ({ unterspannung: "Unterspannung", takt_begrenzt: "Takt begrenzt", gedrosselt: "Drosselung", temperaturgrenze: "Temperaturgrenze" })[x] || x).join(", ") + " – Netzteil und Kühlung prüfen",
             speicherort: (n) => `Speicherort „${n}“ war beim letzten Zugriff nicht erreichbar`,
+            usb: (n, f) => `USB-Datenträger „${n}“ ist nicht ${f ? "eingebunden (" + f + ")" : "angeschlossen"} – nichts wird gelöscht, Medien laufen weiter`,
             playerBasis: (art, alt, neu) => `${art === "pc" ? "PC-Image" : "Player-Image"} ${alt} ist älter als SignageCast ${neu} – unter Einstellungen → System → Updates neu laden, damit neue Geräte alle Korrekturen haben (z. B. WLAN beim ersten Start)`,
             internet: (s) => `Internet seit ${s} nicht erreichbar – die Kanäle zeigen eigene Medien bzw. ein Ersatzbild`,
             bild: (n, b) => b === "steht" ? `Bild von „${n}“ stand still – Seite neu geladen bzw. Wiedergabe neu gestartet` : `„${n}“ zeigte nur Schwarz – Seite neu geladen bzw. Wiedergabe neu gestartet`,

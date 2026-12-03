@@ -33,7 +33,8 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Live video | Live-Video | A live stream from YouTube shown in the video window. | Stream (in the UI / in der Oberfläche) |
 | Topic | Thema | Group of live videos with search terms. Gruppe von Live-Videos. | Kategorie |
 | Radio station | Radiosender | An audio stream played as sound. | Radio (for one station / für einen Sender) |
-| Storage location | Speicherort | An SMB/WebDAV/server folder used in file dialogs. | Freigabe, Laufwerk |
+| Storage location | Speicherort | An SMB/WebDAV/server folder or a USB drive used in file dialogs. | Freigabe, Laufwerk |
+| USB drive | USB-Datenträger | Since 0.87: a stick or disk at a USB port of the server, added as storage location (installation ISO, compact image – in LXC/Docker the host mounts it and passes it through as folder on the server); read-only unless writing is allowed; unplugging deletes nothing. Stick oder Festplatte am USB-Anschluss des Servers als Speicherort. | USB-Stick (in the UI / in der Oberfläche), Wechseldatenträger, Laufwerk |
 | Remote site | Fernstandort | A place outside the home network reached via Tailscale/Headscale. | VPN |
 | Account | Zugang | A login for a person or computer (panel, AI assistant, admin). Anmeldung für Person oder Computer. | Access (EN), Konto (DE, for machines / für Rechner), Benutzer |
 | API token | API-Token | Key for your own programs on the REST API /api/v1 (since 0.80): read only or read and write, optional expiry, shown once. Schlüssel für eigene Programme an der REST-API: nur lesen oder lesen und schreiben, Ablauf optional, einmal sichtbar. | API key, Zugangsschlüssel |

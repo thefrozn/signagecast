@@ -51,6 +51,8 @@ accounts, credentials and secrets.
 | Change log | `GET /protokoll` |
 | Playback reports (since 0.84) | `GET /wiedergabe` – plays, total time and complete plays per file; filters `from`, `to` (YYYY-MM-DD), `tv`, `group`, `file`, `tag`, `kind`, `limit`. Read only |
 | Calling (since 0.83) | `GET`/`POST /aufrufe` · `POST /aufrufe/{id}/aufruf` · `POST /aufrufe/{id}/erledigt` · `DELETE /aufrufe/{id}` – queue **without names**; `POST /aufrufe` takes `number`, `target`, `call_now` and (API only) `name`, `salutation`. Example and privacy: [CALLING.md](CALLING.md) |
+| Server (since 0.86) | `GET`/`PATCH /server` – hostname and stream mode (changing only on the compact image) |
+| USB drives (since 0.87) | `GET`/`POST /speicherorte/usb` · `DELETE /speicherorte/usb/{id}` – connected drives and USB storage locations (`uuid`, `name`, `write`); only on the installation ISO and the compact image. Other storage locations (with passwords) are not part of the API |
 | Channel groups (since 0.82) | `GET`/`POST /kanalgruppen` · `PATCH`/`DELETE /kanalgruppen/{id}` · `POST /kanalgruppen/{group}/sammelaktion` (bulk action: `action` layout, schedule, video or sound; `preview: true` only lists the channels). Ticker and announcements take `groups` as target |
 
 Field names and types for each address: `/api/v1/openapi.json` (OpenAPI 3.1, generated from the code; `x-mcp-tool`
@@ -97,6 +99,10 @@ MCP-Servers** (dieselben Funktionen; kein Notfall, keine Updates, Sicherungen, P
 - **Aufruf (seit 0.83):** `GET`/`POST /aufrufe`, `POST /aufrufe/{id}/aufruf` (`again` = erneut), `POST /aufrufe/{id}/erledigt`,
   `DELETE /aufrufe/{id}` – damit eine Praxissoftware Aufrufe anlegt und auslöst (`name`/`salutation` nur über die API;
   gelesen werden Namen nie). Beispiel und Datenschutz: [AUFRUF.md](AUFRUF.md).
+- **USB-Datenträger (seit 0.87):** `GET`/`POST /speicherorte/usb`, `DELETE /speicherorte/usb/{id}` – angeschlossene
+  Datenträger sehen, als Speicherort eintragen (`uuid`, `name`, `write`; ohne `write` nur lesend) oder entfernen. Nur auf
+  Installations-ISO und Kompakt-Image; Speicherorte mit Passwort gehören nicht zur API. `GET`/`PATCH /server` (seit 0.86):
+  Hostname und Streammodus.
 - **Kanalgruppen (seit 0.82):** `GET`/`POST /kanalgruppen`, `PATCH`/`DELETE /kanalgruppen/{id}` und die Sammelaktion
   `POST /kanalgruppen/{group}/sammelaktion` (`action` layout, schedule, video oder sound; `preview: true` nennt nur die
   betroffenen Kanäle). Laufschrift und Durchsage nehmen `groups` als Ziel. Gruppen vererben nichts – die Sammelaktion
