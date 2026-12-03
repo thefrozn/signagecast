@@ -41,34 +41,41 @@ def dienst_kennung():
         return None
 
 
-def wunschliste(pfad=AUFTRAG, besitzer=None):
-    """{uuid: schreiben} aus der Datei des Datendienstes – leer bei allem, was nicht genau passt."""
+def wunschliste(pfad=AUFTRAG, besitzer=None, mit_nummer=False):
+    """{uuid: schreiben} aus der Datei des Datendienstes – leer bei allem, was nicht genau passt. mit_nummer=True:
+    (wunsch, n) – n ist die Nummer der Anfrage, der Zustand nennt sie (die Verwaltung wartet genau auf diese)."""
+    w = _wunschliste(pfad, besitzer)
+    return w if mit_nummer else w[0]
+
+
+def _wunschliste(pfad, besitzer):
     try:
         dfd = os.open(os.path.dirname(pfad), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     except OSError:
-        return {}
+        return {}, 0
     try:
         try:
             fd = os.open(os.path.basename(pfad), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dfd)
         except OSError:
-            return {}
+            return {}, 0
         with os.fdopen(fd, "rb") as f:
             st = os.fstat(f.fileno())
             erlaubt = {0, os.geteuid()} | ({besitzer} if besitzer is not None else set())
             if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or st.st_uid not in erlaubt or st.st_size > MAX_AUFTRAG:
-                return {}
+                return {}, 0
             roh = f.read(MAX_AUFTRAG + 1)
     finally:
         os.close(dfd)
     try:
         d = json.loads(roh)
     except ValueError:
-        return {}
+        return {}, 0
     aus = {}
     for o in (d.get("orte") if isinstance(d, dict) else None) or []:
         if isinstance(o, dict) and isinstance(o.get("uuid"), str) and UUID.fullmatch(o["uuid"]) and len(aus) < MAX_ORTE:
             aus[o["uuid"]] = aus.get(o["uuid"], False) or o.get("schreiben") is True
-    return aus
+    n = d.get("n") if isinstance(d, dict) else 0
+    return aus, n if isinstance(n, int) and not isinstance(n, bool) and 0 <= n < 2 ** 63 else 0
 
 
 def _einhaengepunkte(x):
@@ -129,6 +136,8 @@ def optionen(fs, schreiben, kennung):
         o.append(f"uid={kennung[0]},gid={kennung[1]},umask=077")
     if fs == "vfat":
         o.append("utf8")
+    if fs == "ext4" and not schreiben:
+        o.append("noload")                       # nur lesend: auch kein offenes Journal einspielen (nichts schreiben)
     return ",".join(o)
 
 
@@ -142,7 +151,9 @@ def befehl(args, zeit=60):
 
 def punkt_anlegen(uuid):
     """/media/signagecast/<UUID> als echter Ordner von root – nie durch einen Link."""
-    for p, modus in ((os.path.dirname(WURZEL), 0o755), (WURZEL, 0o755), (os.path.join(WURZEL, uuid), 0o755)):
+    # der Punkt selbst 700: ausgehängt sieht der Dienst „keine Rechte“, nie einen leeren Ordner (eingebunden gelten die
+    # Rechte des Datenträgers)
+    for p, modus in ((os.path.dirname(WURZEL), 0o755), (WURZEL, 0o755), (os.path.join(WURZEL, uuid), 0o700)):
         try:
             os.mkdir(p, modus)
         except FileExistsError:
@@ -174,24 +185,24 @@ def ext4_ordner(punkt, kennung):
 
 def durchgang(wunsch, gefunden, drin, kennung, ausfuehren=befehl):
     """Einbinden/Aushängen -> {uuid: fehler} (leer = alles in Ordnung)."""
-    fehler = {}
-    for uuid, z in drin.items():
+    fehler, drin = {}, dict(drin)
+    for uuid, z in list(drin.items()):
         weg = uuid not in wunsch or uuid not in gefunden or gefunden[uuid].get("doppelt")
+        punkt = os.path.join(WURZEL, uuid)
         if weg:
-            ausfuehren(["umount", "-l", os.path.join(WURZEL, uuid)])
+            ausfuehren(["umount", "-l", punkt])        # lazy: ein abgezogener Datenträger antwortet nicht mehr
             try:
-                os.rmdir(os.path.join(WURZEL, uuid))
+                os.rmdir(punkt)
             except OSError:
                 pass
-        elif z["ro"] == wunsch[uuid]:                  # Schreibrecht geändert: neu einhängen
-            code, text = ausfuehren(["mount", "-o", "remount," + ("rw" if wunsch[uuid] else "ro"), os.path.join(WURZEL, uuid)])
+        elif z["ro"] == wunsch[uuid]:
+            # Schreibrecht geändert: aushängen und neu einbinden (ext4 nur lesend ohne Journal lässt sich nicht
+            # einfach auf rw umstellen); gelingt das Aushängen nicht (in Benutzung), bleibt es, wie es ist
+            code, text = ausfuehren(["umount", punkt])
             if code:
-                fehler[uuid] = text or "remount"
-            elif wunsch[uuid] and gefunden[uuid]["fs"] == "ext4":      # jetzt mit Schreibrecht: Ordner für den Dienst
-                try:
-                    ext4_ordner(os.path.join(WURZEL, uuid), kennung)
-                except OSError as f:
-                    fehler[uuid] = sauber(f, 200)
+                fehler[uuid] = text or "umount"
+            else:
+                drin.pop(uuid)
     for uuid, schreiben in wunsch.items():
         g = gefunden.get(uuid)
         if not g:
@@ -207,6 +218,12 @@ def durchgang(wunsch, gefunden, drin, kennung, ausfuehren=befehl):
             fehler[uuid] = sauber(f, 200)
             continue
         code, text = ausfuehren(["mount", "-t", ARTEN[g["fs"]], "-o", optionen(g["fs"], schreiben, kennung), g["geraet"], punkt])
+        if not code:
+            # gegenprüfen: Hat zwischen Suche und Einbinden ein anderer Datenträger diesen Gerätenamen bekommen?
+            c2, echt = ausfuehren(["findmnt", "-n", "-o", "UUID", "--mountpoint", punkt])
+            if c2 or echt.strip().lower() != uuid.lower():
+                ausfuehren(["umount", "-l", punkt])
+                code, text = 1, "anderer Datenträger"
         if code:
             fehler[uuid] = text or "mount"
             try:
@@ -222,7 +239,7 @@ def durchgang(wunsch, gefunden, drin, kennung, ausfuehren=befehl):
     return fehler
 
 
-def zustand_schreiben(gefunden, drin, fehler, wunsch):
+def zustand_schreiben(gefunden, drin, fehler, wunsch, n=0):
     os.makedirs(ZUSTAND_ORDNER, mode=0o755, exist_ok=True)
     geraete = []
     for uuid, g in sorted(gefunden.items()):
@@ -235,7 +252,7 @@ def zustand_schreiben(gefunden, drin, fehler, wunsch):
                             "schreiben": False, "fehler": fehler[uuid]})
     tmp = os.path.join(ZUSTAND_ORDNER, ".zustand.neu")
     with open(tmp, "w") as f:
-        json.dump({"zeit": int(time.time()), "geraete": geraete}, f)
+        json.dump({"zeit": int(time.time()), "n": n, "geraete": geraete}, f)
     os.chmod(tmp, 0o644)
     os.replace(tmp, os.path.join(ZUSTAND_ORDNER, "zustand.json"))
 
@@ -244,9 +261,19 @@ def lsblk():
     try:
         r = subprocess.run(["lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,TRAN,UUID,FSTYPE,LABEL,SIZE,MODEL,MOUNTPOINTS"],
                            capture_output=True, text=True, timeout=30)
-        return json.loads(r.stdout) if r.returncode == 0 else {}
+        d = json.loads(r.stdout) if r.returncode == 0 else None
+        return d if isinstance(d, dict) and isinstance(d.get("blockdevices"), list) else None
     except (OSError, ValueError, subprocess.TimeoutExpired):
-        return {}
+        return None                              # Fehler ist nicht „nichts angeschlossen“: dann nichts aushängen
+
+
+def ruhig(wunsch, n):
+    """Nichts zu tun (Timer, udev ohne USB-Speicherort): keine Wunschliste, nichts eingebunden, keine neue Anfrage."""
+    try:
+        alt = json.load(open(os.path.join(ZUSTAND_ORDNER, "zustand.json"))).get("n")
+    except (OSError, ValueError, AttributeError):
+        alt = None
+    return not wunsch and not eingehaengt() and alt == n
 
 
 def main():
@@ -256,16 +283,21 @@ def main():
         kennung = dienst_kennung()
         vorher = None
         for _ in range(3):                             # fiel ein Ereignis in den Durchgang: noch einmal
-            wunsch = wunschliste(besitzer=kennung[0] if kennung else None)
+            wunsch, n = wunschliste(besitzer=kennung[0] if kennung else None, mit_nummer=True)
+            if vorher is None and ruhig(wunsch, n):
+                return 0
             subprocess.run(["udevadm", "settle", "-t", "10"], capture_output=True)
-            gefunden = suchen(lsblk())
+            roh = lsblk()
+            if roh is None:
+                print("USB: lsblk ohne Ergebnis – diesmal nichts geändert", flush=True)
+                return 1
+            gefunden = suchen(roh)
             stand = (wunsch, sorted(gefunden))
             if stand == vorher:
                 break
             vorher = stand
-            drin = eingehaengt()
-            fehler = durchgang(wunsch, gefunden, drin, kennung)
-            zustand_schreiben(gefunden, eingehaengt(), fehler, wunsch)
+            fehler = durchgang(wunsch, gefunden, eingehaengt(), kennung)
+            zustand_schreiben(gefunden, eingehaengt(), fehler, wunsch, n)
             for uuid, f in fehler.items():
                 print(f"USB {uuid}: {f}", flush=True)
     return 0

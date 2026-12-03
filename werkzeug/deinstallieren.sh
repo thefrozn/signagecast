@@ -61,6 +61,7 @@ rm -f /etc/systemd/system/signagecast.service /etc/systemd/system/signagecast-me
       /etc/systemd/system/signagecast-usb.service /etc/systemd/system/signagecast-usb.path /etc/systemd/system/signagecast-usb.timer \
       /etc/udev/rules.d/90-signagecast-usb.rules
 rmdir /etc/systemd/system/seatd.service.d 2>/dev/null || true
+udevadm control --reload >/dev/null 2>&1 || true
 systemctl daemon-reload
 
 echo "== Programm"

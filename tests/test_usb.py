@@ -26,6 +26,18 @@ FAT = "1A2B-3C4D"
 EXT = "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
 
 
+def echt(befehle):
+    """Statt mount/umount/findmnt: merkt sich die Befehle; findmnt meldet die UUID, die zum Einhängepunkt gehört."""
+    def f(a):
+        befehle.append(a)
+        return (0, os.path.basename(a[-1])) if a[0] == "findmnt" else (0, "")
+    return f
+
+
+def ohne_findmnt(befehle):
+    return [b for b in befehle if b[0] != "findmnt"]
+
+
 def lsblk(*platten):
     return {"blockdevices": list(platten)}
 
@@ -68,7 +80,7 @@ class Helfer(unittest.TestCase):
         g = UW.suchen(lsblk(platte("sdc", kinder=[teil("sdc1", FAT)]), platte("sdd", kinder=[teil("sdd1", FAT)])))
         self.assertTrue(g[FAT]["doppelt"])
         befehle = []
-        f = UW.durchgang({FAT: True}, g, {}, (1000, 1000), lambda a: befehle.append(a) or (0, ""))
+        f = UW.durchgang({FAT: True}, g, {}, (1000, 1000), echt(befehle))
         self.assertEqual(f, {FAT: "doppelt"})
         self.assertEqual(befehle, [])
 
@@ -85,32 +97,84 @@ class Helfer(unittest.TestCase):
     def test_durchgang_einbinden_aushaengen_umstellen(self):
         g = UW.suchen(lsblk(platte("sdc", kinder=[teil("sdc1", FAT)]), platte("sdd", kinder=[teil("sdd1", EXT, "ext4")])))
         befehle = []
-        f = UW.durchgang({FAT: False}, g, {}, (1000, 1000), lambda a: befehle.append(a) or (0, ""))
+        f = UW.durchgang({FAT: False}, g, {}, (1000, 1000), echt(befehle))
         self.assertEqual(f, {})
-        self.assertEqual(len(befehle), 1)                                  # nur der gewünschte, nicht der zweite Stick
+        self.assertEqual(len(ohne_findmnt(befehle)), 1)                    # nur der gewünschte, nicht der zweite Stick
         self.assertEqual(befehle[0][:3], ["mount", "-t", "vfat"])
         self.assertEqual(befehle[0][-2:], ["/dev/sdc1", os.path.join(UW.WURZEL, FAT)])
         self.assertIn("ro", befehle[0][4].split(","))
         self.assertTrue(os.path.isdir(os.path.join(UW.WURZEL, FAT)))
-        befehle.clear()                                                    # jetzt mit Schreibrecht: neu einhängen
-        UW.durchgang({FAT: True}, g, {FAT: {"ro": True}}, (1000, 1000), lambda a: befehle.append(a) or (0, ""))
-        self.assertEqual(befehle, [["mount", "-o", "remount,rw", os.path.join(UW.WURZEL, FAT)]])
+        self.assertEqual(os.stat(os.path.join(UW.WURZEL, FAT)).st_mode & 0o777, 0o700)   # ausgehängt: keine Rechte, nie „leer“
+        befehle.clear()                                                    # jetzt mit Schreibrecht: aus- und neu einhängen
+        UW.durchgang({FAT: True}, g, {FAT: {"ro": True}}, (1000, 1000), echt(befehle))
+        b = ohne_findmnt(befehle)
+        self.assertEqual(b[0], ["umount", os.path.join(UW.WURZEL, FAT)])
+        self.assertEqual(b[1][:3], ["mount", "-t", "vfat"])
+        self.assertIn("rw", b[1][4].split(","))
         befehle.clear()                                                    # abgezogen: aushängen (lazy), Ordner weg
-        UW.durchgang({FAT: True}, {}, {FAT: {"ro": False}}, (1000, 1000), lambda a: befehle.append(a) or (0, ""))
+        UW.durchgang({FAT: True}, {}, {FAT: {"ro": False}}, (1000, 1000), echt(befehle))
         self.assertEqual(befehle, [["umount", "-l", os.path.join(UW.WURZEL, FAT)]])
         self.assertFalse(os.path.exists(os.path.join(UW.WURZEL, FAT)))
         befehle.clear()                                                    # nicht mehr gewünscht: aushängen
-        UW.durchgang({}, g, {EXT: {"ro": True}}, (1000, 1000), lambda a: befehle.append(a) or (0, ""))
+        UW.durchgang({}, g, {EXT: {"ro": True}}, (1000, 1000), echt(befehle))
         self.assertEqual(befehle[0][:2], ["umount", "-l"])
 
     def test_ext4_umstellen_auf_schreiben_legt_ordner_an(self):
         g = UW.suchen(lsblk(platte("sdd", kinder=[teil("sdd1", EXT, "ext4")])))
         os.makedirs(os.path.join(UW.WURZEL, EXT))                         # schon nur lesend eingebunden
         befehle = []
-        f = UW.durchgang({EXT: True}, g, {EXT: {"ro": True}}, (os.getuid(), os.getgid()), lambda a: befehle.append(a) or (0, ""))
+        f = UW.durchgang({EXT: True}, g, {EXT: {"ro": True}}, (os.getuid(), os.getgid()), echt(befehle))
         self.assertEqual(f, {})
-        self.assertEqual(befehle, [["mount", "-o", "remount,rw", os.path.join(UW.WURZEL, EXT)]])
+        self.assertEqual(ohne_findmnt(befehle)[0], ["umount", os.path.join(UW.WURZEL, EXT)])
+        self.assertNotIn("noload", ohne_findmnt(befehle)[1][4].split(","))
         self.assertTrue(os.path.isdir(os.path.join(UW.WURZEL, EXT, "SignageCast")))
+
+    def test_umstellen_in_benutzung_bleibt(self):
+        g = UW.suchen(lsblk(platte("sdc", kinder=[teil("sdc1", FAT)])))
+        os.makedirs(os.path.join(UW.WURZEL, FAT))
+        befehle = []
+        f = UW.durchgang({FAT: True}, g, {FAT: {"ro": True}}, (1000, 1000),
+                         lambda a: befehle.append(a) or ((32, "target is busy") if a[0] == "umount" else (0, "")))
+        self.assertEqual(f, {FAT: "target is busy"})
+        self.assertEqual([b[0] for b in befehle], ["umount"])             # kein zweites Einhängen darüber
+
+    def test_anderer_datentraeger_unter_dem_geraetenamen(self):
+        g = UW.suchen(lsblk(platte("sdc", kinder=[teil("sdc1", FAT)])))
+        befehle = []
+        f = UW.durchgang({FAT: True}, g, {}, (1000, 1000),
+                         lambda a: befehle.append(a) or ((0, "9999-9999") if a[0] == "findmnt" else (0, "")))
+        self.assertEqual(f, {FAT: "anderer Datenträger"})
+        self.assertEqual(befehle[-1], ["umount", "-l", os.path.join(UW.WURZEL, FAT)])
+        self.assertFalse(os.path.exists(os.path.join(UW.WURZEL, FAT)))
+
+    def test_ext4_nur_lesend_ohne_journal(self):
+        self.assertIn("noload", UW.optionen("ext4", False, None).split(","))
+        self.assertNotIn("noload", UW.optionen("vfat", False, (1, 1)).split(","))
+
+    def test_lsblk_fehler_haengt_nichts_aus(self):
+        z = os.path.join(self.t.name, "run")
+        with mock.patch.object(UW, "ZUSTAND_ORDNER", z), mock.patch.object(UW, "lsblk", return_value=None), \
+                mock.patch.object(UW, "wunschliste", return_value=({FAT: True}, 5)), mock.patch.object(UW, "durchgang") as d, \
+                mock.patch.object(UW.subprocess, "run"):
+            self.assertEqual(UW.main(), 1)
+        d.assert_not_called()
+        self.assertFalse(os.path.exists(os.path.join(z, "zustand.json")))
+
+    def test_ruhig_ohne_usb_speicherort(self):
+        z = os.path.join(self.t.name, "run")
+        os.makedirs(z)
+        with open(os.path.join(z, "zustand.json"), "w") as f:
+            json.dump({"zeit": 1, "n": 7, "geraete": []}, f)
+        with mock.patch.object(UW, "ZUSTAND_ORDNER", z), mock.patch.object(UW, "lsblk") as l, \
+                mock.patch.object(UW, "wunschliste", return_value=({}, 7)), mock.patch.object(UW, "eingehaengt", return_value={}):
+            self.assertEqual(UW.main(), 0)
+        l.assert_not_called()                                              # Timer ohne USB-Speicherort: kein lsblk
+        with mock.patch.object(UW, "ZUSTAND_ORDNER", z), mock.patch.object(UW, "lsblk", return_value=lsblk()) as l, \
+                mock.patch.object(UW, "wunschliste", return_value=({}, 8)), mock.patch.object(UW, "eingehaengt", return_value={}), \
+                mock.patch.object(UW.subprocess, "run"):
+            UW.main()                                                      # „Neu suchen“ (neue Nummer): sucht
+        l.assert_called()
+        self.assertEqual(json.load(open(os.path.join(z, "zustand.json")))["n"], 8)
 
     def test_fehler_beim_einbinden(self):
         g = UW.suchen(lsblk(platte("sdc", kinder=[teil("sdc1", FAT)])))
@@ -123,7 +187,7 @@ class Helfer(unittest.TestCase):
         os.symlink("/etc", os.path.join(UW.WURZEL, FAT))
         g = UW.suchen(lsblk(platte("sdc", kinder=[teil("sdc1", FAT)])))
         befehle = []
-        f = UW.durchgang({FAT: True}, g, {}, (1000, 1000), lambda a: befehle.append(a) or (0, ""))
+        f = UW.durchgang({FAT: True}, g, {}, (1000, 1000), echt(befehle))
         self.assertIn(FAT, f)
         self.assertEqual(befehle, [])
 
@@ -145,6 +209,7 @@ class Helfer(unittest.TestCase):
             json.dump({"orte": [{"uuid": FAT, "schreiben": True}, {"uuid": EXT, "schreiben": "ja"}, {"uuid": "../../etc"},
                                 {"uuid": "1A2B-3C4D; rm -rf /"}]}, f)
         self.assertEqual(UW.wunschliste(a), {FAT: True, EXT: False})       # nur echte UUIDs, schreiben nur bei true
+        self.assertEqual(UW.wunschliste(a, mit_nummer=True)[1], 0)
         os.rename(a, a + ".echt")
         os.symlink(a + ".echt", a)                                         # Link: abgelehnt
         self.assertEqual(UW.wunschliste(a), {})
@@ -248,6 +313,59 @@ class Speicherort(unittest.TestCase):
         USBS.auftrag(self.orte.orte, suchen=True)                          # „Neu suchen“: immer schreiben
         self.assertNotEqual(os.stat(USBS.AUFTRAG).st_mtime_ns, 1)
         self.assertTrue(vorher)
+
+    def test_uuid_schreibweise_und_kein_ordner_unter_media_signagecast(self):
+        open(self.marke, "w").close()
+        self.angeschlossen(FAT)
+        self.orte.speichern([{"art": "usb", "adresse": FAT.lower()}])     # über API/MCP klein geschrieben
+        self.assertEqual(self.orte.orte[0]["adresse"], FAT)
+        with self.assertRaises(Meldung) as f:
+            self.orte.speichern([{"art": "usb", "adresse": FAT}, {"art": "usb", "adresse": FAT.lower()}])
+        self.assertEqual(f.exception.code, "so_usb_doppelt")
+        alt = SO.LOKAL_WURZELN
+        SO.LOKAL_WURZELN = (os.path.dirname(self.wurzel),)
+        try:
+            for p in (self.wurzel, os.path.join(self.wurzel, FAT)):       # so ginge die Prüfung „eingebunden“ verloren
+                with self.assertRaises(Meldung) as f:
+                    self.orte.speichern([{"art": "lokal", "adresse": p}])
+                self.assertEqual(f.exception.code, "so_lokal_usb")
+        finally:
+            SO.LOKAL_WURZELN = alt
+
+    def test_ausgehaengt_waehrend_des_lesens(self):
+        open(self.marke, "w").close()
+        self.angeschlossen(FAT)
+        self.orte.speichern([{"id": "stick", "art": "usb", "adresse": FAT}])
+        self.drin.add(FAT)
+        z = SO.USB(self.orte.ort("stick"))                                 # Zugang angelegt, solange eingebunden
+        self.drin.discard(FAT)                                             # dann ausgehängt (Helfer, umount -l)
+        with self.assertRaises(Meldung) as f:
+            z.liste("")
+        self.assertEqual(f.exception.code, "so_usb_fehlt")
+        alt = Lokal_liste = SO.Lokal.liste
+        try:
+            def liste_und_weg(selbst, rel):                                # mitten im Lesen ausgehängt
+                aus = alt(selbst, rel)
+                self.drin.discard(FAT)
+                return aus
+            self.drin.add(FAT)
+            SO.Lokal.liste = liste_und_weg
+            with self.assertRaises(Meldung) as f:
+                SO.USB(self.orte.ort("stick")).liste("")
+            self.assertEqual(f.exception.code, "so_usb_fehlt")
+        finally:
+            SO.Lokal.liste = Lokal_liste
+
+    def test_warten_auf_die_eigene_anfrage(self):
+        open(self.marke, "w").close()
+        with open(self.zustand, "w") as f:
+            json.dump({"zeit": 2 ** 40, "n": 1, "geraete": []}, f)           # neuer Zeitstempel, aber andere Anfrage
+        self.assertFalse(USBS.warten(2, sekunden=0.3))
+        n = USBS.auftrag([], suchen=True)
+        self.assertEqual(json.load(open(USBS.AUFTRAG))["n"], n)
+        with open(self.zustand, "w") as f:
+            json.dump({"zeit": 1, "n": n, "geraete": []}, f)
+        self.assertTrue(USBS.warten(n, sekunden=0.3))
 
     def test_abgezogen_nichts_lesen_nichts_schreiben(self):
         open(self.marke, "w").close()

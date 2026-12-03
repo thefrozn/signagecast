@@ -8,7 +8,8 @@
   - Mounted by a root helper with fixed steps (`werkzeug/usb.py`, `signagecast-usb.service/.path/.timer`, udev rule)
     by UUID under `/media/signagecast/<UUID>` with `nosuid,nodev,noexec,nosymfollow`; **read-only** unless *Allow
     writing* is ticked. Never the system disk (also when starting from a USB SSD), never two drives with the same UUID.
-    ext4 with writing: a folder `SignageCast` is created for the service.
+    ext4 with writing: a folder `SignageCast` is created for the service; ext4 read-only does not even replay its
+    journal. The service checks “really mounted” on every access, also in the middle of a sync.
   - **Media** like SMB/WebDAV: the server takes copies (file dialogs, linked playlists, data sources).
   - **Backup target:** in *Settings › System › Backup* (daily or weekly, time, number kept) – **no longer experimental**
     for a USB drive.

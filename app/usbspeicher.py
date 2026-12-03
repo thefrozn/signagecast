@@ -14,7 +14,6 @@ MARKE = os.environ.get("SC_USB_MARKE", "/etc/systemd/system/signagecast-usb.serv
 AUFTRAG = os.path.join(os.environ.get("SC_DATEN", "/var/lib/signagecast"), "usb-auftrag.json")
 UUID = re.compile(r"[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9A-Fa-f]{16}")
 MAX_ZUSTAND = 256 * 1024
-_zaehler = [0]
 
 
 def moeglich():
@@ -23,6 +22,12 @@ def moeglich():
 
 def pfad(uuid):
     return os.path.join(WURZEL, uuid)
+
+
+def normal(uuid):
+    """UUID so geschrieben, wie lsblk sie meldet: ext4 klein, FAT/exFAT/NTFS groß."""
+    uuid = str(uuid or "").strip()
+    return uuid.lower() if len(uuid) == 36 else uuid.upper()
 
 
 def eingebunden(uuid):
@@ -35,9 +40,9 @@ def zustand():
         with open(ZUSTAND, "rb") as f:
             d = json.loads(f.read(MAX_ZUSTAND))
         geraete = [g for g in d.get("geraete") or [] if isinstance(g, dict) and UUID.fullmatch(str(g.get("uuid") or ""))]
-        return {"zeit": int(d.get("zeit") or 0), "geraete": geraete}
+        return {"zeit": int(d.get("zeit") or 0), "n": d.get("n"), "geraete": geraete}
     except (OSError, ValueError, AttributeError, TypeError):
-        return {"zeit": 0, "geraete": []}
+        return {"zeit": 0, "n": None, "geraete": []}
 
 
 def geraet(uuid):
@@ -49,8 +54,6 @@ def auftrag(orte, suchen=False):
     (die Path-Unit reagiert auf jedes Schreiben)."""
     if not moeglich():
         return False
-    if suchen:
-        _zaehler[0] += 1
     liste = [{"uuid": o["adresse"], "schreiben": bool(o["schreiben"])} for o in orte if o["art"] == "usb"]
     if not suchen:
         try:
@@ -59,15 +62,16 @@ def auftrag(orte, suchen=False):
                     return True                  # unverändert – den Helfer nicht unnötig starten
         except (OSError, ValueError, AttributeError):
             pass
-    JD.schreiben(AUFTRAG, {"orte": liste, "n": _zaehler[0], "zeit": int(time.time())}, 0o600)
-    return True
+    n = time.time_ns() // 1000                   # Nummer der Anfrage – der Helfer nennt sie im Zustand (warten)
+    JD.schreiben(AUFTRAG, {"orte": liste, "n": n}, 0o600)
+    return n
 
 
-def warten(seit, sekunden=8):
-    """Nach einem Auftrag kurz auf den neuen Zustand des Helfers warten (für die Antwort an die Verwaltung)."""
+def warten(n, sekunden=8):
+    """Nach einem Auftrag kurz auf den Zustand warten, den der Helfer genau für diese Anfrage (n) geschrieben hat."""
     ende = time.time() + sekunden
     while time.time() < ende:
-        if zustand()["zeit"] >= seit:
+        if zustand().get("n") == n:
             return True
         time.sleep(0.25)
     return False

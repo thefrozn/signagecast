@@ -86,8 +86,10 @@ wish list (UUID and “writing allowed”) to `/var/lib/signagecast/usb-auftrag.
 (`werkzeug/usb.py`) reads it without following links (plain file, one link, at most 16 KB, every UUID in a fixed form),
 considers only disks on the USB bus that hold nothing mounted elsewhere (never the system disk, also when starting from a
 USB SSD), only vfat/exfat/ntfs/ext4 with an explicit type, never two drives with the same UUID, and mounts them under
-`/media/signagecast/<UUID>` (root-owned folders, no link) with `nosuid,nodev,noexec,nosymfollow` – read-only unless
-writing is allowed. Labels and models coming from the drive are shortened and stripped of control characters.
+`/media/signagecast/<UUID>` (root-owned folders, no link; the mount point itself 700, so an unmounted drive is never
+an empty folder to the service) with `nosuid,nodev,noexec,nosymfollow` – read-only unless writing is allowed (ext4
+read-only also with `noload`: not even its journal is replayed). After mounting it checks the UUID again (`findmnt`)
+and unmounts if another drive got the device name in between; if `lsblk` fails, nothing is unmounted. Labels and models coming from the drive are shortened and stripped of control characters.
 Mounting a file system means the kernel parses data from the drive; this is the same exposure as any desktop
 automount and needs physical access to plug the drive in – SignageCast only mounts drives an admin added. Access goes
 through the existing storage location checks (relative paths, no escape) and only while the drive is really mounted.
@@ -116,8 +118,9 @@ bis zur Änderung am HDMI; Systempartitionen schreibgeschützt; Einrichtungsseit
 **USB-Datenträger (seit 0.87):** Die Verwaltung bindet nichts selbst ein, sie schreibt nur eine Wunschliste (UUID,
 Schreiben ja/nein). Ein root-Helfer mit festem Ablauf liest sie ohne Link-Verfolgung, nimmt nur Platten am USB ohne
 Systemteile (nie die Systemplatte, auch nicht beim Start von USB-SSD), nur vfat/exfat/ntfs/ext4 mit festem Typ, nie
-zwei mit gleicher UUID, und bindet unter `/media/signagecast/<UUID>` mit `nosuid,nodev,noexec,nosymfollow` ein, ohne
-Schreibrecht nur lesend. Zugriff nur, solange der Datenträger wirklich eingebunden ist.
+zwei mit gleicher UUID, und bindet unter `/media/signagecast/<UUID>` (Punkt 700) mit
+`nosuid,nodev,noexec,nosymfollow` ein, ohne Schreibrecht nur lesend (ext4 dann ohne Journal); danach prüft er die UUID
+noch einmal. Zugriff nur, solange der Datenträger wirklich eingebunden ist.
 
 **Unterstützte Versionen:** nur die **neueste Version**. Aktualisieren unter *Einstellungen › System › Updates* (ein Klick
 oder automatisch).

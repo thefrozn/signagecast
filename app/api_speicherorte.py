@@ -180,9 +180,7 @@ class SpeicherorteRouten:
         # seit 0.87: angeschlossene USB-Datenträger neu suchen lassen (der Helfer läuft als root, hier nur der Auftrag)
         if not USBS.moeglich():
             raise M.Meldung("so_usb_nicht")
-        seit = int(time.time())
-        USBS.auftrag(ORTE.orte, suchen=True)
-        USBS.warten(seit)
+        USBS.warten(USBS.auftrag(ORTE.orte, suchen=True))
         return {"usb": usb_lage(), "orte": ORTE.aussen()}
 
     def post_speicherorte_pruefen(self, p, d):

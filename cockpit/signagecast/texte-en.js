@@ -581,7 +581,7 @@ Object.assign(TEXTE, {
       so_ordner_typ: "Please choose a folder", so_abgleich_viele: "The folder holds more than {n} matching files – only the first {n} were taken",
       so_usb_fehlt: "The USB drive is not connected – nothing was deleted, media keep playing", so_usb_uuid: "Invalid ID of the USB drive",
       so_usb_nicht: "USB drives are only available on an installation directly on the computer (ISO, compact image) – in LXC and Docker mount the drive on the host and pass it through as a folder on the server",
-      so_usb_doppelt: "This USB drive is already added",
+      so_usb_doppelt: "This USB drive is already added", so_lokal_usb: "Folders below /media/signagecast: please add them as type “USB drive”",
       q_speicherort: "{id}: Please choose a file from a storage location",
       l_galerie: "invalid playlist", l_imp_galerie: "Playlist {w} does not exist here – choose a playlist in the editor",
       pdf_art: "Not a PDF file", pdf_werkzeug: "pdftoppm missing (package poppler-utils) – please update SignageCast",

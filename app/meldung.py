@@ -324,6 +324,7 @@ DE = {
     "so_usb_uuid": "Ungültige Kennung des USB-Datenträgers",
     "so_usb_nicht": "USB-Datenträger gibt es nur bei einer Installation direkt auf dem Rechner (ISO, Kompakt-Image) – in LXC und Docker den Datenträger auf dem Host einbinden und als Ordner auf dem Server durchreichen",
     "so_usb_doppelt": "Dieser USB-Datenträger ist schon eingetragen",
+    "so_lokal_usb": "Ordner unter /media/signagecast bitte als Art „USB-Datenträger“ eintragen",
     "l_galerie": "ungültiger Galerie-Ordner",
     "l_imp_galerie": "Galerie-Ordner {w} gibt es hier nicht – im Editor einen Ordner wählen",
 }

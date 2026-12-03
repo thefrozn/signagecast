@@ -49,11 +49,18 @@ def _unter_wurzel(echt):
     return any(echt.startswith(w + "/") for w in LOKAL_WURZELN)
 
 
+def _usb_bereich(p):
+    w = os.path.realpath(USBS.WURZEL)
+    return p == w or p.startswith(w + "/") or p == USBS.WURZEL or p.startswith(USBS.WURZEL + "/")
+
+
 class Lokal:
     def __init__(self, k):
         self.wurzel = os.path.realpath(k["adresse"])
         if not _unter_wurzel(self.wurzel):     # auch, wenn der Ordner später durch einen Link ersetzt wurde
             raise Meldung("so_lokal", wurzeln=", ".join(LOKAL_WURZELN))
+        if _usb_bereich(self.wurzel):
+            raise Meldung("so_lokal_usb")
 
     def _voll(self, rel):
         p = os.path.realpath(os.path.join(self.wurzel, rel_pfad(rel)))
@@ -128,6 +135,19 @@ class USB(Lokal):
         if not USBS.eingebunden(k["adresse"]):
             raise Meldung("so_usb_fehlt")
         self.wurzel = os.path.realpath(USBS.pfad(k["adresse"]))
+
+    def _da(self):
+        if not os.path.ismount(self.wurzel):
+            raise Meldung("so_usb_fehlt")
+
+    def _voll(self, rel):                      # bei jedem Zugriff: ausgehängt? (auch mitten in einem Abgleich)
+        self._da()
+        return Lokal._voll(self, rel)
+
+    def liste(self, rel):
+        aus = Lokal.liste(self, rel)
+        self._da()                               # während des Lesens ausgehängt: die Liste gilt nicht
+        return aus
 
 
 class _KeinUmleiten(urllib.request.HTTPRedirectHandler):
@@ -453,6 +473,7 @@ class Speicherorte:
                 raise Meldung("so_zugang")
             if k["art"] == "usb":                   # seit 0.87: nur ein angeschlossener (oder schon eingetragener) Datenträger
                 k["benutzer"] = k["passwort"] = ""
+                k["adresse"] = USBS.normal(k["adresse"])
                 if not USBS.moeglich():
                     raise Meldung("so_usb_nicht")
                 if not USBS.UUID.fullmatch(k["adresse"]):
@@ -469,6 +490,8 @@ class Speicherorte:
                 p = os.path.normpath(k["adresse"]) if k["adresse"].startswith("/") else ""
                 if not p or not _unter_wurzel(p) or not _unter_wurzel(os.path.realpath(p)):
                     raise Meldung("so_lokal", wurzeln=", ".join(LOKAL_WURZELN))
+                if _usb_bereich(p) or _usb_bereich(os.path.realpath(p)):
+                    raise Meldung("so_lokal_usb")      # seit 0.87: dort nur als USB-Datenträger (prüft „eingebunden“)
                 k["adresse"] = p
             elif k["art"] == "webdav":
                 u = urllib.parse.urlparse(k["adresse"])
@@ -488,7 +511,10 @@ class Speicherorte:
                 if oid not in ids:
                     self.zustand.pop(oid, None)
             JD.schreiben(self.pfad, {"orte": neu}, 0o600)
-            USBS.auftrag(neu)                    # seit 0.87: Wunschliste für den Helfer (bindet ein bzw. hängt aus)
+            try:
+                USBS.auftrag(neu)                # seit 0.87: Wunschliste für den Helfer (bindet ein bzw. hängt aus)
+            except OSError as ex:                # gespeichert ist gespeichert – der Helfer prüft ohnehin alle 5 Minuten
+                print("USB-Wunschliste:", ex, flush=True)
 
     # --- Zugriff ---
     def _zugang(self, oid):
