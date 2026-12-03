@@ -23,6 +23,21 @@
 - **Raspberry Pi server guide:** short step-by-step [RASPBERRY-PI.md](docs/install/RASPBERRY-PI.md) (DE/EN), linked from
   both READMEs (quick start and table), INSTALL, the live demo and every release text (“Which file?”).
 - API docs: `GET`/`PATCH /server` (since 0.86) was missing in [API.md](docs/API.md) – added.
+- **Tested:** 1090 automatic tests (33 new): the root helper (only USB disks without system parts, strict wish list
+  without links, fixed mount options, mount point 700, UUID checked again after mounting, no unmounting when `lsblk`
+  fails, a new drive is found without a storage location, each request gets its own state), the storage type “USB”
+  (only connected drives, usable only while really mounted – also in the middle of a sync, nothing in the empty mount
+  point), the gallery sync deletes nothing when unplugged, *To do*, MCP/API. Two independent reviews found two data-loss
+  windows when unplugging during a sync, ext4 write switching and two helper gaps – all fixed, each with a test that
+  fails with the old code. **Release test:** a real USB stick plugged in and out via the QEMU monitor – in the
+  installation ISO VM (ext4: read-only, playlist, then writing with folder `SignageCast` and the automatic backup in
+  it, unplugged: reported, nothing deleted, plugged in again: mounted by itself) and in the Pi emulator on the compact
+  image (FAT: the same plus Media); LXC and Docker offer no USB type; everything from 0.86 again. Measured against
+  0.86.0: direct mode equal (69.4 % / 598 MB vs 69.5 % / 597 MB, 60 fps, no stutter); stream mode about 3 points more
+  CPU in two measurements (97.8 % vs 95.0 % and 89.8 % vs 86.2 %; RAM, 25 fps and no lost frames unchanged) although
+  nothing in the stream chain changed – probably the measuring order (the new version always second); released after
+  the maintainer's decision as marginal. **Not testable without real hardware:** USB on a real Pi and mini PC (exFAT/NTFS
+  only on the real kernel), hot-plugging with real udev timings.
 
 ## v0.86.0 (2026-12-03)
 
