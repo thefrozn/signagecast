@@ -3,6 +3,8 @@ Description=SignageCast – Wunschliste der USB-Datenträger geändert (startet 
 # erst beobachten, wenn /var/lib/signagecast eingebunden ist (Kompakt-Image: Datenpartition, eingehängt vom Start-Dienst)
 DefaultDependencies=no
 After=local-fs.target signagecast-kompakt-start.service
+Conflicts=shutdown.target
+Before=shutdown.target
 
 [Path]
 # Der Datendienst (Benutzer signagecast) schreibt hier nur UUIDs und „schreiben ja/nein“; usb.py prüft jeden Wert.

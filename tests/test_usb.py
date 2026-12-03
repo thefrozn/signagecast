@@ -165,16 +165,40 @@ class Helfer(unittest.TestCase):
         os.makedirs(z)
         with open(os.path.join(z, "zustand.json"), "w") as f:
             json.dump({"zeit": 1, "n": 7, "geraete": []}, f)
-        with mock.patch.object(UW, "ZUSTAND_ORDNER", z), mock.patch.object(UW, "lsblk") as l, \
+        sysb = os.path.join(self.t.name, "sys-block")
+        os.makedirs(os.path.join(sysb, "mmcblk0"))
+        with open(os.path.join(z, "zustand.json"), "w") as f:
+            json.dump({"zeit": 1, "n": 7, "bloecke": ["mmcblk0"], "geraete": []}, f)
+        with mock.patch.object(UW, "ZUSTAND_ORDNER", z), mock.patch.object(UW, "SYS_BLOCK", sysb), mock.patch.object(UW, "lsblk") as l, \
                 mock.patch.object(UW, "wunschliste", return_value=({}, 7)), mock.patch.object(UW, "eingehaengt", return_value={}):
             self.assertEqual(UW.main(), 0)
         l.assert_not_called()                                              # Timer ohne USB-Speicherort: kein lsblk
-        with mock.patch.object(UW, "ZUSTAND_ORDNER", z), mock.patch.object(UW, "lsblk", return_value=lsblk()) as l, \
+        os.makedirs(os.path.join(sysb, "sda"))                             # Stick angesteckt (udev), noch kein Speicherort
+        with mock.patch.object(UW, "ZUSTAND_ORDNER", z), mock.patch.object(UW, "SYS_BLOCK", sysb), \
+                mock.patch.object(UW, "lsblk", return_value=lsblk(platte("sda", kinder=[teil("sda1", FAT)]))) as l, \
+                mock.patch.object(UW, "wunschliste", return_value=({}, 7)), mock.patch.object(UW, "eingehaengt", return_value={}), \
+                mock.patch.object(UW.subprocess, "run"):
+            UW.main()
+        l.assert_called()                                                  # sucht – MCP/API sehen den Stick ohne „Neu suchen“
+        with open(os.path.join(z, "zustand.json")) as f:
+            self.assertEqual([g["uuid"] for g in json.load(f)["geraete"]], [FAT])
+        with mock.patch.object(UW, "ZUSTAND_ORDNER", z), mock.patch.object(UW, "SYS_BLOCK", sysb), mock.patch.object(UW, "lsblk", return_value=lsblk()) as l, \
                 mock.patch.object(UW, "wunschliste", return_value=({}, 8)), mock.patch.object(UW, "eingehaengt", return_value={}), \
                 mock.patch.object(UW.subprocess, "run"):
             UW.main()                                                      # „Neu suchen“ (neue Nummer): sucht
         l.assert_called()
         self.assertEqual(json.load(open(os.path.join(z, "zustand.json")))["n"], 8)
+
+    def test_neue_anfrage_waehrend_eines_durchgangs(self):
+        """„Neu suchen“, während der Helfer schon läuft: Der Zustand nennt am Ende die neue Nummer."""
+        z = os.path.join(self.t.name, "run")
+        nummern = iter([({}, 1), ({}, 2), ({}, 2)])
+        with mock.patch.object(UW, "ZUSTAND_ORDNER", z), mock.patch.object(UW, "lsblk", return_value=lsblk()), \
+                mock.patch.object(UW, "wunschliste", side_effect=lambda **k: next(nummern)), \
+                mock.patch.object(UW, "eingehaengt", return_value={}), mock.patch.object(UW.subprocess, "run"):
+            UW.main()
+        with open(os.path.join(z, "zustand.json")) as f:
+            self.assertEqual(json.load(f)["n"], 2)
 
     def test_fehler_beim_einbinden(self):
         g = UW.suchen(lsblk(platte("sdc", kinder=[teil("sdc1", FAT)])))

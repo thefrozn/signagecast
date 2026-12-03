@@ -26,6 +26,7 @@ GEMEINSAM = "nosuid,nodev,noexec,nosymfollow,noatime"
 MAX_AUFTRAG = 16384
 MAX_ORTE = 20
 EXT4_ORDNER = "SignageCast"
+SYS_BLOCK = os.environ.get("SC_USB_SYS_BLOCK", "/sys/block")
 
 
 def sauber(s, n=64):
@@ -252,7 +253,7 @@ def zustand_schreiben(gefunden, drin, fehler, wunsch, n=0):
                             "schreiben": False, "fehler": fehler[uuid]})
     tmp = os.path.join(ZUSTAND_ORDNER, ".zustand.neu")
     with open(tmp, "w") as f:
-        json.dump({"zeit": int(time.time()), "n": n, "geraete": geraete}, f)
+        json.dump({"zeit": int(time.time()), "n": n, "bloecke": bloecke(), "geraete": geraete}, f)
     os.chmod(tmp, 0o644)
     os.replace(tmp, os.path.join(ZUSTAND_ORDNER, "zustand.json"))
 
@@ -267,13 +268,25 @@ def lsblk():
         return None                              # Fehler ist nicht „nichts angeschlossen“: dann nichts aushängen
 
 
-def ruhig(wunsch, n):
-    """Nichts zu tun (Timer, udev ohne USB-Speicherort): keine Wunschliste, nichts eingebunden, keine neue Anfrage."""
+def bloecke():
+    """Billiger Abdruck der Blockgeräte (/sys/block) – ändert sich, sobald ein Datenträger an- oder abgesteckt wird."""
     try:
-        alt = json.load(open(os.path.join(ZUSTAND_ORDNER, "zustand.json"))).get("n")
-    except (OSError, ValueError, AttributeError):
-        alt = None
-    return not wunsch and not eingehaengt() and alt == n
+        return sorted(os.listdir(SYS_BLOCK))
+    except OSError:
+        return None
+
+
+def ruhig(wunsch, n):
+    """Nichts zu tun (Timer ohne USB-Speicherort): keine Wunschliste, nichts eingebunden, keine neue Anfrage und dieselben
+    Blockgeräte wie beim letzten Zustand – ein neu angesteckter Stick wird so immer gesucht (Verwaltung, MCP, API)."""
+    try:
+        with open(os.path.join(ZUSTAND_ORDNER, "zustand.json")) as f:
+            alt = json.load(f)
+    except (OSError, ValueError):
+        return False
+    b = bloecke()
+    return (not wunsch and not eingehaengt() and isinstance(alt, dict) and alt.get("n") == n
+            and b is not None and alt.get("bloecke") == b)
 
 
 def main():
@@ -292,7 +305,7 @@ def main():
                 print("USB: lsblk ohne Ergebnis – diesmal nichts geändert", flush=True)
                 return 1
             gefunden = suchen(roh)
-            stand = (wunsch, sorted(gefunden))
+            stand = (wunsch, n, sorted(gefunden))         # auch eine neue Anfrage („Neu suchen“) bekommt ihren Zustand
             if stand == vorher:
                 break
             vorher = stand
