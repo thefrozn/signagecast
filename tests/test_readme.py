@@ -73,6 +73,10 @@ def bildgroesse(pfad):
     raise ValueError(f"{pfad}: weder JPG noch WebP")
 
 
+# Im Release-Paket (git archive) fehlen die Doku-Bilder absichtlich (.gitattributes export-ignore) – dann nur Text prüfen
+MIT_BILDERN = os.path.isdir(os.path.join(BASIS, "docs", "img"))
+
+
 class ReadmeRegel(unittest.TestCase):
     def pruefe(self, name):
         s = SPRACHEN[name]
@@ -124,7 +128,7 @@ class ReadmeRegel(unittest.TestCase):
         # 8. Galerie: höchstens 4 Bilder, alle gleiches Format (16:9)
         galerie = re.findall(r'<img src="([^"]+)" alt="([^"]+)"', roh[roh.index("<table"):roh.index("</table>")])
         self.assertTrue(1 <= len(galerie) <= MAX_GALERIE)
-        for pfad, alt in galerie:
+        for pfad, alt in galerie if MIT_BILDERN else []:
             w, h = bildgroesse(os.path.join(BASIS, pfad))
             self.assertAlmostEqual(w / h, 16 / 9, delta=0.02, msg=f"{pfad}: nicht 16:9")
             self.assertTrue(alt.strip())
@@ -146,6 +150,7 @@ class ReadmeRegel(unittest.TestCase):
         self.assertEqual(bilder(en), bilder(de))
         self.assertEqual(len(re.findall(r"^## ", en, flags=re.M)), len(re.findall(r"^## ", de, flags=re.M)))
 
+    @unittest.skipUnless(MIT_BILDERN, "Release-Paket ohne Doku-Bilder")
     def test_hauptbild(self):
         """8.: Hauptbild 16:9, 1600 px breit, JPG/WebP unter 400 KB, Alternativtext; höchstens die letzten vier im Repo."""
         for name in SPRACHEN:
@@ -174,6 +179,8 @@ class ReadmeRegel(unittest.TestCase):
                     continue
                 pfad, _, frag = urllib.parse.unquote(z).partition("#")
                 datei = os.path.normpath(os.path.join(ordner, pfad))
+                if not MIT_BILDERN and re.search(r"\.(jpg|jpeg|png|gif|webp)$", datei):
+                    continue
                 self.assertTrue(os.path.exists(datei), f"{name}: {z} fehlt")
                 if frag and datei.endswith(".md"):
                     self.assertIn(frag, anker(datei), f"{name}: Anker {z}")
