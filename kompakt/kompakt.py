@@ -301,6 +301,23 @@ def neustart(parameter=None):
             pass
 
 
+def p1_passend(platte, kennung, fest):
+    """p1 muss auf die fest eingetragene Seite zeigen (Pi 3 und alte Bootloader starten p1 direkt) – auch nach einem
+    Wiederherstellen oder einer misslungenen Probe, nicht nur nach einer Bestätigung. Sonst auffrischen."""
+    try:
+        with P1(platte, schreiben=False) as p1:
+            cmd = open(os.path.join(p1, "cmdline.txt")).read()
+        if kennung and f"root=PARTUUID={kennung}-0{fest}" in cmd:
+            return
+    except Exception:
+        pass
+    try:
+        log("p1 zeigte nicht auf die feste Seite", seite(fest), "– aufgefrischt")
+        p1_auffrischen(platte, kennung, fest)
+    except Exception as f:
+        log("p1 nicht aufgefrischt:", f)
+
+
 # ---------- Modell ----------
 def modell():
     try:
@@ -523,7 +540,7 @@ def start():
         meldung_zu_klein(grund)
         log("zu klein:", grund)
         return
-    platte, nr, _ = karte()
+    platte, nr, kennung = karte()
     datenpartition(platte)
     sy = System()
     uhr_vorstellen(sy)
@@ -533,11 +550,11 @@ def start():
     hostname_setzen(name if HOSTNAME.fullmatch(name) else "signagecast")
     shadow_einspielen(sy)
     nm_einbinden(sy)
-    ab_auswerten(sy, platte, nr)
+    ab_auswerten(sy, platte, nr, kennung)
     startpasswort(sy)
 
 
-def ab_auswerten(sy, platte, nr):
+def ab_auswerten(sy, platte, nr, kennung=""):
     ab = sy.json("ab.json")
     phase = ab.get("phase")
     if phase in ("probe", "zurueck_angefordert") and nr == ab.get("von"):
@@ -556,6 +573,8 @@ def ab_auswerten(sy, platte, nr):
                        f"Stand vor dem Update wiederhergestellt (Version {v}, Seite {seite(nr)}){hinweis}")
             else:
                 status("zurueck", "zurueck", "zurueck", f"Stand vor dem Update wiederhergestellt (Version {v}, Seite {seite(nr)})")
+            if kennung:
+                p1_passend(platte, kennung, nr)            # p1 (Pi 3, alte Bootloader) wieder auf diese Seite
         except Exception as f:
             ab.update(phase="fehler", fehler=str(f)[:300])
             sy.schreiben("ab.json", json.dumps(ab))
@@ -588,6 +607,8 @@ def ab_auswerten(sy, platte, nr):
                     return
         except Exception as f:
             log("autoboot.txt nicht geprüft:", f)
+        if fest == nr and kennung:
+            p1_passend(platte, kennung, fest)
     # unterbrochenes Update (Stromausfall beim Klonen/Installieren): die alte Seite läuft unverändert
     st = datei_im_datenordner("aktualisierung.json")
     if st.get("phase") == "laeuft":

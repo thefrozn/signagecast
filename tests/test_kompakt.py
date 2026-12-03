@@ -606,6 +606,38 @@ class Pruefung086(unittest.TestCase):
         self.assertIn("PL.STREAMMODUS = lambda: KOMPAKT.streammodus(einst())", open(os.path.join(BASIS, "app", "dienst.py")).read())
 
 
+class P1Seite(unittest.TestCase):
+    """Release-Test 0.86: nach dem Wiederherstellen zeigte p1 noch auf Seite B (inzwischen unbrauchbar) – ein Pi 3 bzw.
+    ein Pi 4 mit altem Bootloader startet p1 direkt und wäre nicht hochgekommen."""
+    def test_p1_folgt_der_festen_seite(self):
+        with tempfile.TemporaryDirectory() as t:
+            open(os.path.join(t, "cmdline.txt"), "w").write("root=PARTUUID=ddcab689-06 rootwait\n")
+
+            class P1Attrappe:
+                def __init__(self, *a, **k):
+                    pass
+
+                def __enter__(self):
+                    return t
+
+                def __exit__(self, *a):
+                    pass
+            with mock.patch.object(KW, "P1", P1Attrappe), mock.patch.object(KW, "p1_auffrischen") as auf:
+                KW.p1_passend("/dev/x", "ddcab689", 6)
+                auf.assert_not_called()                              # passt schon
+                KW.p1_passend("/dev/x", "ddcab689", 5)
+                auf.assert_called_once_with("/dev/x", "ddcab689", 5)
+
+    def test_auch_beim_abgleich_jedes_starts(self):
+        with tempfile.TemporaryDirectory() as t:
+            with mock.patch.multiple(KW, DATEN=t, ROOT_UID=os.getuid()):
+                sy = KW.System()
+                sy.schreiben("ab.json", json.dumps({"phase": "zurueck", "von": 5, "nach": 6}))
+                with mock.patch.object(KW, "autoboot", return_value={"all": 2}), mock.patch.object(KW, "p1_passend") as pp:
+                    KW.ab_auswerten(sy, "/dev/x", 5, "ddcab689")
+                pp.assert_called_once_with("/dev/x", "ddcab689", 5)
+
+
 class Ersetzen(unittest.TestCase):
     """Release-Test 0.86: cmdline.txt der neuen Seite war leer (Datei beim Öffnen zum Schreiben geleert, bevor sie
     gelesen wurde) – die Probe-Seite startete nie."""
