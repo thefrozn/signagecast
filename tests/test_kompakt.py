@@ -438,6 +438,19 @@ class Pruefung086(unittest.TestCase):
         with self.assertRaises(OSError):
             self.SS.lesen(fifo)                                          # keine Pipe (blockierte das Update)
 
+    def test_installieren_laesst_root_ordner_root(self):
+        """Release-Test 0.86: installieren.sh (im chroot der neuen Systempartition) gab mit chown -R auch .staende und
+        .system dem Dienst-Benutzer – danach kein Stand vor dem Update mehr, .system wurde beiseitegelegt."""
+        s = open(os.path.join(BASIS, "installieren.sh"), encoding="utf-8").read()
+        self.assertNotIn("chown -R signagecast:signagecast /etc/signagecast /var/lib/signagecast", s)
+        d = os.path.join(self.t.name, "d")
+        for n in (".staende", ".system", "medien"):
+            os.makedirs(os.path.join(d, n))
+        zeile = next(z for z in s.splitlines() if z.startswith("find /var/lib/signagecast"))
+        befehl = zeile.replace("/var/lib/signagecast", d).replace("-exec chown -R signagecast:signagecast {} +", "-print")
+        aus = subprocess.run(["sh", "-c", befehl], check=True, capture_output=True, text=True).stdout   # wen erfasst find?
+        self.assertEqual({os.path.basename(z) for z in aus.split()}, {"medien"})
+
     def test_installieren_schreibt_nie_per_pfad_in_etc_signagecast(self):
         s = open(os.path.join(BASIS, "installieren.sh"), encoding="utf-8").read()
         self.assertNotIn("/etc/signagecast/umgebung 2>/dev/null || true", s)   # auch lesen nur über sicher_schreiben.py

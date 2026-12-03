@@ -101,7 +101,11 @@ if [ "$PORT" != 8888 ] || [ -f /etc/signagecast/umgebung ]; then
   # seit 0.86 über sicher_schreiben.py: der Ordner gehört dem Dienst-Benutzer – nie einem Link dort folgen
   echo "SC_STREAM_PORT=$PORT" | python3 -I "$QUELLE/werkzeug/sicher_schreiben.py" schreiben /etc/signagecast/umgebung 600
 fi
-chown -R signagecast:signagecast /etc/signagecast /var/lib/signagecast
+chown -R signagecast:signagecast /etc/signagecast
+# Datenordner dem Dienst – außer den Ordnern nur für root (Kompakt-Image seit 0.86: .staende = Stände vor dem Update,
+# .system = A/B-Zustand, Passwort-Datei; Docker: .staende). chown -R folgt keinem Link.
+chown signagecast:signagecast /var/lib/signagecast
+find /var/lib/signagecast -mindepth 1 -maxdepth 1 ! -name .staende ! -name .system -exec chown -R signagecast:signagecast {} +
 
 echo "== Programm"
 rm -rf /opt/signagecast.neu && mkdir -p /opt/signagecast.neu
