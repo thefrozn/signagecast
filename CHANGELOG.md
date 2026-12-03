@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.87.0 (2026-12-03)
+
+- **USB drives as storage location** (installation ISO, compact image for the Raspberry Pi, Debian without container):
+  plug in a stick or disk, *Settings › Storage locations › New storage location*, type **USB drive**, pick it from the
+  connected drives (FAT, exFAT, NTFS, ext4) – never a free path.
+  - Mounted by a root helper with fixed steps (`werkzeug/usb.py`, `signagecast-usb.service/.path/.timer`, udev rule)
+    by UUID under `/media/signagecast/<UUID>` with `nosuid,nodev,noexec,nosymfollow`; **read-only** unless *Allow
+    writing* is ticked. Never the system disk (also when starting from a USB SSD), never two drives with the same UUID.
+    ext4 with writing: a folder `SignageCast` is created for the service.
+  - **Media** like SMB/WebDAV: the server takes copies (file dialogs, linked playlists, data sources).
+  - **Backup target:** in *Settings › System › Backup* (daily or weekly, time, number kept) – **no longer experimental**
+    for a USB drive.
+  - **Unplugged:** an entry under *To do*, nothing is deleted (a linked playlist keeps its pictures, the sync reports
+    “not connected”), playback goes on from the copies on the server and the devices' offline copy, backups keep
+    landing on the server. Plugged in again, it is mounted by itself.
+  - Admin, `/api/v1` (`GET`/`POST /speicherorte/usb`, `DELETE /speicherorte/usb/{id}`) and MCP (`list_usb_storage`,
+    `add_usb_storage`, `delete_usb_storage`) with the same rights; USB drives have no credentials.
+  - **LXC and Docker:** no USB type – mount the drive on the host and pass it through as *folder on the server*;
+    [INSTALL](docs/INSTALL.md#usb-drives-since-087) shows how, and why a subfolder must be used there.
+- **Raspberry Pi server guide:** short step-by-step [RASPBERRY-PI.md](docs/install/RASPBERRY-PI.md) (DE/EN), linked from
+  both READMEs (quick start and table), INSTALL, the live demo and every release text (“Which file?”).
+- API docs: `GET`/`PATCH /server` (since 0.86) was missing in [API.md](docs/API.md) – added.
+
 ## v0.86.0 (2026-12-03)
 
 - **Compact image for Raspberry Pi 4 and 5** (`signagecast-kompakt-vX.Y.Z.img.xz`, signed, with checksum and SBOM): one
