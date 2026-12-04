@@ -368,7 +368,7 @@ function seitenpanelZu() {
 // Nach dem Panel: Was dort geändert wurde, auf der Seite zeigen – aber nie über ungespeicherte Eingaben hinweg (dann
 // bleibt die Seite, wie sie ist; der Layout-Editor behält seine Arbeitskopie ohnehin).
 async function seiteAuffrischen() {
-  if (ungespeichert()) return;
+  if (ungespeichert() || LAYOUT_GEAENDERT()) return;
   try { await einstellungenLaden(); } catch (_) { return; }
   const inhalt = $("#inhalt");
   if (SEITEN[aktiv]) SEITEN[aktiv](inhalt).catch(() => {});

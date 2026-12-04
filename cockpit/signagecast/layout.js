@@ -17,6 +17,11 @@ function freieStelle(els, w, h) {
 }
 // Kontrast nach WCAG aus zwei CSS-Farben (rgb/rgba)
 // Warnungen aus dem Layout selbst (auch ohne Vorschau): verdeckt, mehrere Live-Videos
+// seit 0.88 (UI-Regel Punkt 21): Problem der Quelle eines Bausteins (Datenquelle, Playlist) – Warnsymbol mit Sprung zur Ursache
+const elementProblem = (e) => {
+  const o = (e && e.optionen) || {};
+  return (o.quelle && dingProblem("quelle", o.quelle)) || (o.ordner && dingProblem("galerie", o.ordner)) || null;
+};
 function warnGeometrie(l) {
   const B = LB(), w = {}, els = l.elemente, dazu = (id, t) => { (w[id] = w[id] || []).push(t); };
   els.forEach((e, i) => {
@@ -225,7 +230,7 @@ async function layoutSeite(inhalt) {
             ${["morgen", "tag", "abend", "nacht"].map((z) => `<div class="zeile"><label>${esc(L.zeitName[z])}</label><input type="file" data-zeit="${z}" accept="image/jpeg,image/png">
               <span class="leise">${esc(l.hintergrund.bilder_tageszeit[z] || "")}</span>${l.hintergrund.bilder_tageszeit[z] ? `<button class="knopf gefahr" data-weg="${z}">${esc(L.entfernenKurz)}</button>` : ""}</div>`).join("")}</div>
           <div class="eintrag" id="hgGalerie" ${l.hintergrund.art === "galerie" ? "" : "hidden"}>
-            <div class="zeile"><label>${esc(L.galHg)}</label><select id="hgGalOrdner">${galerieOptionen(l.hintergrund.galerie, L.galKeinOrdner)}</select>
+            <div class="zeile"><label>${esc(L.galHg)}</label><select id="hgGalOrdner" name="hgGalOrdner">${galerieOptionen(l.hintergrund.galerie, L.galKeinOrdner)}</select>${oeffnenKnopf("galerie", "hgGalOrdner", "galerie", l.hintergrund.galerie)}
               <label>${esc(L.galHgSek)}</label><input type="number" id="hgGalSek" min="5" max="3600" value="${l.hintergrund.galerie_s || 60}"></div>
             <p class="leise"><a href="#galerie">${esc(L.galOrdnerAnlegen)}</a></p></div>
           <div class="zeile" id="hgFarbZeile" ${l.hintergrund.art === "farbe" ? "" : "hidden"}><label>${esc(L.hgArt.farbe)}</label><input type="color" id="hgFarbe" value="${esc(l.hintergrund.farbe)}"></div>
@@ -398,6 +403,9 @@ async function layoutSeite(inhalt) {
       b.querySelectorAll(".lw-warn").forEach((x) => x.remove());
       const w = WARN[b.dataset.id];
       if (w) b.appendChild(el(`<span class="lw-warn" title="${esc(w.join(" · "))}">⚠</span>`));
+      b.querySelectorAll(".lw-quelle").forEach((x) => x.remove());
+      const p = elementProblem(l.elemente.find((x) => x.id === b.dataset.id));
+      if (p) b.appendChild(el(`<span class="lw-quelle">${warnsymbol(p)}</span>`));
     });
     const ziel = $("#lWarn"); if (!ziel) return;
     const ids = l.elemente.filter((e) => WARN[e.id]).map((e) => e.id);
@@ -838,7 +846,7 @@ async function layoutSeite(inhalt) {
     [...els].reverse().forEach((e) => {
       const i = els.indexOf(e);
       const z = el(`<div class="ebene ${AUSWAHL.has(e.id) ? "gewaehlt" : ""} ${e.sichtbar ? "" : "aus"}">
-        <span class="ebene-name"><b>${esc(L.typ[e.typ] || e.typ)}</b> <span class="leise">${esc(vorschauText(e, L)).slice(0, 28)}</span></span>
+        <span class="ebene-name"><b>${esc(L.typ[e.typ] || e.typ)}</b> <span class="leise">${esc(vorschauText(e, L)).slice(0, 28)}</span>${warnsymbol(elementProblem(e))}</span>
         <button class="knopf klein" data-a="s" title="${esc(L.einAus)}"><i class="mdi ${e.sichtbar ? "mdi-eye" : "mdi-eye-off"}"></i></button>
         <button class="knopf klein" data-a="v" title="${esc(L.nachVorne)}" ${i === els.length - 1 ? "disabled" : ""}><i class="mdi mdi-arrow-up"></i></button>
         <button class="knopf klein" data-a="h" title="${esc(L.nachHinten)}" ${i === 0 ? "disabled" : ""}><i class="mdi mdi-arrow-down"></i></button></div>`);
@@ -916,7 +924,7 @@ async function layoutSeite(inhalt) {
     const hi = (k) => (B.h[k] ? ` <button type="button" class="ihilfe" data-hilfe="${k}" aria-label="${esc(B.hilfe)}" aria-expanded="false" title="${esc(B.hilfe)}">ⓘ</button>` : "");
     const feld = (k) => {
       const w = o[k], lab = esc(e.typ === "galerie" && k === "sekunden" ? L.galSekunden : L.opt[k] || k) + hi(k);
-      if (k === "ordner") return `<div class="zeile"><label>${lab}</label><select name="o_ordner">${galerieOptionen(w, L.galKeinOrdner)}</select></div>
+      if (k === "ordner") return `<div class="zeile"><label>${lab}</label><select name="o_ordner">${galerieOptionen(w, L.galKeinOrdner)}</select>${oeffnenKnopf("galerie", "o_ordner", "galerie", w)}</div>
         <p class="leise"><a href="#galerie">${esc(L.galOrdnerAnlegen)}</a></p>`;
       if (k === "liste") return `<h3>${lab}</h3><div id="raumListe">${(w || []).map((r, i) => `<div class="zeile" data-i="${i}">
           <input type="text" name="rn" value="${esc(r.name)}" placeholder="Name" class="b120"><input type="text" name="re" list="ents" value="${esc(r.entity)}" placeholder="sensor.…">
@@ -950,14 +958,14 @@ async function layoutSeite(inhalt) {
       if (typeof w === "boolean") return `<div class="zeile"><label>${lab}</label>${schalter("o_" + k, w)}</div>`;
       if (k === "quelle") return `<div class="zeile"><label>${lab}</label><select name="o_quelle"><option value="">${esc(L.keineQuelle)}</option>
         ${(E.quellen || []).filter((q) => !QUELL_ARTEN[e.typ] || QUELL_ARTEN[e.typ].includes(q.art) || q.id === w)
-            .map((q) => `<option value="${esc(q.id)}" ${q.id === w ? "selected" : ""}>${esc(q.name)} (${esc(q.id)})</option>`).join("")}</select></div>`;
+            .map((q) => `<option value="${esc(q.id)}" ${q.id === w ? "selected" : ""}>${esc(q.name)} (${esc(q.id)})</option>`).join("")}</select>${oeffnenKnopf("quellen", "o_quelle", "quelle", w)}</div>`;
       if (k === "url") return `<div class="zeile"><label>${lab}</label><input type="text" name="o_url" value="${esc(w ?? "")}" spellcheck="false" class="voll">
         <button class="knopf" type="button" name="urlPruefen">${esc(L.pruefen)}</button><span class="leise" id="urlErg"></span></div>`;
       if (k === "pfad") return `<div class="zeile"><label>${lab}</label><input type="text" name="o_pfad" value="${esc(w ?? "")}" spellcheck="false">
         <button class="knopf" type="button" name="pfadWahl">${esc(L.waehlen)}</button></div><div class="pfadBaum"></div>`;
       if (WAHL[k]) return `<div class="zeile"><label>${lab}</label><select name="o_${k}">${WAHL[k].map((x) => `<option value="${x}" ${x === w ? "selected" : ""}>${esc(L.wahl[x] || x)}</option>`).join("")}</select></div>`;
       if (k === "datei") return `<div class="zeile"><label>${lab}</label><input type="file" name="o_pdfDatei" accept="application/pdf">
-        <span class="leise" name="pdfStand">${esc(w ? "✓ " + w : "")}</span></div>`;
+        <span class="leise" name="pdfStand">${esc(w ? "✓ " + w : "")}</span>${w ? " " + verweis("medien/" + w, T.panel.oeffnen) : ""}</div>`;
       if (k === "ziel") return `<div class="zeile"><label>${lab}</label><input type="datetime-local" name="o_ziel" value="${esc(w || "")}"></div>`;
       if (k === "bild") return `<div class="zeile"><label>${lab}</label><input type="file" name="o_bildDatei" accept="image/png,image/jpeg">
         <span class="leise">${esc(w || "")}</span></div>`;

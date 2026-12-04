@@ -344,6 +344,8 @@ table.orte input[type=text] { width: 100%; min-width: 160px; box-sizing: border-
 .lw-mit { position: absolute; box-sizing: border-box; border: 2px dashed var(--akzent); pointer-events: none; z-index: 900; }
 .lw-lasso { position: absolute; border: 1px solid var(--akzent); background: rgba(0, 102, 204, .12); pointer-events: none; z-index: 950; }
 .lw-warn { position: absolute; top: 2px; right: 4px; font-size: 14px; line-height: 1; color: #ffb300; text-shadow: 0 0 3px #000; pointer-events: auto; cursor: help; }
+.lw-quelle { position: absolute; top: 2px; left: 4px; z-index: 3; }
+.lw-quelle .verweis-warn { font-size: 14px; text-shadow: 0 0 3px #000; }
 .warnliste { margin-top: 6px; } .warnliste summary { cursor: pointer; }
 .warnzeile { display: block; width: 100%; text-align: left; white-space: normal; margin-top: 4px; }
 /* Reiter in den Eigenschaften und Layout-Reiter, Feldhilfe, Zoom (seit 0.59) */
