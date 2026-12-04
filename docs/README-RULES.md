@@ -104,6 +104,8 @@ Room photos
 - Only real photos with a free license (CC0, Unsplash or Pexels license). Collected once under docs/img/raeume/ with
   source and license per photo in docs/img/raeume/LIZENZEN.md. No AI-generated photos.
 - No recognisable people, no third-party brands or logos in the picture.
+- If no free photo of the room with a suitable TV exists, a mockup is allowed: a real room photo with the TV (no brand,
+  in the perspective of the wall) drawn in. Marked as mockup in `LIZENZEN.md`.
 
 Quality check (automatic, all must pass)
 - Brightness: mean luminance above a fixed minimum, no picture mostly dark; saturation above a minimum.

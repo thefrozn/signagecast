@@ -6,9 +6,11 @@ eine `.json` mit den vier Ecken der Bildfläche, den drei Ausschnitten (Variante
 
 | Datei | Raum | Urheber | Lizenz | Quelle |
 |---|---|---|---|---|
-| `wartebereich-1.jpg` | Wartebereich mit Sesselreihen und Wandfernseher, warmes Licht | Quang Nguyen Vinh | Pexels-Lizenz | <https://www.pexels.com/photo/room-with-armchairs-and-tv-15621208/> |
+| `wartezimmer-1.jpg` | helles Arzt-Wartezimmer mit Stuhlreihe – **Mockup:** der markenlose Flachbildschirm ist eingezeichnet (kein freies Wartezimmer-Foto mit großem Fernseher gefunden) | Cristian Rojas | Pexels-Lizenz | <https://www.pexels.com/photo/8459996/> |
 
-Geprüft und verworfen: ein CC0-Wartezimmer von WordPress.org (Broschüre mit zwei Personen, Logo-Kärtchen und
-Telefon-Marke auf dem Schreibtisch – ohne Retusche nicht regelkonform).
+Geprüft und verworfen (2026-12-03/04): CC0-Wartezimmer von WordPress.org (Broschüre mit Personen, Logo-Kärtchen,
+Telefon-Marke), Pexels 15621208 (Hotellobby, Fernseher zu klein), Pexels 5008386 (Weitwinkel streckt den Bildschirm um
+23 %, großes Wandbild daneben), Unsplash 0nPvfWqPc2I (Plakate mit Personen, Lautsprecher-Marke) und gut 40 weitere
+Wartezimmer ohne Fernseher.
 
 Weitere Räume (Empfang, Theke/Imbiss, Wohnzimmer, Hotel-Lobby, Büro) kommen vor dem Release dazu, in dem sie dran sind.

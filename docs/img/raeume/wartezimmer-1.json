@@ -1,0 +1,48 @@
+{
+  "raum": "wartezimmer",
+  "foto": "wartezimmer-1.jpg",
+  "art": "mockup",
+  "_art": "Mockup: echtes Foto eines Wartezimmers (Pexels 8459996), der markenlose Flachbildschirm ist eingezeichnet (Perspektive aus Decken- und Bodenkante der Wand, 65 Zoll, ~1 m über dem Boden) – Nutzer-OK 2026-12-04",
+  "ecken": [
+    [
+      760,
+      265
+    ],
+    [
+      1540,
+      224
+    ],
+    [
+      1540,
+      742
+    ],
+    [
+      760,
+      720
+    ]
+  ],
+  "ausschnitte": {
+    "weit": [
+      150,
+      120,
+      2100,
+      1217
+    ],
+    "mittel": [
+      250,
+      160,
+      2000,
+      1144
+    ],
+    "nah": [
+      400,
+      180,
+      1900,
+      1024
+    ]
+  },
+  "alt": {
+    "de": "Ein Fernseher im Wartezimmer über einer Stuhlreihe zeigt die Praxis-Vorlage mit Logo, Uhrzeit, Datum, Winterbild und Begrüßung",
+    "en": "A TV in a waiting room above a row of chairs shows the practice template with logo, clock, date, winter picture and welcome text"
+  }
+}

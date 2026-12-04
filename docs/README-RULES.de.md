@@ -118,6 +118,8 @@ Raumfotos
   Einmal gesammelt unter docs/img/raeume/ mit Quelle und Lizenz je Foto in
   docs/img/raeume/LIZENZEN.md. Keine KI-generierten Fotos.
 - Keine erkennbaren Personen, keine fremden Marken oder Logos im Bild.
+- Gibt es kein freies Foto des Raums mit passendem Fernseher, ist ein Mockup erlaubt: echtes Raumfoto, der Fernseher
+  (markenlos, in der Perspektive der Wand) eingezeichnet. In `LIZENZEN.md` als Mockup gekennzeichnet.
 
 Qualitätsprüfung (automatisch, alle müssen bestehen)
 - Helligkeit: mittlere Luminanz über einem festen Mindestwert, kein Bild
