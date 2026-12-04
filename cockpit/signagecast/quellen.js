@@ -193,6 +193,7 @@ async function quellenSeite(inhalt) {
   try { await soLaden(); } catch (_) { /* Namen der Speicherorte fehlen dann */ }
   try { QPZ = (await holen("/api/protokoll")).zuletzt || {}; } catch (_) { /* „Letzte Änderung“ fehlt dann */ }
   await quellenLaden();
+  sprungOeffnen($("#qListe"));                          // seit 0.88: #quellen/<kennung> (auch im Seitenpanel)
   timer = setInterval(() => { if (!document.querySelector(".seitenfeld")) quellenLaden().catch(() => {}); }, 15000);
 }
 let QPZ = {};                // letzte Änderung je Quelle aus dem Protokoll (seit 0.66)

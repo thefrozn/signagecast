@@ -384,3 +384,17 @@ button.marke { background: none; cursor: pointer; font: inherit; font-size: 12px
 .zl-z { height: 14px; background: rgba(0, 0, 0, .08); border-radius: 2px; }
 .zl-z.an { background: var(--akzent, #0066cc); }
 .zl-skala { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 11px; color: var(--leise, #666); }
+/* Seitenpanel (seit 0.88, UI-Regel Punkt 21): ein Ding über der Seite, darin die normale Detailseite (Rahmen ?panel=1) */
+.sp-schleier { position: fixed; inset: 0; z-index: 69; background: rgba(0, 0, 0, .28); }
+.seitenpanel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 70; width: min(980px, 96vw); display: flex; flex-direction: column;
+  background: var(--hg); border-left: 1px solid var(--linie); box-shadow: -12px 0 36px rgba(0, 0, 0, .22); }
+.sp-kopf { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--linie); background: var(--karte); }
+.sp-kopf h2 { margin: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-rahmen { flex: 1; width: 100%; border: 0; background: var(--hg); }
+.im-panel header, .im-panel #hinweise { display: none; }
+.im-panel main#inhalt { padding-top: 10px; }
+a.verweis { color: var(--akzent); text-decoration: none; border-bottom: 1px dotted currentColor; cursor: pointer; }
+a.verweis:hover, a.verweis:focus-visible { border-bottom-style: solid; }
+.verweis-warn { border: 0; background: none; color: var(--warn); font-size: 1.05em; padding: 0 2px; cursor: pointer; line-height: 1; }
+.verweis-warn:hover, .verweis-warn:focus-visible { color: var(--schlecht); }
+@media (max-width: 700px) { .seitenpanel { width: 100vw; } }

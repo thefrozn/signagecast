@@ -87,9 +87,11 @@ SITZUNG_S = 30 * 86400
 sitzungen = {}                 # Kennung -> (Ablaufzeit, Kontoname) (nur im Speicher: Neustart = neu anmelden)
 sperre = threading.Lock()
 
-# seit 0.45.1 ohne 'unsafe-inline' für Styles – wie Cockpit; Breiten usw. über Klassen bzw. element.style im Skript
+# seit 0.45.1 ohne 'unsafe-inline' für Styles – wie Cockpit; Breiten usw. über Klassen bzw. element.style im Skript.
+# Seit 0.88 frame-ancestors 'self' statt 'none' (Nutzer-Entscheidung 2026-12-04): das Seitenpanel lädt die Verwaltung in
+# einem Rahmen derselben Adresse. Fremde Seiten können sie weiterhin nicht einbetten (Schutz vor Clickjacking bleibt).
 CSP = ("default-src 'self'; img-src 'self' blob: data:; style-src 'self'; font-src 'self' data:; "
-       "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+       "object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self'; frame-ancestors 'self'")
 
 # Live-Vorschau im Layout-Designer (seit 0.55): die TV-Seite in einem eingebetteten Fenster der Verwaltung. /tvseite/…
 # reicht nur GET an den Datendienst weiter, OHNE den Kopf X-SignageCast – also nur, was auch ein Fernseher sieht.
@@ -192,7 +194,7 @@ class Bearbeiter(BaseHTTPRequestHandler):
         self.send_header("Content-Type", art)
         self.send_header("Content-Length", str(len(inhalt)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Frame-Options", "SAMEORIGIN" if tv else "DENY")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")         # seit 0.88 auch die Verwaltung (Seitenpanel), nie fremd
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
         self.send_header("Content-Security-Policy", CSP_TV if tv else CSP)

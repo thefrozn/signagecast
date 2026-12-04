@@ -226,6 +226,7 @@ async function speicherorteSeite(inhalt) {
     z.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
   zeichnen();
+  sprungOeffnen(inhalt, (id) => `[data-ort="${CSS.escape(id)}"]`, (z) => z.classList.add("gewaehlt"));   // seit 0.88: #speicherorte/<kennung>
 }
 
 // ---------- Dateidialog „Aus Speicherort“ ----------

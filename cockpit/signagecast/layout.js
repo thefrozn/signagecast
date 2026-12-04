@@ -68,6 +68,8 @@ const ENT_DOMAINS = { temperatur: ["weather", "sensor"], wetterlage: ["weather"]
   kamera: ["camera"], kalender: ["calendar"], meldung: ["input_text", "sensor", "text"] };
 
 let LS = null;            // Arbeitskopie aller Layouts
+let LAYOUT_ZIEL = null;   // seit 0.88: #layout/<kennung> öffnet dieses Layout direkt im Editor (auch im Seitenpanel)
+const LAYOUT_GEAENDERT = () => !!(LS && GEAENDERT);   // ungespeicherte Arbeitskopie (für Seitenpanel und direkte Adressen)
 let LI = 0;               // gewähltes Layout
 let GEWAEHLT = null;      // gewählter Baustein (id)
 let letzterKlick = null;  // Stelle des letzten Klicks auf die Leinwand (Durchschalten übereinanderliegender Bausteine)
@@ -159,6 +161,11 @@ let LTEIL = "designer", LSUCHE = "";   // seit 0.66: Reiter des offenen Layouts 
 async function layoutSeite(inhalt) {
   const L = LTEXTE[E.sprache] || LTEXTE.de;
   if (!LS) { LS = JSON.parse(JSON.stringify(E.layouts)); GEAENDERT = false; VERLAUF = []; ANSICHT = "liste"; }
+  if (LAYOUT_ZIEL) {                                    // seit 0.88: direkte Adresse auf ein Layout
+    const i = LS.findIndex((l) => l.id === LAYOUT_ZIEL);
+    if (i >= 0 && !(GEAENDERT && i !== LI)) { LI = i; ANSICHT = "editor"; }
+    LAYOUT_ZIEL = null;
+  }
   const [ents, vorl, vd] = await Promise.all([entitaeten(), holen("/api/vorlagen"), holen("/api/vorschau/daten?tv=" + encodeURIComponent(E.fernseher[0].id)).catch(() => null)]);
   VORSCHAU = vd && vd.ok ? vd : null;
   const handy = () => window.innerWidth < 700;

@@ -27,7 +27,7 @@ async function radioSeite(inhalt) {
     const m = $("#meine"); m.innerHTML = E.radio.sender.length ? "" : `<p class="leise">${esc(T.keineSender)}</p>`;
     for (const x of E.radio.sender) {
       const nutzer = E.fernseher.filter((t) => t.radio_sender === x.id && t.ton === "radio").map((t) => t.name);
-      const z = el(`<div class="zeile eintrag"><b>${esc(x.name)}</b><span class="leise umbruch">${esc(x.url)}</span>
+      const z = el(`<div class="zeile eintrag" data-id="${esc(x.id)}"><b>${esc(x.name)}</b><span class="leise umbruch">${esc(x.url)}</span>
         ${nutzer.length ? `<span class="marke gut">♪ ${esc(nutzer.join(", "))}</span>` : ""}
         <button class="knopf" name="bearbeiten">${esc(T.bearbeiten)}</button><button class="knopf gefahr" name="weg">${esc(T.entfernen)}</button></div>`);
       z.querySelector("[name=weg]").onclick = (e) => {                // seit 0.66: Rückfrage mit Verwendung (UI-Regel 8.11)
@@ -51,6 +51,7 @@ async function radioSeite(inhalt) {
     }
   };
   meineZeichnen();
+  sprungOeffnen($("#meine"), undefined, (z) => z.querySelector("[name=bearbeiten]").click());   // seit 0.88: #radio/<kennung>
   $("[name=anzeigen]").onchange = (e) => speichernE({ radio: { anzeigen: e.target.checked } });
   $("#pufferOk").onclick = (e) => speichernE({ radio: { puffer_s: Number($("#puffer").value) } }, e.target);
   const hinzufuegen = (knopf, url, name) => aktion(knopf, async () => {

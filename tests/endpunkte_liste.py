@@ -94,6 +94,11 @@ D += [("get_gruppen", "d", "GET", "/api/gruppen", None, "verwaltung"),
 D += [("get_kompakt", "d", "GET", "/api/kompakt", None, "verwaltung"),
       ("post_kompakt", "d", "POST", "/api/kompakt", {"streammodus": True}, "verwaltung")]
 
+# seit 0.88: Probleme je Ding (Seitenpanel, Warnsymbole) und Testen fremder Schlüssel mit Vorschau (UI-Regel Punkt 20)
+D += [("get_probleme", "d", "GET", "/api/probleme", None, "verwaltung"),
+      ("post_suche_api_testen", "d", "POST", "/api/suche/api-testen", {"schluessel": "kurz"}, "verwaltung"),
+      ("post_benachrichtigung_testen", "d", "POST", "/api/benachrichtigung/testen", {"chat_id": ""}, "verwaltung")]
+
 # seit 0.87: USB-Datenträger (Zustand, neu suchen) – außerhalb einer Installation direkt auf dem Rechner „so_usb_nicht“
 D += [("get_speicherorte_usb", "d", "GET", "/api/speicherorte/usb", None, "verwaltung"),
       ("post_speicherorte_usb", "d", "POST", "/api/speicherorte/usb", {}, "verwaltung")]

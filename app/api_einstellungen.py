@@ -322,6 +322,21 @@ class EinstellungenRouten:
             raise ValueError(f)
         return {}
 
+    def post_benachrichtigung_testen(self, p, d):
+        # seit 0.88 (UI-Regel Punkt 20): Telegram testen – Bot und Chat als Vorschau, dann die Testnachricht. Eingegebene
+        # Werte (noch nicht gespeichert) oder die gespeicherten (Maske = gespeichert); der Token geht nie zurück.
+        k = einst()["benachrichtigung"]["telegram"]
+        token = str(d.get("token") or "")
+        token = k["token"] if not token or token == Q.MASKE else token
+        chat = str(d.get("chat_id") or k["chat_id"] or "").strip()
+        if not chat:
+            raise M.Meldung("tg_chat_leer")
+        try:
+            r = BN.telegram_testen(token, chat, *BN.texte(melder.sprache(), "test", version=VERSION, host=socket.gethostname()))
+        except BN.TelegramFehler as f:
+            raise M.Meldung(f.code, d=f.detail) from None
+        return {"telegram": r}
+
     def post_webhook_neu(self, p, d):
         # neuen Schlüssel erzeugen – nur in dieser Antwort im Klartext
         import secrets
@@ -469,6 +484,7 @@ ROUTEN = [
     ('POST', 'exakt', ['/api/pult/stimme-laden'], 5, 'post_pult_stimme_laden'),
     ('POST', 'exakt', ['/api/pult/probe'], 6, 'post_pult_probe'),
     ('POST', 'exakt', ['/api/benachrichtigung/test'], 10, 'post_benachrichtigung_test'),
+    ('POST', 'exakt', ['/api/benachrichtigung/testen'], 10, 'post_benachrichtigung_testen'),
     ('POST', 'exakt', ['/api/webhook/neu'], 11, 'post_webhook_neu'),
     ('POST', 'exakt', ['/api/fernnetz'], 42, 'post_fernnetz'),
     ('POST', 'exakt', ['/api/fernnetz/pruefen'], 43, 'post_fernnetz_pruefen'),

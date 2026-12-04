@@ -413,6 +413,7 @@ async function kategorienSeite(inhalt) {
     for (const k of inGruppe) l.appendChild(zeile(k));
     liste.appendChild(l);
   }
+  sprungOeffnen(liste);                                 // seit 0.88: #kategorien/<kennung> (auch im Seitenpanel)
   $("#tNeu").onclick = () => {
     let id; do { id = "k" + Math.random().toString(36).slice(2, 7).replace(/[^a-z0-9]/g, "0"); } while (ks.some((x) => x.id === id));
     const k = { id, eingebaut: false, name: "", gruppe: "themen", begriffe: [], woerter: [], ohne_tag: false, ohne_tag_woerter: [], neu: true };
@@ -424,7 +425,7 @@ async function kategorienSeite(inhalt) {
     const n = anzahl[k.id] || 0;
     const tvAus = E.fernseher.filter((t, i) => aus(k, i));
     const info = [L.streams(n), aus(k) ? "" : tvAus.length ? L.ausBei(tvAus.map((t) => t.name).join(", ")) : "", k.begriffe.length ? L.mitSuche(k.begriffe.length) : ""].filter(Boolean).join(" · ");
-    const z = el(listenZeile({
+    const z = el(listenZeile({ daten: ` data-id="${esc(k.id)}"`,
       name: `${esc(k.name || T.kat[k.id] || k.id)}${!k.eingebaut ? ` <span class="marke">${esc(T.katEigene)}</span>` : k.standard === false ? ` <span class="marke">${esc(T.katGeaendert)}</span>` : ""}`,
       info: [`<div class="lz-info">${esc(info)}</div>`], aktion: schalter("alle", !aus(k)) }));
     const sw = z.querySelector(".schalter");

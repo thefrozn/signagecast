@@ -161,6 +161,7 @@ async function medienSeite(inhalt) {
   const STUECK = 3 * 1024 * 1024;               // 3 MB je Stück (als Base64 unter der Grenze des Dienstes)
   const S = T.mt;
   let k = await holen("/api/mediathek"), urls = [], neuOffen = false, wieLange = "", stand = "", beobachten = null;
+  if (SPRUNG) { MT_OFFEN = SPRUNG; MT_SUCHE = MT_ART = MT_TAG = MT_STATUS = ""; SPRUNG = null; }   // seit 0.88: #medien/<prüfsumme>
   const ziele = () => ({ videofenster: $("#mtZielVideo").checked, galerien: [...inhalt.querySelectorAll("[name=mtZielGal]:checked")].map((x) => x.value),
                          tags: $("#mtTags").value, ab: $("#mtAb").value, bis: wieLange === "datum" ? $("#mtBis").value : mtBisVon(wieLange) });
   const neuLaden = async () => { k = await holen("/api/mediathek"); await zeichnen(); };

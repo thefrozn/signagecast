@@ -77,6 +77,13 @@ def video_pruefen(q):
     return d
 
 
+# Fehler der YouTube Data API -> konkrete Meldung (seit 0.88, UI-Regel Punkt 20)
+YT_FEHLER = {"keyInvalid": "yt_ungueltig", "badRequest": "yt_ungueltig", "accessNotConfigured": "yt_nicht_aktiviert",
+             "SERVICE_DISABLED": "yt_nicht_aktiviert", "quotaExceeded": "yt_kontingent", "dailyLimitExceeded": "yt_kontingent",
+             "rateLimitExceeded": "yt_zu_schnell", "userRateLimitExceeded": "yt_zu_schnell", "ipRefererBlocked": "yt_gesperrt",
+             "forbidden": "yt_gesperrt", "API_KEY_SERVICE_BLOCKED": "yt_gesperrt", "netz": "yt_netz"}
+
+
 class LiveRouten:
     """Routen der Verwaltungs-API (Teil von Bearbeiter, siehe http_basis.py)."""
 
@@ -97,6 +104,28 @@ class LiveRouten:
         g = ST.api_probe(k)
         ST.abruf_merken("probe", "Schlüssel prüfen", "hand", "api", einheiten=1, ergebnis="in Ordnung" if g is None else "", fehler=g or "")
         return {"gueltig": g is None, "grund": g or ""}
+
+    def post_suche_api_testen(self, p, d):
+        # seit 0.88 (UI-Regel Punkt 20): Schlüssel testen mit genau den Daten, die später erscheinen – eine echte Suche
+        # nach Live-Videos zum ersten Suchbegriff (100 Einheiten), drei Treffer als Vorschau; Fehler konkret benannt
+        k = str(d.get("schluessel") or "")
+        if k == Q.MASKE or not k:
+            k = einst()["suche"]["api_schluessel"]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{30,80}", k):
+            raise M.Meldung("yt_format")
+        auftraege = streams.such_auftraege()
+        begriff = (auftraege[0][0] if auftraege else "") or "live cam"
+        try:
+            treffer = ST.api_suche(k, begriff)
+        except ST.ApiFehler as f:
+            ST.abruf_merken("probe", f"Schlüssel testen: {begriff}", "hand", "api", einheiten=0, fehler=f.grund)
+            raise M.Meldung(YT_FEHLER.get(f.grund, "yt_fehler"), grund=f.grund) from None
+        ST.abruf_merken("probe", f"Schlüssel testen: {begriff}", "hand", "api", einheiten=ST.API_KOSTEN["search"],
+                        ergebnis=f"{len(treffer)} Live-Videos")
+        if not treffer:
+            raise M.Meldung("yt_keine", begriff=begriff)
+        return {"begriff": begriff, "einheiten": ST.API_KOSTEN["search"],
+                "treffer": [{"titel": t[:120], "url": "https://www.youtube.com/watch?v=" + v} for v, t in treffer[:3]]}
 
     def post_kategorien_loeschen(self, p, d):
         # eigene Kategorie löschen, ihre Streams in eine andere (seit 0.37)
@@ -164,6 +193,7 @@ ROUTEN = [
     ('GET', 'exakt', ['/api/streams'], 27, 'get_streams'),
     ('GET', 'exakt', ['/api/streams/abrufe'], 28, 'get_streams_abrufe'),
     ('POST', 'exakt', ['/api/suche/api-pruefen'], 3, 'post_suche_api_pruefen'),
+    ('POST', 'exakt', ['/api/suche/api-testen'], 3, 'post_suche_api_testen'),
     ('POST', 'exakt', ['/api/kategorien/loeschen'], 51, 'post_kategorien_loeschen'),
     ('POST', 'exakt', ['/api/streams'], 53, 'post_streams'),
     ('POST', 'exakt', ['/api/suche/starten'], 56, 'post_suche_starten'),

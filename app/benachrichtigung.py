@@ -1,6 +1,6 @@
 # Benachrichtigungen (seit 0.16): Ereignisse (Fernseher-Ausfall, Update-/Sicherungsfehler, Home Assistant getrennt)
 # über Telegram, E-Mail (SMTP) und Home Assistant melden. Jedes Ereignis nur einmal, Entwarnung wenn es vorbei ist.
-import json, smtplib, ssl, threading, time, urllib.error, urllib.request
+import json, re, smtplib, ssl, threading, time, urllib.error, urllib.request
 from email.message import EmailMessage
 
 GEHEIM = (("telegram", "token"), ("email", "passwort"))
@@ -116,6 +116,45 @@ def telegram(k, betreff, text):
             raise RuntimeError(f"HTTP {f.code}") from None
     except urllib.error.URLError as f:
         raise RuntimeError(f"Telegram nicht erreichbar: {f.reason}") from None
+
+
+def telegram_testen(token, chat_id, betreff, text):
+    """Seit 0.88 (UI-Regel Punkt 20): Bot und Chat zeigen, dann die Testnachricht schicken. -> {"bot", "chat"} oder
+    TelegramFehler mit Kennung (tg_token, tg_chat, tg_blockiert, tg_netz, tg_fehler)."""
+    def rufen(methode, daten=None):
+        r = urllib.request.Request(f"https://api.telegram.org/bot{token}/{methode}",
+                                   data=None if daten is None else json.dumps(daten).encode(), headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(r, timeout=20) as a:
+                return json.load(a).get("result") or {}
+        except urllib.error.HTTPError as f:       # nie die URL weitergeben (sie enthält den Token)
+            try:
+                beschr = str(json.load(f).get("description") or "")
+            except ValueError:
+                beschr = ""
+            if f.code in (401, 404):
+                raise TelegramFehler("tg_token") from None
+            if "chat not found" in beschr.lower():
+                raise TelegramFehler("tg_chat") from None
+            if f.code == 403:
+                raise TelegramFehler("tg_blockiert") from None
+            raise TelegramFehler("tg_fehler", beschr[:120] or f"HTTP {f.code}") from None
+        except (urllib.error.URLError, OSError) as f:
+            raise TelegramFehler("tg_netz", str(getattr(f, "reason", f))[:120]) from None
+    if not re.fullmatch(r"\d{5,12}:[A-Za-z0-9_-]{30,50}", token or ""):
+        raise TelegramFehler("tg_token")
+    me = rufen("getMe")
+    chat = rufen("getChat", {"chat_id": chat_id})
+    rufen("sendMessage", {"chat_id": chat_id, "text": f"{betreff}\n{text}", "disable_web_page_preview": True})
+    name = chat.get("title") or " ".join(x for x in (chat.get("first_name"), chat.get("last_name")) if x) or chat.get("username") or str(chat_id)
+    return {"bot": "@" + str(me.get("username") or ""), "bot_name": str(me.get("first_name") or ""), "chat": name[:80],
+            "chat_art": chat.get("type") or ""}
+
+
+class TelegramFehler(Exception):
+    def __init__(self, code, detail=""):
+        super().__init__(code)
+        self.code, self.detail = code, detail
 
 
 def email(k, betreff, text):

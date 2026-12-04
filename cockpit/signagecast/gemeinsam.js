@@ -174,7 +174,13 @@ function notfallStand(jetzt) {
   holen("/api/alarm").then((a) => nf.classList.toggle("aktiv", !!a.jetzt)).catch(() => {});
 }
 const merk = {};                                                       // zuletzt offene Unterseite je Bereich
+// Seit 0.88: Adresse direkt auf ein Ding – #<seite>/<kennung> (z. B. #fernseher/tv, #quellen/abfuhr). Die Seite öffnet dann
+// dessen Detailseite; so lädt sie auch das Seitenpanel (UI-Regel Punkt 21). SPRUNG merkt sich die Kennung für Seiten,
+// die ihre Details erst nach dem Zeichnen der Liste öffnen (Datenquellen, Themen, Dateien, Radiosender).
+let SPRUNG = null;
 function zeigeSeite(k) {
+  let ding = null;
+  if (typeof k === "string" && k.includes("/")) [k, ding] = [k.slice(0, k.indexOf("/")), decodeURIComponent(k.slice(k.indexOf("/") + 1))];
   k = ALT[k] || k;
   if (!SEITEN[k]) k = "uebersicht";
   seitenfeldZu();                                                      // seit 0.56: Details rechts gehören zur Seite
@@ -185,9 +191,20 @@ function zeigeSeite(k) {
   if (k === "galerie") GAL_ORDNER = null;                              // … und „Galerien“
   if (k === "einspieler") EP_OFFEN = null;
   if (k === "gruppen") GR_OFFEN = null;                                // seit 0.82: Kanäle › Gruppen zeigt die Liste
+  SPRUNG = null;
+  if (ding) {                                                          // seit 0.88: direkt die Detailseite eines Dings
+    if (k === "fernseher") { kanalOffen = ding; kanalTeil = "uebersicht"; }
+    else if (k === "player") { geraetOffen = ding; geraetTeil = "uebersicht"; }
+    else if (k === "gruppen") { GR_OFFEN = ding; GR_TEIL = "uebersicht"; }
+    else if (k === "galerie") { GAL_ORDNER = ding; GAL_TEIL = "uebersicht"; }
+    else if (k === "einspieler") { EP_OFFEN = ding; EP_TEIL = "uebersicht"; }
+    else if (k === "layout") { if (!LAYOUT_GEAENDERT()) LS = null; LAYOUT_ZIEL = ding; }   // ungespeichertes Layout bleibt
+    else SPRUNG = ding;                                                 // quellen, kategorien, medien, radio, speicherorte
+  }
   aktiv = k;
   merk[bereichVon(k)[0]] = k;
-  if (location.hash !== "#" + k) history.replaceState(null, "", "#" + k);
+  const adresse = ding ? `${k}/${encodeURIComponent(ding)}` : k;
+  if (location.hash !== "#" + adresse) history.replaceState(null, "", "#" + adresse);
   clearInterval(timer); timer = null;
   reiterZeichnen(); notfallStand();
   const inhalt = $("#inhalt");
@@ -306,3 +323,84 @@ const layoutGesperrt = (lid) => KANAELE.length > 0 && E.fernseher.some((t) => !e
   || (t.zeitplan || []).some((z) => z.layout === lid) || ((t.karussell || {}).layouts || []).includes(lid)));
 const einspielerGesperrt = (x) => KANAELE.length > 0 && !((x.fernseher || []).length && x.fernseher.every(eigenerKanal));
 const nurAnsehen = (text) => `<p class="warn">🔒 ${esc(text)}</p>`;
+
+// ---------- Seitenpanel (seit 0.88, UI-Regel Punkt 21) ----------
+// Ein Verweis auf ein anderes Ding öffnet dieses als Panel über der Seite („Side Peek“). Das Panel lädt DIESELBE Verwaltung
+// in einem Rahmen derselben Adresse (#<seite>/<kennung>, ?panel=1 blendet nur Kopf und Menü aus) – die normale Detailseite
+// mit allen Rechten der Rolle, keine zweite Fassung. Die Seite darunter bleibt unberührt (eigener Zustand im Rahmen):
+// Schließen führt genau dorthin zurück, ungespeicherte Änderungen bleiben. Sind im Panel Änderungen offen, fragt Schließen.
+// Ein Verweis im Panel öffnet sein Ziel im selben Panel.
+const IM_PANEL = new URLSearchParams(location.search).has("panel");
+if (IM_PANEL) document.documentElement.classList.add("im-panel");
+// für die Seite darüber (gleiche Adresse): Sind im Panel Änderungen offen?
+window.SC_PANEL = { ungespeichert: () => ungespeichert() || LAYOUT_GEAENDERT() };
+let PANEL = null;
+function seitenpanel(adresse, titel) {
+  if (IM_PANEL) { location.hash = "#" + adresse; return; }
+  if (PANEL && !seitenpanelZu()) return;
+  const P = T.panel;
+  const schleier = el('<div class="sp-schleier"></div>');
+  const p = el(`<div class="seitenpanel" role="dialog" aria-modal="true" aria-label="${esc(titel || P.titel)}">
+      <div class="sp-kopf"><h2>${esc(titel || P.titel)}</h2><span class="flex1"></span>
+        <a class="knopf" id="spGanz" href="#${esc(adresse)}" title="${esc(P.ganzText)}">${esc(P.ganz)}</a>
+        <button class="knopf" id="spZu" type="button" aria-label="${esc(P.zu)}">✕</button></div>
+      <iframe class="sp-rahmen" title="${esc(titel || P.titel)}"></iframe></div>`);
+  p.querySelector("iframe").src = location.pathname + "?panel=1#" + adresse;
+  document.body.append(schleier, p);
+  PANEL = { p, schleier };
+  schleier.onclick = () => seitenpanelZu();
+  p.querySelector("#spZu").onclick = () => seitenpanelZu();
+  p.querySelector("#spGanz").onclick = (ev) => { ev.preventDefault(); if (seitenpanelZu()) zeigeSeite(adresse); };
+  p.querySelector("#spZu").focus();
+}
+function panelUngespeichert() {
+  try { const w = PANEL && PANEL.p.querySelector("iframe").contentWindow; return !!(w && w.SC_PANEL && w.SC_PANEL.ungespeichert()); }
+  catch (_) { return false; }
+}
+function seitenpanelZu() {
+  if (!PANEL) return true;
+  if (panelUngespeichert() && !confirm(T.ungespeichertFrage)) return false;
+  PANEL.p.remove(); PANEL.schleier.remove(); PANEL = null;
+  seiteAuffrischen();
+  return true;
+}
+// Nach dem Panel: Was dort geändert wurde, auf der Seite zeigen – aber nie über ungespeicherte Eingaben hinweg (dann
+// bleibt die Seite, wie sie ist; der Layout-Editor behält seine Arbeitskopie ohnehin).
+async function seiteAuffrischen() {
+  if (ungespeichert()) return;
+  try { await einstellungenLaden(); } catch (_) { return; }
+  const inhalt = $("#inhalt");
+  if (SEITEN[aktiv]) SEITEN[aktiv](inhalt).catch(() => {});
+}
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && PANEL) seitenpanelZu(); });
+// Jeder Verweis: data-panel="<seite>/<kennung>" (Titel aus data-titel oder dem Text). Klick mit Strg/Cmd öffnet normal.
+document.addEventListener("click", (ev) => {
+  const a = ev.target.closest && ev.target.closest("[data-panel]");
+  if (!a || ev.ctrlKey || ev.metaKey) return;
+  ev.preventDefault(); ev.stopPropagation();
+  seitenpanel(a.dataset.panel, a.dataset.titel || a.textContent.trim());
+}, true);
+// Verweis-Bausteine: Name als Link ins Panel, bei einem Problem ein Warnsymbol, das direkt zur Ursache führt
+function verweis(adresse, name, problem) {
+  return `<a class="verweis" href="#${esc(adresse)}" data-panel="${esc(adresse)}">${esc(name)}</a>` + warnsymbol(problem);
+}
+function warnsymbol(problem) {
+  if (!problem) return "";
+  const text = meldungText(problem.fehler_m, problem.text);
+  return ` <button type="button" class="verweis-warn" data-panel="${esc(problem.ursache)}" data-titel="${esc(text)}"
+    title="${esc(text)}" aria-label="${esc(text)}">⚠</button>`;
+}
+// Direkte Adresse auf ein Ding in einer Liste: nach dem Zeichnen die Zeile mit der gemerkten Kennung öffnen
+function sprungOeffnen(liste, wahl = (id) => `[data-id="${CSS.escape(id)}"]`, oeffnen = (z) => z.click()) {
+  if (!SPRUNG || !liste) return;
+  const z = liste.querySelector(wahl(SPRUNG));
+  SPRUNG = null;
+  if (z) { oeffnen(z); z.scrollIntoView({ block: "center" }); }
+}
+// Probleme der Dinge (seit 0.88, /api/probleme): {"quelle:<id>": {"text", "ursache"}, …} – für Warnsymbole an Verweisen
+let DING_PROBLEME = {};
+async function problemeLaden() {
+  try { DING_PROBLEME = (await holen("/api/probleme")).probleme || {}; } catch (_) { DING_PROBLEME = {}; }
+  return DING_PROBLEME;
+}
+const dingProblem = (art, id) => DING_PROBLEME[`${art}:${id}`] || null;

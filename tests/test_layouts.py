@@ -134,7 +134,10 @@ class Vorschau055(unittest.TestCase):
         self.assertIn("SC_VORSCHAU", lesen("www/vorschau.html"))
         self.assertIn("/api/vorschau/entwurf", __import__("oberflaeche").layout_js())
         self.assertIn("frame-ancestors 'self'", V.CSP_TV)
-        self.assertIn("frame-ancestors 'none'", V.CSP)
+        # seit 0.88 (Nutzer-Entscheidung, Seitenpanel): die Verwaltung nur von derselben Adresse einbettbar – nie fremd
+        self.assertEqual(re.search(r"frame-ancestors ([^;]*)", V.CSP).group(1).strip(), "'self'")
+        self.assertEqual(re.search(r"frame-src ([^;]*)", V.CSP).group(1).strip(), "'self'")
+        self.assertNotIn("*", V.CSP)
         srv = V.Server(("127.0.0.1", 0), V.Bearbeiter)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         try:

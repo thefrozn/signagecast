@@ -357,6 +357,61 @@ def todo_warnungen(e):
     return w
 
 
+def probleme(e):
+    """Seit 0.88 (UI-Regel Punkt 21): Problem je Ding für das Warnsymbol an jedem Verweis. Schlüssel "<art>:<kennung>",
+    Wert {"text", "fehler_m" (zum Übersetzen), "ursache": Adresse in der Verwaltung, die direkt zur Ursache führt}.
+    Nur aus vorhandenen Zuständen – nichts wird dafür neu abgefragt."""
+    p = {}
+
+    def neu(schluessel, text, ursache, fehler_m=None):
+        p[schluessel] = {"text": str(text)[:200], "fehler_m": fehler_m, "ursache": ursache}
+
+    def meldung(schluessel, code, ursache, **w):
+        m = M.Meldung(code, **w)
+        neu(schluessel, str(m), ursache, M.als_dict(m))
+    orte_kaputt = {}
+    for o in ORTE.orte:
+        z = ORTE.zustand.get(o["id"])
+        if o["art"] == "usb" and not USBS.eingebunden(o["adresse"]):
+            meldung("speicherort:" + o["id"], "so_usb_fehlt", "speicherorte/" + o["id"])
+        elif z and not z["ok"]:
+            neu("speicherort:" + o["id"], (z.get("fehler_m") or {}).get("code") or "Fehler", "speicherorte/" + o["id"], z.get("fehler_m"))
+        if "speicherort:" + o["id"] in p:
+            orte_kaputt[o["id"]] = p["speicherort:" + o["id"]]
+    st = qn.status() if qn else {}
+    for q in e["quellen"]:
+        s = st.get(q["id"]) or {}
+        if q.get("aktiv") and s.get("fehler"):
+            ort = (q.get("speicherort") or {}).get("ort") if q.get("herkunft") == "speicherort" else None
+            if ort in orte_kaputt:                  # die eigentliche Ursache ist der Speicherort
+                p["quelle:" + q["id"]] = dict(orte_kaputt[ort])
+            else:
+                neu("quelle:" + q["id"], s["fehler"], "quellen/" + q["id"], s.get("fehler_m"))
+    for o in e["galerie"]["ordner"]:
+        if o.get("quelle"):
+            a = abgleich_status(o["id"]) or {}
+            if o["quelle"].get("ort") in orte_kaputt:
+                p["galerie:" + o["id"]] = dict(orte_kaputt[o["quelle"]["ort"]])
+            elif a.get("fehler_m"):
+                neu("galerie:" + o["id"], a["fehler_m"].get("code") or "Fehler", "galerie/" + o["id"], a["fehler_m"])
+    for x in e["einspieler"]:
+        f = (zustand.get("einspieler") or {}).get(x["id"], {})
+        if x.get("aktiv") and f.get("fehler"):
+            neu("einspieler:" + x["id"], f["fehler"], "einspieler/" + x["id"], f.get("fehler_m"))
+    for g in PL.daten["geraete"]:
+        if PL.gesehen(g["id"]) and not PL.online(g["id"]):
+            meldung("geraet:" + g["id"], "pr_offline", "player/" + g["id"])
+    api = (getattr(streams, "status", None) or {}).get("api") or {}
+    if e["suche"].get("api_schluessel") and api.get("fehler") in YT_FEHLER and YT_FEHLER[api["fehler"]] in (
+            "yt_ungueltig", "yt_nicht_aktiviert", "yt_kontingent", "yt_gesperrt"):
+        code = YT_FEHLER[api["fehler"]]
+        meldung("schluessel:youtube", code, "automatik", grund=api["fehler"])
+        for k in e["kategorien"]:                   # Themen mit Suchbegriffen hängen am Schlüssel
+            if k.get("begriffe"):
+                p["kategorie:" + k["id"]] = dict(p["schluessel:youtube"])
+    return p
+
+
 def todo_schleife():
     """Ausgeblendete Warnungen freigeben, sobald das Problem weg war. Erst 5 min nach dem Start: vorher sind HA, Wetter
     und Player noch nicht geprüft und sähen „in Ordnung“ aus."""
@@ -507,6 +562,10 @@ class SystemRouten:
         # ca. 10 s messen (läuft im eigenen Anfrage-Thread)
         return {"ergebnis": leistung_test()}
 
+    def get_probleme(self, pfad, q):
+        # seit 0.88: Probleme je Ding (Warnsymbole an Verweisen, Seitenpanel)
+        return self.antwort(200, {"ok": True, "probleme": probleme(einst())})
+
     def get_kompakt(self, pfad, q):
         return self.antwort(200, kompakt_info())
 
@@ -536,6 +595,7 @@ ROUTEN = [
     ('GET', 'exakt', ['/api/updates'], 40, 'get_updates'),
     ('GET', 'exakt', ['/api/wache'], 45, 'get_wache'),
     ('GET', 'exakt', ['/api/kompakt'], 45, 'get_kompakt'),
+    ('GET', 'exakt', ['/api/probleme'], 45, 'get_probleme'),
     ('GET', 'rest', [], 46, 'get_unbekannt'),
     ('POST', 'exakt', ['/api/todo/aus', '/api/todo/ein'], 7, 'post_todo_aus'),
     ('POST', 'exakt', ['/api/leistung/test'], 9, 'post_leistung_test'),
@@ -551,7 +611,9 @@ from api_einstellungen import melder   # noqa: E402
 from api_kanaele import schalten_stand   # noqa: E402
 from api_medien import EINSPIELER, MEDIEN, PDF_ORDNER   # noqa: E402
 from api_sicherung import SICHERUNGEN   # noqa: E402
-from kern import BILDER, CONTAINER, HLS_PORT, NETZ, ORTE, PROJEKT, PROTOKOLL, START, TODO, VERSION, einst, fernseher, layout_fuer, layout_vorrang, met, streams, zustand   # noqa: E402
+from kern import BILDER, CONTAINER, HLS_PORT, NETZ, ORTE, PROJEKT, PROTOKOLL, START, TODO, VERSION, einst, fernseher, layout_fuer, layout_vorrang, met, qn, streams, zustand   # noqa: E402
+from api_live import YT_FEHLER   # noqa: E402
+from api_speicherorte import abgleich_status   # noqa: E402
 from kette import AUSGABE, ausgabe_massnahme, bildrate_niedrig, doppelt_hoch, encoder_fuer, kette_laeuft, leistung_test, zuschauer   # noqa: E402
 from tvseite import auto_zeitzone, system_zeitzone, wirksame_zeitzone   # noqa: E402
 from webhook import WEBHOOK_PORT   # noqa: E402
