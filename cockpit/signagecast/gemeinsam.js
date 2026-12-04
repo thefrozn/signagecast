@@ -407,7 +407,7 @@ function verweis(adresse, name, problem) {
 function warnsymbol(problem) {
   if (!problem) return "";
   const text = meldungText(problem.fehler_m, problem.text);
-  return ` <button type="button" class="verweis-warn" data-panel="${esc(problem.ursache)}" data-titel="${esc(text)}"
+  return ` <button type="button" class="verweis-warn" data-panel="${esc(problem.ursache)}" data-titel="${esc(T.panel.ursache)}"
     title="${esc(text)}" aria-label="${esc(text)}">⚠</button>`;
 }
 // Direkte Adresse auf ein Ding in einer Liste: nach dem Zeichnen die Zeile mit der gemerkten Kennung öffnen

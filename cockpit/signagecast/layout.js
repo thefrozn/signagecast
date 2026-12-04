@@ -977,7 +977,12 @@ async function layoutSeite(inhalt) {
     const wannAn = !!(e.ab || e.bis || b.entity || b.quelle);
     if (!B.reiter[EIG_REITER]) EIG_REITER = "inhalt";
     const feldReiter = (r, html) => `<div class="reiter-feld" role="tabpanel" data-feld="${r}" ${r === EIG_REITER ? "" : "hidden"}>${html}</div>`;
-    ziel.innerHTML = `<div data-warn></div><h2>${esc(L.typ[e.typ] || e.typ)}</h2>${L.optHilfe[e.typ] ? `<p class="leise">${esc(L.optHilfe[e.typ])}</p>` : ""}
+    // seit 0.88 (Entscheidung 2026-12-05): Live-Video und Radio-Sender zeigen, was der Kanal einstellt – Verweise auf die Kanäle
+    const vomKanal = e.typ === "video" || e.typ === "sender" ? (() => {
+      const k = E.fernseher.filter((t) => t.layout === lay().id || (t.zeitplan || []).some((z) => z.layout === lay().id));
+      return `<p class="leise">${esc(L.vomKanal)} ${k.length ? k.map((t) => verweis("fernseher/" + t.id, t.name)).join(", ") : esc(L.keinKanal)}</p>`;
+    })() : "";
+    ziel.innerHTML = `<div data-warn></div><h2>${esc(L.typ[e.typ] || e.typ)}</h2>${L.optHilfe[e.typ] ? `<p class="leise">${esc(L.optHilfe[e.typ])}</p>` : ""}${vomKanal}
       <div class="reiter" role="tablist">${Object.keys(B.reiter).map((r) => `<button type="button" role="tab" class="reiter-knopf ${r === EIG_REITER ? "an" : ""}" data-reiter="${r}"
         aria-selected="${r === EIG_REITER}">${esc(B.reiter[r])}${r === "wann" && wannAn ? ` <span class="punkt" title="${esc(B.wannAktiv)}">●</span>` : ""}</button>`).join("")}</div>
       ${feldReiter("inhalt", `${Object.keys(o).filter((k) => !AUSSEHEN_OPT.includes(k)).map(feld).join("")}

@@ -329,7 +329,7 @@ Object.assign(TEXTE, {
             allgemein: (g, seit) => `Since ${seit} all live videos fail (${{ aufloesung: "resolution too low", puffert: "buffering", steht: "picture frozen", fehler: "error", startet_nicht: "does not start" }[g] || g}) – no strikes, probably a YouTube or browser problem`,
             doppelt: (n) => `“${n}” stutters: capture duplicates frames – “Restart sound and stream” in the performance test`,
             speicher: (st, f) => st === "rot" ? `Storage full (${f} GB free) – uploads blocked, please clean up` : `Storage getting low (${f} GB free) – please clean up` },
-    panel: { titel: "Details", ganz: "Open fully", ganzText: "Open as a page of its own", zu: "Close", oeffnen: "Open", nichtsGewaehlt: "Nothing selected" },   // since 0.88: side panel
+    panel: { titel: "Details", ganz: "Open fully", ganzText: "Open as a page of its own", zu: "Close", oeffnen: "Open", nichtsGewaehlt: "Nothing selected", ursache: "Cause" },   // since 0.88: side panel
     erweitert: "Advanced", ungespeichert: "not saved", ungespeichertFrage: "There are unsaved changes. Continue anyway?",
     bereiche: { uebersicht: "Overview", fernseher: "Channels", player: "Devices", layout: "Layouts", quellen: "Data sources", medien: "Media", live: "Live videos",
                 radio: "Radio stations", einstellungen: "Settings", system: "System" },

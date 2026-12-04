@@ -332,7 +332,7 @@ const TEXTE = {
             allgemein: (g, seit) => `Seit ${seit} fallen alle Live-Videos durch (${{ aufloesung: "Auflösung zu niedrig", puffert: "puffert", steht: "Bild steht", fehler: "Fehler", startet_nicht: "startet nicht" }[g] || g}) – keine Strikes, vermutlich Störung bei YouTube oder im Browser`,
             doppelt: (n) => `„${n}“ ruckelt: Aufnahme verdoppelt Bilder – im Leistungstest „Ton und Stream neu starten“`,
             speicher: (st, f) => st === "rot" ? `Speicher voll (${f} GB frei) – Uploads gesperrt, bitte aufräumen` : `Speicher wird knapp (${f} GB frei) – bitte aufräumen` },
-    panel: { titel: "Details", ganz: "Ganz öffnen", ganzText: "Als eigene Seite öffnen", zu: "Schließen", oeffnen: "Öffnen", nichtsGewaehlt: "Nichts gewählt" },   // seit 0.88: Seitenpanel
+    panel: { titel: "Details", ganz: "Ganz öffnen", ganzText: "Als eigene Seite öffnen", zu: "Schließen", oeffnen: "Öffnen", nichtsGewaehlt: "Nichts gewählt", ursache: "Ursache" },   // seit 0.88: Seitenpanel
     erweitert: "Erweitert", ungespeichert: "nicht gespeichert", ungespeichertFrage: "Es gibt nicht gespeicherte Änderungen. Trotzdem weiter?",
     bereiche: { uebersicht: "Übersicht", fernseher: "Kanäle", player: "Geräte", layout: "Layouts", quellen: "Datenquellen", medien: "Medien", live: "Live-Videos",
                 radio: "Radiosender", einstellungen: "Einstellungen", system: "System" },
