@@ -100,6 +100,19 @@ Jahreszeit (nach Release-Datum)
 - Die Jahreszeit zeigt sich über Raumfoto, Licht und Hintergrund der Vorlage.
   Keine Feiertagsmotive, keine Kitsch-Deko.
 
+Größe und Lesbarkeit (Nachtrag 2026-12-04)
+- Der Bildschirm des Fernsehers füllt mindestens 40 % der Breite des fertigen Hauptbilds. Die Qualitätsprüfung misst
+  das aus den Ecken in der JSON-Datei und bricht darunter ab.
+- Das Raumfoto darf beim Zuschneiden höchstens um den Faktor 1,25 vergrößert werden. Daraus folgt für die Auswahl: Im
+  Original ist der Fernseher breit genug, dass 40 % ohne stärkere Vergrößerung erreichbar sind (mindestens 512 px
+  Bildfläche). Fotos, die das nicht schaffen, werden nicht verwendet.
+- Der Screenshot der TV-Seite wird erst nach dem Zuschneiden in voller Zielauflösung eingesetzt, damit er scharf bleibt.
+- Der Raumtyp ist auf den ersten Blick erkennbar (ein Wartezimmer sieht aus wie ein Wartezimmer, nicht wie eine
+  Hotellobby). Nichts im Bild zieht den Blick stärker an als der Bildschirm, z. B. keine auffällige Technik an der Decke,
+  keine großen Bilder an der Wand daneben.
+- Alle Texte auf dem Bildschirm sind bei 800 px Anzeigebreite lesbar. Die Prüfung nimmt dafür die kleinste sichtbare
+  Schrift: mindestens 1,5 % der Bildhöhe.
+
 Raumfotos
 - Nur echte Fotos mit freier Lizenz (CC0, Unsplash- oder Pexels-Lizenz).
   Einmal gesammelt unter docs/img/raeume/ mit Quelle und Lizenz je Foto in

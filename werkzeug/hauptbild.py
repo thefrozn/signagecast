@@ -11,6 +11,10 @@
 #       python3 hauptbild.py montieren <screenshot.png> <raum.json> <version> <de|en> <ausgabeordner>
 #   editor     – wie aufnehmen, aber der Layout-Editor mit dem Layout der Beispieldaten (Galerie, 1600×900)
 #       python3 hauptbild.py editor <beispieldaten.json> <de|en> <ausgabe.png>
+#   uebernehmen – beste Variante je Sprache ins README-Bildverzeichnis, Messwerte als <version>-pruefung.json
+#       python3 hauptbild.py uebernehmen <ausgabeordner> <version> <docs/img/hauptbild>
+#   raum       – taugt ein Raumfoto? (Bildschirm im Original breit genug für 40 % bei höchstens 1,25-facher Vergrößerung)
+#       python3 hauptbild.py raum <raum.json>
 #   pruefen    – nur die Qualitätsprüfung für ein fertiges Bild (Werte als JSON).
 #       python3 hauptbild.py pruefen <bild.jpg>
 import base64, json, os, socket, struct, subprocess, sys, tempfile, time, urllib.request
@@ -20,6 +24,9 @@ MIN_HELLIGKEIT = 95          # mittlere Luminanz 0–255
 MAX_DUNKEL = 0.30            # Anteil Pixel mit Luminanz < 40
 MIN_SAETTIGUNG = 20          # mittlere Sättigung 0–255 (HSV); helle Praxisräume sind von Natur aus blass
 MIN_SCHRIFT = 0.02           # größte Schrift der Vorlage ≥ 2 % der Bildhöhe
+MIN_KLEINSTE = 0.015         # kleinste sichtbare Schrift ≥ 1,5 % der Bildhöhe (lesbar bei 800 px Anzeigebreite)
+MIN_ANTEIL = 0.40            # Bildschirm des Fernsehers ≥ 40 % der Bildbreite
+MAX_VERGROESSERUNG = 1.25    # Raumfoto beim Zuschneiden höchstens 1,25-fach vergrößern
 MAX_VERZERRUNG = 0.02        # Abweichung der Ecken ≤ 2 %
 BREITE, HOEHE, MAX_KB = 1600, 900, 400
 
@@ -92,11 +99,11 @@ class Seite:
 PRUEF_JS = r"""(() => {
   const sichtbar = (e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e);
     return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.05; };
-  let groesste = 0;
+  let groesste = 0, kleinste = 1e9;
   for (const e of document.querySelectorAll("body *")) {
     if (!sichtbar(e)) continue;
     const t = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join("");
-    if (t) groesste = Math.max(groesste, parseFloat(getComputedStyle(e).fontSize) || 0);
+    if (t) { const f = parseFloat(getComputedStyle(e).fontSize) || 0; groesste = Math.max(groesste, f); kleinste = Math.min(kleinste, f); }
   }
   const text = document.body.innerText;
   const probleme = [];
@@ -105,7 +112,7 @@ PRUEF_JS = r"""(() => {
   if ([...document.querySelectorAll("iframe")].some((f) => sichtbar(f) && /youtube/.test(f.src))) probleme.push("YouTube auf dem Bildschirm");
   const bilder = [...document.images].filter(sichtbar);
   if (bilder.some((b) => !b.complete || !b.naturalWidth)) probleme.push("Bild nicht geladen");
-  return {groesste_schrift_px: groesste, probleme, bilder: bilder.length};
+  return {groesste_schrift_px: groesste, kleinste_schrift_px: kleinste === 1e9 ? 0 : kleinste, probleme, bilder: bilder.length};
 })()"""
 
 
@@ -168,6 +175,12 @@ def einspielen(d, basis, sprache, zone):
             el["optionen"]["text"] = next(texte, el["optionen"]["text"])
     if hg:                                        # Jahreszeit über den Hintergrund der Vorlage (Abschnitt 8)
         v["hintergrund"].update(art="bild", bild=hg)
+    # Lesbarkeit (Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe): Felder vergrößern oder Bausteine weglassen –
+    # normale Layout-Einstellungen, null = Baustein weg
+    anpassung = d.get("elemente") or {}
+    v["elemente"] = [dict(el, **(anpassung.get(el["id"]) or {})) for el in v["elemente"] if not (el["id"] in anpassung and anpassung[el["id"]] is None)]
+    if d.get("wetter") is False:                  # ohne Wetter auch kein Quellenhinweis von MET (11 px, nie lesbar)
+        e["anzeige"]["wetter_quelle"] = "ha"
     e["layouts"] = [x for x in e["layouts"] if x["id"] != lid] + [v]
     tv = e["fernseher"][0]
     tv.update(layout=lid, video_quelle="medien", medien_playlist=gid)
@@ -280,15 +293,22 @@ def _abbilden(k, x, y):
 
 
 def verzerrung(ecken, breite, hoehe):
-    """Größte Abweichung der Bildschirm-Ecken nach der Abbildung, bezogen auf die Breite des Fernsehers."""
-    quelle = [(0, 0), (breite, 0), (breite, hoehe), (0, hoehe)]
-    k = _koeffizienten(ecken, quelle)
-    tvb = max(abs(ecken[1][0] - ecken[0][0]), abs(ecken[2][0] - ecken[3][0]), 1)
-    return max(((u - q[0]) ** 2 + (v - q[1]) ** 2) ** 0.5 / breite for (u, v), q in
-               zip((_abbilden(k, *e) for e in ecken), quelle)) * breite / tvb
+    """Wie stark würde die TV-Seite gestreckt oder gestaucht? Seitenverhältnis der Bildfläche im Foto gegen 16:9 – die
+    Höhe als Mittel der beiden senkrechten Kanten (Perspektive), die Breite als Mittel der beiden waagrechten. Bei
+    schrägem Blick wird die Breite kürzer (Fluchtung), deshalb zählt nur eine Streckung über 16:9 hinaus voll; eine
+    Stauchung erst, wenn sie größer ist, als die Perspektive erklärt (kürzere/längere Kante)."""
+    l = lambda a, b: ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5   # noqa: E731
+    oben, unten, links, rechts = l(ecken[0], ecken[1]), l(ecken[3], ecken[2]), l(ecken[0], ecken[3]), l(ecken[1], ecken[2])
+    verhaeltnis = ((oben + unten) / 2) / ((links + rechts) / 2)
+    soll = breite / hoehe
+    flucht = min(links, rechts) / max(links, rechts)                    # 1 = frontal
+    if verhaeltnis > soll:
+        return verhaeltnis / soll - 1                                    # gestreckt (z. B. Weitwinkel am Bildrand)
+    return max(0.0, (soll * flucht) / verhaeltnis - 1) if verhaeltnis < soll * flucht else 0.0
 
 
-def pruefen_bild(pfad, schrift_anteil=None, alt=None, verz=None):
+def pruefen_bild(pfad, werte_mess=None, alt=None):
+    """Bildwerte (Größe, Format, Helligkeit, Sättigung) plus die Messwerte der Montage (Anteil, Vergrößerung, Schrift)."""
     from PIL import Image
     im = Image.open(pfad)
     w, h = im.size
@@ -298,10 +318,7 @@ def pruefen_bild(pfad, schrift_anteil=None, alt=None, verz=None):
     werte = {"breite": w, "hoehe": h, "kb": round(os.path.getsize(pfad) / 1024), "format": im.format,
              "helligkeit": round(sum(lum) / len(lum), 1), "dunkel_anteil": round(sum(1 for x in lum if x < 40) / len(lum), 3),
              "saettigung": round(sum(sat) / len(sat), 1)}
-    if schrift_anteil is not None:
-        werte["schrift_prozent"] = round(100 * schrift_anteil, 2)
-    if verz is not None:
-        werte["verzerrung_prozent"] = round(100 * verz, 3)
+    werte.update(werte_mess or {})
     fehler = []
     if (w, h) != (BREITE, HOEHE):
         fehler.append(f"Größe {w}×{h} statt {BREITE}×{HOEHE}")
@@ -311,9 +328,15 @@ def pruefen_bild(pfad, schrift_anteil=None, alt=None, verz=None):
         fehler.append("zu dunkel")
     if werte["saettigung"] < MIN_SAETTIGUNG:
         fehler.append("zu blass")
-    if schrift_anteil is not None and schrift_anteil < MIN_SCHRIFT:
-        fehler.append("Schrift bei halber Größe nicht lesbar")
-    if verz is not None and verz > MAX_VERZERRUNG:
+    if "bildschirm_anteil" in werte and werte["bildschirm_anteil"] < MIN_ANTEIL:
+        fehler.append(f"Bildschirm nur {werte['bildschirm_anteil']:.0%} der Bildbreite (mindestens {MIN_ANTEIL:.0%})")
+    if "vergroesserung" in werte and werte["vergroesserung"] > MAX_VERGROESSERUNG:
+        fehler.append(f"Raumfoto {werte['vergroesserung']}-fach vergrößert (höchstens {MAX_VERGROESSERUNG})")
+    if "groesste_schrift_prozent" in werte and werte["groesste_schrift_prozent"] < 100 * MIN_SCHRIFT:
+        fehler.append("größte Schrift bei halber Größe nicht lesbar")
+    if "kleinste_schrift_prozent" in werte and werte["kleinste_schrift_prozent"] < 100 * MIN_KLEINSTE:
+        fehler.append(f"kleinste Schrift {werte['kleinste_schrift_prozent']} % der Bildhöhe (mindestens {100 * MIN_KLEINSTE} %)")
+    if "verzerrung_prozent" in werte and werte["verzerrung_prozent"] > 100 * MAX_VERZERRUNG:
         fehler.append("Verzerrung an den Ecken")
     if alt is not None and not all(len((alt.get(s) or "").split()) >= 5 for s in ("de", "en")):
         fehler.append("Alternativtext DE/EN fehlt")
@@ -322,6 +345,8 @@ def pruefen_bild(pfad, schrift_anteil=None, alt=None, verz=None):
 
 
 def montieren(screenshot, raum_json, version, sprache, ordner):
+    """Zuerst das Raumfoto zuschneiden und auf 1600×900 bringen (höchstens 1,25-fach vergrößert), dann den Screenshot in
+    voller Zielauflösung perspektivisch einsetzen (2-fach gerechnet, dann verkleinert: scharf und mit glatten Kanten)."""
     from PIL import Image, ImageChops, ImageFilter
     raum = json.load(open(raum_json))
     basis = os.path.dirname(os.path.abspath(raum_json))
@@ -330,52 +355,88 @@ def montieren(screenshot, raum_json, version, sprache, ordner):
     info = json.load(open(screenshot + ".json"))
     if info["probleme"]:
         raise SystemExit(f"Aufnahme ungeeignet: {info['probleme']}")
-    ecken = [tuple(e) for e in raum["ecken"]]          # Bildschirmfläche: oben links, oben rechts, unten rechts, unten links
-    # Rand der Aufnahme prüfen: die TV-Seite füllt 1920×1080 ganz (kein schwarzer oder weißer Rahmen)
     for kante in (bild.crop((0, 0, bild.width, 2)), bild.crop((0, bild.height - 2, bild.width, bild.height)),
                   bild.crop((0, 0, 2, bild.height)), bild.crop((bild.width - 2, 0, bild.width, bild.height))):
         if kante.convert("L").getextrema()[1] < 12:
             raise SystemExit("Aufnahme hat einen schwarzen Rand")
-    k = _koeffizienten(ecken, [(0, 0), (bild.width, 0), (bild.width, bild.height), (0, bild.height)])
-    gross = 3                                          # 3-fach rechnen, dann verkleinern: glatte Kanten
-    F = foto.resize((foto.width * gross, foto.height * gross), Image.LANCZOS)
-    kg = _koeffizienten([(x * gross, y * gross) for x, y in ecken], [(0, 0), (bild.width, 0), (bild.width, bild.height), (0, bild.height)])
-    flaeche = bild.transform(F.size, Image.PERSPECTIVE, kg, Image.BICUBIC)
-    maske = Image.new("L", bild.size, 255).transform(F.size, Image.PERSPECTIVE, kg, Image.BICUBIC)
-    # leuchtender Bildschirm, ein Hauch der echten Spiegelungen des Fotos (wirkt wie Glas)
-    flaeche = Image.blend(flaeche, ImageChops.screen(flaeche, F), 0.10)
-    F.paste(flaeche, (0, 0), maske.filter(ImageFilter.GaussianBlur(0.6 * gross)))
-    zimmer = F.resize(foto.size, Image.LANCZOS)
-    hoehe_tv = ((ecken[3][1] - ecken[0][1]) + (ecken[2][1] - ecken[1][1])) / 2
-    verz = verzerrung(ecken, bild.width, bild.height)
+    ecken = [tuple(e) for e in raum["ecken"]]          # Bildfläche im Originalfoto: oben links, oben rechts, unten rechts, unten links
+    quelle = [(0, 0), (bild.width, 0), (bild.width, bild.height), (0, bild.height)]
     os.makedirs(ordner, exist_ok=True)
     ergebnisse = []
     for nr, (name, aus) in enumerate(raum["ausschnitte"].items(), 1):
         x0, y0, x1, y1 = aus
         if abs((x1 - x0) / (y1 - y0) - 16 / 9) > 0.01:
             raise SystemExit(f"Ausschnitt {name} ist nicht 16:9")
-        v = zimmer.crop((x0, y0, x1, y1)).resize((BREITE, HOEHE), Image.LANCZOS)
+        massstab = BREITE / (x1 - x0)                    # > 1 = vergrößert
+        e_ziel = [((x - x0) * massstab, (y - y0) * massstab) for x, y in ecken]
+        anteil = (max(x for x, _ in e_ziel) - min(x for x, _ in e_ziel)) / BREITE
+        tv_hoehe = min(e_ziel[3][1] - e_ziel[0][1], e_ziel[2][1] - e_ziel[1][1])   # die kürzere Kante (Perspektive)
+        q = 2
+        raumbild = foto.crop((x0, y0, x1, y1)).resize((BREITE * q, HOEHE * q), Image.LANCZOS)
+        kq = _koeffizienten([(x * q, y * q) for x, y in e_ziel], quelle)
+        flaeche = bild.transform(raumbild.size, Image.PERSPECTIVE, kq, Image.BICUBIC)
+        maske = Image.new("L", bild.size, 255).transform(raumbild.size, Image.PERSPECTIVE, kq, Image.BICUBIC)
+        flaeche = Image.blend(flaeche, ImageChops.screen(flaeche, raumbild), 0.10)   # ein Hauch Spiegelung (Glas)
+        raumbild.paste(flaeche, (0, 0), maske.filter(ImageFilter.GaussianBlur(0.6 * q)))
+        v = raumbild.resize((BREITE, HOEHE), Image.LANCZOS)
         pfad = os.path.join(ordner, f"{version}-{sprache}-variante{nr}-{name}.jpg")
-        for q in (86, 82, 78, 74, 70):
-            v.save(pfad, "JPEG", quality=q, optimize=True, progressive=True)
+        for qual in (88, 85, 82, 78, 74, 70):
+            v.save(pfad, "JPEG", quality=qual, optimize=True, progressive=True)
             if os.path.getsize(pfad) < MAX_KB * 1024:
                 break
-        # größte Schrift der Vorlage im fertigen Bild: px auf der Seite × (Fernsehhöhe / 1080) × Verkleinerung
-        anteil = info["groesste_schrift_px"] * (hoehe_tv / bild.height) * (HOEHE / (y1 - y0)) / HOEHE
-        w = pruefen_bild(pfad, anteil, raum.get("alt"), verz)
+        mess = {"bildschirm_anteil": round(anteil, 3), "vergroesserung": round(massstab, 3),
+                "groesste_schrift_prozent": round(100 * info["groesste_schrift_px"] * tv_hoehe / bild.height / HOEHE, 2),
+                "kleinste_schrift_prozent": round(100 * info["kleinste_schrift_px"] * tv_hoehe / bild.height / HOEHE, 2),
+                "verzerrung_prozent": round(100 * verzerrung(e_ziel, bild.width, bild.height), 3)}
+        w = pruefen_bild(pfad, mess, raum.get("alt"))
         w.update(variante=nr, name=name, datei=pfad)
         ergebnisse.append(w)
     # bevorzugt die mittlere Variante (Raum gut erkennbar, Bildschirm gut lesbar – Entscheidung 2026-12-03); besteht sie
-    # nicht, die bestandene mit der größten Schrift
+    # nicht, die bestandene mit dem größten Bildschirmanteil
     ok = [w for w in ergebnisse if not w["fehler"]]
     beste = next((w for w in ok if w["name"] == raum.get("bevorzugt", "mittel")), None) or \
-        max(ok, key=lambda w: (w["schrift_prozent"], w["helligkeit"]), default=None)
+        max(ok, key=lambda w: (w["bildschirm_anteil"], w["helligkeit"]), default=None)
     bericht = {"varianten": ergebnisse, "beste": beste and beste["datei"], "aufnahme": info,
                "raum": raum["foto"], "ecken": raum["ecken"]}
     with open(os.path.join(ordner, f"{version}-{sprache}-pruefung.json"), "w") as f:
         json.dump(bericht, f, ensure_ascii=False, indent=1)
     print(json.dumps(bericht, ensure_ascii=False, indent=1))
     return 0 if beste else 1
+
+
+def uebernehmen(ordner, version, ziel):
+    """Beste Variante je Sprache nach <ziel>/<version>-<sprache>.jpg, Messwerte nach <ziel>/<version>-pruefung.json
+    (tests/test_readme.py prüft sie); im Ziel bleiben die letzten vier Versionen."""
+    import shutil
+    werte = {}
+    for sprache in ("de", "en"):
+        b = json.load(open(os.path.join(ordner, f"{version}-{sprache}-pruefung.json")))
+        if not b["beste"]:
+            raise SystemExit(f"{sprache}: keine Variante besteht die Prüfung")
+        shutil.copy(b["beste"], os.path.join(ziel, f"{version}-{sprache}.jpg"))
+        w = next(v for v in b["varianten"] if v["datei"] == b["beste"])
+        werte[sprache] = {k: w[k] for k in ("name", "bildschirm_anteil", "vergroesserung", "groesste_schrift_prozent",
+                                            "kleinste_schrift_prozent", "verzerrung_prozent", "helligkeit", "saettigung", "kb", "fehler")}
+        werte[sprache]["raum"] = b["raum"]
+    with open(os.path.join(ziel, f"{version}-pruefung.json"), "w") as f:
+        json.dump(werte, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    versionen = sorted({n.split("-")[0] for n in os.listdir(ziel) if n.endswith((".jpg", ".webp"))},
+                       key=lambda v: [int(x) for x in v[1:].split(".")])
+    for alt in versionen[:-4]:
+        for n in os.listdir(ziel):
+            if n.startswith(alt + "-"):
+                os.remove(os.path.join(ziel, n))
+    print(json.dumps(werte, ensure_ascii=False, indent=1))
+
+
+def raum_pruefen(raum_json):
+    """Taugt ein Raumfoto? Breiteste mögliche Bildschirm-Abdeckung bei höchstens 1,25-facher Vergrößerung."""
+    raum = json.load(open(raum_json))
+    xs = [x for x, _ in raum["ecken"]]
+    tv = max(xs) - min(xs)
+    noetig = MIN_ANTEIL * BREITE / MAX_VERGROESSERUNG   # Bildschirmbreite im Original, die mindestens nötig ist
+    return {"foto": raum["foto"], "bildschirm_px": tv, "noetig_px": round(noetig), "geeignet": tv >= noetig}
 
 
 if __name__ == "__main__":
@@ -386,6 +447,12 @@ if __name__ == "__main__":
         sys.exit(aufnehmen(a[1], a[2], a[3], editor=True))
     if a[:1] == ["montieren"] and len(a) == 6:
         sys.exit(montieren(*a[1:]))
+    if a[:1] == ["uebernehmen"] and len(a) == 4:
+        sys.exit(uebernehmen(a[1], a[2], a[3]))
+    if a[:1] == ["raum"] and len(a) == 2:
+        w = raum_pruefen(a[1])
+        print(json.dumps(w, ensure_ascii=False))
+        sys.exit(0 if w["geeignet"] else 1)
     if a[:1] == ["pruefen"] and len(a) == 2:
         w = pruefen_bild(a[1])
         print(json.dumps(w, ensure_ascii=False))

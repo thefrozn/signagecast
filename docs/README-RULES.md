@@ -87,6 +87,19 @@ Season (by release date)
 - The season shows through the room photo, the light and the template's background. No holiday motifs, no kitsch
   decoration.
 
+Size and readability (addendum 2026-12-04)
+- The TV's screen fills at least 40 % of the width of the finished main picture. The quality check measures this from
+  the corners in the JSON file and fails below it.
+- The room photo may be enlarged by at most a factor of 1.25 when cropping. For the choice of photos this means: in the
+  original the TV is wide enough that 40 % can be reached without more enlargement (a screen of at least 512 px).
+  Photos that cannot do this are not used.
+- The screenshot of the TV page is inserted only after cropping, at the full target resolution, so it stays sharp.
+- The room type is recognisable at first glance (a waiting room looks like a waiting room, not like a hotel lobby).
+  Nothing in the picture draws the eye more than the screen, e.g. no striking technology on the ceiling, no large
+  pictures on the wall next to it.
+- All texts on the screen are readable at a display width of 800 px. The check takes the smallest visible font: at
+  least 1.5 % of the picture height.
+
 Room photos
 - Only real photos with a free license (CC0, Unsplash or Pexels license). Collected once under docs/img/raeume/ with
   source and license per photo in docs/img/raeume/LIZENZEN.md. No AI-generated photos.

@@ -2,7 +2,7 @@
 # Geprüft: Wortzahl, Überschriften, Badges, die vier Links, feste Reihenfolge, Zeile „Neu in“ mit der aktuellen Version,
 # Hauptbild (16:9, 1600 px, unter 400 KB, Alternativtext), Galerie, keine weiteren Tabellen, alle Links/Bilder/Anker da;
 # dazu die Doku-Startseite docs/README.md mit genau vier Gruppen. Nur Standardbibliothek.
-import os, re, struct, unittest, urllib.parse
+import json, os, re, struct, unittest, urllib.parse
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERSION = open(os.path.join(BASIS, "VERSION")).read().strip()
@@ -162,6 +162,16 @@ class ReadmeRegel(unittest.TestCase):
             self.assertAlmostEqual(w / h, 16 / 9, delta=0.01, msg=pfad)
             self.assertLess(os.path.getsize(datei), 400 * 1024, pfad)
             self.assertGreater(len(alt.split()), 4, f"{name}: Alternativtext fehlt")
+        # Nachtrag 2026-12-04: Messwerte der Montage (werkzeug/hauptbild.py) liegen neben dem Bild
+        werte = json.load(open(os.path.join(BASIS, "docs", "img", "hauptbild", f"{KURZ}-pruefung.json"), encoding="utf-8"))
+        for sprache in ("de", "en"):
+            w = werte[sprache]
+            self.assertGreaterEqual(w["bildschirm_anteil"], 0.40, f"{sprache}: Bildschirm unter 40 % der Breite")
+            self.assertLessEqual(w["vergroesserung"], 1.25, f"{sprache}: Raumfoto zu stark vergrößert")
+            self.assertGreaterEqual(w["kleinste_schrift_prozent"], 1.5, f"{sprache}: kleinste Schrift unter 1,5 %")
+            self.assertGreaterEqual(w["groesste_schrift_prozent"], 2.0, f"{sprache}: größte Schrift unter 2 %")
+            self.assertLessEqual(w["verzerrung_prozent"], 2.0, f"{sprache}: TV-Seite verzerrt")
+            self.assertFalse(w["fehler"], f"{sprache}: {w['fehler']}")
         versionen = {re.sub(r"-(en|de)\.\w+$", "", n) for n in os.listdir(os.path.join(BASIS, "docs", "img", "hauptbild"))
                      if n.endswith((".jpg", ".webp"))}
         self.assertLessEqual(len(versionen), 4, "nur die letzten vier Hauptbilder bleiben im Repo")

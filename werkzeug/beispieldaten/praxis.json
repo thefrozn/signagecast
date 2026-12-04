@@ -23,5 +23,22 @@
   "playlist": {
     "de": "Wartezimmer",
     "en": "Waiting room"
-  }
+  },
+  "wetter": false,
+  "elemente": {
+    "datum": {
+      "y": 12,
+      "h": 2
+    },
+    "temp": null,
+    "lage": null,
+    "uhr": {
+      "y": 8,
+      "h": 4
+    },
+    "panel": {
+      "h": 14
+    }
+  },
+  "_lesbarkeit": "README-Regel Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe – Datum doppelt so hoch, Temperatur und Wetterlage weg (dann auch kein 11-px-Quellenhinweis von MET), Logo ohne Untertitel"
 }
