@@ -143,3 +143,31 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     automatischen Sicherung erscheint er dort, wo Speicherorte schon wählbar sind (*Einstellungen › System › Sicherung*),
     „Abgezogen“ ist ein Eintrag unter „Zu erledigen“. In LXC und Docker gibt es die Art nicht – dort ist es ein *Ordner
     auf dem Server*.
+20. **Fremde Schlüssel** (seit 0.88) – jedes Feld für einen Schlüssel eines fremden Dienstes hat:
+    - einen direkten Link **genau** zu der Stelle beim Anbieter, wo man den Schlüssel anlegt bzw. die Schnittstelle
+      aktiviert (keine Startseite), dazu **einen Satz** Anleitung. Links nur auf dauerhafte, offizielle Adressen des
+      Anbieters und nur aus der zentralen Liste `cockpit/signagecast/anbieter.js` (`tests/test_anbieter.py` prüft das);
+    - einen Knopf **„Testen“**, der genau die Daten abruft, die später angezeigt werden, und sie als Vorschau zeigt –
+      kein bloßes Häkchen;
+    - **konkrete Fehler** statt „Fehler“: was genau nicht stimmt und was zu tun ist.
+
+    Beispiele: *Live-Videos › Automatik* – „YouTube Data API v3 aktivieren“ und „API-Schlüssel erstellen“ führen in die
+    Google Cloud Console; „Testen“ zeigt drei echte Live-Videos zum ersten Suchbegriff; Fehler z. B. „Schlüssel gültig,
+    aber die YouTube Data API v3 ist im Google-Projekt nicht aktiviert“ oder „Tageskontingent aufgebraucht“.
+    *Einstellungen › Benachrichtigungen* – „BotFather öffnen“; „Testen“ zeigt Bot und Chat und schickt die
+    Testnachricht; Fehler z. B. „Bot in Ordnung, aber er kennt diese Chat-ID nicht – zuerst dem Bot im Chat eine Nachricht schicken“. *Einstellungen ›
+    Fernstandorte* – „OAuth-Client anlegen“ bzw. Anleitung von Headscale; „Testen“ zeigt, wie SignageCast im Tailnet
+    heißt und wie viele Geräte darin sind. Home Assistant hat keinen Schlüssel (Anmeldung über vertrauenswürdige
+    Netzwerke) und fällt deshalb nicht unter diese Regel.
+21. **Verweise öffnen im Seitenpanel** (seit 0.88) – wo ein Ding auf ein anderes verweist, öffnet ein Klick dieses Ding
+    als **Seitenpanel** rechts über der aktuellen Seite (Muster „Side Peek“). Das Panel zeigt die **normale
+    Detailseite** mit allen Rechten der Rolle – keine zweite, abgespeckte Fassung (technisch: dieselbe Verwaltung in
+    einem Rahmen, Adresse `#<seite>/<kennung>`). Schließen (✕, Esc, Klick daneben) führt genau dorthin zurück, wo man
+    war; ungespeicherte Änderungen auf der Seite darunter bleiben erhalten, ungespeicherte im Panel fragen vorher nach.
+    „Ganz öffnen“ wechselt auf die Seite selbst. Hat das verwiesene Ding ein Problem, steht am Verweis ein
+    **Warnsymbol ⚠**; ein Klick darauf öffnet direkt die **Ursache** – auch in den Einstellungen (z. B. ein kaputter
+    Speicherort statt der Datenquelle, die ihn nutzt, oder der ungültige YouTube-Schlüssel statt des Themas).
+    Ein Verweis ist entweder der Name als Link (z. B. Kanäle einer Gruppe, Geräte eines Kanals, Kanäle eines Layouts,
+    Playlists einer Datei) oder bei einer Auswahl ein Knopf **„Öffnen“** daneben (z. B. Layout eines Kanals, Kanal
+    eines Geräts, Playlist eines Einspielers, im Layout-Editor die Quelle eines Bausteins). Strg/⌘-Klick öffnet den
+    Verweis normal als Seite. „Zu erledigen“ in der Übersicht öffnet Einträge zu einem einzelnen Ding ebenso im Panel.

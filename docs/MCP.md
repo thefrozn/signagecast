@@ -101,6 +101,11 @@ the container too (port 8890 must be published, as for the panel).
 | `list_usb_storage`, `add_usb_storage`, `delete_usb_storage` | Since 0.87: USB drives (installation ISO, compact image) – connected drives (uuid, label, file system, size, mounted) and those added as storage location; add one (read-only unless `write: true`) or remove it (unmounted, nothing on it deleted). USB drives have no credentials – storage locations with passwords stay unavailable |
 | `apply_to_channel_group` | Since 0.82: bulk action – write a layout, schedule, video source/playlist or sound to every channel of a group (`preview: true` first lists the channels; afterwards each channel keeps its own value). `announce`, `send_ticker` and `end_ticker` also take `groups` as target |
 
+**Field `problem` (since 0.88):** `list_sources`, `list_gallery` (playlists), `list_clips`, `list_players`, `list_topics`
+and the locations of `list_usb_storage` carry `problem` per entry – `null`, or `{"text", "cause"}` with the admin
+address of the actual cause (e.g. `speicherorte/nas` for a data source reading from a broken storage location), the same
+as the ⚠ in the admin. It never contains keys or passwords.
+
 A computer with the right **only read** sees only the reading tools (status, lists, layouts, preview, templates, topics,
 clips, radio, playlists, files, log).
 
@@ -163,6 +168,10 @@ anlegen **nur mit Nummer** – Namen kann ein Assistent weder lesen noch überge
 Seit 0.82 Kanalgruppen (`list_channel_groups`, `save_channel_group`, `delete_channel_group`) und die Sammelaktion
 `apply_to_channel_group` (Layout, Zeitplan, Videoquelle oder Ton in jeden Kanal der Gruppe – erst mit `preview: true` die
 betroffenen Kanäle zeigen lassen; vererbt wird nichts); Durchsage und Laufschrift auch an `groups`.
+
+Seit 0.88 tragen `list_sources`, `list_gallery`, `list_clips`, `list_players`, `list_topics` und die Speicherorte von
+`list_usb_storage` je Eintrag das Feld `problem` (`null` oder `{"text", "cause"}` mit der Adresse der Ursache in der
+Verwaltung, wie das ⚠ dort) – nie mit Schlüsseln oder Passwörtern.
 
 Player nur lesen (`list_players`, seit 0.44: letzte Meldung, Anzeigemodus, Fernverwaltung). Seit 0.70 wartende Geräte auflisten (`list_pending_devices`, ohne Code) und mit dem Code vom Bildschirm annehmen (`accept_device`). Nicht möglich: das rote
 Notfall-Vollbild (bewusst – dafür gibt es das Durchsage-Pult), Speicherorte mit Zugangsdaten, Updates, Sicherungen, Befehle und Einstellungen für Player, Terminal, HA-Verbindung, Passwörter und Schlüssel, weitere Computer

@@ -43,6 +43,8 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | State before the update | Stand vor dem Update | Complete copy of program and data made automatically before every update (since 0.85); *Restore state before the update* brings exactly it back – the only way to an older version. The last two are kept. | Back to previous version, Rollback, Downgrade |
 | Log | Protokoll | List of changes and events. | Verlauf (page-wide / seitenweit) |
 | History | Verlauf | The log of one thing on its detail page. Protokoll eines einzelnen Dings. | – |
+| Side panel | Seitenpanel | Since 0.88: a referenced thing opened on the right above the current page – its normal detail page; closing returns to where you were (UI rule 21). Ein verwiesenes Ding rechts über der aktuellen Seite, mit seiner normalen Detailseite. | Popup, Vorschau, Schnellansicht |
+| Reference | Verweis | Since 0.88: the name of another thing as a link (or “Open” next to a selection) that opens it in the side panel; a ⚠ next to it leads to the cause of a problem. Name eines anderen Dings als Link ins Seitenpanel. | Link (in der Oberfläche) |
 
 ## Actions / Aktionen
 

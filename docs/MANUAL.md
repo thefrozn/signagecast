@@ -76,7 +76,21 @@ clips stay visible with the note *View only*. A new channel list ends that accou
 **📢 Announcement**: send an announcement or a ticker to chosen channels. **⚠ Emergency**: trigger and end the
 emergency screen.
 
-Every page has its own address (e.g. `…/index.html#benachrichtigung`). Unsaved changes are marked on their card;
+**Side panel (since 0.88):** where one thing refers to another (channels of a group, layout of a channel, channel of a
+device, playlist of a clip, playlists of a file, the source of an element in the layout editor), the name is a link or
+there is an **Open** button. A click opens that thing on the right above the page – its normal detail page, with your
+role's rights. ✕, Esc or a click beside it closes the panel; you are back exactly where you were, unsaved changes below
+stay. **Open fully** switches to the page itself; Ctrl/⌘-click does the same. A **⚠** next to a reference means the
+thing has a problem – a click opens the cause directly (e.g. the storage location a data source reads from, or the
+YouTube key in the settings). “To do” on the overview opens entries about a single device or storage location the
+same way.
+
+**Keys of other services (since 0.88):** fields for a YouTube API key, a Telegram bot or Tailscale/Headscale access
+link to exactly the page where you create the key, with one sentence of guidance. **Test** fetches real data and
+shows it (three live videos, the bot and chat, the tailnet) – or says exactly what is wrong, e.g. “key valid, but the
+YouTube Data API v3 is not enabled in this Google project”.
+
+Every page has its own address (e.g. `…/index.html#benachrichtigung`; since 0.88 also a single thing, e.g. `#fernseher/tv1`). Unsaved changes are marked on their card;
 rarely needed options are folded under “Advanced”. On a new installation a short assistant asks for language,
 location and (optionally) Home Assistant and shows the TV address.
 
@@ -623,6 +637,20 @@ Speicherorte, Durchsage-Pult, Live-Videos (Nachtsuche, Minuten je Live-Video, Yo
 (Zustand, Updates, Sicherung, Protokoll). Jede Kachel zeigt einen Satz und ihren Zustand. **📢 Durchsage** und
 **⚠ Notfall** sind feste Knöpfe oben rechts; der Notfall-Knopf wird rot, solange ein Notfall-Vollbild läuft. Seltenes
 liegt unter „Erweitert“. Alte Adressen (z. B. `#live`) leiten weiter.
+
+**Seitenpanel (seit 0.88):** Wo ein Ding auf ein anderes verweist (Kanäle einer Gruppe, Layout eines Kanals, Kanal eines
+Geräts, Playlist eines Einspielers, Playlists einer Datei, Quelle eines Bausteins im Layout-Editor), ist der Name ein
+Link oder daneben steht **Öffnen**. Ein Klick öffnet das Ding rechts über der Seite – seine normale Detailseite mit den
+Rechten deiner Rolle. ✕, Esc oder ein Klick daneben schließt es; du bist genau dort, wo du warst, ungespeicherte
+Änderungen darunter bleiben. **Ganz öffnen** wechselt auf die Seite selbst (ebenso Strg/⌘-Klick). Ein **⚠** am Verweis
+heißt: Das Ding hat ein Problem – ein Klick öffnet direkt die Ursache (z. B. den Speicherort, aus dem eine Datenquelle
+liest, oder den YouTube-Schlüssel in den Einstellungen). „Zu erledigen“ öffnet Einträge zu einem Gerät oder Speicherort
+ebenso. Jedes Ding hat eine eigene Adresse, z. B. `#fernseher/tv1`.
+
+**Schlüssel fremder Dienste (seit 0.88):** Felder für den YouTube-API-Schlüssel, den Telegram-Bot oder den Zugang zu
+Tailscale/Headscale verlinken genau die Seite, auf der man den Schlüssel anlegt, mit einem Satz Anleitung. **Testen**
+holt echte Daten und zeigt sie (drei Live-Videos, Bot und Chat, das Tailnet) – oder sagt genau, was nicht stimmt, z. B.
+„Schlüssel gültig, aber die YouTube Data API v3 ist in diesem Google-Projekt nicht aktiviert“.
 
 **Zugänge zur Verwaltung (seit 0.75):** Die Verwaltung gibt es zusätzlich mit eigener Anmeldung unter
 `https://<IP>:19090` – dieselbe Oberfläche wie in Cockpit, nur ohne Cockpit drumherum. **Seit 0.76** ist 19090 die

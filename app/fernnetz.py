@@ -110,6 +110,10 @@ class Fernnetz:
                 text = json.loads(text).get("message") or text
             except (ValueError, AttributeError):
                 pass
+            if f.code == 401:                     # seit 0.88 (UI-Regel Punkt 20): Fehler konkret benennen
+                raise Fehler("fn_ungueltig", text[:120]) from None
+            if f.code == 403:
+                raise Fehler("fn_rechte", text[:120]) from None
             raise Fehler("fn_api", f"{f.code} {text}".strip()) from None
         except (OSError, ValueError) as f:
             raise Fehler("fn_nicht_erreichbar", f) from None

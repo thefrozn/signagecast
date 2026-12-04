@@ -35,7 +35,7 @@ async function gruppenSeite(inhalt) {
       <div class="karte"><h2>${esc(neu ? G.neu : g.name)}</h2>
         ${reiterLeiste("grzu", teile, (y) => y === "kanaele" ? G.kanaele : y === "sammel" ? G.sammel : D[y])}
         <div class="g-teil" data-teil="uebersicht"><div class="tabelle-rahmen"><table class="tabelle">
-          <tr><td class="leise">${esc(G.kanaele)}</td><td>${esc(G.kanaeleN(g.kanaele.length))} – ${esc(kanaeleText(g))}</td></tr>
+          <tr><td class="leise">${esc(G.kanaele)}</td><td>${esc(G.kanaeleN(g.kanaele.length))} – ${g.kanaele.length ? g.kanaele.map((id) => verweis("fernseher/" + id, kanalName(id))).join(", ") : esc(G.keinKanal)}</td></tr>
           ${verwendung(g) ? `<tr><td class="leise">${esc(D.verwendung)}</td><td>${esc(verwendung(g))}</td></tr>` : ""}
           <tr><td class="leise">${esc(D.zuletzt)}</td><td>${esc(zuletztText(PZ, "gruppe:" + g.id))}</td></tr></table></div></div>
         <div class="g-teil" data-teil="kanaele">${verwalten ? "" : nurAnsehen(G.nurAnsehen)}

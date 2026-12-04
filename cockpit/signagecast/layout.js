@@ -192,7 +192,8 @@ async function layoutSeite(inhalt) {
           <button class="knopf haupt" id="lSpeichern" ${layoutGesperrt(l.id) ? "hidden" : ""}>${esc(L.speichern)}${GEAENDERT ? " *" : ""}</button></div>
         ${layoutGesperrt(l.id) ? nurAnsehen(T.zg.layoutFremd) : ""}
         ${lReiter()}
-        ${nutzer(l.id).length ? `<p class="laeuft">● ${esc(L.laeuftAuf(nutzer(l.id).join(", ")))} – ${esc(L.laeuftHinweis)}</p>` : `<p class="leise">${esc(L.nichtVerwendet)}</p>`}
+        ${nutzer(l.id).length ? `<p class="laeuft">● ${L.laeuftAuf(E.fernseher.filter((t) => t.layout === l.id || (t.zeitplan || []).some((z) => z.layout === l.id))
+          .map((t) => verweis("fernseher/" + t.id, t.name)).join(", "))} – ${esc(L.laeuftHinweis)}</p>` : `<p class="leise">${esc(L.nichtVerwendet)}</p>`}
         <div class="zeile"><button class="knopf haupt" id="bPalette" aria-expanded="false" aria-controls="palette">${esc(B.baustein)}</button>
           ${handy() ? "" : `<span class="leer"></span><label for="lAnsicht">${esc(L.ansicht)}</label><select id="lAnsicht">${Object.keys(L.ansichtArt).map((k) => `<option value="${k}" ${(k === "vorschau") === VS.an ? "selected" : ""}>${esc(L.ansichtArt[k])}</option>`).join("")}</select>
           <label for="lZoom" title="${esc(B.zoomHilfe)}">${esc(B.zoom)}</label><select id="lZoom" title="${esc(B.zoomHilfe)}"><option value="0">${esc(B.einpassen)}</option>${ZOOM_STUFEN.map((z) => `<option value="${z}" ${z === ZOOM ? "selected" : ""}>${z * 100} %</option>`).join("")}</select>

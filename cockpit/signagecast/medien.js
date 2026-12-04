@@ -56,7 +56,7 @@ async function einspielerSeite(inhalt) {
         <div class="zeile"><label>${esc(T.epQuelle)}</label><select name="quelle" class="breit">${Object.keys(T.epQuelleArt).map((q) => `<option value="${q}" ${q === x.quelle ? "selected" : ""}>${esc(T.epQuelleArt[q])}</option>`).join("")}</select></div>
         <div class="zeile" name="urlZeile"><label>${esc(T.epUrl)}</label><input type="url" name="url" value="${esc(x.url)}"></div>
         <div class="zeile" name="plZeile"><label>${esc(T.pl.playlist)}</label><select name="playlist" class="breit">${(E.galerie.ordner || []).map((o) =>
-          `<option value="${esc(o.id)}" ${o.id === x.playlist ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select></div>
+          `<option value="${esc(o.id)}" ${o.id === x.playlist ? "selected" : ""}>${esc(o.name)}</option>`).join("")}</select>${oeffnenKnopf("galerie", "playlist", "galerie", x.playlist)}</div>
         <div class="zeile"><label>${esc(T.epMinuten)}</label>${[0, 15, 30, 45].map((m) => `<label><input type="checkbox" name="m${m}" ${x.minuten.includes(m) ? "checked" : ""}> :${String(m).padStart(2, "0")}</label>`).join("")}
           <input type="text" name="andere" value="${esc(andere.join(","))}" placeholder="${esc(T.epAndere)}" class="b150"></div>
         <div class="zeile"><label>${esc(T.epZeit)}</label><input type="time" name="von" value="${esc(x.von)}"> – <input type="time" name="bis" value="${esc(x.bis)}">
@@ -288,6 +288,8 @@ async function medienSeite(inhalt) {
       <div class="zeile"><button class="knopf haupt" id="mtESpeichern">${esc(T.speichern)}</button></div>
       ${r.art !== "video" && frei.length ? `<div class="zeile"><label for="mtEGal">${esc(S.zurGalerie)}</label><select id="mtEGal">${frei.map((o) => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join("")}</select>
         <button class="knopf" id="mtEGalOk">${esc(S.hinzufuegen)}</button></div>` : ""}
+      ${r.galerien.length ? `<p>${esc(S.inPlaylists)}: ${r.galerien.map((g) => E.galerie.ordner.find((x) => x.id === g)).filter(Boolean)
+        .map((o) => verweis("galerie/" + o.id, o.name, dingProblem("galerie", o.id))).join(", ")}</p>` : ""}
       <div class="loeschen"><p class="leise">${esc(v.length ? D.verwendetVon(v.join(", ")) : D.nichtVerwendet)}</p>
         <button class="knopf gefahr" id="mtEWeg">${esc(S.loeschen)}</button></div>`; };
   const detailAn = (r) => {
@@ -317,6 +319,12 @@ const galVerwendung = (id) => E.layouts.filter((l) => (l.hintergrund || {}).art 
   || (l.elemente || []).some((x) => x.typ === "galerie" && (x.optionen || {}).ordner === id)).map((l) => l.name)
   .concat(E.fernseher.filter((t) => t.medien_playlist === id).map((t) => t.name), E.einspieler.filter((x) => x.playlist === id).map((x) => x.name),
           ((E.galerie || {}).ordner || []).filter((o) => o.ersatz === id && o.id !== id).map((o) => o.name));   // seit 0.74
+// seit 0.88 (UI-Regel Punkt 21): dieselbe Verwendung als Verweise ins Seitenpanel
+const galVerweise = (id) => E.layouts.filter((l) => (l.hintergrund || {}).art === "galerie" && l.hintergrund.galerie === id
+  || (l.elemente || []).some((x) => x.typ === "galerie" && (x.optionen || {}).ordner === id)).map((l) => verweis("layout/" + l.id, l.name))
+  .concat(E.fernseher.filter((t) => t.medien_playlist === id).map((t) => verweis("fernseher/" + t.id, t.name)),
+          E.einspieler.filter((x) => x.playlist === id).map((x) => verweis("einspieler/" + x.id, x.name, dingProblem("einspieler", x.id))),
+          ((E.galerie || {}).ordner || []).filter((o) => o.ersatz === id && o.id !== id).map((o) => verweis("galerie/" + o.id, o.name, dingProblem("galerie", o.id))));
 const groesseText = (b) => b >= 1024 ** 3 ? (b / 1024 ** 3).toLocaleString(ORT(), { maximumFractionDigits: 1 }) + " GB"
   : Math.max(0.1, b / 1024 ** 2).toLocaleString(ORT(), { maximumFractionDigits: b < 10 * 1024 ** 2 ? 1 : 0 }) + " MB";
 const gbText = (b) => (b / 1024 ** 3).toLocaleString(ORT(), { maximumFractionDigits: 1 });
@@ -441,7 +449,7 @@ async function galerieSeite(inhalt) {
         ${reiterLeiste("galzu", ["uebersicht", "bilder", "zeitleiste", "verlauf"], (x) => x === "bilder" ? T.galBilder : x === "zeitleiste" ? T.pl.zeitleiste : D[x])}
         <div class="g-teil" data-teil="uebersicht"><div class="tabelle-rahmen"><table class="tabelle">
           <tr><td class="leise">${esc(D.status)}</td><td>${esc(T.galAnzahl(o.anzahl))} · ${esc(groesseText(o.bytes || 0))}</td></tr>
-          <tr><td class="leise">${esc(D.verwendung)}</td><td>${v.length ? esc(v.join(", ")) : esc(D.nichtVerwendet)}</td></tr>
+          <tr><td class="leise">${esc(D.verwendung)}</td><td>${v.length ? galVerweise(o.id).join(", ") : esc(D.nichtVerwendet)}</td></tr>
           ${o.quelle ? `<tr><td class="leise">🔗</td><td>${esc(SOT().galVerknMit(o.ort_name || o.quelle.ort, o.quelle.pfad))}<br><span class="leise">${abText(o.abgleich)}</span></td></tr>` : ""}
           <tr><td class="leise">${esc(D.zuletzt)}</td><td>${esc(zuletztText(GAL_PZ, "galerie:" + o.id))}</td></tr></table></div>
           <div class="zeile"><label for="galName">${esc(T.galOrdnerName)}</label><input type="text" id="galName" value="${esc(o.name)}" maxlength="40">

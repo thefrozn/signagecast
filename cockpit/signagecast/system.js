@@ -52,13 +52,13 @@ let TODO_ZEIGEN = false;
 const TODO_WARN = {
   ha: () => [T.todo.ha, "ha"], bildrate: (w) => [T.todo.bildrate(w.name), "leistung"],
   allgemein: (w) => [T.todo.allgemein(w.grund, String(w.seit || "").slice(11)), "streams"], doppelt: (w) => [T.todo.doppelt(w.name), "leistung"],
-  player: (w) => [T.todo.player(w.name), "player"], geraet_wartet: (w) => [T.todo.geraetWartet(w.anzahl, w.modell), "player"], sicherung_fehler: () => [T.todo.sicherungFehler, "sicherung"],
+  player: (w) => [T.todo.player(w.name), "player/" + w.key.slice(7)], geraet_wartet: (w) => [T.todo.geraetWartet(w.anzahl, w.modell), "player"], sicherung_fehler: () => [T.todo.sicherungFehler, "sicherung"],
   bn_fehler: () => [T.todo.bnFehler, "benachrichtigung"], datenbank: (w) => [T.todo.datenbank(w.grund), "speicher"],
   datenbank_umzug: (w) => [T.todo.datenbankUmzug(w.grund), "speicher"], wetter: () => [T.todo.wetter, "allgemein"],
   internet: (w) => [T.todo.internet(w.seit), "uebersicht"], bild: (w) => [T.todo.bild(w.name, w.befund), "leistung"],
   player_basis: (w) => [T.todo.playerBasis(w.art, w.alt, w.neu), "updates"],
-  speicherort: (w) => [T.todo.speicherort(w.name), "speicherorte"],
-  usb: (w) => [T.todo.usb(w.name, w.fehler), "speicherorte"],
+  speicherort: (w) => [T.todo.speicherort(w.name), "speicherorte/" + w.key.slice(12)],
+  usb: (w) => [T.todo.usb(w.name, w.fehler), "speicherorte/" + w.key.slice(4)],
   uhrzeit: (w) => [T.todo.uhrzeit(w.plan), "zustand"], pi_strom: (w) => [T.todo.piStrom(w.jetzt, w.seit_start), "zustand"],
   speicher: (w) => [T.todo.speicher(w.stufe, String(w.frei).replace(".", E.sprache === "en" ? "." : ",")), "speicher"],
 };
@@ -84,6 +84,7 @@ async function todoZeichnen(s) {
   l.sort((a, b) => rang[a.stufe] - rang[b.stufe]);
   const sichtbar = l.filter((x) => !x.key || !aus.has(x.key)), versteckt = l.filter((x) => x.key && aus.has(x.key));
   const zeile = (x, ist_aus) => `<li class="${x.stufe}${ist_aus ? " aus" : ""}">${x.seite === "uebersicht" ? esc(x.text)
+    : x.seite.includes("/") ? `<a href="#${esc(x.seite)}" data-panel="${esc(x.seite)}" data-titel="${esc(x.text)}">${esc(x.text)}</a>`
     : `<a href="#${x.seite}">${esc(x.text)}</a>`}${ist_aus ? ` <span class="leise">(${esc(T.todoAusgeblendet)})</span>
       <button class="todo-knopf todo-ein" data-todo-ein="${esc(x.key)}">${esc(T.todoEin)}</button>`
     : x.key ? `<button class="todo-knopf todo-x" data-todo-aus="${esc(x.key)}" title="${esc(T.todoAus[x.art])}" aria-label="${esc(T.todoAus[x.art])}">✕</button>` : ""}</li>`;

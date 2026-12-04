@@ -209,7 +209,8 @@ function zeigeSeite(k) {
   reiterZeichnen(); notfallStand();
   const inhalt = $("#inhalt");
   inhalt.innerHTML = `<p class="leise">${esc(T.laedt)}</p>`;
-  SEITEN[k](inhalt).catch((e) => { inhalt.innerHTML = `<div class="karte schlecht">${esc(e.message || e)}</div>`; });
+  // seit 0.88: erst die Probleme der Dinge (Warnsymbole an Verweisen), dann die Seite
+  problemeLaden().then(() => SEITEN[k](inhalt)).catch((e) => { inhalt.innerHTML = `<div class="karte schlecht">${esc(e.message || e)}</div>`; });
   try { localStorage.setItem("signagecast-reiter", k); } catch (_) { /* egal */ }
 }
 function hinweiseZeichnen() {
@@ -234,7 +235,7 @@ function hinweiseZeichnen() {
 // Dateien im Browser-Cache). Alle 2 min die Version des Dienstes prüfen; ändert sie sich, Hinweis mit „Neu laden“ – kein
 // automatisches Neuladen, damit Eingaben nicht verloren gehen. Der Knopf holt die Dateien am Cache vorbei und lädt neu.
 let VERSION_START = null;
-const VERWALTUNG_DATEIEN = ["tv.css", "gruppen.js", "wiedergabe.js", "layout.js", "csvimport.js", "quellen.js", "speicherorte.js", "live.js", "tv.js", "index.html"];
+const VERWALTUNG_DATEIEN = ["tv.css", "anbieter.js", "gemeinsam.js", "gruppen.js", "wiedergabe.js", "layout.js", "csvimport.js", "quellen.js", "speicherorte.js", "live.js", "tv.js", "index.html"];
 function versionPruefen() {
   holen("/api/status").then((s) => {
     if (!s || !s.version) return;
@@ -380,6 +381,25 @@ document.addEventListener("click", (ev) => {
   ev.preventDefault(); ev.stopPropagation();
   seitenpanel(a.dataset.panel, a.dataset.titel || a.textContent.trim());
 }, true);
+// Auswahlfeld mit Verweis: Knopf „Öffnen“ neben einem <select name="feld"> – öffnet das gerade gewählte Ding im Panel,
+// dazu das Warnsymbol des gewählten Dings (art: Schlüssel-Präfix in /api/probleme, z. B. "galerie")
+function oeffnenKnopf(seite, feld, art, wert) {
+  return ` <button type="button" class="knopf klein" data-panel-seite="${esc(seite)}" data-panel-feld="${esc(feld)}">${esc(T.panel.oeffnen)}</button>`
+    + (art ? `<span data-warn-art="${esc(art)}" data-warn-feld="${esc(feld)}">${warnsymbol(dingProblem(art, wert))}</span>` : "");
+}
+document.addEventListener("click", (ev) => {
+  const b = ev.target.closest && ev.target.closest("[data-panel-seite]");
+  if (!b) return;
+  const f = (b.closest(".zeile") || b.parentElement).querySelector(`[name="${CSS.escape(b.dataset.panelFeld)}"]`);
+  if (!f || !f.value) { melden(T.panel.nichtsGewaehlt, true); return; }
+  const titel = f.selectedOptions && f.selectedOptions[0] ? f.selectedOptions[0].textContent.trim() : f.value;
+  seitenpanel(`${b.dataset.panelSeite}/${encodeURIComponent(f.value)}`, titel);
+});
+document.addEventListener("change", (ev) => {                       // Warnsymbol folgt der Auswahl
+  const z = ev.target.closest && ev.target.closest(".zeile");
+  const w = z && ev.target.name && z.querySelector(`[data-warn-feld="${CSS.escape(ev.target.name)}"]`);
+  if (w) w.innerHTML = warnsymbol(dingProblem(w.dataset.warnArt, ev.target.value));
+});
 // Verweis-Bausteine: Name als Link ins Panel, bei einem Problem ein Warnsymbol, das direkt zur Ursache führt
 function verweis(adresse, name, problem) {
   return `<a class="verweis" href="#${esc(adresse)}" data-panel="${esc(adresse)}">${esc(name)}</a>` + warnsymbol(problem);

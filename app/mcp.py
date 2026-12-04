@@ -500,8 +500,22 @@ def quelle_benutzt(e, qid):
     return aus
 
 
+def probleme_holen():
+    """Seit 0.88: Probleme je Ding (wie das Warnsymbol in der Verwaltung). Feld "problem" in den Listen:
+    {"text", "cause": Adresse in der Verwaltung (#seite/kennung)} oder None. Enthält nie Schlüssel oder Passwörter."""
+    try:
+        return get("/api/probleme").get("probleme") or {}
+    except Fehler:
+        return {}
+
+
+def problem_von(pr, art, kennung):
+    x = pr.get(f"{art}:{kennung}")
+    return {"text": x["text"], "cause": x["ursache"]} if x else None
+
+
 def w_list_sources(a):
-    e, st = einst(), {}
+    e, st, pr = einst(), {}, probleme_holen()
     try:
         st = get("/api/quellen/status").get("status") or {}
     except Fehler:
@@ -509,7 +523,7 @@ def w_list_sources(a):
     return [{"id": q["id"], "name": q.get("name"), "kind": QUELL_ART_EN.get(q.get("art"), q.get("art")), "from": q.get("herkunft", "url"),
              "url": q.get("url") or (q.get("datei") or {}).get("name") or "", "interval_s": q.get("intervall_s"), "active": q.get("aktiv", True),
              "used_in": quelle_benutzt(e, q["id"]), "last_fetch": (st.get(q["id"]) or {}).get("abruf"), "error": (st.get(q["id"]) or {}).get("fehler"),
-             "last_value": (st.get(q["id"]) or {}).get("kurz")}
+             "last_value": (st.get(q["id"]) or {}).get("kurz"), "problem": problem_von(pr, "quelle", q["id"])}
             for q in e["quellen"]]
 
 
@@ -594,8 +608,9 @@ def w_upload_file(a):
 
 def w_list_gallery(a):
     g = get("/api/galerie")
-    aus = {"ordner": [{k: o.get(k) for k in ("id", "name", "anzahl", "bytes", "quelle", "art", "schlagwort", "reihenfolge", "dauer") if k in o}
-                      for o in g.get("ordner", [])]}
+    pr = probleme_holen()
+    aus = {"ordner": [dict({k: o.get(k) for k in ("id", "name", "anzahl", "bytes", "quelle", "art", "schlagwort", "reihenfolge", "dauer") if k in o},
+                           problem=problem_von(pr, "galerie", o["id"])) for o in g.get("ordner", [])]}
     if a.get("folder"):
         aus["eintraege"] = [{k: x.get(k) for k in ("id", "name", "art", "seiten", "laenge_s", "dauer_s", "ab", "bis", "tage", "von", "bis_uhr")
                              if k in x} for x in get("/api/galerie/ordner", id=a["folder"]).get("eintraege", [])]
@@ -674,7 +689,7 @@ def w_delete_gallery_items(a):
 
 
 def w_list_topics(a):
-    e = einst()
+    e, pr = einst(), probleme_holen()
     aus_global = set(e["video"].get("kategorien_aus") or [])
     zahl = {}
     for s in get("/api/streams").get("streams", []):
@@ -682,7 +697,8 @@ def w_list_topics(a):
     return [{"id": k["id"], "name": k.get("name") or k["id"], "group": "animals" if k.get("gruppe") == "tiere" else "themes",
              "builtin": k.get("eingebaut"), "active": k["id"] not in aus_global, "search_terms": k.get("begriffe"),
              "title_words": k.get("woerter"), "ignore_daylight": k.get("ohne_tag"), "streams": zahl.get(k["id"], 0),
-             "off_on_tvs": [t["id"] for t in e["fernseher"] if k["id"] in (t.get("kategorien_aus") or [])]} for k in e["kategorien"]]
+             "off_on_tvs": [t["id"] for t in e["fernseher"] if k["id"] in (t.get("kategorien_aus") or [])],
+             "problem": problem_von(pr, "kategorie", k["id"])} for k in e["kategorien"]]
 
 
 def w_save_topic(a):
@@ -773,13 +789,14 @@ def _usb_orte():
 
 def w_list_usb_storage(a):
     """Seit 0.87: angeschlossene USB-Datenträger und als Speicherort eingetragene (keine Zugangsdaten – die gibt es bei USB nicht)."""
-    d, u = get("/api/speicherorte"), get("/api/speicherorte/usb").get("usb") or {}
+    d, u, pr = get("/api/speicherorte"), get("/api/speicherorte/usb").get("usb") or {}, probleme_holen()
     return {"available": bool(u.get("moeglich")),
             "drives": [{"uuid": g.get("uuid"), "name": g.get("name"), "model": g.get("modell"), "filesystem": g.get("fs"),
                         "size_bytes": g.get("groesse"), "mounted": g.get("eingebunden"), "error": g.get("fehler") or None}
                        for g in u.get("geraete") or []],
             "locations": [{"id": o["id"], "name": o["name"], "uuid": o["adresse"], "write": o["schreiben"],
-                           "connected": (o.get("usb") or {}).get("angeschlossen"), "mounted": (o.get("usb") or {}).get("eingebunden")}
+                           "connected": (o.get("usb") or {}).get("angeschlossen"), "mounted": (o.get("usb") or {}).get("eingebunden"),
+                           "problem": problem_von(pr, "speicherort", o["id"])}
                           for o in d.get("orte") or [] if o.get("art") == "usb"]}
 
 
@@ -820,7 +837,9 @@ EP_FELDER = (("name", "name"), ("source", "quelle"), ("url", "url"), ("minutes",
 
 def w_list_clips(a):
     r = get("/api/einspieler")
-    return [dict({en: x.get(k) for en, k in EP_FELDER}, id=x["id"], ready=x["id"] in (r.get("stand") or {})) for x in r["einspieler"]]
+    pr = probleme_holen()
+    return [dict({en: x.get(k) for en, k in EP_FELDER}, id=x["id"], ready=x["id"] in (r.get("stand") or {}),
+                 problem=problem_von(pr, "einspieler", x["id"])) for x in r["einspieler"]]
 
 
 def w_save_clip(a):
@@ -1031,14 +1050,15 @@ PLAYER_BERICHT = ("version", "modell", "netz", "zustand", "temperatur", "hdmi", 
 
 def w_list_players(a):
     """Player nur lesen (seit 0.44): ohne Schlüssel, WLAN, IP-Adressen und Terminal-Inhalte."""
-    aus = []
+    aus, pr = [], probleme_holen()
     for g in get("/api/player").get("geraete", []):
         b = g.get("bericht") or {}
         aus.append({"id": g["id"], "name": g.get("name"), "modell": g.get("modell"), "tv": g.get("tv"), "online": g.get("online"),
                     "letzte_meldung_vor_s": g.get("zuletzt_vor"), "anzeige_modus_soll": g.get("anzeige_modus"),
                     "bericht": {k: b[k] for k in PLAYER_BERICHT if k in b}, "hinweise": g.get("hinweise") or [],
                     "fernverwaltung": [{k: e.get(k) for k in ("art", "was", "wert", "wer", "gesendet", "abgeholt", "fertig", "ok", "hinweis")}
-                                       for e in (g.get("verlauf") or [])[:int(a.get("limit", 5))]]})
+                                       for e in (g.get("verlauf") or [])[:int(a.get("limit", 5))]],
+                    "problem": problem_von(pr, "geraet", g["id"])})
     return aus
 
 

@@ -94,6 +94,20 @@ Mounting a file system means the kernel parses data from the drive; this is the 
 automount and needs physical access to plug the drive in – SignageCast only mounts drives an admin added. Access goes
 through the existing storage location checks (relative paths, no escape) and only while the drive is really mounted.
 
+## Side panel and framing (since 0.88)
+
+The side panel (UI rule 21) shows the normal admin page of a referenced thing in a frame of the same admin. For this the
+admin on 19090 sends `Content-Security-Policy: … frame-src 'self'; frame-ancestors 'self'` and
+`X-Frame-Options: SAMEORIGIN` (before: `frame-ancestors 'none'` / `DENY`). Only a page from the **same address**
+(scheme, host and port) may frame the admin – a foreign page still cannot (no clickjacking), and the admin itself may
+only frame its own pages. The frame carries the same session cookie, so every request in the panel goes through the
+same rights check as the page itself (role, channel restriction); there is no second, reduced detail page with its own
+checks. `tests/test_layouts.py` fails if either value becomes wider than `'self'`.
+
+**Problems per thing (`/api/probleme`, field `problem` in MCP/API lists):** only states the service already has
+(storage locations, data sources, playlists, clips, devices, the YouTube key's last error code) – never a key,
+password or token, and nothing is fetched for it.
+
 ---
 
 # Sicherheit (Deutsch)
@@ -121,6 +135,12 @@ Systemteile (nie die Systemplatte, auch nicht beim Start von USB-SSD), nur vfat/
 zwei mit gleicher UUID, und bindet unter `/media/signagecast/<UUID>` (Punkt 700) mit
 `nosuid,nodev,noexec,nosymfollow` ein, ohne Schreibrecht nur lesend (ext4 dann ohne Journal); danach prüft er die UUID
 noch einmal. Zugriff nur, solange der Datenträger wirklich eingebunden ist.
+
+**Seitenpanel (seit 0.88):** Das Panel zeigt die normale Detailseite eines verwiesenen Dings in einem Rahmen derselben
+Verwaltung. Dafür sendet 19090 `frame-src 'self'; frame-ancestors 'self'` und `X-Frame-Options: SAMEORIGIN` (vorher
+`'none'`/`DENY`): Einbetten darf nur eine Seite derselben Adresse (Schema, Host, Port), fremde Seiten weiterhin nicht
+(kein Clickjacking). Im Rahmen gilt dieselbe Sitzung und dieselbe Rechteprüfung (Rolle, Kanal-Beschränkung).
+`/api/probleme` und das Feld `problem` in MCP/API enthalten nur vorhandene Zustände, nie Schlüssel oder Passwörter.
 
 **Unterstützte Versionen:** nur die **neueste Version**. Aktualisieren unter *Einstellungen › System › Updates* (ein Klick
 oder automatisch).

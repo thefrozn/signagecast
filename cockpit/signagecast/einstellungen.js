@@ -123,7 +123,8 @@ async function verbindung(inhalt, teil = "ha") {
       <div class="zeile"><label><input type="checkbox" id="bnTgAktiv" ${B.telegram.aktiv ? "checked" : ""}> ${esc(T.bnAktiv)}</label></div>
       <div class="zeile"><label>${esc(T.bnBotToken)}</label><input type="password" id="bnTgToken" value="${esc(B.telegram.token)}" autocomplete="off"></div>
       <div class="zeile"><label>${esc(T.bnChatId)}</label><input type="text" id="bnTgChat" value="${esc(B.telegram.chat_id)}"></div>
-      <div class="zeile"><button class="knopf" data-test="telegram">${esc(T.bnTest)}</button></div>
+      <p class="leise">${esc(T.bnTgSatz)} ${anbieterLink("telegram_botfather", T.bnTgLinkBot)} · ${anbieterLink("telegram_anleitung", T.bnTgLinkAnleitung)}</p>
+      <div class="zeile"><button class="knopf" id="bnTgTest">${esc(T.bnTesten)}</button></div><div id="bnTgVorschau"></div>
       <h3>${esc(T.bnEmail)}</h3>
       <div class="zeile"><label><input type="checkbox" id="bnEmAktiv" ${B.email.aktiv ? "checked" : ""}> ${esc(T.bnAktiv)}</label></div>
       <div class="zeile"><label>${esc(T.bnServer)}</label><input type="text" id="bnEmServer" value="${esc(B.email.server)}">
@@ -164,6 +165,16 @@ async function verbindung(inhalt, teil = "ha") {
       await senden("/api/benachrichtigung/test", { kanal: k.dataset.test });
     }, T.bnTestOk);
   }
+  // seit 0.88 (UI-Regel Punkt 20): Telegram testen – Bot und Chat als Vorschau, dann die Testnachricht
+  $("#bnTgTest").onclick = async (e) => {
+    const v = $("#bnTgVorschau"); v.innerHTML = `<p class="leise">${esc(T.laedt)}</p>`; e.target.disabled = true;
+    try {
+      E = (await senden("/api/einstellungen", bnDaten())).einstellungen;
+      const r = (await senden("/api/benachrichtigung/testen", {})).telegram;
+      v.innerHTML = `<p class="gut">✓ ${esc(T.bnTgOk(r.bot, r.bot_name, r.chat))}</p>`;
+    } catch (f) { v.innerHTML = `<p class="schlecht">✗ ${esc(f.message)}</p>`; }
+    finally { e.target.disabled = false; }
+  };
   holen("/api/status").then((s) => {
     const l = s.benachrichtigung || [];
     if (l.length) $("#bnLetzte").textContent = T.bnLetzte + ": " + l.slice(0, 3).map((x) => `${x.zeit} ${x.betreff}` +
@@ -337,11 +348,11 @@ async function fernSeite(inhalt) {
           <div data-fn="tailscale" ${art === "tailscale" ? "" : "hidden"}>
             <div class="zeile"><label for="fnCid">${esc(F.clientId)}</label><input type="text" id="fnCid" value="${esc(k.client_id)}" autocomplete="off"></div>
             <div class="zeile"><label for="fnCsec">${esc(F.clientSecret)}</label><input type="password" id="fnCsec" value="${esc(k.client_secret)}" autocomplete="new-password"></div>
-            <p class="leise">${esc(F.clientText)}</p></div>
+            <p class="leise">${esc(F.clientText)} ${anbieterLink("tailscale_oauth", F.linkOauth)} · ${anbieterLink("tailscale_anleitung", F.linkOauthAnleitung)}</p></div>
           <div data-fn="headscale" ${art === "headscale" ? "" : "hidden"}>
             <div class="zeile"><label for="fnUrl">${esc(F.url)}</label><input type="text" id="fnUrl" value="${esc(k.url)}" placeholder="https://headscale.example.org"></div>
             <div class="zeile"><label for="fnKey">${esc(F.apiKey)}</label><input type="password" id="fnKey" value="${esc(k.api_key)}" autocomplete="new-password"></div>
-            <p class="leise"><code>${esc(F.apiText)}</code></p>
+            <p class="leise">${esc(F.apiSatz)} <code>${esc(F.apiText)}</code> ${anbieterLink("headscale_apikey", F.linkHeadscale)}</p>
             <div class="zeile"><label for="fnBen">${esc(F.benutzer)}</label><input type="text" id="fnBen" value="${esc(k.benutzer)}" inputmode="numeric"></div></div>
           <div class="zeile"><label for="fnTag">${esc(F.tag)}</label><input type="text" id="fnTag" value="${esc(k.tag)}"></div>
           <p class="leise">${esc(F.tagText)}</p>
@@ -350,7 +361,7 @@ async function fernSeite(inhalt) {
         ${pruefung ? `<p class="gut">✓ ${esc(F.geprueft(pruefung.geraete, pruefung.server_name))}</p>` : ""}</div>
       ${art !== "aus" ? `<div class="karte"><h2>${esc(F.regel)}</h2><p class="leise">${esc(F.regelText)}</p>
         ${kopierFeld(JSON.stringify(d.regel, null, 2), 12)}
-        ${art !== "headscale" ? `<p><a href="https://login.tailscale.com/admin/acls/file" target="_blank" rel="noopener">${esc(F.editor)}</a></p>` : ""}</div>` : ""}`;
+        ${art !== "headscale" ? `<p><a href="${ANBIETER.tailscale_acl}" target="_blank" rel="noopener">${esc(F.editor)}</a></p>` : ""}</div>` : ""}`;
     $("#fnArt").onchange = () => { wahl = $("#fnArt").value; pruefung = null; zeichnen(); };
     inhalt.querySelectorAll("[data-kopieren]").forEach((b) => { b.onclick = async () => {
       const t = b.parentElement.querySelector("textarea"); t.select();

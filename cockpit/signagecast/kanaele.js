@@ -281,7 +281,7 @@ function zeitZeile(z) {
     <label>${esc(T.bis)}</label><input type="time" name="zbis" value="${esc(z.bis)}">
     <select name="zlayout"><option value="schwarz" ${z.layout === "schwarz" ? "selected" : ""}>${esc(T.schwarz)}</option>
       ${E.layouts.map((l) => `<option value="${esc(l.id)}" ${l.id === z.layout ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select>
-    <button class="knopf gefahr" name="zweg">✕</button></div>`;
+    ${oeffnenKnopf("layout", "zlayout")}<button class="knopf gefahr" name="zweg">✕</button></div>`;
 }
 // Seit 0.22: Kodierung je Fernseher (Encoder, Preset, Tune, B-Frames) – was hier nicht geht, ist ausgegraut
 // seit 0.69: kein Hardware-Encoder nutzbar (wie ohne_grafik() im Datendienst)
@@ -364,7 +364,7 @@ async function fernseherSeite(inhalt) {
                       t.ha_schalten ? K.ha : "", t.video ? "" : K.ohneVideo].filter(Boolean);
         return `<tr><td><b>${esc(t.name)}</b> <span class="leise">/${esc(t.id)}</span>${merk.length ? `<br><span class="leise">${esc(merk.join(" · "))}</span>` : ""}</td>
           <td class="${z.laeuft ? "gut" : ""}">${esc(z.laeuft ? T.ding.laeuftMit(layoutName(t.layout)) : T.ding.ausMit(layoutName(t.layout)))}</td>
-          <td>${ger.length ? ger.map((g) => `<span class="${g.online ? "gut" : "schlecht"}">${esc(geraetKlar(g))}</span>`).join("<br>") : `<span class="leise">${esc(K.keinGeraet)}</span>`}</td>
+          <td>${ger.length ? ger.map((g) => `<span class="${g.online ? "gut" : "schlecht"}">${g.id && !g.id.startsWith("-") ? verweis("player/" + g.id, geraetKlar(g), dingProblem("geraet", g.id)) : esc(geraetKlar(g))}</span>`).join("<br>") : `<span class="leise">${esc(K.keinGeraet)}</span>`}</td>
           <td class="leise">${esc(zuletztText(PZ, "kanal:" + t.id))}</td>
           <td><button class="knopf haupt" data-oeffnen="${esc(t.id)}">${esc(T.ding.oeffnen)}</button></td></tr>`;
       }).join("")}</tbody></table></div>` : `<p class="leise">${esc(T.ding.keine)}</p>`}`;
@@ -425,7 +425,7 @@ async function fernseherSeite(inhalt) {
         ${erweitert(T.ding.erweitert, `
           <div class="zeile"><label>${esc(T.kennung)}</label><input type="text" name="id" value="${esc(t.id)}" pattern="[a-z][a-z0-9]{0,11}" class="b140"></div>`, ` ${neu ? "open" : ""}`)}</div>
         <div class="kanal-teil" data-teil="anzeige">
-        <div class="zeile"><label>${esc(T.layoutWahl)}</label><select name="layout">${E.layouts.map((l) => `<option value="${esc(l.id)}" ${l.id === t.layout ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></div>
+        <div class="zeile"><label>${esc(T.layoutWahl)}</label><select name="layout">${E.layouts.map((l) => `<option value="${esc(l.id)}" ${l.id === t.layout ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select>${oeffnenKnopf("layout", "layout")}</div>
         <details ${(t.zeitplan || []).length ? "open" : ""}><summary>${esc(T.zeitplan)} (${(t.zeitplan || []).length})</summary>
           <p class="leise">${esc(T.zeitplanText)}</p><div name="zeiten">${(t.zeitplan || []).map((z) => zeitZeile(z)).join("")}</div>
           <button class="knopf" name="zeitPlus">${esc(T.zeitNeu)}</button></details>
@@ -453,7 +453,7 @@ async function fernseherSeite(inhalt) {
         <div class="zeile"><label>${esc(T.videoQuelle)}</label><select name="video_quelle">${Object.keys(T.videoQuelleArt).map((x) => `<option value="${x}" ${x === (t.video_quelle || "youtube") ? "selected" : ""}>${esc(T.videoQuelleArt[x])}</option>`).join("")}</select>
           <span name="alleTeil"><label>${esc(T.medienAlle)}</label><input type="number" name="medien_alle" min="1" max="20" value="${t.medien_alle || 3}" class="b70"></span></div>
         <div class="zeile" name="plTeil"><label>${esc(T.pl.medienAus)}</label><select name="medien_playlist"><option value="">${esc(T.pl.medienAlle)}</option>${((E.galerie || {}).ordner || []).map((o) =>
-          `<option value="${esc(o.id)}" ${o.id === t.medien_playlist ? "selected" : ""}>${esc(T.pl.playlist)} „${esc(o.name)}“</option>`).join("")}</select></div>
+          `<option value="${esc(o.id)}" ${o.id === t.medien_playlist ? "selected" : ""}>${esc(T.pl.playlist)} „${esc(o.name)}“</option>`).join("")}</select>${oeffnenKnopf("galerie", "medien_playlist", "galerie", t.medien_playlist)}</div>
         ${rechtHinweis("youtube", T.videoRecht)}
         ${t.video_quelle !== "medien" ? rechtHinweis("stream", T.streamRecht) : ""}
         <div class="zeile"><label>${esc(T.ytStream)}</label>${schalter("youtube_im_stream", t.youtube_im_stream !== false)}</div>
@@ -463,7 +463,7 @@ async function fernseherSeite(inhalt) {
         </div><div class="kanal-teil" data-teil="ton">
         <div class="zeile"><label>${esc(T.ton)}</label><select name="ton">${Object.keys(T.tonArt).map((x) => `<option value="${x}" ${x === t.ton ? "selected" : ""}>${esc(T.tonArt[x])}</option>`).join("")}</select></div>
         <div class="zeile" name="senderZeile"><label>${esc(T.sender)}</label><select name="radio_sender" class="breit"><option value="">${esc(T.keinSender)}</option>
-          ${E.radio.sender.map((x) => `<option value="${esc(x.id)}" ${x.id === t.radio_sender ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+          ${E.radio.sender.map((x) => `<option value="${esc(x.id)}" ${x.id === t.radio_sender ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>${oeffnenKnopf("radio", "radio_sender")}</div>
         <div class="zeile"><label>${esc(T.lautstaerke)}</label><input type="range" name="lautstaerke" min="0" max="100" value="${t.lautstaerke}"><span class="leise" name="lw">${t.lautstaerke} %</span></div>
         ${rechtHinweis("musik", T.radioRecht)}
         </div><div class="kanal-teil" data-teil="stream"><h3>${esc(T.streamTechnik)}: ${t.aufloesung === 2160 ? "4K" : "Full HD"}${(t.aufnahme || 1080) !== 1080 ? " (" + esc(T.aufnahme) + " " + t.aufnahme + "p)" : ""}, ${t.bitrate_mbit} Mbit/s, ${

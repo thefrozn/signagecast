@@ -62,7 +62,11 @@ const LIVE_TEXTE = {
     apiTitel: "YouTube-API (optional)",
     apiText: "Mit einem eigenen, kostenlosen Schlüssel für die YouTube Data API v3 laufen Suche und Prüfung über die offizielle Schnittstelle statt über YouTube-Seiten. Ohne Schlüssel bleibt alles wie bisher.",
     apiAnleitung: "So bekommst du einen Schlüssel: console.cloud.google.com → Projekt anlegen → „APIs & Dienste“ → Bibliothek → „YouTube Data API v3“ aktivieren → Anmeldedaten → API-Schlüssel erstellen (am besten auf „YouTube Data API v3“ beschränken).",
-    apiSchluessel: "API-Schlüssel", apiPruefen: "Prüfen", apiEntfernen: "Entfernen", apiOk: "Schlüssel funktioniert.",
+    apiSchluessel: "API-Schlüssel", apiPruefen: "Testen", apiEntfernen: "Entfernen", apiOk: "Schlüssel funktioniert.",
+    apiSatz: "Im Google-Projekt die YouTube Data API v3 aktivieren, dann unter „Anmeldedaten“ einen API-Schlüssel erstellen und auf diese API beschränken.",
+    apiLinkAktivieren: "YouTube Data API v3 aktivieren", apiLinkSchluessel: "API-Schlüssel erstellen",
+    apiTestKosten: "Testen sucht einmal echte Live-Videos (100 von 10 000 Einheiten am Tag).",
+    apiTestOk: (b, n) => `Schlüssel funktioniert – Live-Videos zu „${b}“ (${n} Einheiten):`,
     apiWegApi: (n) => `Abruf über die offizielle API – heute etwa ${n} von 10 000 Einheiten (jeder Suchbegriff 100, Prüfungen fast nichts).`,
     apiWegSeiten: "Abruf über öffentliche YouTube-Seiten (kein Schlüssel eingetragen).",
     apiFehler: { keyInvalid: "Schlüssel ungültig", quotaExceeded: "Tageskontingent aufgebraucht", dailyLimitExceeded: "Tageskontingent aufgebraucht", rateLimitExceeded: "zu viele Anfragen in kurzer Zeit", userRateLimitExceeded: "zu viele Anfragen in kurzer Zeit", kontingent: "Tageskontingent reicht nicht", accessNotConfigured: "YouTube Data API v3 im Projekt nicht aktiviert", forbidden: "Zugriff verweigert (Beschränkungen des Schlüssels prüfen)", netz: "keine Verbindung zu googleapis.com", format: "sieht nicht wie ein API-Schlüssel aus" },
@@ -131,6 +135,10 @@ const LIVE_TEXTE = {
     apiText: "With your own free key for the YouTube Data API v3, search and checks use the official interface instead of YouTube pages. Without a key everything stays as before.",
     apiAnleitung: "How to get a key: console.cloud.google.com → create a project → “APIs & Services” → Library → enable “YouTube Data API v3” → Credentials → create API key (best restricted to “YouTube Data API v3”).",
     apiSchluessel: "API key", apiPruefen: "Test", apiEntfernen: "Remove", apiOk: "The key works.",
+    apiSatz: "Enable the YouTube Data API v3 in your Google project, then create an API key under “Credentials” and restrict it to this API.",
+    apiLinkAktivieren: "Enable YouTube Data API v3", apiLinkSchluessel: "Create API key",
+    apiTestKosten: "Test searches real live videos once (100 of 10,000 units per day).",
+    apiTestOk: (b, n) => `The key works – live videos for “${b}” (${n} units):`,
     apiWegApi: (n) => `Fetching via the official API – about ${n} of 10,000 units used today (each search term 100, checks almost nothing).`,
     apiWegSeiten: "Fetching via public YouTube pages (no key set).",
     apiFehler: { keyInvalid: "invalid key", quotaExceeded: "daily quota used up", dailyLimitExceeded: "daily quota used up", rateLimitExceeded: "too many requests in a short time", userRateLimitExceeded: "too many requests in a short time", kontingent: "daily quota not enough", accessNotConfigured: "YouTube Data API v3 not enabled in the project", forbidden: "access denied (check the key's restrictions)", netz: "no connection to googleapis.com", format: "does not look like an API key" },
@@ -585,6 +593,8 @@ async function automatikSeite(inhalt) {
         <button type="button" class="knopf" id="aApiTest">${esc(L.apiPruefen)}</button>
         ${s.api_schluessel ? `<button type="button" class="knopf gefahr" id="aApiWeg">${esc(L.apiEntfernen)}</button>` : ""}
         <span class="leise" id="aApiErg"></span></div>
+      <p class="leise">${esc(L.apiSatz)} ${anbieterLink("youtube_api", L.apiLinkAktivieren)} · ${anbieterLink("google_schluessel", L.apiLinkSchluessel)}</p>
+      <p class="leise">${esc(L.apiTestKosten)}</p><div id="aApiVorschau"></div>
       <p class="leise">${esc(ab.weg === "api" ? L.apiStand(ab.einheiten_heute, ab.kontingent, ab.rest) + " · " + L.apiSucheKostet(ab.suche_begriffe, ab.suche_kosten) : L.apiWegSeiten)}${ab.fehler ? ` · ${esc(L.apiFehlerText)}: ${esc(apiFehler(ab.fehler))}` : ""}</p>
       ${pauseText(ab) ? `<p class="warn">${esc(pauseText(ab))}</p>` : ""}
       ${erweitert(L.erweitert, `<p class="leise">${esc(L.apiAnleitung)}</p>`)}</div>
@@ -631,10 +641,17 @@ async function automatikSeite(inhalt) {
     suche: { aktiv: $("[name=sAktiv]").checked, uhrzeit: $("#aUhr").value, max: n("aMax"), behalten_tage: n("aBehalten"), ausschluss: zeilen("aNein"), orte: orte(),
              api_schluessel: $("#aApi").value.trim() },
   }, e.target);
-  $("#aApiTest").onclick = (e) => aktion(e.target, async () => {
-    const r = await senden("/api/suche/api-pruefen", { schluessel: $("#aApi").value.trim() });
-    $("#aApiErg").textContent = r.gueltig ? L.apiOk : apiFehler(r.grund);
-  });
+  // seit 0.88 (UI-Regel Punkt 20): Testen zeigt genau die Daten, die später erscheinen – echte Live-Videos
+  $("#aApiTest").onclick = async (e) => {
+    const v = $("#aApiVorschau"); $("#aApiErg").textContent = ""; v.innerHTML = `<p class="leise">${esc(T.laedt)}</p>`;
+    e.target.disabled = true;
+    try {
+      const r = await senden("/api/suche/api-testen", { schluessel: $("#aApi").value.trim() });
+      v.innerHTML = `<p class="gut">✓ ${esc(L.apiTestOk(r.begriff, r.einheiten))}</p><ul class="vorschau-liste">${r.treffer.map((t) =>
+        `<li><a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.titel)}</a></li>`).join("")}</ul>`;
+    } catch (f) { v.innerHTML = `<p class="schlecht">✗ ${esc(f.message)}</p>`; }
+    finally { e.target.disabled = false; }
+  };
   if ($("#aApiWeg")) $("#aApiWeg").onclick = (e) => aktion(e.target, async () => {
     await speichernE({ suche: { api_schluessel: "" } }); zeigeSeite("automatik");
   });

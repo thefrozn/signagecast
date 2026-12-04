@@ -292,7 +292,7 @@ async function playerSeite(inhalt, einrichten) {
       ${g.fs ? fsHtml(g) : ""}</div>
       <div class="g-teil" data-teil="einst">
         <div class="zeile"><label>${esc(T.pl.name)}</label><input type="text" name="name" maxlength="40" value="${esc(g.name)}"></div>
-        <div class="zeile"><label>${esc(T.pl.tv)}</label><select name="tv">${tvOpt(g.tv)}</select></div>
+        <div class="zeile"><label>${esc(T.pl.tv)}</label><select name="tv">${tvOpt(g.tv)}</select>${oeffnenKnopf("fernseher", "tv")}</div>
         <div class="zeile"><button class="knopf haupt" data-speichern>${esc(T.speichern)}</button></div>
         <div class="zeile"><button class="knopf" data-link-neu>${esc(T.pl.br.neu)}</button></div></div>
       ${geraetEnde(g)}</div>`;
@@ -455,7 +455,7 @@ async function playerSeite(inhalt, einrichten) {
       <pre data-log hidden class="pl-log"></pre></div>
       <div class="g-teil" data-teil="einst">
         <div class="zeile"><label>${esc(T.pl.name)}</label><input type="text" name="name" maxlength="40" value="${esc(g.name)}"></div>
-        <div class="zeile"><label>${esc(T.pl.tv)}</label><select name="tv">${tvOpt(g.tv)}</select></div>
+        <div class="zeile"><label>${esc(T.pl.tv)}</label><select name="tv">${tvOpt(g.tv)}</select>${oeffnenKnopf("fernseher", "tv")}</div>
         <div class="zeile"><label>${esc(T.pl.modell)}</label><select name="modell">${opt(["pi45", "pi3", "pc"], g.modell, MT())}</select></div>${pc ? "" : `<p class="leise">${esc(T.pl.ram)}</p>`}
         <div class="zeile"><label>${esc(T.pl.drehung)}</label><select name="drehung">${opt([0, 90, 180, 270], g.drehung, { 0: "0°", 90: "90°", 180: "180°", 270: "270°" })}</select></div>
         <div class="zeile"><label>${esc(T.pl.aufloesung)}</label><select name="aufloesung">${opt(["auto", "720", "1080", "2160"], g.aufloesung, T.pl.a)}</select></div>

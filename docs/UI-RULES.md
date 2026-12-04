@@ -137,3 +137,28 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     menu item). You only choose from the connected drives, never a free path. As target of the automatic backup it
     appears where storage locations can already be chosen (*Settings › System › Backup*); “unplugged” is an entry under
     “To do”. LXC and Docker do not have this type – there it is a *folder on the server*.
+20. **Third-party keys** (since 0.88) – every field for a key of a third-party service has:
+    - a direct link to **exactly** the place at the provider where you create the key or enable the API (no start
+      page), plus **one sentence** of guidance. Links only to permanent, official addresses of the provider and only
+      from the central list `cockpit/signagecast/anbieter.js` (checked by `tests/test_anbieter.py`);
+    - a **“Test”** button that fetches exactly the data shown later and shows it as a preview – not a mere tick;
+    - **specific errors** instead of “error”: what exactly is wrong and what to do.
+
+    Examples: *Live videos › Automation* – “Enable YouTube Data API v3” and “Create API key” lead to the Google Cloud
+    Console; “Test” shows three real live videos for the first search term; errors e.g. “Key valid, but the YouTube Data
+    API v3 is not enabled in the Google project” or “Daily quota used up”. *Settings › Notifications* – “Open
+    BotFather”; “Test” shows bot and chat and sends the test message; errors e.g. “Bot fine, but it does not know this chat ID
+    – first send the bot a message in the chat”. *Settings › Remote sites* – “Create OAuth client” or Headscale's guide; “Test” shows the name of
+    SignageCast in the tailnet and how many devices it has. Home Assistant has no key (login via trusted networks) and
+    is therefore not covered by this rule.
+21. **References open in the side panel** (since 0.88) – wherever a thing refers to another, a click opens that thing
+    as a **side panel** on the right above the current page (“side peek” pattern). The panel shows the **normal detail
+    page** with all rights of the role – no second, slimmed-down version (technically: the same admin in a frame,
+    address `#<page>/<id>`). Closing (✕, Esc, click beside it) returns exactly to where you were; unsaved changes on the
+    page below are kept, unsaved changes in the panel ask first. “Open fully” switches to the page itself. If the
+    referenced thing has a problem, the reference shows a **warning sign ⚠**; a click on it opens the **cause** directly
+    – also in the settings (e.g. a broken storage location instead of the data source using it, or the invalid YouTube
+    key instead of the topic). A reference is either the name as a link (e.g. channels of a group, devices of a channel,
+    channels of a layout, playlists of a file) or, for a selection, an **“Open”** button next to it (e.g. layout of a
+    channel, channel of a device, playlist of a clip, in the layout editor the source of an element). Ctrl/⌘-click
+    opens the reference as a normal page. “To do” on the overview opens entries about a single thing in the panel too.

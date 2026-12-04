@@ -190,6 +190,8 @@ DE = {
     "fn_benutzer": "Headscale-Benutzer: die Nummer (ID) aus „headscale users list“ – oder leer lassen",
     "fn_api": "Tailscale/Headscale lehnt ab: {d}",
     "fn_nicht_erreichbar": "Tailscale/Headscale nicht erreichbar: {d}",
+    "fn_ungueltig": "Tailscale/Headscale kennt diese Zugangsdaten nicht (OAuth-Client bzw. API-Schlüssel abgelaufen, gelöscht oder falsch kopiert)",
+    "fn_rechte": "Zugangsdaten gültig, aber ohne die nötigen Rechte – beim OAuth-Client „Auth Keys: Write“ und „Devices Core: Write“ mit dem Tag erlauben",
     "fn_aus": "Fernstandorte sind nicht eingerichtet (Einstellungen → Fernstandorte)",
     "fn_server_fehlt": "SignageCast ({d}) ist nicht in diesem Tailnet – Adresse prüfen oder Tailscale auf diesem Server einrichten",
     "fn_userspace": "Tailscale läuft auf diesem Server im Userspace-Modus – dann ist die Verwaltung aus dem Tailnet ohne Anmeldung erreichbar. Bitte /dev/net/tun einrichten (Anleitung REMOTE.md) und den Userspace-Modus abschalten",
