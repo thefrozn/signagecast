@@ -1,0 +1,28 @@
+{
+ "de": {
+  "name": "mittel",
+  "bildschirm_anteil": 0.446,
+  "vergroesserung": 0.914,
+  "groesste_schrift_prozent": 5.62,
+  "kleinste_schrift_prozent": 1.71,
+  "verzerrung_prozent": 0.0,
+  "helligkeit": 161.7,
+  "saettigung": 55.5,
+  "kb": 214,
+  "fehler": [],
+  "raum": "wartezimmer-1.jpg"
+ },
+ "en": {
+  "name": "mittel",
+  "bildschirm_anteil": 0.446,
+  "vergroesserung": 0.914,
+  "groesste_schrift_prozent": 5.62,
+  "kleinste_schrift_prozent": 1.71,
+  "verzerrung_prozent": 0.0,
+  "helligkeit": 161.7,
+  "saettigung": 55.5,
+  "kb": 213,
+  "fehler": [],
+  "raum": "wartezimmer-1.jpg"
+ }
+}
