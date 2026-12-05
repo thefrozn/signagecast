@@ -1084,6 +1084,16 @@ function bewertungZeigen(b) {
     const qr = qrcode(0, "M"); qr.addData(x.maps); qr.make();
     q.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   }
+  einpassenBewertung(d);
+}
+// Alles muss hineinpassen – vor allem die Namensnennung im Fuß („Google Maps“, „Ausgewählte Bewertungen“): erst weniger
+// Textzeilen (bis 1), dann kleinere Schrift
+function einpassenBewertung(d) {
+  const t = d.querySelector(".text"), passt = () => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth + 1;
+  let zeilen = 4, groesse = parseFloat(d.style.fontSize) || 20;
+  t.style.webkitLineClamp = zeilen;
+  while (!passt() && zeilen > 1) { zeilen -= 1; t.style.webkitLineClamp = zeilen; }
+  while (!passt() && groesse > 10) { groesse *= 0.9; d.style.fontSize = groesse + "px"; }
 }
 setInterval(() => { for (const b of bausteine) if (b.e.typ === "bewertungen") bewertungZeigen(b); }, 1000);
 
