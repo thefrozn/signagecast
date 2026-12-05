@@ -144,13 +144,13 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .typ-bewertungen .schnitt { opacity: .85; white-space: nowrap; }
 .typ-bewertungen .bew { grid-column: 1; min-width: 0; display: flex; flex-direction: column; gap: .3em; }
 .typ-bewertungen .sterne { color: #f4b400; letter-spacing: .08em; font-size: 1.1em; }
-.typ-bewertungen .text { line-height: 1.3; overflow: hidden; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
+.typ-bewertungen .text { line-height: 1.25; overflow: hidden; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
   line-clamp: 4; }
-.typ-bewertungen .autor { display: flex; align-items: center; gap: .45em; font-size: .8em; opacity: .9; min-width: 0; }
+.typ-bewertungen .autor { display: flex; align-items: center; gap: .45em; font-size: .85em; opacity: .9; min-width: 0; }
 .typ-bewertungen .autor img { width: 1.8em; height: 1.8em; border-radius: 50%; object-fit: cover; flex: none; }
 .typ-bewertungen .autor .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .typ-bewertungen .autor .wann { opacity: .75; white-space: nowrap; }
-.typ-bewertungen .fuss { grid-column: 1; display: flex; gap: .8em; align-items: baseline; font-size: .65em; opacity: .8; }
+.typ-bewertungen .fuss { grid-column: 1; display: flex; flex-wrap: wrap; gap: 0 .8em; align-items: baseline; font-size: .8em; opacity: .85; }
 .typ-bewertungen .maps { font-family: Roboto, Arial, sans-serif; font-weight: 500; }
 .typ-bewertungen .qr { grid-column: 2; grid-row: 2 / 4; align-self: end; width: 4.5em; height: 4.5em; background: #fff; border-radius: .2em; }
 .typ-bewertungen .qr svg { width: 100%; height: 100%; display: block; }

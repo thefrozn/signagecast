@@ -1065,7 +1065,7 @@ function bewertungZeigen(b) {
   const marke = [x.quelle, r.id, liste.length, d.clientWidth, d.clientHeight].join("|");
   if (b.bwMarke === marke) return;
   b.bwMarke = marke;
-  d.style.fontSize = Math.max(10, Math.min(d.clientHeight / 9.5, d.clientWidth / 20)) + "px";
+  d.style.fontSize = Math.max(10, Math.min(d.clientHeight / 8, d.clientWidth / 17)) + "px";      // am Fernseher aus der Ferne lesbar
   d.querySelector(".titel").textContent = o.titel || x.ort || "";
   d.querySelector(".schnitt").textContent = x.bewertung != null ? `★ ${zahl(x.bewertung, 1)} · ${T.bew.n(x.anzahl || 0)}` : "";
   d.querySelector(".sterne").textContent = "★".repeat(r.sterne) + "☆".repeat(5 - r.sterne);

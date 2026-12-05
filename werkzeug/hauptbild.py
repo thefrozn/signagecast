@@ -240,6 +240,9 @@ def einspielen(d, basis, sprache, zone):
             {"id": "hbgoogle", "name": d["google"]["ort"], "art": "google", "google": {"place_id": GOOGLE_PID}, "intervall_s": 3600,
              "aktiv": True, "freigabe": {f"HbBew{i}": True for i in range(len(d["google"]["bewertungen"]))}}]
         e["google"] = {"schluessel": "AIzaHauptbildNurAttrappeKeinEchterSchl"}
+    for el in v["elemente"]:                      # Lesbarkeit: kleine Zusatzzeilen („info“) bestimmter Listen weglassen
+        if el["id"] in (d.get("ohne_info") or []) and el["typ"] == "liste":
+            el["optionen"]["zeilen"] = [dict(z, info="") for z in el["optionen"].get("zeilen") or []]
     for z in d.get("zusatz") or []:               # zusätzliche Bausteine (seit 0.89), Google-Bewertungen aus „hbgoogle“
         el = json.loads(json.dumps(z))
         if el["typ"] == "bewertungen":

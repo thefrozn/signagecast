@@ -86,5 +86,10 @@
    }
   ]
  },
- "_lesbarkeit": "README-Regel Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe – Bewertungen 18 × 11 Felder (Fuß „Google Maps“ ≈ 2 % der Bildhöhe), Wetter weg"
+ "_lesbarkeit": "README-Regel Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe – Zusatzzeilen der Speisekarte weg (ohne_info), Bewertungen 18 × 11 Felder, Wetter weg",
+ "ohne_info": [
+  "l1",
+  "l2",
+  "l3"
+ ]
 }
