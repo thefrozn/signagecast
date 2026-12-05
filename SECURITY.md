@@ -108,6 +108,16 @@ checks. `tests/test_layouts.py` fails if either value becomes wider than `'self'
 (storage locations, data sources, playlists, clips, devices, the YouTube key's last error code) – never a key,
 password or token, and nothing is fetched for it.
 
+## Backup with credentials only for *Manage* (fixed in 0.88.1)
+
+From 0.77 to 0.88.0 an account with the role *Content* or *Read only* could fetch `GET /api/sicherung?geheim=1` on
+19090 – the backup as JSON **with all credentials in plain text** (Home Assistant token, YouTube key, Telegram,
+webhook key, backup password, secret headers of data sources, device data of the players). The role check let every
+read request through except a short list, and `/api/sicherung` was missing from it (only `/api/sicherung/datei` was
+listed). Only installations with such accounts were affected; the admin itself never used this request. Since 0.88.1 the
+whole request is *Manage* only (`app/rollen.py`, `tests/test_rollen.py`). **If you had accounts with *Content* or *Read
+only*: renew the credentials listed above.** Found during the work on 0.89.
+
 ---
 
 # Sicherheit (Deutsch)
@@ -141,6 +151,15 @@ Verwaltung. Dafür sendet 19090 `frame-src 'self'; frame-ancestors 'self'` und `
 `'none'`/`DENY`): Einbetten darf nur eine Seite derselben Adresse (Schema, Host, Port), fremde Seiten weiterhin nicht
 (kein Clickjacking). Im Rahmen gilt dieselbe Sitzung und dieselbe Rechteprüfung (Rolle, Kanal-Beschränkung).
 `/api/probleme` und das Feld `problem` in MCP/API enthalten nur vorhandene Zustände, nie Schlüssel oder Passwörter.
+
+**Sicherung mit Zugangsdaten nur für *Verwalten* (behoben in 0.88.1):** Von 0.77 bis 0.88.0 konnte ein Zugang mit
+*Inhalte* oder *Nur lesen* auf 19090 `GET /api/sicherung?geheim=1` abrufen – die Sicherung als JSON **mit allen
+Geheimnissen im Klartext** (Home-Assistant-Token, YouTube-Schlüssel, Telegram, Webhook-Schlüssel, Sicherungspasswort,
+geheime Kopfzeilen der Datenquellen, Gerätedaten der Player). Die Rollenprüfung ließ jede lesende Anfrage durch außer
+einer kurzen Liste, und dort fehlte `/api/sicherung` (nur `/api/sicherung/datei` stand darin). Betroffen waren nur
+Installationen mit solchen Zugängen; die Verwaltung selbst nutzte die Anfrage nie. Seit 0.88.1 nur noch *Verwalten*
+(`app/rollen.py`, `tests/test_rollen.py`). **Gab es Zugänge mit *Inhalte* oder *Nur lesen*: die genannten Zugangsdaten
+erneuern.** Gefunden bei der Arbeit an 0.89.
 
 **Unterstützte Versionen:** nur die **neueste Version**. Aktualisieren unter *Einstellungen › System › Updates* (ein Klick
 oder automatisch).

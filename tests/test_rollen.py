@@ -33,7 +33,7 @@ class Tabelle(unittest.TestCase):
 
     def test_geheimes_nur_verwalten(self):
         for rolle in ("inhalte", "lesen"):
-            for p in ("/api/sicherung/datei", "/api/ki/datei", "/api/player/image", "/api/player/0123abcd/terminal/aus"):
+            for p in ("/api/sicherung", "/api/sicherung/datei", "/api/ki/datei", "/api/player/image", "/api/player/0123abcd/terminal/aus"):
                 self.assertFalse(R.erlaubt(rolle, "GET", p), (rolle, p))
 
     def test_inhalte(self):
@@ -231,6 +231,10 @@ class Verwaltung(unittest.TestCase):
         self.assertEqual(json.loads(self.anfrage(red, "POST", "/dienst/api/einstellungen", {"webhook": {}})[1])["code"], "z_rolle")
         self.assertEqual(json.loads(self.anfrage(gast, "POST", "/dienst/api/durchsage", {"text": "x"})[1])["code"], "z_rolle")
         self.assertEqual(self.anfrage(gast, "GET", "/dienst/api/sicherung/datei?name=x")[0], 403)
+        # seit 0.88.1: die Sicherung als JSON (mit ?geheim=1 alle Geheimnisse im Klartext) nur für „verwalten“
+        for wer in (gast, red):
+            self.assertEqual(self.anfrage(wer, "GET", "/dienst/api/sicherung?geheim=1")[0], 403)
+            self.assertEqual(self.anfrage(wer, "GET", "/dienst/api/sicherung")[0], 403)
         self.assertEqual(self.anfrage(red, "GET", "/laden/sicherung?name=x")[0], 403)
         self.assertEqual(json.loads(self.anfrage(red, "POST", "/dienst/api/sicherung/zip", {"daten": "x"})[1])["code"], "z_rolle")
         self.assertEqual(self.gesehen, [])                      # nichts davon kam beim Datendienst an

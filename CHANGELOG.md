@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.88.1 (2026-12-05)
+
+- **Security fix – backup with credentials readable by every role:** from 0.77 to 0.88.0 an account with the role
+  *Content* or *Read only* could fetch the backup as JSON with all credentials in plain text (`GET /api/sicherung?geheim=1`
+  on 19090: Home Assistant token, YouTube key, Telegram, webhook key, backup password, secret headers of data sources,
+  device data). Now *Manage* only, covered by a test. Only installations with such accounts were affected – there,
+  renew these credentials. Details in [SECURITY.md](SECURITY.md).
+
 ## v0.88.0 (2026-12-05)
 
 - **Side panel** (UI rule 21): wherever one thing refers to another, a click opens it on the right above the current

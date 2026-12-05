@@ -46,9 +46,10 @@ INHALTE_BEFEHLE = {"cec_an", "cec_aus", "bild"}
 BEFEHL = re.compile(r"/api/player/[0-9a-f]{8}/befehl")
 # Für alle Rollen: Datei zum Herunterladen ablegen (Export) – sie geht nur an den, der sie ablegt
 ALLE_POST = {"/api/ablage", "/api/wiedergabe/csv"}   # seit 0.84: auch Export der Wiedergabeberichte (nur lesen)
-# Lesende Wege, die nur „verwalten“ bekommt: Dateien mit Geheimnissen oder Zugriff auf ein Gerät
+# Lesende Wege, die nur „verwalten“ bekommt: Dateien mit Geheimnissen oder Zugriff auf ein Gerät.
+# /api/sicherung seit 0.88.1: liefert mit ?geheim=1 alle Geheimnisse im Klartext (bis 0.88.0 für jede Rolle lesbar)
 NUR_VERWALTEN_GET = [re.compile(m) for m in (
-    r"/api/sicherung/datei", r"/api/ki/datei", r"/api/player/image", r"/api/player/[0-9a-f]{8}/terminal/.*",
+    r"/api/sicherung", r"/api/sicherung/datei", r"/api/ki/datei", r"/api/player/image", r"/api/player/[0-9a-f]{8}/terminal/.*",
 )]
 
 
