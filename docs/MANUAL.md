@@ -138,9 +138,12 @@ Show reviews of your place from Google Maps – only the ones you approve.
    key is never shown again – not in the admin, not via MCP or the API – and no backup contains it; after restoring
    on a new server enter it again. Only *Manage* sets it.
 2. **Source:** *+ Add data source* → **Google reviews** → search name and town (“Smith Bakery London”) and pick your
-   place from the hits. Only Google's *Place ID* is stored. *Fetch again every* is 60 minutes by default (at least 15);
-   the card and the form show how many requests per month this can cause at most – Google gives 1,000 per month for
-   free, then USD 25 per 1,000.
+   place from the hits. Only Google's *Place ID* is stored. *Fetch again every* offers every 15/30 minutes, every hour
+   (default), every 3/6/12 hours or **once a day**; the card and the form show how many requests per month this can
+   cause at most – Google gives 1,000 per month for free, then USD 25 per 1,000. **Stay free** (on by default, card
+   *Google*): SignageCast counts its requests per Google month (Pacific time) and stops asking Google at the limit (at
+   most 1,000, lower if your Google account is used for other things too) until the next month – the reviews disappear
+   until then. The card shows *This month: 37 of 1,000 free requests*.
 3. **Approve:** open the source → **Approve reviews** → *Fetch reviews*. Google returns up to 5 reviews, chosen by
    relevance. Mark each *show* or *don't show* and **Save approval**. New reviews are marked *new* and never appear
    before you decide.
@@ -149,7 +152,8 @@ Show reviews of your place from Google Maps – only the ones you approve.
    reviews”, and optionally a QR code to the place.
 
 **Only live, only in memory** (Google allows storing only the Place ID): the server fetches the reviews only while a
-screen shows the element, at most once per interval, and keeps them only in memory – never on disk, not in backups,
+screen shows the element, at most once per interval, and keeps them in memory until the next fetch (with *once a day*
+for up to 24 hours) – never on disk, not in backups,
 not in the history of a chart, never on a Pi's card (player agent 2.4; Pis with an image before 0.78.1 do not update
 their agent and show the element empty – install a new image). Without internet the element hides itself. Other
 elements and placeholders cannot use Google sources.
@@ -863,14 +867,19 @@ Rechnungskonto, auch fürs Gratis-Kontingent); Schlüssel einfügen, **Testen** 
 genau, **Speichern**. Ein gespeicherter Schlüssel erscheint nie wieder – weder hier noch über MCP oder die API – und steht
 in keiner Sicherung (nach dem Einspielen auf einem neuen Server neu eintragen); setzen darf nur *Verwalten*. (2) **+
 Datenquelle hinzufügen** → **Google-Bewertungen** → Name und Ort suchen, den eigenen Ort aus den Treffern wählen;
-gespeichert wird nur Googles *Place ID*. Abstand Standard 60 min (mindestens 15) – Karte und Formular zeigen, wie viele
-Abrufe im Monat das höchstens kostet (1.000 im Monat frei, danach 25 $ je 1.000). (3) Quelle öffnen → **Bewertungen
+gespeichert wird nur Googles *Place ID*. Abstand zur Auswahl: alle 15/30 Minuten, jede Stunde (Standard), alle 3/6/12
+Stunden oder **einmal täglich** – Karte und Formular zeigen, wie viele Abrufe im Monat das höchstens kostet (1.000 im
+Monat frei, danach 25 $ je 1.000). **Kostenlos bleiben** (Standard an, Karte *Google*): SignageCast zählt seine Abrufe je
+Google-Monat (pazifische Zeit) und fragt an der Grenze (höchstens 1.000, niedriger, wenn das Google-Konto noch anderes
+nutzt) bis zum nächsten Monat nicht mehr – bis dahin verschwinden die Bewertungen; die Karte zeigt „Diesen Monat: 37
+von 1.000 kostenlosen Abrufen“. (3) Quelle öffnen → **Bewertungen
 freigeben** → *Bewertungen abrufen*: bis zu 5, von Google nach Relevanz gewählt; je *zeigen* oder *nicht zeigen*,
 **Freigabe speichern**. Neue sind als *neu* markiert und erscheinen nie vor der Entscheidung. (4) Im Layout-Editor den
 Baustein **Google-Bewertungen** (Gruppe *Daten*) mit der Quelle: eine freigegebene Bewertung nach der anderen mit
 Sternen, Text, Autor mit Bild und Zeit, Schnitt und Anzahl, „Google Maps“, „Ausgewählte Bewertungen“, wahlweise QR-Code
 zum Ort. **Nur live, nur im Arbeitsspeicher** (Google erlaubt, nur die Place ID zu speichern): geholt nur, solange ein
-Bildschirm den Baustein zeigt, höchstens einmal je Abstand; nie auf Platte, in Sicherungen, im Verlauf eines Diagramms
+Bildschirm den Baustein zeigt, höchstens einmal je Abstand, und bis zum nächsten Abruf im Arbeitsspeicher gehalten (bei
+„einmal täglich“ bis zu 24 Stunden); nie auf Platte, in Sicherungen, im Verlauf eines Diagramms
 oder auf der Karte eines Pi (Agent 2.4; Pis mit Image vor 0.78.1 zeigen den Baustein leer – neues Image). Ohne Internet
 blendet er sich aus. Andere Bausteine und Platzhalter können Google-Quellen nicht nutzen.
 

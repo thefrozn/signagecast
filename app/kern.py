@@ -6,6 +6,7 @@ from streams import DATEN, Streams
 from ha import HA
 from http.server import ThreadingHTTPServer
 import benachrichtigung as BN
+import bewertungen as BW
 import durchsage as DS
 import einstellungen as E
 import fernnetz as FN
@@ -66,6 +67,7 @@ zustand = {"einstellungen": E.laden(), "kodier_fehler": {}, "probe": {}, "ha_tei
            "vorhersage": [], "vh_zeit": 0, "kalender": {}, "wache": {}, "cpu": None, "ha_fehler": None}
 BILDER = os.path.join(DATEN, "bilder")
 Q.DATEIEN = os.path.join(DATEN, "quelldateien")       # hochgeladene Dateien der Datenquellen (seit 0.26)
+BW.ZAEHLER = os.path.join(DATEN, "google-abrufe.json")  # Google-Abrufe je Monat (seit 0.89, nur Zahlen, nie Inhalte)
 met = W.MetWetter()
 zeit_neu = threading.Event()
 wetter_neu = threading.Event()
@@ -85,7 +87,8 @@ def einst_aussen():
                 sicherung=dict(e["sicherung"], passwort=Q.MASKE if e["sicherung"]["passwort"] else ""),
                 webhook=dict(e["webhook"], token=Q.MASKE if e["webhook"]["token"] else ""),
                 suche=dict(e["suche"], api_schluessel=Q.MASKE if e["suche"]["api_schluessel"] else ""),
-                google={"gesetzt": bool(e["google"]["schluessel"])},      # seit 0.89: nie der Schlüssel, auch nicht maskiert
+                google={"gesetzt": bool(e["google"]["schluessel"]), "kostenlos": e["google"]["kostenlos"],   # seit 0.89: nie der
+                        "grenze": e["google"]["grenze"]},                                             # Schlüssel, nicht einmal maskiert
                 benachrichtigung=bn_geheim(e["benachrichtigung"], lambda w: Q.MASKE if w else ""),
                 pult=dict(e["pult"], zugaenge=[dict(z, passwort=Q.MASKE if z["passwort"] else "") for z in e["pult"]["zugaenge"]]))
 

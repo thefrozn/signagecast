@@ -118,6 +118,38 @@ class PlacesApi(unittest.TestCase):
         importlib.reload(BW)
         self.assertEqual(BW.BASIS, "https://places.googleapis.com/v1")
 
+    def test_kostenlos_bleiben(self):
+        alt_zaehler = BW.ZAEHLER
+        BW.ZAEHLER = os.path.join(tempfile.mkdtemp(), "google-abrufe.json")
+        try:
+            gesehen = []
+
+            def urlopen(anf, timeout=0):
+                gesehen.append(anf)
+                return Antwort(json.dumps(ANTWORT).encode())
+            with mock.patch.object(BW.urllib.request, "urlopen", urlopen):
+                for _ in range(3):
+                    BW.details(SCHLUESSEL, PID, grenze=3)
+                with self.assertRaises(BW.Fehler) as f:                   # Grenze erreicht: Google wird gar nicht gefragt
+                    BW.details(SCHLUESSEL, PID, grenze=3)
+                self.assertEqual(f.exception.code, "g_frei_aufgebraucht")
+                self.assertEqual(f.exception.p["bis"], BW.naechster_monat())
+                self.assertEqual(len(gesehen), 3)
+                BW.details(SCHLUESSEL, PID, grenze=None)                    # ohne „kostenlos bleiben“: weiter
+                self.assertEqual(len(gesehen), 4)
+            st = json.load(open(BW.ZAEHLER))
+            self.assertEqual((st["details"], st["suche"]), (4, 0))
+            self.assertEqual(set(st), {"monat", "details", "suche"})        # nur Zahlen, nie Inhalte
+            # neuer Google-Monat (pazifische Zeit): wieder bei 0
+            spaeter = BW.datetime.datetime(2099, 1, 1, 0, 30, tzinfo=BW.GOOGLE_ZEIT)
+            self.assertEqual(BW.stand(spaeter)["details"], 0)
+            self.assertEqual(BW.naechster_monat(BW.datetime.datetime(2026, 12, 31, 23, 0, tzinfo=BW.GOOGLE_ZEIT)), "2027-01-01")
+            self.assertEqual(BW.grenzen({"kostenlos": True, "grenze": 500}), (500, BW.FREI_SUCHE))
+            self.assertEqual(BW.grenzen({"kostenlos": False, "grenze": 500}), (None, None))
+            self.assertIn("g_frei_aufgebraucht", BW.SCHLUESSEL_FEHLER)        # Warnsymbol zeigt auf die Karte „Google“
+        finally:
+            BW.ZAEHLER = alt_zaehler
+
     def test_foto_nur_von_google(self):
         with mock.patch.object(BW.urllib.request, "urlopen") as u:
             self.assertIsNone(BW.foto("https://boese.example/x.jpg"))
@@ -210,6 +242,24 @@ class Datenquelle(unittest.TestCase):
             self.assertIsNone(qn.roh("bew"))
         self.assertFalse(os.path.exists(verlauf) and "bew" in open(verlauf).read())     # nie im Verlauf
 
+    def test_einmal_taeglich_bleibt_im_arbeitsspeicher(self):
+        q = Q.pruefen([quelle(intervall_s=86400)])[0]
+        self.assertEqual(q["intervall_s"], 86400)
+        qn, aufrufe, holen, e, _ = self.lauf(q)
+        with mock.patch.object(BW, "details", holen):
+            qn.zeigt("bew")
+            self.schritt(qn)
+            qn.stand["bew"]["abruf"] -= 6 * 3600                          # 6 h später, niemand zeigt sie
+            qn.gezeigt["bew"] = time.time() - 6 * 3600
+            self.schritt(qn)
+            self.assertIsNotNone(qn.roh("bew"))                           # bleibt im Arbeitsspeicher bis zum nächsten Abruf
+            qn.zeigt("bew")
+            self.schritt(qn)
+            self.assertEqual(len(aufrufe), 1)                             # einmal am Tag
+            qn.stand["bew"]["abruf"] -= 18 * 3600 + 1                     # nach 24 h verworfen
+            self.schritt(qn)
+            self.assertIsNone(qn.roh("bew"))
+
     def test_fehler_ohne_alte_daten(self):
         q = Q.pruefen([quelle()])[0]
         antworten = [lambda: BW.zerlegen(ANTWORT), lambda: (_ for _ in ()).throw(BW.Fehler("g_netz", d="weg"))]
@@ -295,20 +345,26 @@ class Bildschirm(unittest.TestCase):
 class Schluessel(unittest.TestCase):
     def test_nie_lesbar(self):
         e = copy.deepcopy(K.einst())
-        e["google"] = {"schluessel": SCHLUESSEL}
+        e["google"] = {"schluessel": SCHLUESSEL, "kostenlos": True, "grenze": 1000}
         with mock.patch.object(K, "einst", lambda: e), mock.patch.object(ASI, "einst", lambda: e):
-            self.assertEqual(K.einst_aussen()["google"], {"gesetzt": True})
+            self.assertEqual(K.einst_aussen()["google"]["gesetzt"], True)
+            self.assertNotIn("schluessel", K.einst_aussen()["google"])
             for geheim in (False, True):                                 # auch nicht in der Sicherung mit Zugangsdaten
                 self.assertNotIn(SCHLUESSEL, json.dumps(ASI.sicherung(geheim)))
         self.assertEqual(E.pruefen(dict(copy.deepcopy(K.einst()), google={"schluessel": SCHLUESSEL}))["google"]["schluessel"], SCHLUESSEL)
         with self.assertRaises(E.Fehler):
             E.pruefen(dict(copy.deepcopy(K.einst()), google={"schluessel": "nicht gültig!"}))
+        g = E.pruefen(copy.deepcopy(K.einst()))["google"]
+        self.assertEqual((g["kostenlos"], g["grenze"]), (True, 1000))                  # Standard: kostenlos bleiben
+        with self.assertRaises(E.Fehler):
+            E.pruefen(dict(copy.deepcopy(K.einst()), google={"grenze": 1001}))       # nie über dem Gratis-Kontingent
+        self.assertEqual(E.pruefen(dict(copy.deepcopy(K.einst()), google={"kostenlos": False, "grenze": 200}))["google"]["kostenlos"], False)
 
     def test_einspielen_behaelt_schluessel(self):
         alt = copy.deepcopy(K.einst())
-        alt["google"] = {"schluessel": SCHLUESSEL}
+        alt["google"] = {"schluessel": SCHLUESSEL, "kostenlos": True, "grenze": 1000}
         neu = copy.deepcopy(alt)
-        neu["google"] = {"schluessel": ""}
+        neu["google"] = {"schluessel": "", "kostenlos": False, "grenze": 300}
         d = {"art": "signagecast-sicherung", "einstellungen": neu}
         gespeichert = {}
         with mock.patch.object(ASI, "einst", lambda: alt), \
@@ -319,7 +375,7 @@ class Schluessel(unittest.TestCase):
                 ASI.einspielen(d, mit_strikes=False)
             except Exception:
                 pass
-        self.assertEqual(d["einstellungen"]["google"]["schluessel"], SCHLUESSEL)
+        self.assertEqual(d["einstellungen"]["google"], {"schluessel": SCHLUESSEL, "kostenlos": False, "grenze": 300})
 
     def test_mcp_setzt_nur(self):
         gesendet = []
@@ -328,8 +384,10 @@ class Schluessel(unittest.TestCase):
         self.assertEqual(r, {"key_set": True})
         self.assertEqual(gesendet, [("/api/einstellungen", {"google": {"schluessel": SCHLUESSEL}})])
         e = {"google": {"gesetzt": True}, "quellen": [dict(quelle(), intervall_s=1800)]}
-        with mock.patch.object(MCP, "einst", lambda: e):
+        with mock.patch.object(MCP, "einst", lambda: e), \
+                mock.patch.object(MCP, "get", lambda p, **k: {"stand": {"details": 12, "bis": "2027-01-01"}}):
             st = MCP.w_get_google_status({})
+        self.assertEqual((st["stay_free"], st["monthly_limit"], st["requests_this_month"]), (True, 1000, 12))
         self.assertTrue(st["key_set"])
         self.assertEqual((st["max_requests_per_month"], st["free_requests_per_month"]), (1488, 1000))
         self.assertNotIn(SCHLUESSEL, json.dumps(st))

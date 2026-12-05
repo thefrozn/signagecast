@@ -118,12 +118,14 @@ restoring keeps the key of the running installation. It is sent only to `places.
 `X-Goog-Api-Key`, never in an address. Tests: `tests/test_bewertungen.py`.
 
 **Reviews only live, only in memory** (Google allows storing only the Place ID): fetched only while a screen shows the
-element, at most once per interval, dropped after one interval, on an error and when the key is removed; never in
+element, at most once per interval (up to once a day), kept in memory until the next fetch and dropped after one
+interval, on an error and when the key is removed; never in
 `daten.json` (a player agent keeps that on its card for offline use), never in chart history, never in a backup. The TV
 page gets them from `/bewertungen/<source>.json` (no-store) – only for a source that a *Google reviews* element in a layout
 uses, only approved reviews. Player agent 2.4 passes this path through without keeping it; older agents (they keep small
 answers on the card) get a 404 there. Author pictures come only from `*.googleusercontent.com`, at most 300 KB, only in
-memory. The MCP preview picture (`vorschau-mcp.png`) is deleted right after reading. Residual grey area: see
+memory. The MCP preview picture (`vorschau-mcp.png`) is deleted right after reading. *Stay free* keeps only numbers on
+disk – the requests of the current Google month (`google-abrufe.json`: month, details, search). Residual grey area: see
 [LEGAL.md](docs/LEGAL.md#google-reviews-since-089).
 
 ## Backup with credentials only for *Manage* (fixed in 0.88.1)
@@ -176,12 +178,12 @@ Ausnahme**: Verwaltung (Rolle *Verwalten*), MCP (`set_google_key`, Recht *änder
 gespeichert ist (`google.gesetzt`, `get_google_status`, `GET /api/v1/google`) – nicht einmal maskiert. Keine Sicherung
 enthält ihn, auch nicht *mit Zugangsdaten*; beim Einspielen bleibt der laufende. Er geht nur an `places.googleapis.com`
 im Kopf `X-Goog-Api-Key`, nie in einer Adresse. Bewertungen nur live und nur im Arbeitsspeicher (Google erlaubt nur die
-Place ID): geholt nur, solange ein Bildschirm den Baustein zeigt, höchstens einmal je Abstand, nach einem Abstand, bei
-einem Fehler und ohne Schlüssel verworfen; nie in `daten.json` (die hebt der Player-Agent offline auf), nie im Verlauf,
+Place ID): geholt nur, solange ein Bildschirm den Baustein zeigt, höchstens einmal je Abstand (bis einmal täglich), bis
+zum nächsten Abruf im Arbeitsspeicher, nach einem Abstand, bei einem Fehler und ohne Schlüssel verworfen; nie in `daten.json` (die hebt der Player-Agent offline auf), nie im Verlauf,
 nie in einer Sicherung. Die TV-Seite holt sie über `/bewertungen/<quelle>.json` (no-store), nur für Quellen eines
 Bausteins *Google-Bewertungen*, nur freigegebene; Agent 2.4 reicht den Weg nur durch, ältere Agenten bekommen dort 404.
 Autorenbilder nur von `*.googleusercontent.com`, höchstens 300 KB, nur im Arbeitsspeicher. Das MCP-Vorschaubild wird gleich
-nach dem Lesen gelöscht. Restrisiko Grauzone: [LEGAL.de.md](docs/LEGAL.de.md#google-bewertungen-seit-089).
+nach dem Lesen gelöscht. *Kostenlos bleiben* legt nur Zahlen ab (`google-abrufe.json`: Monat, Abrufe, Suchen). Restrisiko Grauzone: [LEGAL.de.md](docs/LEGAL.de.md#google-bewertungen-seit-089).
 
 **Sicherung mit Zugangsdaten nur für *Verwalten* (behoben in 0.88.1):** Von 0.77 bis 0.88.0 konnte ein Zugang mit
 *Inhalte* oder *Nur lesen* auf 19090 `GET /api/sicherung?geheim=1` abrufen – die Sicherung als JSON **mit allen

@@ -171,5 +171,6 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     property of that source and is a section on its detail page (point 2). The **Google key** is set once globally; it
     is the card “Google” at the top of the *Data sources* page because only data sources need it – like the YouTube
     key under *Live videos › Automatic* (interpretation 3), with everything from point 20 (links to the Places API
-    (New), the key and the pricing; “Test” shows real reviews; specific errors) and the estimate of requests per month.
+    (New), the key and the pricing; “Test” shows real reviews; specific errors), the estimate of requests per month and
+    the switch **Stay free** with this month's count (a property of the key, therefore on the same card).
     The element *Google reviews* is in the layout editor under *Data*; only it can pick Google sources.

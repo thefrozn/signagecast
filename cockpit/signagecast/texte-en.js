@@ -606,6 +606,7 @@ Object.assign(TEXTE, {
       g_netz: "Google not reachable ({d}) – without internet the element hides itself",
       g_fehler: "Google answers with an error ({code}: {grund})",
       g_keine: "Key fine, but Google returns no reviews for this place",
+      g_frei_aufgebraucht: "Stay free: the {n} free requests of this month are used up – SignageCast asks Google again from {bis}",
       g_suche_kurz: "Please enter at least 3 characters to search (name and town, e.g. “Smith Bakery London”)",
       q_google_ort: "{id}: Please search for a place on Google and pick it",
       tg_token: "Telegram does not know this bot token – copy it again from BotFather",

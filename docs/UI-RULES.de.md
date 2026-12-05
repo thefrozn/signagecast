@@ -181,5 +181,6 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     **Google-Schlüssel** wird einmal global eingestellt; er steht als Karte „Google“ oben auf der Seite *Datenquellen*,
     weil nur Datenquellen ihn brauchen – wie der YouTube-Schlüssel bei *Live-Videos › Automatik* (Auslegung 3), mit
     allem aus Punkt 20 (Links zur Places API (New), zum Schlüssel und zu den Preisen; „Testen“ zeigt echte
-    Bewertungen; konkrete Fehler) und der Abschätzung der Abrufe im Monat. Den Baustein *Google-Bewertungen* gibt es
+    Bewertungen; konkrete Fehler), der Abschätzung der Abrufe im Monat und dem Schalter **Kostenlos bleiben** mit dem
+    Stand des Monats (eine Eigenschaft des Schlüssels, deshalb auf derselben Karte). Den Baustein *Google-Bewertungen* gibt es
     im Layout-Editor unter *Daten*; nur er kann Google-Quellen wählen.

@@ -840,8 +840,8 @@ class Quellen:
         t0 = time.time()
         if q["art"] == "google":
             e = self.einst()
-            return BW.details((e.get("google") or {}).get("schluessel", ""), q["google"]["place_id"], e.get("sprache") or "de"), \
-                round((time.time() - t0) * 1000)
+            return BW.details((e.get("google") or {}).get("schluessel", ""), q["google"]["place_id"], e.get("sprache") or "de",
+                              grenze=BW.grenzen(e.get("google"))[0]), round((time.time() - t0) * 1000)
         if q.get("herkunft") == "speicherort":
             roh, art = SPEICHERORT_LESEN(q["speicherort"]["ort"], q["speicherort"]["pfad"], MAX_DATEI), ""
         else:

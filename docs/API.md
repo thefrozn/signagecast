@@ -44,7 +44,7 @@ accounts, credentials and secrets.
 | Media | `GET /medien` · `PATCH /medien/{id}` · `POST /dateien` · `POST /bilder` · `GET /eigene-medien` · `PATCH`/`DELETE /eigene-medien/{id}` |
 | Playlists | `GET`/`POST /playlists` · `GET /playlists/{folder}` · `PATCH`/`DELETE /playlists/{id}` · `POST`/`DELETE /playlists/{…}/eintraege` · `PATCH /playlists/{playlist}/eintraege/{id}` |
 | Data sources | `GET`/`POST /datenquellen` · `POST /datenquellen/aus-curl` · `PATCH`/`DELETE /datenquellen/{id}` · `GET /datenquellen/{id}/daten` · `POST /datenquellen/{id}/abruf` |
-| Google (since 0.89) | `GET /google` (only whether a key is saved, never the key) · `PUT /google/schluessel` `{"key": "…"}` (set, empty = remove; token *read and write*) |
+| Google (since 0.89) | `GET /google` (only whether a key is saved – never the key – and this month's requests with *stay free*) · `PUT /google/schluessel` `{"key": "…"}` (set, empty = remove; token *read and write*) |
 | Live videos | `GET`/`POST /live-videos` · `PATCH`/`DELETE /live-videos/{id}` · `GET`/`POST /live-videos/themen` · `PATCH`/`DELETE /live-videos/themen/{id}` · `GET`/`PATCH /live-videos/einstellungen` · `POST /live-videos/suche` |
 | Clips | `GET`/`POST /einspieler` · `PATCH`/`DELETE /einspieler/{id}` · `POST /einspieler/{id}/wiedergabe` |
 | Radio | `GET`/`POST /radio` · `GET /radio/suche` · `DELETE /radio/{id}` |

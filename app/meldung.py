@@ -343,6 +343,7 @@ DE = {
     "g_netz": "Google nicht erreichbar ({d}) – ohne Internet blendet sich der Baustein aus",
     "g_fehler": "Google antwortet mit einem Fehler ({code}: {grund})",
     "g_keine": "Schlüssel in Ordnung, aber Google liefert für diesen Ort keine Bewertungen",
+    "g_frei_aufgebraucht": "Kostenlos bleiben: Die {n} kostenlosen Abrufe dieses Monats sind aufgebraucht – SignageCast fragt Google erst ab {bis} wieder",
     "g_suche_kurz": "Bitte mindestens 3 Zeichen für die Suche eingeben (Name und Ort, z. B. „Bäckerei Schmidt Köln“)",
     "q_google_ort": "{id}: Bitte einen Ort bei Google suchen und auswählen",
     "tg_token": "Telegram kennt diesen Bot-Token nicht – beim BotFather neu kopieren",

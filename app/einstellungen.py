@@ -202,7 +202,8 @@ STANDARD = {
     },
     # Google (seit 0.89): Schlüssel für die Places API (New) – Datenquellen der Art „Google-Bewertungen“. Die Verwaltung,
     # MCP und die API geben ihn nie zurück (nur „gesetzt“), keine Sicherung enthält ihn (SECURITY.md).
-    "google": {"schluessel": ""},
+    # kostenlos: nach „grenze“ Abrufen im Monat (Gratis-Kontingent) bis zum nächsten Monat nicht mehr fragen (Nutzerwunsch)
+    "google": {"schluessel": "", "kostenlos": True, "grenze": 1000},
     # automatische Sicherung (seit 0.12): plan aus/taeglich/woechentlich; mit Zugangsdaten nur mit Passwort (AES-256)
     # ziel (seit 0.48): zusätzlich eine Kopie in einen Speicherort mit Schreibrecht ({"ort", "pfad"}, ort leer = aus)
     "sicherung": {"plan": "aus", "wochentag": 0, "uhrzeit": "03:30", "behalten": 7, "mit_geheimnissen": False, "passwort": "",
@@ -521,6 +522,8 @@ def pruefen(e):
     sv["kategorien_bekannt"] = list(KATEGORIEN)
     g = e.get("google") if isinstance(e.get("google"), dict) else {}
     if "schluessel" in g: s["google"]["schluessel"] = _text(g["schluessel"] or "", 80, r"([A-Za-z0-9_-]{30,80})?")
+    if "kostenlos" in g: s["google"]["kostenlos"] = bool(g["kostenlos"])
+    if "grenze" in g: s["google"]["grenze"] = _zahl(g["grenze"], 1, 1000, int)       # nie über dem Gratis-Kontingent
     su = e.get("suche", {})
     ss = s["suche"]
     if "aktiv" in su: ss["aktiv"] = bool(su["aktiv"])

@@ -104,6 +104,7 @@ D += [("get_probleme", "d", "GET", "/api/probleme", None, "verwaltung"),
 D += [("post_quellen_google_suche", "d", "POST", "/api/quellen/google-suche", {"text": "Kölner Dom"}, "verwaltung"),
       ("post_quellen_bewertungen", "d", "POST", "/api/quellen/bewertungen", {"id": "ab"}, "verwaltung"),
       ("post_google_testen", "d", "POST", "/api/google/testen", {}, "verwaltung"),
+      ("get_google_stand", "d", "GET", "/api/google/stand", None, "verwaltung"),
       ("tv_bewertungen", "d", "GET", "/bewertungen/ab.json", None, "tvseite"),
       ("tv_bewertungen_bild", "d", "GET", "/bewertungen/ab/abcdef.bild", None, "tvseite")]
 

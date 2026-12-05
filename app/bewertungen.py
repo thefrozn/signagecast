@@ -7,7 +7,8 @@
 # Kosten (Preisseite 2026-12): Place Details mit „reviews“ = SKU „Place Details Enterprise + Atmosphere“, 1.000 Abrufe
 # im Monat frei, danach 25 $ je 1.000; Ortssuche mit Name und Adresse = „Text Search Pro“, 5.000 frei.
 # Nur Python-Standardbibliothek.
-import json, os, re, urllib.error, urllib.parse, urllib.request
+import datetime, json, os, re, threading, urllib.error, urllib.parse, urllib.request, zoneinfo
+import jsondatei as JD
 from meldung import Meldung
 
 BASIS = "https://places.googleapis.com/v1"
@@ -22,6 +23,13 @@ FELDER_DETAILS = "id,displayName,rating,userRatingCount,googleMapsUri,reviews"
 FELDER_SUCHE = "places.id,places.displayName,places.formattedAddress"
 FREI_JE_MONAT, PREIS_JE_1000 = 1000, 25           # SKU Place Details Enterprise + Atmosphere
 TESTORT = {"de": "Kölner Dom", "en": "Tower of London"}     # „Testen“ ohne eigene Google-Quelle
+FREI_SUCHE = 5000                                 # SKU Text Search Pro: 5.000 im Monat frei
+# „Kostenlos bleiben“ (seit 0.89, Nutzerwunsch): SignageCast zählt seine Abrufe je Monat – Google rechnet nach
+# pazifischer Zeit – und fragt nach Erreichen der Grenze bis zum nächsten Monat nicht mehr. Der Zähler (nur Zahlen, nie
+# Inhalte) liegt in ZAEHLER (setzt kern.py), damit er einen Neustart übersteht.
+ZAEHLER = None
+GOOGLE_ZEIT = zoneinfo.ZoneInfo("America/Los_Angeles")
+_zaehler_sperre = threading.Lock()
 MAX_ANTWORT = 1_000_000
 UA = "SignageCast (+https://github.com/thefrozn/signagecast)"
 # Grund aus der Fehlerantwort (google.rpc.ErrorInfo „reason“ bzw. Status) -> Kennung in meldung.py
@@ -29,7 +37,8 @@ FEHLER = {"API_KEY_INVALID": "g_ungueltig", "SERVICE_DISABLED": "g_nicht_aktivie
           "API_KEY_HTTP_REFERRER_BLOCKED": "g_gesperrt", "API_KEY_IP_ADDRESS_BLOCKED": "g_gesperrt", "API_KEY_ANDROID_APP_BLOCKED": "g_gesperrt",
           "API_KEY_IOS_APP_BLOCKED": "g_gesperrt", "BILLING_DISABLED": "g_abrechnung", "RATE_LIMIT_EXCEEDED": "g_kontingent",
           "RESOURCE_EXHAUSTED": "g_kontingent", "NOT_FOUND": "g_ort_weg"}
-SCHLUESSEL_FEHLER = {"g_ungueltig", "g_nicht_aktiviert", "g_gesperrt", "g_abrechnung", "g_ohne_schluessel", "g_format"}
+SCHLUESSEL_FEHLER = {"g_ungueltig", "g_nicht_aktiviert", "g_gesperrt", "g_abrechnung", "g_ohne_schluessel", "g_format",
+                     "g_frei_aufgebraucht"}
 
 
 class Fehler(Meldung):
@@ -39,6 +48,48 @@ class Fehler(Meldung):
 def abrufe_im_monat(intervall_s):
     """Höchstens so viele Abrufe im Monat je Ort, wenn ein Bildschirm ihn ununterbrochen zeigt (31 Tage)."""
     return -(-31 * 86400 // max(60, int(intervall_s)))
+
+
+def monat(jetzt=None):
+    return (jetzt or datetime.datetime.now(GOOGLE_ZEIT)).strftime("%Y-%m")
+
+
+def naechster_monat(jetzt=None):
+    """Erster Tag des nächsten Google-Monats (Datum, pazifische Zeit) – ab dann ist das Gratis-Kontingent wieder da."""
+    t = jetzt or datetime.datetime.now(GOOGLE_ZEIT)
+    return (t.replace(day=1) + datetime.timedelta(days=32)).replace(day=1).date().isoformat()
+
+
+def stand(jetzt=None):
+    """Abrufe in diesem Google-Monat: {"monat", "details", "suche"}."""
+    try:
+        d = json.load(open(ZAEHLER)) if ZAEHLER else {}
+    except (OSError, ValueError):
+        d = {}
+    if not isinstance(d, dict) or d.get("monat") != monat(jetzt):
+        d = {"monat": monat(jetzt), "details": 0, "suche": 0}
+    return {"monat": d["monat"], "details": int(d.get("details") or 0), "suche": int(d.get("suche") or 0)}
+
+
+def _zaehlen(art, grenze):
+    """Vor jedem Abruf: Grenze prüfen (None = ohne Grenze) und mitzählen – auch wenn Google danach ablehnt (vorsichtig)."""
+    with _zaehler_sperre:
+        st = stand()
+        if grenze is not None and st[art] >= grenze:
+            raise Fehler("g_frei_aufgebraucht", n=grenze, bis=naechster_monat())
+        st[art] += 1
+        if ZAEHLER:
+            try:
+                JD.schreiben(ZAEHLER, st)
+            except OSError:
+                pass
+
+
+def grenzen(g):
+    """Aus den Einstellungen „google“: (Grenze Place Details, Grenze Suche) – beide None ohne „kostenlos bleiben“."""
+    if not (g or {}).get("kostenlos", True):
+        return None, None
+    return int((g or {}).get("grenze") or FREI_JE_MONAT), FREI_SUCHE
 
 
 def _grund(roh, status):
@@ -61,11 +112,12 @@ def _grund(roh, status):
     return {429: "RESOURCE_EXHAUSTED", 404: "NOT_FOUND"}.get(status, "")
 
 
-def _anfrage(schluessel, pfad, felder, daten=None, sprache="de"):
+def _anfrage(schluessel, pfad, felder, daten=None, sprache="de", art="details", grenze=None):
     if not schluessel:
         raise Fehler("g_ohne_schluessel")
     if not SCHLUESSEL.fullmatch(schluessel):
         raise Fehler("g_format")
+    _zaehlen(art, grenze)
     kopf = {"X-Goog-Api-Key": schluessel, "X-Goog-FieldMask": felder, "User-Agent": UA, "Accept": "application/json"}
     if daten is not None:
         kopf["Content-Type"] = "application/json"
@@ -129,19 +181,21 @@ def zerlegen(d):
             "maps": str(d.get("googleMapsUri") or "")[:500], "bewertungen": aus}
 
 
-def details(schluessel, place_id, sprache="de"):
-    """Ort mit bis zu 5 Bewertungen (Google wählt sie aus, nach Relevanz). Ein Abruf = eine Einheit der SKU oben."""
+def details(schluessel, place_id, sprache="de", grenze=None):
+    """Ort mit bis zu 5 Bewertungen (Google wählt sie aus, nach Relevanz). Ein Abruf = eine Einheit der SKU oben;
+    grenze = höchstens so viele im Monat („kostenlos bleiben“), None = ohne Grenze."""
     if not PLACE_ID.fullmatch(str(place_id or "")):
         raise Fehler("g_ort_weg")
-    return zerlegen(_anfrage(schluessel, "/places/" + place_id, FELDER_DETAILS, sprache=sprache))
+    return zerlegen(_anfrage(schluessel, "/places/" + place_id, FELDER_DETAILS, sprache=sprache, grenze=grenze))
 
 
-def suchen(schluessel, text, sprache="de"):
+def suchen(schluessel, text, sprache="de", grenze=None):
     """Ortssuche nach Name und Adresse (Text Search): höchstens 5 Treffer mit Place ID, Name und Adresse."""
     text = str(text or "").strip()[:200]
     if len(text) < 3:
         raise Fehler("g_suche_kurz")
-    d = _anfrage(schluessel, "/places:searchText", FELDER_SUCHE, {"textQuery": text, "languageCode": sprache, "pageSize": 5})
+    d = _anfrage(schluessel, "/places:searchText", FELDER_SUCHE, {"textQuery": text, "languageCode": sprache, "pageSize": 5},
+                 art="suche", grenze=grenze)
     return [{"place_id": p["id"], "name": _text(p.get("displayName"))[:120], "adresse": str(p.get("formattedAddress") or "")[:200]}
             for p in (d.get("places") or [])[:5] if isinstance(p, dict) and PLACE_ID.fullmatch(str(p.get("id") or ""))]
 

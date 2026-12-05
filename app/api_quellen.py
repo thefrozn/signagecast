@@ -40,6 +40,12 @@ class QuellenRouten:
     def get_quellen_status(self, pfad, q):
         return self.antwort(200, {"ok": True, "status": qn.status()})
 
+    def get_google_stand(self, pfad, q):
+        # seit 0.89: Google-Abrufe dieses Monats (nur Zahlen) für „kostenlos bleiben“ – nie der Schlüssel
+        g = einst()["google"]
+        return self.antwort(200, {"ok": True, "stand": dict(BW.stand(), grenze=BW.grenzen(g)[0], kostenlos=g["kostenlos"],
+                                                            bis=BW.naechster_monat())})
+
     def get_quellen_daten(self, pfad, q):
         qid = (q.get("id") or [""])[0]
         d = qn.daten(qid)
@@ -86,7 +92,7 @@ class QuellenRouten:
     def post_quellen_google_suche(self, p, d):
         # Ort suchen (Text Search, SKU „Text Search Pro“): Treffer mit Place ID – gespeichert wird später nur die Place ID
         e = einst()
-        return {"treffer": BW.suchen(e["google"]["schluessel"], d.get("text"), e["sprache"] or "de")}
+        return {"treffer": BW.suchen(e["google"]["schluessel"], d.get("text"), e["sprache"] or "de", grenze=BW.grenzen(e["google"])[1])}
 
     def post_quellen_bewertungen(self, p, d):
         # Bewertungen einer Google-Quelle zum Freigeben: aus dem Arbeitsspeicher, wenn ein Bildschirm sie gerade zeigt,
@@ -113,11 +119,11 @@ class QuellenRouten:
         q = next((x for x in e["quellen"] if x["art"] == "google"), None)
         abrufe, pid = 1, q["google"]["place_id"] if q else ""
         if not pid:
-            treffer = BW.suchen(k, BW.TESTORT.get(sprache, BW.TESTORT["de"]), sprache)
+            treffer = BW.suchen(k, BW.TESTORT.get(sprache, BW.TESTORT["de"]), sprache, grenze=BW.grenzen(e["google"])[1])
             if not treffer:
                 raise M.Meldung("g_keine")
             pid, abrufe = treffer[0]["place_id"], 2
-        r = BW.details(k, pid, sprache)
+        r = BW.details(k, pid, sprache, grenze=BW.grenzen(e["google"])[0])
         if not r["bewertungen"]:
             raise M.Meldung("g_keine")
         return {"ort": r["ort"], "bewertung": r["bewertung"], "anzahl": r["anzahl"], "abrufe": abrufe, "eigener_ort": bool(q),
@@ -135,6 +141,7 @@ class QuellenRouten:
 ROUTEN = [
     ('GET', 'exakt', ['/api/quellen/status'], 43, 'get_quellen_status'),
     ('GET', 'exakt', ['/api/quellen/daten'], 44, 'get_quellen_daten'),
+    ('GET', 'exakt', ['/api/google/stand'], 44, 'get_google_stand'),
     ('POST', 'exakt', ['/api/quellen/datei'], 33, 'post_quellen_datei'),
     ('POST', 'exakt', ['/api/csv/analysieren'], 34, 'post_csv_analysieren'),
     ('POST', 'exakt', ['/api/quellen/curl'], 35, 'post_quellen_curl'),

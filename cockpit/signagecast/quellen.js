@@ -79,7 +79,12 @@ const QTEXTE = {
       stand: (z) => `Stand ${z}. Die Bewertungen selbst speichert SignageCast nicht – nur deine Entscheidung je Bewertung.`,
       wartet: "wird geholt, wenn ein Bildschirm sie zeigt",
       kurz: (st) => [st.bewertung != null ? `★ ${String(st.bewertung).replace(".", ",")}` : "", `${st.freigaben} freigegeben`, st.offen ? `${st.offen} neu` : ""].filter(Boolean).join(" · "),
-      abstand: "Mindestens 15 Minuten. Je kürzer, desto mehr Abrufe bei Google.",
+      abstand: "Je seltener, desto weniger Abrufe bei Google. Bis zum nächsten Abruf bleiben die Bewertungen im Arbeitsspeicher.",
+      abstandWahl: { 900: "alle 15 Minuten", 1800: "alle 30 Minuten", 3600: "jede Stunde", 10800: "alle 3 Stunden", 21600: "alle 6 Stunden",
+                     43200: "alle 12 Stunden", 86400: "einmal täglich" },
+      kostenlos: "Kostenlos bleiben", kostenlosText: (n, bis) => `Sind ${n.toLocaleString("de-DE")} Abrufe in diesem Monat erreicht, fragt SignageCast Google bis ${bis} nicht mehr – die Bewertungen verschwinden dann bis dahin. Gezählt werden nur die Abrufe dieser Installation; nutzt dein Google-Konto noch anderes, die Grenze niedriger setzen.`,
+      grenze: "Höchstens Abrufe im Monat", monat: (d, n) => `Diesen Monat: ${d.toLocaleString("de-DE")} von ${n.toLocaleString("de-DE")} kostenlosen Abrufen`,
+      monatOhne: (d) => `Diesen Monat: ${d.toLocaleString("de-DE")} Abrufe (ohne Grenze)`,
       grauzone: "Google erlaubt, nur die Place ID zu speichern. SignageCast holt die Bewertungen deshalb nur live und hält sie nur im Arbeitsspeicher; ohne Internet bleibt der Baustein leer.",
     },
   },
@@ -154,7 +159,12 @@ const QTEXTE = {
       stand: (z) => `As of ${z}. SignageCast does not store the reviews themselves – only your decision per review.`,
       wartet: "fetched while a screen shows it",
       kurz: (st) => [st.bewertung != null ? `★ ${st.bewertung}` : "", `${st.freigaben} approved`, st.offen ? `${st.offen} new` : ""].filter(Boolean).join(" · "),
-      abstand: "At least 15 minutes. The shorter, the more requests to Google.",
+      abstand: "The less often, the fewer requests to Google. Until the next request the reviews stay in memory.",
+      abstandWahl: { 900: "every 15 minutes", 1800: "every 30 minutes", 3600: "every hour", 10800: "every 3 hours", 21600: "every 6 hours",
+                     43200: "every 12 hours", 86400: "once a day" },
+      kostenlos: "Stay free", kostenlosText: (n, bis) => `Once ${n.toLocaleString("en-GB")} requests are reached this month, SignageCast does not ask Google until ${bis} – the reviews disappear until then. Only this installation's requests are counted; if your Google account is used for other things too, set a lower limit.`,
+      grenze: "At most requests per month", monat: (d, n) => `This month: ${d.toLocaleString("en-GB")} of ${n.toLocaleString("en-GB")} free requests`,
+      monatOhne: (d) => `This month: ${d.toLocaleString("en-GB")} requests (no limit)`,
       grauzone: "Google allows storing only the Place ID. SignageCast therefore fetches reviews only live and keeps them only in memory; without internet the element stays empty.",
     },
   },
@@ -347,6 +357,7 @@ const googleAbrufe = (quellen) => quellen.filter((q) => q.art === "google" && q.
   .reduce((n, q) => n + Math.ceil(31 * 86400 / Math.max(60, q.intervall_s || 3600)), 0);
 const sterne = (n) => "★".repeat(n) + "☆".repeat(Math.max(0, 5 - n));
 
+let GSTAND = null;          // Google-Abrufe dieses Monats (aus /api/google/stand)
 // Karte „Google“ oben auf der Seite (Auftrag Sprint 5, UI-Regel Punkt 20): Schlüssel setzen – nie lesen –, Links genau
 // zur Places API (New), zum Schlüssel und zu den Preisen, „Testen“ mit echten Bewertungen, Kosten-Abschätzung
 function googleKarte() {
@@ -356,7 +367,12 @@ function googleKarte() {
   const qs = (E.quellen || []).filter((q) => q.art === "google"), n = googleAbrufe(E.quellen || []);
   z.innerHTML = `<div class="lv-kopf"><div><h3>⭐ ${esc(G.karte)}${warnsymbol(dingProblem("schluessel", "google"))}</h3><p class="leise">${esc(G.karteText)}</p></div>
       <span class="marke ${gesetzt ? "gut" : qs.length ? "schlecht" : ""}">${esc(gesetzt ? G.gesetzt : G.nichtGesetzt)}</span></div>
-    ${qs.length ? `<p class="leise ${n > 1000 ? "warn" : ""}">${esc(G.kosten(n))}${n > 1000 ? " " + esc(G.kostenUeber) : ""}</p>` : ""}
+    ${qs.length ? `<p class="leise ${n > 1000 && !E.google.kostenlos ? "warn" : ""}">${esc(G.kosten(n))}${n > 1000 && !E.google.kostenlos ? " " + esc(G.kostenUeber) : ""}</p>` : ""}
+    <p class="leise" id="gMonat"></p>
+    <div class="zeile">${schalter("gKostenlos", E.google.kostenlos !== false)}<span>${esc(G.kostenlos)}</span>
+      <label for="gGrenze" class="leise">${esc(G.grenze)}</label><input type="number" id="gGrenze" min="1" max="1000" class="b120" value="${E.google.grenze || 1000}"
+        ${darf && E.google.kostenlos !== false ? "" : "disabled"}></div>
+    <p class="leise" id="gKostenlosText"></p>
     <details class="feld" id="gForm" ${!gesetzt && qs.length ? "open" : ""}><summary>${esc(gesetzt ? G.aendern : G.schluessel)}</summary>
       ${darf ? `<div class="zeile"><label for="gSchluessel">${esc(G.schluessel)}</label>
         <input type="password" id="gSchluessel" placeholder="AIza…" autocomplete="off" spellcheck="false" class="breit">
@@ -364,7 +380,19 @@ function googleKarte() {
         ${gesetzt ? `<button type="button" class="knopf gefahr" id="gWeg">${esc(G.entfernen)}</button>` : ""}</div>` : `<p class="leise">${esc(G.nurVerwalten)}</p>`}
       <p class="leise">${esc(G.satz)} ${anbieterLink("places_api", G.linkAktivieren)} · ${anbieterLink("google_schluessel", G.linkSchluessel)} · ${anbieterLink("google_preise", G.linkPreise)}</p>
       <p class="leise">${esc(G.nieLesbar)} ${esc(G.grauzone)}</p><div id="gVorschau"></div></details>`;
-  if (!darf) return;
+  const monatZeigen = (m) => {
+    const bis = m && m.bis ? new Date(m.bis + "T12:00:00").toLocaleDateString(E.sprache === "en" ? "en-GB" : "de-DE") : "";
+    $("#gKostenlosText").textContent = E.google.kostenlos !== false ? G.kostenlosText(E.google.grenze || 1000, bis) : "";
+    if (m) $("#gMonat").textContent = E.google.kostenlos !== false ? G.monat(m.details, m.grenze || E.google.grenze || 1000) : G.monatOhne(m.details);
+  };
+  monatZeigen(GSTAND);
+  holen("/api/google/stand").then((d) => { GSTAND = d.stand || null; monatZeigen(GSTAND); }).catch(() => {});
+  const sw = z.querySelector("[name=gKostenlos]");
+  if (!darf) { sw.disabled = true; return; }
+  sw.onchange = () => aktion(null, async () => { await speichernE({ google: { kostenlos: sw.checked } }); googleKarte(); });
+  $("#gGrenze").onchange = () => aktion(null, async () => {
+    await speichernE({ google: { grenze: Math.max(1, Math.min(1000, Math.round(Number($("#gGrenze").value) || 1000))) } }); googleKarte();
+  });
   $("#gTest").onclick = async (ev) => {          // testet den eingegebenen Schlüssel, sonst den gespeicherten
     const v = $("#gVorschau");
     v.innerHTML = `<p class="leise">${esc(T.laedt)}</p>`;
@@ -397,24 +425,26 @@ function googleFormular(q0, altId, z, opt) {
   const q = Object.assign({ id: "", name: "", art: "google", google: { place_id: "" }, freigabe: {}, intervall_s: 3600, aktiv: true }, q0);
   let ortText = q.google.place_id ? "✓ " + G.ortGewaehlt : "";
   const zeichnen = () => {
-    const min = Math.round(q.intervall_s / 60);
     z.innerHTML = `<div class="feld"><label for="qName">${esc(Q.name)}</label><input type="text" id="qName" value="${esc(q.name)}"></div>
       ${E.google && E.google.gesetzt ? "" : `<p class="warn">${esc(G.ohneSchluessel)}</p>`}
       <div class="feld"><label for="gSuche">${esc(G.suche)}</label><div class="zeile">
         <input type="text" id="gSuche" placeholder="${esc(G.sucheText)}" class="breit"><button type="button" class="knopf" id="gSuchen">${esc(G.suchen)}</button></div>
         <p class="leise" id="gOrt">${esc(ortText)}</p><div id="gTreffer"></div></div>
-      <div class="feld"><label for="qIvMin">${esc(Q.abstand)}</label><div class="zeile"><input type="number" id="qIvMin" min="15" class="b120" value="${min}">
-        <span>${esc(Q.einheit[60])}</span></div><p class="leise" id="gKosten"></p></div>
+      <div class="feld"><label for="qIvMin">${esc(Q.abstand)}</label><select id="qIvMin">${Object.keys(G.abstandWahl).map((k) =>
+        `<option value="${k}" ${Number(k) === q.intervall_s ? "selected" : ""}>${esc(G.abstandWahl[k])}</option>`).join("")}
+        ${G.abstandWahl[q.intervall_s] ? "" : `<option value="${q.intervall_s}" selected>${esc(intervallText(q.intervall_s))}</option>`}</select>
+        <p class="leise" id="gKosten"></p></div>
       <div class="zeile">${schalter("qAktiv", q.aktiv)}<span>${esc(Q.aktiv)}</span></div>
       ${erweitert(LT().erweitert, `<div class="feld"><label for="qId">${esc(Q.kennung)}</label><input type="text" id="qId" value="${esc(q.id)}" class="b160" pattern="[a-z0-9_]{2,16}"></div>`)}
       <div class="zeile"><button type="button" class="knopf haupt" id="qOk">${esc(Q.speichern)}</button></div>`;
     const kosten = () => {
-      const iv = Math.max(15, Number($("#qIvMin").value) || 60) * 60;
+      const iv = Math.max(900, Number($("#qIvMin").value) || 3600);
       const n = googleAbrufe((E.quellen || []).filter((x) => x.id !== altId).concat([{ art: "google", aktiv: true, intervall_s: iv }]));
-      $("#gKosten").textContent = G.abstand + " " + G.kosten(n) + (n > 1000 ? " " + G.kostenUeber : "");
-      $("#gKosten").classList.toggle("warn", n > 1000);
+      const frei = E.google.kostenlos !== false;
+      $("#gKosten").textContent = G.abstand + " " + G.kosten(n) + (n > 1000 && !frei ? " " + G.kostenUeber : "");
+      $("#gKosten").classList.toggle("warn", n > 1000 && !frei);
     };
-    $("#qIvMin").oninput = kosten;
+    $("#qIvMin").onchange = kosten;
     kosten();
     const suchen = (ev) => aktion(ev && ev.target, async () => {
       const t = $("#gTreffer");
@@ -452,7 +482,7 @@ function googleFormular(q0, altId, z, opt) {
     q.name = $("#qName").value.trim();
     q.id = ($("#qId").value.trim().toLowerCase() || q.name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").slice(0, 16) || "bewertungen");
     if (q.id.length < 2) q.id = (q.id + "_g").slice(0, 16);
-    q.intervall_s = Math.max(15, Math.round(Number($("#qIvMin").value) || 60)) * 60;
+    q.intervall_s = Math.max(900, Math.round(Number($("#qIvMin").value) || 3600));
     q.aktiv = z.querySelector("[name=qAktiv]").checked;
     return q;
   };

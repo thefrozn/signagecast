@@ -37,11 +37,11 @@ durch Auslesen von Google-Maps-Seiten. Die [Nutzungsbedingungen der Google Maps 
 (geprüft 2026-12-05, Abschnitt 3.2.3) verbieten, Bewertungen zu kopieren und zu speichern und Inhalte zwischenzuspeichern,
 außer was die Service Specific Terms erlauben – für die Places API nur die **Place ID** (unbegrenzt) und Breite/Länge
 (30 Tage). SignageCast speichert deshalb nur die Place ID und deine Freigabe je Bewertungs-Kennung; es holt Bewertungen
-nur, solange ein Bildschirm den Baustein zeigt, höchstens einmal je Abstand (Standard 60 Minuten), und hält sie nur im
-Arbeitsspeicher – nie auf Platte, in Sicherungen, im Verlauf eines Diagramms oder auf der Karte eines Players; ohne
+nur, solange ein Bildschirm den Baustein zeigt, höchstens einmal je Abstand (Standard 60 Minuten, höchstens einmal täglich), und hält sie bis zum
+nächsten Abruf nur im Arbeitsspeicher – nie auf Platte, in Sicherungen, im Verlauf eines Diagramms oder auf der Karte eines Players; ohne
 Internet blendet sich der Baustein aus.
 
-**Restrisiko (Grauzone):** Die Antwort bis zum nächsten Abruf im Arbeitsspeicher zu halten und Bewertungs-Kennungen für
+**Restrisiko (Grauzone):** Die Antwort bis zum nächsten Abruf (bei „einmal täglich“ bis zu 24 Stunden) im Arbeitsspeicher zu halten und Bewertungs-Kennungen für
 die Freigabe zu speichern, ist streng gelesen ebenfalls eine Art Zwischenspeichern, das die Bedingungen nicht ausdrücklich
 erlauben. Bewertungen nur ausgewählt zu zeigen (nur freigegebene), ist nur mit dem Hinweis erlaubt, dass es eine Auswahl
 ist – der Baustein zeigt immer „Ausgewählte Bewertungen“. Er zeigt außerdem die von Google verlangte Namensnennung (Name
@@ -49,6 +49,7 @@ und Bild des Autors, „Google Maps“ unverändert, Zeitpunkt) und wahlweise ei
 Bedingungen (und Googles [Richtlinien](https://developers.google.com/maps/documentation/places/web-service/policies) zu
 Namensnennung und Anzeige) passt, liegt in deiner Verantwortung; Kosten entstehen in deinem Google-Konto (1.000 Abrufe mit
 Bewertungen im Monat frei, danach 25 $ je 1.000 – siehe [Preisseite](https://developers.google.com/maps/billing-and-pricing/pricing)).
+*Kostenlos bleiben* zählt nur die Abrufe dieser Installation – andere Nutzung desselben Rechnungskontos nicht.
 Keine Rechtsberatung.
 
 ## Haftung und Gewährleistung

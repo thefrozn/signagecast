@@ -539,7 +539,18 @@ def w_get_google_status(a):
                          "approved": sum(1 for v in (q.get("freigabe") or {}).values() if v)} for q in qs],
             # wie bewertungen.abrufe_im_monat (MCP bleibt ohne Module des Datendienstes): höchstens ein Abruf je Abstand
             "max_requests_per_month": sum(-(-31 * 86400 // max(60, int(q.get("intervall_s") or 3600))) for q in qs if q.get("aktiv")),
-            "free_requests_per_month": 1000}
+            "free_requests_per_month": 1000, **_google_monat(e)}
+
+
+def _google_monat(e):
+    """Seit 0.89: Abrufe dieses Google-Monats und „kostenlos bleiben“ (Grenze) – nur Zahlen."""
+    g = e.get("google") or {}
+    try:
+        st = get("/api/google/stand").get("stand") or {}
+    except Fehler:
+        st = {}
+    return {"stay_free": g.get("kostenlos", True), "monthly_limit": g.get("grenze", 1000) if g.get("kostenlos", True) else None,
+            "requests_this_month": st.get("details"), "free_again_from": st.get("bis")}
 
 
 def w_set_google_key(a):
@@ -1152,8 +1163,9 @@ WERKZEUGE = {
                       schema({"id": S, "active": B, "protected": B, "category": S, "name": S}, ["id"]), True),
     "remove_stream": (w_remove_stream, "Remove a stream; reject = never add it again by search.", schema({"id": S, "reject": B}, ["id"]), True),
     "get_google_status": (w_get_google_status, "Google reviews (since 0.89): whether a Google API key is saved (never the key itself), "
-                          "the data sources of kind google_reviews and the most requests per month they can cause (1,000 per month "
-                          "are free at Google, then 25 USD per 1,000).", schema({}), False),
+                          "the data sources of kind google_reviews, the most requests per month they can cause (1,000 per month "
+                          "are free at Google, then 25 USD per 1,000) and the requests of this month; with stay_free SignageCast "
+                          "stops asking Google for the rest of the month at monthly_limit.", schema({}), False),
     "set_google_key": (w_set_google_key, "Save the Google API key for the Places API (New) – used by data sources of kind google_reviews; "
                        "empty = remove. The key can be set but never read back (only key_set).", schema({"key": S}, ["key"]), True),
     "list_sources": (w_list_sources, "Own data sources (JSON/RSS/iCal/CSV/pictures/cameras) with state, last value and the layouts using them.", schema({}), False),
