@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.89.0 (unreleased)
+
+- **Google reviews** (UI rule 22): show reviews of your place from Google Maps – only the ones you approve.
+  - *Data sources* has a card **Google** for the key of the official **Places API (New)**: links straight to enabling
+    the API, creating the key and Google's pricing; **Test** shows real reviews or names the problem (“Places API (New)
+    not enabled”, “no billing set up”, “key blocked for this API”, …); the most requests per month your sources can
+    cause (1,000 per month are free at Google). The key can be **set but never read** – not in the admin, not via MCP
+    (`set_google_key`, `get_google_status` says only whether one is saved) or the API (`PUT /api/v1/google/schluessel`,
+    `GET /api/v1/google`), and no backup contains it (deliberate exception, see [SECURITY.md](SECURITY.md)).
+  - New data source type **Google reviews**: search name and town, pick your place – only Google's Place ID is stored.
+    The detail page has **Approve reviews**: Google returns up to 5 (chosen by relevance); mark each *show* / *don't
+    show*. New reviews never appear before you decide.
+  - New element **Google reviews** (group *Data*): one approved review after another with stars, text, author, time,
+    the average and count, “Google Maps” and “Selected reviews”, optionally a QR code to the place.
+  - **Only live, only in memory** (Google's terms allow storing only the Place ID): fetched only while a screen shows the
+    element, at most once per interval (default 60 min, at least 15), dropped after one interval, on errors and without
+    key; never on disk, in `daten.json`, backups or chart history. Without internet the element hides itself. Player
+    agent **2.4** passes reviews through without keeping them; Pis with an image before 0.78.1 (agent 2.0, no
+    self-update) show the element empty. Remaining grey area: [LEGAL.md](docs/LEGAL.md#google-reviews-since-089).
+- The MCP preview picture is deleted right after it has been read.
+- README: new main picture (restaurant counter, mockup) with the new element.
+
 ## v0.88.1 (2026-12-05)
 
 - **Security fix – backup with credentials readable by every role:** from 0.77 to 0.88.0 an account with the role
