@@ -7,6 +7,11 @@
   on 19090: Home Assistant token, YouTube key, Telegram, webhook key, backup password, secret headers of data sources,
   device data). Now *Manage* only, covered by a test. Only installations with such accounts were affected – there,
   renew these credentials. Details in [SECURITY.md](SECURITY.md).
+- Tested: 1117 tests; release test (v0.88.0 → 0.88.1): LXC and Docker update with restore, browser (all pages, API live,
+  calling, side panel, plus *Content* gets 403 for the backup with credentials on the real 19090), Pi image in the
+  emulator (cold start without server repeated alone after one white-screen outlier), compact image, installation ISO,
+  PC player, README – all OK. Consumption not worse: stream 98.6 % CPU / 876 MB (before 100.5 % / 868 MB), direct
+  77.3 % / 592 MB (76.1 % / 590 MB), no lost frames, no stutter.
 
 ## v0.88.0 (2026-12-05)
 
