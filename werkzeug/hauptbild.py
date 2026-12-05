@@ -163,10 +163,15 @@ def einspielen(d, basis, sprache, zone):
                            "data_base64": base64.b64encode(open(os.path.join(basis, p), "rb").read()).decode()})
     e = dict(api("/api/einstellungen")["einstellungen"], sprache=sprache)
     e["standort"].update(d["standort"])
+    if zone:                                      # Tag simuliert: auch die Sonne dorthin, sonst dunkelt „nachts dunkler“ ab
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        versatz = datetime.now(ZoneInfo(zone)).utcoffset().total_seconds() / 3600
+        e["standort"]["laenge"] = round((versatz * 15 + 180) % 360 - 180, 2)
     e["zeit"] = dict(e.get("zeit") or {}, zeitzone=zone)
     v = json.loads(json.dumps(next(x for x in L.vorlagen(sprache) if x["id"] == d["vorlage"])))
     lid = "hb" + d["vorlage"][:10]
-    v.update(id=lid, name={"de": "Wartezimmer", "en": "Waiting room"}[sprache])
+    v.update(id=lid, name=d["playlist"][sprache])
     texte = iter(d["texte"][sprache])
     for el in v["elemente"]:
         if el["typ"] == "logo":
@@ -233,6 +238,12 @@ def aufnehmen(datei, sprache, ausgabe, editor=False):
                 c.s.rufen("Emulation.setDeviceMetricsOverride", width=1920, height=1080, deviceScaleFactor=1, mobile=False)
                 c.s.rufen("Page.navigate", url=f"http://127.0.0.1:8080/?tv={tv}")
                 time.sleep(45)                     # Seite, Wetter, Medien und Übergänge zur Ruhe kommen lassen
+                # Laufband: warten, bis sein Text am linken Rand beginnt (sonst ein fast leeres Band – Abschnitt 8)
+                for _ in range(400):
+                    if c.s.js("(() => { const l = [...document.querySelectorAll('.laufband span')]; return !l.length || l.every((x) => {"
+                              " const r = x.getBoundingClientRect(); return r.left > -40 && r.left < innerWidth * 0.04; }); })()"):
+                        break
+                    time.sleep(0.25)
                 info = c.s.js(PRUEF_JS)
             else:                                  # Galerie: der Layout-Editor mit demselben Layout (16:9, 1600×900)
                 import secrets
@@ -376,7 +387,10 @@ def montieren(screenshot, raum_json, version, sprache, ordner):
         kq = _koeffizienten([(x * q, y * q) for x, y in e_ziel], quelle)
         flaeche = bild.transform(raumbild.size, Image.PERSPECTIVE, kq, Image.BICUBIC)
         maske = Image.new("L", bild.size, 255).transform(raumbild.size, Image.PERSPECTIVE, kq, Image.BICUBIC)
-        flaeche = Image.blend(flaeche, ImageChops.screen(flaeche, raumbild), 0.10)   # ein Hauch Spiegelung (Glas)
+        # ein Hauch Spiegelung (Glas) – aus dem stark weichgezeichneten Raum: Im echten Foto steht in der Bildfläche der alte
+        # Inhalt (fremde Texte, Logos); scharf würde er durchscheinen (Abschnitt 8: keine fremden Inhalte, seit 0.88)
+        glanz = raumbild.resize((BREITE // 16, HOEHE // 16), Image.BILINEAR).filter(ImageFilter.GaussianBlur(3)).resize(raumbild.size, Image.BILINEAR)
+        flaeche = Image.blend(flaeche, ImageChops.screen(flaeche, glanz), 0.10)
         raumbild.paste(flaeche, (0, 0), maske.filter(ImageFilter.GaussianBlur(0.6 * q)))
         v = raumbild.resize((BREITE, HOEHE), Image.LANCZOS)
         pfad = os.path.join(ordner, f"{version}-{sprache}-variante{nr}-{name}.jpg")

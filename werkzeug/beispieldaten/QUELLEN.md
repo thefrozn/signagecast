@@ -1,7 +1,8 @@
 # Beispieldaten für das Hauptbild – Quellen und Lizenzen
 
 Alle Bilder sind frei lizenziert; nichts davon ist eine fremde Marke. Die Praxis „Praxis am Lindenplatz“ ist erfunden,
-ihr Logo (`bilder/praxis-logo.png`) ist für SignageCast gezeichnet (MIT wie das Projekt).
+ihr Logo (`bilder/praxis-logo.png`) ist für SignageCast gezeichnet (MIT wie das Projekt). Ebenso die Firma „Nordwerk“
+und ihr Logo (`bilder/firma-logo.png`, seit 0.88).
 
 | Datei | Motiv | Urheber | Lizenz | Quelle |
 |---|---|---|---|---|
@@ -10,3 +11,4 @@ ihr Logo (`bilder/praxis-logo.png`) ist für SignageCast gezeichnet (MIT wie das
 | `bilder/berge-morgen.jpg` | verschneite Berge im Morgenlicht | shreyadhakal | CC0 | <https://wordpress.org/photos/photo/3236a26a9e/> |
 
 Auf 1600 px verkleinert; bei `berge-morgen.jpg` die schwarzen Balken des Originals abgeschnitten und auf 3:2 zugeschnitten (Videofenster).
+Für die Firmen-Vorlage (Videofenster 16:9, seit 0.88) `winter-bruecke.jpg` mittig auf 16:9 zugeschnitten: `bilder/winter-bruecke-16x9.jpg`.

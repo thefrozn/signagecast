@@ -4,7 +4,7 @@ What is checked before a version is published, and where you can see the results
 
 ## 1. Automatic tests – on every push (public)
 
-- `sh werkzeug/tests.sh` runs all Python tests in [`tests/`](../tests) (since 0.87.0: 1096 tests), compiles every module
+- `sh werkzeug/tests.sh` runs all Python tests in [`tests/`](../tests) (since 0.88.0: 1117 tests), compiles every module
   and checks the shell scripts with shellcheck. Run it yourself in a checkout; it needs only `python3` (plus
   `python3-pyzipper` for the backup tests).
 - [`tests/endpunkte_erwartet.json`](../tests/endpunkte_erwartet.json) records the answer of **every API endpoint**
@@ -23,7 +23,7 @@ These run by hand on fresh test instances (not on a production system) and are s
 | Check | How |
 |---|---|
 | **Update from the previous version** | Proxmox LXC: previous version installed, then updated to the new one. Docker: previous image started, then the new image on the same data volume. Settings, accounts and passwords must survive. |
-| **Browser test** | Headless Chromium opens the admin pages of the changed area (and for 0.77 each role); no JavaScript errors, screenshots are checked. |
+| **Browser test** | Headless Chromium opens the admin pages of the changed area (and for 0.77 each role); no JavaScript errors, screenshots are checked. Since 0.88 also the side panel: warning sign at an element with a broken source, open and close in the layout editor without losing unsaved changes, role *Content* with a channel restriction sees a foreign layout as view only, and the panel inside Cockpit (frame in a frame). |
 | **Feature test** | The new feature over the real API/ports, including what must be refused (e.g. a role that may not change something). Test accounts use random passwords and are deleted afterwards. |
 | **Consumption** | [`werkzeug/leistung_messen.py`](../werkzeug/leistung_messen.py) measures CPU and memory of the render chain and lost frames, in **stream** and **direct** mode, against the previous version on the same machine. If it is worse (more than 10 % CPU/memory, new lost frames, lower frame rate), the version is **not** published. |
 | **Pi image in an emulator** (since 0.78.1) | When the player changes: the released Pi image runs in an ARM64 virtual machine (QEMU) against a test server – first start, agent update, power cut, direct mode, offline copy with the server stopped. No Pi hardware there (HDMI, CEC, Wi-Fi, video decoding), so it does not replace a real Pi. |
@@ -35,11 +35,12 @@ Things that could not be tested on real hardware are marked as *untested* in the
 
 ## Deutsch
 
-- **Automatisch bei jedem Push (öffentlich):** `sh werkzeug/tests.sh` – alle Python-Tests in `tests/` (seit 0.86.0:
-  1096), Übersetzbarkeit, shellcheck; dazu `tests/endpunkte_erwartet.json` mit der Antwort jedes API-Wegs. Läuft auf
+- **Automatisch bei jedem Push (öffentlich):** `sh werkzeug/tests.sh` – alle Python-Tests in `tests/` (seit 0.88.0:
+  1117), Übersetzbarkeit, shellcheck; dazu `tests/endpunkte_erwartet.json` mit der Antwort jedes API-Wegs. Läuft auf
   GitHub Actions samt Probestart des Container-Images; die Protokolle sind öffentlich.
 - **Vor jedem Release auf frischen Test-Instanzen:** Update von der Vorversion (Proxmox-LXC und Docker auf demselben
-  Datenträger), Browser-Test ohne JavaScript-Fehler, Test der neuen Funktion über die echten Ports (auch was abgelehnt
+  Datenträger), Browser-Test ohne JavaScript-Fehler (seit 0.88 auch das Seitenpanel: Warnsymbol, Öffnen/Schließen im
+  Layout-Editor ohne Verlust, Rolle *Inhalte* sieht fremdes Layout nur zum Ansehen, Panel in Cockpit), Test der neuen Funktion über die echten Ports (auch was abgelehnt
   werden muss), Messung von Stream- und Direktmodus gegen die Vorversion – ist sie schlechter, wird nicht
   veröffentlicht –, bei Änderungen am Player das Pi-Image in einem ARM64-Emulator (ersetzt keinen echten Pi), seit 0.81.1 das
   Installations-ISO (Installation wie ein Nutzer in einer VM mit Secure Boot) und das PC-Player-Image in einer VM, signiertes

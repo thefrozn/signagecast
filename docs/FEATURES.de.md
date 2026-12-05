@@ -123,6 +123,10 @@ Gemacht für Wohnzimmer, Wartezimmer und Firmenempfang. Selbst betrieben, ohne C
   wirklich aus und an.
 - **Läuft unbeaufsichtigt** – eine Bildprüfung bemerkt einen schwarzen oder stehenden Fernseher und repariert ihn
   (neu laden, neu starten, melden).
+- **Seitenpanel** (seit 0.88) – ein Klick auf ein verwiesenes Ding (Kanal, Layout, Playlist, Datenquelle …) öffnet
+  seine normale Detailseite rechts über der aktuellen Seite; Schließen behält ungespeicherte Arbeit. Ein ⚠ daneben
+  führt direkt zur Ursache eines Problems. Schlüssel fremder Dienste (YouTube, Telegram, Tailscale/Headscale)
+  verlinken genau die Stelle, wo man sie anlegt, und lassen sich mit echter Vorschau testen.
 - **Änderungsprotokoll und Layout-Versionen** – wer wann was geändert hat (Verwaltung, Pult, Webhook, System – nie
   Werte); die letzten 10 Fassungen jedes Layouts, auch gelöschter.
 - **KI-Assistenten per MCP** – Claude, Cursor, VS Code und andere Assistenten verwalten Layouts, Fernseher, Laufbänder,

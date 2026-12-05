@@ -115,6 +115,10 @@ Made for living rooms, waiting rooms and company receptions. Self-hosted, no clo
   HDMI ([details](INSTALL.md#own-computer-installation-iso)). Not tested on many real computers yet.
 - **Built to run unattended** – when the internet is gone the video window shows your own media or a calm picture
   instead of an error; a picture check notices a black or frozen TV and repairs it (reload, restart, notify).
+- **Side panel** (since 0.88) – a click on a referenced thing (channel, layout, playlist, data source …) opens its
+  normal detail page on the right above the current page; closing keeps unsaved work. A ⚠ next to it leads straight to
+  the cause of a problem. Keys of other services (YouTube, Telegram, Tailscale/Headscale) link to exactly where you
+  create them and can be tested with a real preview.
 - **Change log and layout versions** – who changed what and when (admin, panel, webhook, system – never values); the
   last 10 versions of every layout, also of deleted ones.
 - **AI assistants via MCP** – Claude, Cursor, VS Code and other assistants manage layouts, TVs, tickers, pictures

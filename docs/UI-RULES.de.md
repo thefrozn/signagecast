@@ -171,3 +171,6 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     Playlists einer Datei) oder bei einer Auswahl ein Knopf **„Öffnen“** daneben (z. B. Layout eines Kanals, Kanal
     eines Geräts, Playlist eines Einspielers, im Layout-Editor die Quelle eines Bausteins). Strg/⌘-Klick öffnet den
     Verweis normal als Seite. „Zu erledigen“ in der Übersicht öffnet Einträge zu einem einzelnen Ding ebenso im Panel.
+    Die Bausteine *Live-Video* und *Radio-Sender* zeigen, was der **Kanal** einstellt (Themen, eigene Medien,
+    Einspieler, Sender) – ein Layout kann auf mehreren Kanälen laufen. Ihre Eigenschaften verweisen deshalb auf die
+    Kanäle, die das Layout zeigen; dort hat jede Einstellung ihr eigenes „Öffnen“ (Entscheidung 2026-12-05).

@@ -1,5 +1,37 @@
 # Changelog
 
+## v0.88.0 (2026-12-05)
+
+- **Side panel** (UI rule 21): wherever one thing refers to another, a click opens it on the right above the current
+  page – its **normal detail page** with the rights of your role, in a frame of the same admin. ✕, Esc or a click
+  beside it closes it; you are back where you were and unsaved changes below stay (unsaved changes in the panel ask
+  first). **Open fully** switches to the page; Ctrl/⌘-click as well.
+  - References: channels of a group and of a layout, devices of a channel, layout/schedule layout, playlist and radio
+    station of a channel, channel of a device, playlist of a clip, playlists of a file, where a playlist is used.
+  - **Layout editor:** data source, playlist and PDF of an element have **Open**; *Live video* and *Radio station*
+    refer to the channels showing the layout (they show what the channel sets).
+  - **⚠ at a reference** when the thing has a problem; a click opens the **cause** – e.g. the broken storage location
+    instead of the data source reading from it, or the invalid YouTube key in the settings. Also on the canvas and in the
+    layers of the editor. *To do* opens entries about one device or storage location the same way.
+  - Every thing has its own address, e.g. `#fernseher/tv1`, `#layout/<id>`, `#quellen/<id>`.
+  - New `GET /api/probleme`; MCP/API lists (`list_sources`, `list_gallery`, `list_clips`, `list_players`,
+    `list_topics`, USB locations) carry a field `problem` (`null` or text + address of the cause) – never keys.
+- **Keys of other services** (UI rule 20): YouTube API key, Telegram bot, Tailscale OAuth client and Headscale API key
+  each link to exactly the page where you create them (one central list, `cockpit/signagecast/anbieter.js`), with one
+  sentence of guidance. **Test** fetches real data and shows it: three live videos for the first search term, the bot
+  and chat (then the test message), the tailnet. Errors are specific, e.g. “key valid, but the YouTube Data API v3 is
+  not enabled in this Google project”, “daily quota used up”, “the bot does not know this chat ID”, “credentials valid
+  but without the required permissions”.
+- Home Assistant in the list of stored secrets no longer says “access token” – SignageCast stores no key for it.
+- **Security:** the admin on 19090 may now be framed by **itself** (`frame-ancestors 'self'`, `X-Frame-Options:
+  SAMEORIGIN`, before `'none'`/`DENY`) for the side panel; foreign pages still cannot frame it. See
+  [SECURITY.md](SECURITY.md).
+- README: new main picture (office, company template); the tool no longer lets the original screen content of a real
+  room photo shine through, simulates the sun with the time zone and waits for the ticker text.
+- **Tested:** 1117 automatic tests (21 new): central provider list (no provider link past it, only official addresses),
+  every key field has link and Test, specific errors for YouTube/Telegram/Tailscale/Headscale (the token never comes
+  back), problems per thing with the right cause (data source → storage location, topic → YouTube key), no key in
+  `/api/probleme`, field `problem` in MCP/API, CSP stays exactly `'self'`. Release test: RELEASETEST
 ## v0.87.0 (2026-12-03)
 
 - **USB drives as storage location** (installation ISO, compact image for the Raspberry Pi, Debian without container):

@@ -1,0 +1,48 @@
+{
+  "raum": "buero",
+  "foto": "buero-1.jpg",
+  "art": "foto",
+  "_art": "Echtes Foto (Pexels 15467763, Walls.io): Flur eines Büros mit Glaswänden, Fernseher an der Wand über einer Kommode. Auf halbe Größe verkleinert (2884×1958); Ecken der Bildfläche am inneren Rand des schwarzen Rahmens gemessen (unten liegt die dunkle Taskleiste des Originals noch in der Bildfläche).",
+  "ecken": [
+    [
+      343,
+      335
+    ],
+    [
+      1555,
+      340
+    ],
+    [
+      1551,
+      1018
+    ],
+    [
+      350,
+      1018
+    ]
+  ],
+  "ausschnitte": {
+    "weit": [
+      0,
+      200,
+      2700,
+      1719
+    ],
+    "mittel": [
+      100,
+      220,
+      2500,
+      1570
+    ],
+    "nah": [
+      150,
+      230,
+      2150,
+      1355
+    ]
+  },
+  "alt": {
+    "de": "Ein Fernseher an der Wand eines Büroflurs über einer bunten Kommode zeigt die Firmen-Vorlage mit Begrüßung, Uhrzeit und Neuigkeiten",
+    "en": "A TV on the wall of an office corridor above a colourful chest of drawers shows the company template with welcome, clock and news"
+  }
+}

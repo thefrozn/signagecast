@@ -1,0 +1,42 @@
+{
+  "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Vorlage „Firma – Corporate Design“. Erfundene Firma „Nordwerk“, Logo für SignageCast gezeichnet, frei lizenzierte Bilder (QUELLEN.md). Wird von werkzeug/hauptbild.py aufnehmen auf einer Testinstanz eingespielt.",
+  "vorlage": "firma",
+  "standort": {
+    "breite": 53.55,
+    "laenge": 9.99,
+    "name": "Hamburg"
+  },
+  "logo": "bilder/firma-logo.png",
+  "medien": [
+    "bilder/winter-bruecke-16x9.jpg"
+  ],
+  "texte": {
+    "de": [
+      "Willkommen bei Nordwerk! Bitte melden Sie sich kurz am Empfang.",
+      "+++ Heute 14:00 Uhr: Teambesprechung in Raum A +++ Kantine: Gemüselasagne +++ Neue Kolleginnen und Kollegen: herzlich willkommen! +++"
+    ],
+    "en": [
+      "Welcome to Nordwerk! Please check in at the reception.",
+      "+++ Today 2 pm: team meeting in room A +++ Canteen: vegetable lasagne +++ A warm welcome to our new colleagues! +++"
+    ]
+  },
+  "playlist": {
+    "de": "Empfang",
+    "en": "Reception"
+  },
+  "wetter": false,
+  "elemente": {
+    "temp": null,
+    "lage": null,
+    "vh": null,
+    "datum": {
+      "y": 0,
+      "h": 3
+    },
+    "gruss": {
+      "y": 4,
+      "h": 19
+    }
+  },
+  "_lesbarkeit": "README-Regel Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe – Datum über die ganze Kopfzeile, Wetter weg (dann auch kein 11-px-Quellenhinweis von MET), Begrüßung über die ganze rechte Spalte"
+}

@@ -162,3 +162,6 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     channels of a layout, playlists of a file) or, for a selection, an **“Open”** button next to it (e.g. layout of a
     channel, channel of a device, playlist of a clip, in the layout editor the source of an element). Ctrl/⌘-click
     opens the reference as a normal page. “To do” on the overview opens entries about a single thing in the panel too.
+    The elements *Live video* and *Radio station* show what the **channel** sets (topics, own media, clips, station) –
+    a layout can run on several channels. Their properties therefore refer to the channels showing the layout; there
+    each setting has its own “Open” (decision 2026-12-05).

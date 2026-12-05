@@ -20,9 +20,9 @@
   <a href="README.md"><b>English</b></a>
 </p>
 
-<p align="center"><img src="docs/img/hauptbild/v0.87-de.jpg" alt="Ein Fernseher im Wartezimmer über einer Stuhlreihe zeigt die Praxis-Vorlage mit Logo, Uhrzeit, Datum, Winterbild und Begrüßung" width="800"></p>
+<p align="center"><img src="docs/img/hauptbild/v0.88-de.jpg" alt="Ein Fernseher an der Wand eines Büroflurs über einer bunten Kommode zeigt die Firmen-Vorlage mit Begrüßung, Uhrzeit und Neuigkeiten" width="800"></p>
 
-<p align="center"><sub>Neu in v0.87: USB-Sticks als Speicher und Sicherungsziel – auch am Raspberry-Pi-Server. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
+<p align="center"><sub>Neu in v0.88: Verweise öffnen im Seitenpanel, Schlüssel fremder Dienste lassen sich direkt testen. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
 
 ## Ausprobieren
 

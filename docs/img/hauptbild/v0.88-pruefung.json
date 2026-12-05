@@ -1,0 +1,28 @@
+{
+ "de": {
+  "name": "mittel",
+  "bildschirm_anteil": 0.505,
+  "vergroesserung": 0.667,
+  "groesste_schrift_prozent": 4.58,
+  "kleinste_schrift_prozent": 1.83,
+  "verzerrung_prozent": 0.0,
+  "helligkeit": 175.9,
+  "saettigung": 55.7,
+  "kb": 271,
+  "fehler": [],
+  "raum": "buero-1.jpg"
+ },
+ "en": {
+  "name": "mittel",
+  "bildschirm_anteil": 0.505,
+  "vergroesserung": 0.667,
+  "groesste_schrift_prozent": 4.58,
+  "kleinste_schrift_prozent": 1.83,
+  "verzerrung_prozent": 0.0,
+  "helligkeit": 175.8,
+  "saettigung": 55.7,
+  "kb": 272,
+  "fehler": [],
+  "raum": "buero-1.jpg"
+ }
+}

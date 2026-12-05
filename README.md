@@ -20,9 +20,9 @@
   <a href="README.de.md"><b>Deutsch</b></a>
 </p>
 
-<p align="center"><img src="docs/img/hauptbild/v0.87-en.jpg" alt="A TV in a waiting room above a row of chairs shows the practice template with logo, clock, date, winter picture and welcome text" width="800"></p>
+<p align="center"><img src="docs/img/hauptbild/v0.88-en.jpg" alt="A TV on the wall of an office corridor above a colourful chest of drawers shows the company template with welcome, clock and news" width="800"></p>
 
-<p align="center"><sub>New in v0.87: USB sticks as storage and backup target – also on the Raspberry Pi server. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
+<p align="center"><sub>New in v0.88: references open in a side panel, keys of other services can be tested right away. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
 
 ## Try it
 
