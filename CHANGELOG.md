@@ -23,6 +23,13 @@
     self-update) show the element empty. Remaining grey area: [LEGAL.md](docs/LEGAL.md#google-reviews-since-089).
 - The MCP preview picture is deleted right after it has been read.
 - README: new main picture (restaurant counter, mockup) with the new element.
+- Tested: 1150 tests; release test (v0.88.1 → 0.89.0): LXC and Docker update with restore, browser incl. Google reviews
+  against a Google stand-in on 127.0.0.1 (key never readable, place search, approval, only approved reviews on screen
+  and never in `daten.json`, at most one request while showing, agent 2.3 gets nothing / 2.4 does, *stay free* stops at
+  the limit, nothing on disk), Pi image in the emulator (agent 2.3 → 2.4 by update), compact image, installation ISO,
+  PC player (agent 2.4), README – all OK (browser, PC player and compact image repeated alone after a too short wait in
+  the Google helper and a timing-dependent read of the start password). Consumption not worse: stream 100.5 % CPU /
+  874 MB (before 98.7 % / 874 MB), direct 75.0 % / 593 MB (72.0 % / 594 MB), no lost frames, no stutter.
 
 ## v0.88.1 (2026-12-05)
 
