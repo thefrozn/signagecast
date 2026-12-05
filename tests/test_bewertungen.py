@@ -109,6 +109,15 @@ class PlacesApi(unittest.TestCase):
                 BW.details(k, PID)
             self.assertEqual(f.exception.code, code)
 
+    def test_testweiche_nur_lokal(self):
+        import importlib
+        for wert, erwartet in (("http://127.0.0.1:18999", "http://127.0.0.1:18999/v1"), ("http://boese.example:80", BW.BASIS),
+                               ("https://127.0.0.1:18999", BW.BASIS), ("http://127.0.0.1:18999/x", BW.BASIS), ("", BW.BASIS)):
+            with mock.patch.dict(os.environ, {"SC_GOOGLE_TEST": wert}):
+                self.assertEqual(importlib.reload(BW).BASIS, erwartet, wert)
+        importlib.reload(BW)
+        self.assertEqual(BW.BASIS, "https://places.googleapis.com/v1")
+
     def test_foto_nur_von_google(self):
         with mock.patch.object(BW.urllib.request, "urlopen") as u:
             self.assertIsNone(BW.foto("https://boese.example/x.jpg"))

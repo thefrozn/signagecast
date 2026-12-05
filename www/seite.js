@@ -1039,9 +1039,12 @@ function aufrufZeigen(x) {
 // Internet, nichts freigegeben): ausgeblendet. Wechsel nach der Uhr, damit alle Bildschirme dieselbe Bewertung zeigen.
 const bewertungDa = (b) => !!(b.bwQuelle && b.bw && b.bw.da && b.bw.quelle === b.bwQuelle && (b.bw.bewertungen || []).length);
 function bewertungenHolen(b) {
+  if (!bausteine.includes(b)) return;            // Layout gewechselt: dieser Baustein ist weg (auch kein neuer Versuch)
   const q = b.bwQuelle;
   if (!q) { b.bw = null; return; }
-  if (b.bwLaedt || (b.bw && b.bw.quelle === q && Date.now() - b.bwZeit < 60000)) return;
+  // nichts da (erster Abruf läuft noch, nichts freigegeben): nach 10 s wieder fragen – der Server antwortet aus dem
+  // Arbeitsspeicher, Google fragt er trotzdem höchstens einmal je Abstand
+  if (b.bwLaedt || (b.bw && b.bw.quelle === q && Date.now() - b.bwZeit < (bewertungDa(b) ? 60000 : 10000))) return;
   b.bwLaedt = true;
   fetch(A("/bewertungen/" + encodeURIComponent(q) + ".json?tv=" + encodeURIComponent(TV)), { cache: "no-store" })
     .then((r) => (r.ok ? r.json() : { da: false })).catch(() => ({ da: false }))
@@ -1051,6 +1054,7 @@ function bewertungenHolen(b) {
       const sichtbar = b.e.sichtbar && bedingungErfuellt(b.e.bedingung) && imZeitraum(b.e) && bewertungDa(b);
       b.d.classList.toggle("versteckt", !sichtbar);
       bewertungZeigen(b);
+      if (!bewertungDa(b)) setTimeout(() => bewertungenHolen(b), 10500);
     });
 }
 function bewertungZeigen(b) {

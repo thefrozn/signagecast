@@ -7,10 +7,14 @@
 # Kosten (Preisseite 2026-12): Place Details mit „reviews“ = SKU „Place Details Enterprise + Atmosphere“, 1.000 Abrufe
 # im Monat frei, danach 25 $ je 1.000; Ortssuche mit Name und Adresse = „Text Search Pro“, 5.000 frei.
 # Nur Python-Standardbibliothek.
-import json, re, urllib.error, urllib.parse, urllib.request
+import json, os, re, urllib.error, urllib.parse, urllib.request
 from meldung import Meldung
 
 BASIS = "https://places.googleapis.com/v1"
+# Nur für den Release-Test (nachgebautes Google auf derselben Maschine): SC_GOOGLE_TEST=http://127.0.0.1:<port> in der
+# Umgebung des Dienstes (setzt nur root, z. B. per systemd-Drop-in). Andere Werte gelten nicht – nie ein fremder Rechner.
+if re.fullmatch(r"http://127\.0\.0\.1:\d{2,5}", os.environ.get("SC_GOOGLE_TEST", "")):
+    BASIS = os.environ["SC_GOOGLE_TEST"] + "/v1"
 SCHLUESSEL = re.compile(r"[A-Za-z0-9_-]{30,80}")
 PLACE_ID = re.compile(r"[A-Za-z0-9_-]{10,300}")
 BEWERTUNG_ID = re.compile(r"[A-Za-z0-9_-]{4,200}")
