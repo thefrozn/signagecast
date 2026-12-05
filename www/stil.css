@@ -142,7 +142,7 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .typ-bewertungen .kopf { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: .8em; min-width: 0; }
 .typ-bewertungen .titel { font-weight: 700; font-size: 1.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .typ-bewertungen .schnitt { opacity: .85; white-space: nowrap; }
-.typ-bewertungen .bew { grid-column: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .3em; }
+.typ-bewertungen .bew { grid-column: 1; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .3em; }
 .typ-bewertungen .sterne { color: #f4b400; letter-spacing: .08em; font-size: 1.1em; }
 .typ-bewertungen .text { line-height: 1.25; overflow: hidden; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
   line-clamp: 4; }

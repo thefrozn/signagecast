@@ -1089,7 +1089,8 @@ function bewertungZeigen(b) {
 // Alles muss hineinpassen – vor allem die Namensnennung im Fuß („Google Maps“, „Ausgewählte Bewertungen“): erst weniger
 // Textzeilen (bis 1), dann kleinere Schrift
 function einpassenBewertung(d) {
-  const t = d.querySelector(".text"), passt = () => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth + 1;
+  const t = d.querySelector(".text"), bew = d.querySelector(".bew");
+  const passt = () => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth + 1 && bew.scrollHeight <= bew.clientHeight + 1;
   let zeilen = 4, groesse = parseFloat(d.style.fontSize) || 20;
   t.style.webkitLineClamp = zeilen;
   while (!passt() && zeilen > 1) { zeilen -= 1; t.style.webkitLineClamp = zeilen; }
