@@ -144,7 +144,7 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .typ-bewertungen .schnitt { opacity: .85; white-space: nowrap; }
 .typ-bewertungen .bew { grid-column: 1; align-self: stretch; min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: .3em; }
 .typ-bewertungen .sterne { color: #f4b400; letter-spacing: .08em; font-size: 1.1em; }
-.typ-bewertungen .text { line-height: 1.25; overflow: hidden; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
+.typ-bewertungen .text { flex: none; line-height: 1.25; overflow: hidden; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
   line-clamp: 4; }
 .typ-bewertungen .autor { display: flex; align-items: center; gap: .45em; font-size: .85em; opacity: .9; min-width: 0; }
 .typ-bewertungen .autor img { width: 1.8em; height: 1.8em; border-radius: 50%; object-fit: cover; flex: none; }
