@@ -1084,17 +1084,19 @@ function bewertungZeigen(b) {
     const qr = qrcode(0, "M"); qr.addData(x.maps); qr.make();
     q.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
   }
-  einpassenBewertung(d);
+  if (!einpassenBewertung(d)) b.bwMarke = "";       // noch unsichtbar (keine Maße): beim nächsten Takt neu einpassen
 }
 // Alles muss hineinpassen – vor allem die Namensnennung im Fuß („Google Maps“, „Ausgewählte Bewertungen“): erst weniger
 // Textzeilen (bis 1), dann kleinere Schrift
 function einpassenBewertung(d) {
+  if (!d.clientHeight || !d.clientWidth) return false;
   const t = d.querySelector(".text"), bew = d.querySelector(".bew");
   const passt = () => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth + 1 && bew.scrollHeight <= bew.clientHeight + 1;
   let zeilen = 4, groesse = parseFloat(d.style.fontSize) || 20;
   t.style.webkitLineClamp = zeilen;
   while (!passt() && zeilen > 1) { zeilen -= 1; t.style.webkitLineClamp = zeilen; }
   while (!passt() && groesse > 10) { groesse *= 0.9; d.style.fontSize = groesse + "px"; }
+  return true;
 }
 setInterval(() => { for (const b of bausteine) if (b.e.typ === "bewertungen") bewertungZeigen(b); }, 1000);
 

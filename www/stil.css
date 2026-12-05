@@ -137,7 +137,7 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .typ-aufruf .zeile:first-child .wer { color: var(--akzent, #3d8cd0); }
 /* Google-Bewertungen (seit 0.89): Kopf mit Ort und Schnitt, eine Bewertung, Fuß mit „Google Maps“ (unverändert, nicht
    übersetzt) und dem Hinweis auf die Auswahl; QR-Code rechts unten */
-.typ-bewertungen { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; gap: .35em .8em;
+.typ-bewertungen { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; gap: .35em .8em;
   align-items: start; justify-content: stretch; text-align: left; }
 .typ-bewertungen .kopf { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: .8em; min-width: 0; }
 .typ-bewertungen .titel { font-weight: 700; font-size: 1.1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
