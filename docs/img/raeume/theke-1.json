@@ -1,0 +1,48 @@
+{
+  "raum": "theke",
+  "foto": "theke-1.jpg",
+  "art": "mockup",
+  "_art": "Mockup: echtes Foto einer Restaurant-Theke (Pexels 8753815, Team Picsfast, 2800 px breit), der markenlose Flachbildschirm hängt eingezeichnet an zwei Seilen über der Theke (frontal, daher Rechteck) – Ecken = Bildfläche innerhalb des Rahmens",
+  "ecken": [
+    [
+      850,
+      330
+    ],
+    [
+      1950,
+      330
+    ],
+    [
+      1950,
+      949
+    ],
+    [
+      850,
+      949
+    ]
+  ],
+  "ausschnitte": {
+    "weit": [
+      50,
+      100,
+      2750,
+      1619
+    ],
+    "mittel": [
+      150,
+      120,
+      2650,
+      1526
+    ],
+    "nah": [
+      300,
+      140,
+      2500,
+      1378
+    ]
+  },
+  "alt": {
+    "de": "Ein Bildschirm über der Theke eines Restaurants zeigt freigegebene Google-Bewertungen mit Sternen, Uhrzeit und Tagesangebot",
+    "en": "A screen above a restaurant counter shows approved Google reviews with stars, the time and today's offers"
+  }
+}

@@ -7,6 +7,7 @@ eine `.json` mit den vier Ecken der Bildfläche, den drei Ausschnitten (Variante
 | Datei | Raum | Urheber | Lizenz | Quelle |
 |---|---|---|---|---|
 | `buero-1.jpg` | Flur eines Büros mit Glaswänden, Fernseher an der Wand über einer bunten Kommode – echtes Foto, Bildinhalt des Fernsehers wird beim Montieren ganz ersetzt; auf halbe Größe verkleinert | Walls.io | Pexels-Lizenz | <https://www.pexels.com/photo/15467763/> |
+| `theke-1.jpg` | helle Restaurant-Theke („Order here / Pick up here“) ohne Personen – **Mockup:** der markenlose Flachbildschirm ist eingezeichnet, an zwei Seilen über der Theke (für v0.89, Google-Bewertungen) | Team Picsfast | Pexels-Lizenz | <https://www.pexels.com/photo/8753815/> |
 | `wartezimmer-1.jpg` | helles Arzt-Wartezimmer mit Stuhlreihe – **Mockup:** der markenlose Flachbildschirm ist eingezeichnet (kein freies Wartezimmer-Foto mit großem Fernseher gefunden) | Cristian Rojas | Pexels-Lizenz | <https://www.pexels.com/photo/8459996/> |
 
 Geprüft und verworfen (2026-12-03/04): CC0-Wartezimmer von WordPress.org (Broschüre mit Personen, Logo-Kärtchen,
@@ -14,4 +15,4 @@ Telefon-Marke), Pexels 15621208 (Hotellobby, Fernseher zu klein), Pexels 5008386
 23 %, großes Wandbild daneben), Unsplash 0nPvfWqPc2I (Plakate mit Personen, Lautsprecher-Marke) und gut 40 weitere
 Wartezimmer ohne Fernseher.
 
-Weitere Räume (Empfang, Theke/Imbiss, Wohnzimmer, Hotel-Lobby) kommen vor dem Release dazu, in dem sie dran sind.
+Weitere Räume (Empfang, Wohnzimmer, Hotel-Lobby) kommen vor dem Release dazu, in dem sie dran sind.

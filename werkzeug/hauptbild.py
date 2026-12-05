@@ -110,6 +110,7 @@ PRUEF_JS = r"""(() => {
   if ([...document.querySelectorAll(".platzhalter")].some(sichtbar)) probleme.push("Platzhalter sichtbar");
   if (/keine Verbindung|no connection|Fehler|error|Lorem ipsum/i.test(text)) probleme.push("Fehler- oder Platzhaltertext");
   if ([...document.querySelectorAll("iframe")].some((f) => sichtbar(f) && /youtube/.test(f.src))) probleme.push("YouTube auf dem Bildschirm");
+  if (document.querySelector(".typ-bewertungen.versteckt")) probleme.push("Google-Bewertungen leer");
   const bilder = [...document.images].filter(sichtbar);
   if (bilder.some((b) => !b.complete || !b.naturalWidth)) probleme.push("Bild nicht geladen");
   return {groesste_schrift_px: groesste, kleinste_schrift_px: kleinste === 1e9 ? 0 : kleinste, probleme, bilder: bilder.length};
@@ -139,6 +140,56 @@ def tag_zone(von=9.5, bis=11.5):
         if von <= stunde(z) < bis:
             return z
     raise SystemExit("keine Zeitzone mit Vormittag gefunden")
+
+
+# Google-Bewertungen (seit 0.89): Die Beispieldaten bringen erfundene Bewertungen mit („google“). Für die Aufnahme
+# antwortet ein nachgebautes Google auf 127.0.0.1 (Datendienst mit SC_GOOGLE_TEST per systemd-Drop-in – gilt nur für
+# 127.0.0.1); danach Drop-in, Testschlüssel und Quelle wieder weg. Nie echte Bewertungen oder Personen im README.
+GOOGLE_PORT, GOOGLE_PID = 18998, "ChIJHauptbildBeispielOrt0000"
+GOOGLE_DROPIN = "/etc/systemd/system/signagecast.service.d/hauptbild-google.conf"
+
+
+def google_attrappe(g, sprache):
+    """Nachgebautes Google für die Aufnahme starten und den Datendienst darauf zeigen lassen -> Funktion zum Aufräumen."""
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    antwort = {"id": GOOGLE_PID, "displayName": {"text": g["ort"]}, "rating": g["bewertung"], "userRatingCount": g["anzahl"],
+               "googleMapsUri": "https://maps.google.com/?cid=0",
+               "reviews": [{"name": f"places/{GOOGLE_PID}/reviews/Hb{i}", "rating": b["sterne"], "relativePublishTimeDescription": b["wann"][sprache],
+                            "originalText": {"text": b["text"][sprache], "languageCode": sprache}, "authorAttribution": {"displayName": b["autor"]}}
+                           for i, b in enumerate(g["bewertungen"])]}
+
+    class Google(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            b = json.dumps(antwort).encode()
+            self.send_response(200 if self.path.startswith(f"/v1/places/{GOOGLE_PID}") else 404)
+            self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(b))); self.end_headers()
+            self.wfile.write(b)
+    srv = ThreadingHTTPServer(("127.0.0.1", GOOGLE_PORT), Google)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def dienst():
+        subprocess.run(["systemctl", "daemon-reload"], check=True)
+        subprocess.run(["systemctl", "restart", "signagecast"], check=True)
+        for _ in range(60):
+            try:
+                api("/api/status")
+                return
+            except OSError:
+                time.sleep(2)
+    os.makedirs(os.path.dirname(GOOGLE_DROPIN), exist_ok=True)
+    with open(GOOGLE_DROPIN, "w") as f:
+        f.write(f"[Service]\nEnvironment=SC_GOOGLE_TEST=http://127.0.0.1:{GOOGLE_PORT}\n")
+    dienst()
+
+    def aufraeumen():
+        os.remove(GOOGLE_DROPIN)
+        dienst()
+        srv.shutdown()
+    return aufraeumen
 
 
 def einspielen(d, basis, sprache, zone):
@@ -184,6 +235,16 @@ def einspielen(d, basis, sprache, zone):
     # normale Layout-Einstellungen, null = Baustein weg
     anpassung = d.get("elemente") or {}
     v["elemente"] = [dict(el, **(anpassung.get(el["id"]) or {})) for el in v["elemente"] if not (el["id"] in anpassung and anpassung[el["id"]] is None)]
+    if d.get("google"):                           # seit 0.89: Baustein „Google-Bewertungen“ mit erfundenen, freigegebenen Bewertungen
+        e["quellen"] = [x for x in e["quellen"] if x["id"] != "hbgoogle"] + [
+            {"id": "hbgoogle", "name": d["google"]["ort"], "art": "google", "google": {"place_id": GOOGLE_PID}, "intervall_s": 3600,
+             "aktiv": True, "freigabe": {f"Hb{i}": True for i in range(len(d["google"]["bewertungen"]))}}]
+        e["google"] = {"schluessel": "AIzaHauptbildNurAttrappeKeinEchterSchl"}
+    for z in d.get("zusatz") or []:               # zusätzliche Bausteine (seit 0.89), Google-Bewertungen aus „hbgoogle“
+        el = json.loads(json.dumps(z))
+        if el["typ"] == "bewertungen":
+            el["optionen"]["quelle"] = "hbgoogle"
+        v["elemente"].append(el)
     if d.get("wetter") is False:                  # ohne Wetter auch kein Quellenhinweis von MET (11 px, nie lesbar)
         e["anzeige"]["wetter_quelle"] = "ha"
     e["layouts"] = [x for x in e["layouts"] if x["id"] != lid] + [v]
@@ -228,7 +289,11 @@ def aufnehmen(datei, sprache, ausgabe, editor=False):
     # eine Zeitzone, in der es gerade Vormittag ist (vorhandene Einstellung „Zeitzone“, nichts wird nachbearbeitet)
     zone = tag_zone()
     vorher = api("/api/einstellungen")["einstellungen"]
-    konto = None
+    konto, google_weg = None, None
+    if d.get("google"):
+        if (vorher.get("google") or {}).get("gesetzt"):
+            raise SystemExit("Auf dieser Instanz ist ein Google-Schlüssel gespeichert – für die Aufnahme nur eine Testinstanz ohne")
+        google_weg = google_attrappe(d["google"], sprache)
     try:
         lid, tv = einspielen(d, basis, sprache, zone)
         time.sleep(20)
@@ -269,7 +334,10 @@ def aufnehmen(datei, sprache, ausgabe, editor=False):
         finally:
             c.ende()
     finally:
-        api("/api/einstellungen", vorher)        # Testinstanz wie vorher
+        api("/api/einstellungen", dict(vorher, quellen=[x for x in vorher["quellen"] if x["id"] != "hbgoogle"]))   # Testinstanz wie vorher
+        if google_weg:
+            api("/api/einstellungen", {"google": {"schluessel": ""}})
+            google_weg()
         if konto:
             api("/api/konten", {"aktion": "loeschen", "name": konto})
     info["sprache"], info["vorlage"], info["zeitzone"] = sprache, d["vorlage"], zone or "System"

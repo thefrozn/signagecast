@@ -1,0 +1,90 @@
+{
+ "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Vorlage „Imbiss – Menütafel“ mit dem Baustein „Google-Bewertungen“ (seit 0.89). Erfundenes Bistro „Linden“, Logo für SignageCast gezeichnet; die Bewertungen sind erfunden (keine echten Personen, keine echten Google-Daten) und kommen bei der Aufnahme von einem nachgebauten Google auf 127.0.0.1.",
+ "vorlage": "imbiss",
+ "standort": {
+  "breite": 50.94,
+  "laenge": 6.96,
+  "name": "Köln"
+ },
+ "logo": "bilder/theke-logo.png",
+ "medien": [],
+ "texte": {
+  "de": [
+   "Mittagstisch",
+   "Heute: Linsencurry mit Fladenbrot – 8,90 €",
+   "+++ Frische Waffeln ab 15 Uhr +++ Alles auch zum Mitnehmen +++ Kartenzahlung möglich +++"
+  ],
+  "en": [
+   "Lunch",
+   "Today: lentil curry with flatbread – £8.90",
+   "+++ Fresh waffles from 3 pm +++ Everything also to take away +++ Cards welcome +++"
+  ]
+ },
+ "playlist": {
+  "de": "Theke",
+  "en": "Counter"
+ },
+ "wetter": false,
+ "zusatz": [
+  {
+   "id": "bew",
+   "typ": "bewertungen",
+   "x": 1,
+   "y": 5,
+   "w": 18,
+   "h": 11,
+   "karte": true,
+   "optionen": {
+    "quelle": "",
+    "titel": "",
+    "anzahl": 3,
+    "wechsel_s": 12,
+    "qr": true
+   }
+  }
+ ],
+ "google": {
+  "ort": "Linden Bistro",
+  "bewertung": 4.8,
+  "anzahl": 214,
+  "bewertungen": [
+   {
+    "autor": "Miriam K.",
+    "sterne": 5,
+    "wann": {
+     "de": "vor einer Woche",
+     "en": "a week ago"
+    },
+    "text": {
+     "de": "Das Linsencurry ist der Hammer, und mittags geht es trotz voller Theke richtig schnell. Komme jede Woche wieder!",
+     "en": "The lentil curry is fantastic, and even with a busy counter at lunch it's really quick. I'm back every week!"
+    }
+   },
+   {
+    "autor": "Jonas R.",
+    "sterne": 5,
+    "wann": {
+     "de": "vor 2 Wochen",
+     "en": "2 weeks ago"
+    },
+    "text": {
+     "de": "Freundliches Team, frische Zutaten und die besten Waffeln im Viertel.",
+     "en": "Friendly team, fresh ingredients and the best waffles in the neighbourhood."
+    }
+   },
+   {
+    "autor": "Selin A.",
+    "sterne": 4,
+    "wann": {
+     "de": "vor einem Monat",
+     "en": "a month ago"
+    },
+    "text": {
+     "de": "Leckeres Mittagessen zu fairen Preisen. Draußen sitzen wäre schön, aber zum Mitnehmen klappt alles prima.",
+     "en": "Tasty lunch at fair prices. Outdoor seating would be nice, but takeaway works perfectly."
+    }
+   }
+  ]
+ },
+ "_lesbarkeit": "README-Regel Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe – Bewertungen 18 × 11 Felder (Fuß „Google Maps“ ≈ 2 % der Bildhöhe), Wetter weg"
+}
