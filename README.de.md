@@ -20,9 +20,9 @@
   <a href="README.md"><b>English</b></a>
 </p>
 
-<p align="center"><img src="docs/img/hauptbild/v0.88-de.jpg" alt="Ein Fernseher an der Wand eines Büroflurs über einer bunten Kommode zeigt die Firmen-Vorlage mit Begrüßung, Uhrzeit und Neuigkeiten" width="800"></p>
+<p align="center"><img src="docs/img/hauptbild/v0.89-de.jpg" alt="Ein Bildschirm über der Theke eines Restaurants zeigt freigegebene Google-Bewertungen mit Sternen, Uhrzeit und Tagesangebot" width="800"></p>
 
-<p align="center"><sub>Neu in v0.88: Verweise öffnen im Seitenpanel, Schlüssel fremder Dienste lassen sich direkt testen. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
+<p align="center"><sub>Neu in v0.89: freigegebene Google-Bewertungen am Bildschirm – nur live, kostenlos wählbar. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
 
 ## Ausprobieren
 

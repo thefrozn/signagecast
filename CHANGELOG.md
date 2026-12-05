@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.89.0 (unreleased)
+## v0.89.0 (2026-12-05)
 
 - **Google reviews** (UI rule 22): show reviews of your place from Google Maps – only the ones you approve.
   - *Data sources* has a card **Google** for the key of the official **Places API (New)**: links straight to enabling

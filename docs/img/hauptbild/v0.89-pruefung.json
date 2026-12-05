@@ -1,0 +1,28 @@
+{
+ "de": {
+  "name": "nah",
+  "bildschirm_anteil": 0.5,
+  "vergroesserung": 0.727,
+  "groesste_schrift_prozent": 4.56,
+  "kleinste_schrift_prozent": 1.55,
+  "verzerrung_prozent": 0.04,
+  "helligkeit": 153.2,
+  "saettigung": 35.2,
+  "kb": 313,
+  "fehler": [],
+  "raum": "theke-1.jpg"
+ },
+ "en": {
+  "name": "nah",
+  "bildschirm_anteil": 0.5,
+  "vergroesserung": 0.727,
+  "groesste_schrift_prozent": 4.56,
+  "kleinste_schrift_prozent": 1.55,
+  "verzerrung_prozent": 0.04,
+  "helligkeit": 157.5,
+  "saettigung": 28.3,
+  "kb": 310,
+  "fehler": [],
+  "raum": "theke-1.jpg"
+ }
+}
