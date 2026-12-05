@@ -129,6 +129,31 @@ or storage location, how often; **Values** – *Test* fetches once and shows the
 identifier, type, method, headers (API keys, marked *secret*) and POST body are under *Advanced*; it opens by itself
 when a curl command brought headers (⋯ → *Import from a curl command …*).
 
+### Google reviews (since 0.89)
+Show reviews of your place from Google Maps – only the ones you approve.
+1. **Key:** at the top of *Data sources* the card **Google** links straight to *Enable Places API (New)*, *Create API
+   key* and *Google pricing*. Google needs a billing account even for the free usage. Paste the key, **Test** shows
+   real reviews (of your first Google source, otherwise of a well-known place) or says exactly what is wrong (“Places
+   API (New) not enabled in this project”, “no billing set up”, “key blocked for this API” …), then **Save**. A saved
+   key is never shown again – not in the admin, not via MCP or the API – and no backup contains it; after restoring
+   on a new server enter it again. Only *Manage* sets it.
+2. **Source:** *+ Add data source* → **Google reviews** → search name and town (“Smith Bakery London”) and pick your
+   place from the hits. Only Google's *Place ID* is stored. *Fetch again every* is 60 minutes by default (at least 15);
+   the card and the form show how many requests per month this can cause at most – Google gives 1,000 per month for
+   free, then USD 25 per 1,000.
+3. **Approve:** open the source → **Approve reviews** → *Fetch reviews*. Google returns up to 5 reviews, chosen by
+   relevance. Mark each *show* or *don't show* and **Save approval**. New reviews are marked *new* and never appear
+   before you decide.
+4. **Layout:** in the layout editor add **Google reviews** (group *Data*), pick the source. It shows one approved review
+   after another (stars, text, author with picture, time), the place's average and count, “Google Maps” and “Selected
+   reviews”, and optionally a QR code to the place.
+
+**Only live, only in memory** (Google allows storing only the Place ID): the server fetches the reviews only while a
+screen shows the element, at most once per interval, and keeps them only in memory – never on disk, not in backups,
+not in the history of a chart, never on a Pi's card (player agent 2.4; Pis with an image before 0.78.1 do not update
+their agent and show the element empty – install a new image). Without internet the element hides itself. Other
+elements and placeholders cannot use Google sources.
+
 ### Edit topics or create your own (since 0.37)
 Live videos → **Topics** (called *Categories* until 0.55) lists every topic with the number of its streams and where it is
 switched off; the switch in the row turns it on or off for all channels. Click a row to change in the panel on the right:
@@ -831,6 +856,23 @@ bzw. „in keinem Layout“; Klick öffnet rechts Details, Werte ansehen (Wert a
 Einstellungen. **+ Datenquelle hinzufügen** führt in drei Schritten: **Was?** (Kacheln Nachrichten, Wert aus dem Netz,
 Kalender, Tabelle, Bild, Kamera, Text oder Beispiel) → **Woher?** (Adresse, Datei, Speicherort, Abstand) → **Werte**
 (Testen, Wert antippen). Kennung, Art, Methode und Kopfzeilen stehen unter „Erweitert“; curl über ⋯.
+
+Seit 0.89: **Google-Bewertungen** – nur freigegebene, nur live. (1) Oben unter *Datenquellen* die Karte **Google**: Links
+direkt zu „Places API (New) aktivieren“, „API-Schlüssel erstellen“ und „Preise bei Google“ (Google verlangt ein
+Rechnungskonto, auch fürs Gratis-Kontingent); Schlüssel einfügen, **Testen** zeigt echte Bewertungen oder nennt den Fehler
+genau, **Speichern**. Ein gespeicherter Schlüssel erscheint nie wieder – weder hier noch über MCP oder die API – und steht
+in keiner Sicherung (nach dem Einspielen auf einem neuen Server neu eintragen); setzen darf nur *Verwalten*. (2) **+
+Datenquelle hinzufügen** → **Google-Bewertungen** → Name und Ort suchen, den eigenen Ort aus den Treffern wählen;
+gespeichert wird nur Googles *Place ID*. Abstand Standard 60 min (mindestens 15) – Karte und Formular zeigen, wie viele
+Abrufe im Monat das höchstens kostet (1.000 im Monat frei, danach 25 $ je 1.000). (3) Quelle öffnen → **Bewertungen
+freigeben** → *Bewertungen abrufen*: bis zu 5, von Google nach Relevanz gewählt; je *zeigen* oder *nicht zeigen*,
+**Freigabe speichern**. Neue sind als *neu* markiert und erscheinen nie vor der Entscheidung. (4) Im Layout-Editor den
+Baustein **Google-Bewertungen** (Gruppe *Daten*) mit der Quelle: eine freigegebene Bewertung nach der anderen mit
+Sternen, Text, Autor mit Bild und Zeit, Schnitt und Anzahl, „Google Maps“, „Ausgewählte Bewertungen“, wahlweise QR-Code
+zum Ort. **Nur live, nur im Arbeitsspeicher** (Google erlaubt, nur die Place ID zu speichern): geholt nur, solange ein
+Bildschirm den Baustein zeigt, höchstens einmal je Abstand; nie auf Platte, in Sicherungen, im Verlauf eines Diagramms
+oder auf der Karte eines Pi (Agent 2.4; Pis mit Image vor 0.78.1 zeigen den Baustein leer – neues Image). Ohne Internet
+blendet er sich aus. Andere Bausteine und Platzhalter können Google-Quellen nicht nutzen.
 
 Seit 0.58 im **Layout-Editor**: **+ Baustein** öffnet eine Leiste mit allen Bausteinen nach Gruppen (anklicken = freie
 Stelle, oder auf die Leinwand ziehen). **Mehrere wählen** mit Umschalt+Klick oder einem aufgezogenen Rahmen, dann

@@ -174,3 +174,12 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     Die Bausteine *Live-Video* und *Radio-Sender* zeigen, was der **Kanal** einstellt (Themen, eigene Medien,
     Einspieler, Sender) – ein Layout kann auf mehreren Kanälen laufen. Ihre Eigenschaften verweisen deshalb auf die
     Kanäle, die das Layout zeigen; dort hat jede Einstellung ihr eigenes „Öffnen“ (Entscheidung 2026-12-05).
+22. **Google-Bewertungen** (seit 0.89) – man legt sie je Ort an und verwaltet sie, sie sind aber nichts Eigenes: eine
+    neue *Art* des vorhandenen Dings *Datenquelle* (Punkt 1, kein Menüpunkt, wie USB beim Speicherort). Der Ort wird
+    bei Google **gesucht und aus den Treffern gewählt**, nie eine Adresse oder Kennung eingetippt. Die **Freigabe je
+    Bewertung** ist eine Eigenschaft dieser Quelle und steht als Abschnitt auf ihrer Detailseite (Punkt 2). Der
+    **Google-Schlüssel** wird einmal global eingestellt; er steht als Karte „Google“ oben auf der Seite *Datenquellen*,
+    weil nur Datenquellen ihn brauchen – wie der YouTube-Schlüssel bei *Live-Videos › Automatik* (Auslegung 3), mit
+    allem aus Punkt 20 (Links zur Places API (New), zum Schlüssel und zu den Preisen; „Testen“ zeigt echte
+    Bewertungen; konkrete Fehler) und der Abschätzung der Abrufe im Monat. Den Baustein *Google-Bewertungen* gibt es
+    im Layout-Editor unter *Daten*; nur er kann Google-Quellen wählen.

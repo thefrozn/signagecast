@@ -30,6 +30,27 @@ SUISA (Schweiz), PRS for Music/PPL (Großbritannien), ASCAP, BMI, SESAC oder GMR
 muss sich selbst darum kümmern – ohne Lizenz am besten den Ton ausschalten oder nur selbst lizenzierte Musik verwenden.
 Zu Hause gilt das nicht. Das ist keine Rechtsberatung.
 
+## Google-Bewertungen (seit 0.89)
+
+SignageCast liest Google-Bewertungen nur über Googles offizielle **Places API (New)** mit deinem eigenen Schlüssel, nie
+durch Auslesen von Google-Maps-Seiten. Die [Nutzungsbedingungen der Google Maps Platform](https://cloud.google.com/maps-platform/terms)
+(geprüft 2026-12-05, Abschnitt 3.2.3) verbieten, Bewertungen zu kopieren und zu speichern und Inhalte zwischenzuspeichern,
+außer was die Service Specific Terms erlauben – für die Places API nur die **Place ID** (unbegrenzt) und Breite/Länge
+(30 Tage). SignageCast speichert deshalb nur die Place ID und deine Freigabe je Bewertungs-Kennung; es holt Bewertungen
+nur, solange ein Bildschirm den Baustein zeigt, höchstens einmal je Abstand (Standard 60 Minuten), und hält sie nur im
+Arbeitsspeicher – nie auf Platte, in Sicherungen, im Verlauf eines Diagramms oder auf der Karte eines Players; ohne
+Internet blendet sich der Baustein aus.
+
+**Restrisiko (Grauzone):** Die Antwort bis zum nächsten Abruf im Arbeitsspeicher zu halten und Bewertungs-Kennungen für
+die Freigabe zu speichern, ist streng gelesen ebenfalls eine Art Zwischenspeichern, das die Bedingungen nicht ausdrücklich
+erlauben. Bewertungen nur ausgewählt zu zeigen (nur freigegebene), ist nur mit dem Hinweis erlaubt, dass es eine Auswahl
+ist – der Baustein zeigt immer „Ausgewählte Bewertungen“. Er zeigt außerdem die von Google verlangte Namensnennung (Name
+und Bild des Autors, „Google Maps“ unverändert, Zeitpunkt) und wahlweise einen QR-Code zum Ort. Ob deine Nutzung zu den
+Bedingungen (und Googles [Richtlinien](https://developers.google.com/maps/documentation/places/web-service/policies) zu
+Namensnennung und Anzeige) passt, liegt in deiner Verantwortung; Kosten entstehen in deinem Google-Konto (1.000 Abrufe mit
+Bewertungen im Monat frei, danach 25 $ je 1.000 – siehe [Preisseite](https://developers.google.com/maps/billing-and-pricing/pricing)).
+Keine Rechtsberatung.
+
 ## Haftung und Gewährleistung
 
 SignageCast ist kostenlos und wird ohne Gegenleistung bereitgestellt; die Nutzung erfolgt auf eigene Gefahr. Gehaftet

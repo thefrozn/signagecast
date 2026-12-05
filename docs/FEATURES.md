@@ -119,6 +119,10 @@ Made for living rooms, waiting rooms and company receptions. Self-hosted, no clo
   normal detail page on the right above the current page; closing keeps unsaved work. A ⚠ next to it leads straight to
   the cause of a problem. Keys of other services (YouTube, Telegram, Tailscale/Headscale) link to exactly where you
   create them and can be tested with a real preview.
+- **Google reviews** (since 0.89) – reviews of your place from Google Maps through the official Places API (New) with your
+  own key: search the place, approve review by review, show them one after another with stars, author, “Google Maps” and
+  a QR code. Only live and only in memory (Google allows storing only the Place ID), fetched only while a screen shows
+  them; the admin shows how many requests per month this can cost (1,000 free).
 - **Change log and layout versions** – who changed what and when (admin, panel, webhook, system – never values); the
   last 10 versions of every layout, also of deleted ones.
 - **AI assistants via MCP** – Claude, Cursor, VS Code and other assistants manage layouts, TVs, tickers, pictures

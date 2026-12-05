@@ -127,6 +127,10 @@ Gemacht für Wohnzimmer, Wartezimmer und Firmenempfang. Selbst betrieben, ohne C
   seine normale Detailseite rechts über der aktuellen Seite; Schließen behält ungespeicherte Arbeit. Ein ⚠ daneben
   führt direkt zur Ursache eines Problems. Schlüssel fremder Dienste (YouTube, Telegram, Tailscale/Headscale)
   verlinken genau die Stelle, wo man sie anlegt, und lassen sich mit echter Vorschau testen.
+- **Google-Bewertungen** (seit 0.89) – Bewertungen deines Orts bei Google Maps über die offizielle Places API (New) mit
+  eigenem Schlüssel: Ort suchen, Bewertung für Bewertung freigeben, nacheinander zeigen mit Sternen, Autor, „Google Maps“
+  und QR-Code. Nur live und nur im Arbeitsspeicher (Google erlaubt nur die Place ID), geholt nur, solange ein Bildschirm
+  sie zeigt; die Verwaltung zeigt, wie viele Abrufe im Monat das kosten kann (1.000 frei).
 - **Änderungsprotokoll und Layout-Versionen** – wer wann was geändert hat (Verwaltung, Pult, Webhook, System – nie
   Werte); die letzten 10 Fassungen jedes Layouts, auch gelöschter.
 - **KI-Assistenten per MCP** – Claude, Cursor, VS Code und andere Assistenten verwalten Layouts, Fernseher, Laufbänder,

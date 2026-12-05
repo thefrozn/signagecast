@@ -22,6 +22,8 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Template | Vorlage | A ready layout to start from. Fertiges Layout als Ausgangspunkt. | Muster |
 | Element | Baustein | One part of a layout (clock, weather, list …). Ein Teil eines Layouts. | Widget, Kachel |
 | Data source | Datenquelle | Where an element gets its values (JSON, feed, iCal, CSV, camera). | Quelle (alone / allein), Feed |
+| Google reviews | Google-Bewertungen | Since 0.89: a data source type – reviews of one place from the official Google Places API, fetched only while a screen shows them and kept only in memory; only approved ones appear. Art der Datenquelle: Bewertungen eines Orts bei Google, nur live, nur freigegebene. | Rezensionen, Google-Feed |
+| Approval | Freigabe | Since 0.89: your decision per Google review whether it may appear on screens; new reviews wait. Entscheidung je Bewertung, ob sie erscheinen darf; neue warten. | Moderation, Filter |
 | Media | Medien | All own pictures, videos and PDFs (menu item). Alle eigenen Bilder, Videos und PDFs (Menüpunkt). | Mediathek (UI) |
 | File | Datei | One picture, video or PDF under Media › Files, with tags and validity. Ein Bild, Video oder PDF unter Medien › Dateien, mit Schlagwörtern und Gültigkeit. | Medium (in the UI / in der Oberfläche) |
 | Playback report | Wiedergabebericht | What played where, when and how long (since 0.84, Media › Playback): playlist entries, files in the video window, clips – never live videos, radio, announcements or calls. Was wo wann wie lange lief. | Statistik, Log |

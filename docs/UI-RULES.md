@@ -165,3 +165,11 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     The elements *Live video* and *Radio station* show what the **channel** sets (topics, own media, clips, station) –
     a layout can run on several channels. Their properties therefore refer to the channels showing the layout; there
     each setting has its own “Open” (decision 2026-12-05).
+22. **Google reviews** (since 0.89) – you add them per place and manage them, but they are nothing of their own: a new
+    *type* of the existing thing *data source* (point 1, no menu item, like USB for storage locations). The place is
+    **searched on Google and picked from the hits**, never typed as an address or ID. **Approval per review** is a
+    property of that source and is a section on its detail page (point 2). The **Google key** is set once globally; it
+    is the card “Google” at the top of the *Data sources* page because only data sources need it – like the YouTube
+    key under *Live videos › Automatic* (interpretation 3), with everything from point 20 (links to the Places API
+    (New), the key and the pricing; “Test” shows real reviews; specific errors) and the estimate of requests per month.
+    The element *Google reviews* is in the layout editor under *Data*; only it can pick Google sources.

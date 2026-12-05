@@ -108,6 +108,24 @@ checks. `tests/test_layouts.py` fails if either value becomes wider than `'self'
 (storage locations, data sources, playlists, clips, devices, the YouTube key's last error code) – never a key,
 password or token, and nothing is fetched for it.
 
+## Google key and Google reviews (since 0.89)
+
+**The Google key can be set but never read – a deliberate exception.** The admin (role *Manage*), MCP (`set_google_key`,
+right *change*) and the REST API (`PUT /api/v1/google/schluessel`, token *read and write*) may set or remove the key for
+the Places API (New); every reading path returns only whether one is saved (`/api/einstellungen` → `google.gesetzt`,
+`get_google_status`, `GET /api/v1/google`) – not even masked. No backup contains it, not even *with credentials*;
+restoring keeps the key of the running installation. It is sent only to `places.googleapis.com` in the header
+`X-Goog-Api-Key`, never in an address. Tests: `tests/test_bewertungen.py`.
+
+**Reviews only live, only in memory** (Google allows storing only the Place ID): fetched only while a screen shows the
+element, at most once per interval, dropped after one interval, on an error and when the key is removed; never in
+`daten.json` (a player agent keeps that on its card for offline use), never in chart history, never in a backup. The TV
+page gets them from `/bewertungen/<source>.json` (no-store) – only for a source that a *Google reviews* element in a layout
+uses, only approved reviews. Player agent 2.4 passes this path through without keeping it; older agents (they keep small
+answers on the card) get a 404 there. Author pictures come only from `*.googleusercontent.com`, at most 300 KB, only in
+memory. The MCP preview picture (`vorschau-mcp.png`) is deleted right after reading. Residual grey area: see
+[LEGAL.md](docs/LEGAL.md#google-reviews-since-089).
+
 ## Backup with credentials only for *Manage* (fixed in 0.88.1)
 
 From 0.77 to 0.88.0 an account with the role *Content* or *Read only* could fetch `GET /api/sicherung?geheim=1` on
@@ -151,6 +169,19 @@ Verwaltung. Dafür sendet 19090 `frame-src 'self'; frame-ancestors 'self'` und `
 `'none'`/`DENY`): Einbetten darf nur eine Seite derselben Adresse (Schema, Host, Port), fremde Seiten weiterhin nicht
 (kein Clickjacking). Im Rahmen gilt dieselbe Sitzung und dieselbe Rechteprüfung (Rolle, Kanal-Beschränkung).
 `/api/probleme` und das Feld `problem` in MCP/API enthalten nur vorhandene Zustände, nie Schlüssel oder Passwörter.
+
+**Google-Schlüssel und Google-Bewertungen (seit 0.89):** Der Schlüssel lässt sich setzen, aber nie lesen – **bewusste
+Ausnahme**: Verwaltung (Rolle *Verwalten*), MCP (`set_google_key`, Recht *ändern*) und REST-API (`PUT
+/api/v1/google/schluessel`, Token *lesen und schreiben*) setzen oder entfernen ihn; jeder lesende Weg sagt nur, ob einer
+gespeichert ist (`google.gesetzt`, `get_google_status`, `GET /api/v1/google`) – nicht einmal maskiert. Keine Sicherung
+enthält ihn, auch nicht *mit Zugangsdaten*; beim Einspielen bleibt der laufende. Er geht nur an `places.googleapis.com`
+im Kopf `X-Goog-Api-Key`, nie in einer Adresse. Bewertungen nur live und nur im Arbeitsspeicher (Google erlaubt nur die
+Place ID): geholt nur, solange ein Bildschirm den Baustein zeigt, höchstens einmal je Abstand, nach einem Abstand, bei
+einem Fehler und ohne Schlüssel verworfen; nie in `daten.json` (die hebt der Player-Agent offline auf), nie im Verlauf,
+nie in einer Sicherung. Die TV-Seite holt sie über `/bewertungen/<quelle>.json` (no-store), nur für Quellen eines
+Bausteins *Google-Bewertungen*, nur freigegebene; Agent 2.4 reicht den Weg nur durch, ältere Agenten bekommen dort 404.
+Autorenbilder nur von `*.googleusercontent.com`, höchstens 300 KB, nur im Arbeitsspeicher. Das MCP-Vorschaubild wird gleich
+nach dem Lesen gelöscht. Restrisiko Grauzone: [LEGAL.de.md](docs/LEGAL.de.md#google-bewertungen-seit-089).
 
 **Sicherung mit Zugangsdaten nur für *Verwalten* (behoben in 0.88.1):** Von 0.77 bis 0.88.0 konnte ein Zugang mit
 *Inhalte* oder *Nur lesen* auf 19090 `GET /api/sicherung?geheim=1` abrufen – die Sicherung als JSON **mit allen
