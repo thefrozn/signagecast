@@ -155,7 +155,7 @@ def google_attrappe(g, sprache):
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     antwort = {"id": GOOGLE_PID, "displayName": {"text": g["ort"]}, "rating": g["bewertung"], "userRatingCount": g["anzahl"],
                "googleMapsUri": "https://maps.google.com/?cid=0",
-               "reviews": [{"name": f"places/{GOOGLE_PID}/reviews/Hb{i}", "rating": b["sterne"], "relativePublishTimeDescription": b["wann"][sprache],
+               "reviews": [{"name": f"places/{GOOGLE_PID}/reviews/HbBew{i}", "rating": b["sterne"], "relativePublishTimeDescription": b["wann"][sprache],
                             "originalText": {"text": b["text"][sprache], "languageCode": sprache}, "authorAttribution": {"displayName": b["autor"]}}
                            for i, b in enumerate(g["bewertungen"])]}
 
@@ -238,7 +238,7 @@ def einspielen(d, basis, sprache, zone):
     if d.get("google"):                           # seit 0.89: Baustein „Google-Bewertungen“ mit erfundenen, freigegebenen Bewertungen
         e["quellen"] = [x for x in e["quellen"] if x["id"] != "hbgoogle"] + [
             {"id": "hbgoogle", "name": d["google"]["ort"], "art": "google", "google": {"place_id": GOOGLE_PID}, "intervall_s": 3600,
-             "aktiv": True, "freigabe": {f"Hb{i}": True for i in range(len(d["google"]["bewertungen"]))}}]
+             "aktiv": True, "freigabe": {f"HbBew{i}": True for i in range(len(d["google"]["bewertungen"]))}}]
         e["google"] = {"schluessel": "AIzaHauptbildNurAttrappeKeinEchterSchl"}
     for z in d.get("zusatz") or []:               # zusätzliche Bausteine (seit 0.89), Google-Bewertungen aus „hbgoogle“
         el = json.loads(json.dumps(z))
