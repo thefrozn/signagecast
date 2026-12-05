@@ -78,6 +78,7 @@ const QTEXTE = {
       freigabeSpeichern: "Freigabe speichern", freigabeGespeichert: "Freigabe gespeichert",
       stand: (z) => `Stand ${z}. Die Bewertungen selbst speichert SignageCast nicht – nur deine Entscheidung je Bewertung.`,
       wartet: "wird geholt, wenn ein Bildschirm sie zeigt",
+      keinLayout: "Noch in keinem Layout – im Layout-Editor den Baustein „Google-Bewertungen“ (Gruppe Daten) hinzufügen und diese Quelle wählen.",
       kurz: (st) => [st.bewertung != null ? `★ ${String(st.bewertung).replace(".", ",")}` : "", `${st.freigaben} freigegeben`, st.offen ? `${st.offen} neu` : ""].filter(Boolean).join(" · "),
       abstand: "Je seltener, desto weniger Abrufe bei Google. Bis zum nächsten Abruf bleiben die Bewertungen im Arbeitsspeicher.",
       abstandWahl: { 900: "alle 15 Minuten", 1800: "alle 30 Minuten", 3600: "jede Stunde", 10800: "alle 3 Stunden", 21600: "alle 6 Stunden",
@@ -158,6 +159,7 @@ const QTEXTE = {
       freigabeSpeichern: "Save approval", freigabeGespeichert: "Approval saved",
       stand: (z) => `As of ${z}. SignageCast does not store the reviews themselves – only your decision per review.`,
       wartet: "fetched while a screen shows it",
+      keinLayout: "Not in any layout yet – in the layout editor add the element “Google reviews” (group Data) and pick this source.",
       kurz: (st) => [st.bewertung != null ? `★ ${st.bewertung}` : "", `${st.freigaben} approved`, st.offen ? `${st.offen} new` : ""].filter(Boolean).join(" · "),
       abstand: "The less often, the fewer requests to Google. Until the next request the reviews stay in memory.",
       abstandWahl: { 900: "every 15 minutes", 1800: "every 30 minutes", 3600: "every hour", 10800: "every 3 hours", 21600: "every 6 hours",
@@ -333,7 +335,7 @@ function quelleDetails(q) {
     <p><span class="marke ${stil}">${esc(zt)}</span></p>
     ${q.art !== "video" ? `<p class="leise">${esc(Q.letzter)}: ${esc(zeitText(s.abruf))}${s.dauer_ms != null ? ` (${s.dauer_ms} ${Q.ms})` : ""} · ${esc(Q.naechster)}: ${esc(zeitText(s.naechster))}${s.versuche ? ` · ${s.versuche} ${esc(Q.versuche)}` : ""}</p>` : ""}
     ${kurzText(s) ? `<p>${esc(Q.wert)}: <b>${esc(kurzText(s))}</b></p>` : ""}
-    <div class="feld"><label>${esc(Q.benutztLang)}</label>${b.length ? `<p>${esc(b.join(", "))}</p>` : `<p class="leise">${esc(Q.keinLayout)}</p>`}</div>
+    <div class="feld"><label>${esc(Q.benutztLang)}</label>${b.length ? `<p>${esc(b.join(", "))}</p>` : `<p class="leise">${esc(q.art === "google" ? Q.g.keinLayout : Q.keinLayout)}</p>`}</div>
     ${q.art === "google" ? `<div class="feld" id="qFreigabe"></div>` : ""}
     ${q.art !== "video" && q.art !== "google" && s.hat_daten ? `<details class="feld" id="qWerte"><summary>${esc(Q.werteAnsehen)}</summary><p class="leise">${esc(Q.werteText)}</p><div class="qDaten"></div></details>` : ""}
     <div id="qForm"></div>
