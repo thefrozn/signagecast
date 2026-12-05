@@ -31,7 +31,11 @@
 - **Tested:** 1117 automatic tests (21 new): central provider list (no provider link past it, only official addresses),
   every key field has link and Test, specific errors for YouTube/Telegram/Tailscale/Headscale (the token never comes
   back), problems per thing with the right cause (data source → storage location, topic → YouTube key), no key in
-  `/api/probleme`, field `problem` in MCP/API, CSP stays exactly `'self'`. Release test: RELEASETEST
+  `/api/probleme`, field `problem` in MCP/API, CSP stays exactly `'self'`. Release test (v0.87.0 → 0.88.0, all OK): LXC and Docker update with restore, browser incl.
+  side panel (warning sign, open/close in the layout editor without losing changes, role *Content* sees a foreign layout
+  as view only, panel inside Cockpit), Pi image in the emulator, compact image, installation ISO, PC player, README.
+  Consumption not worse: stream 98.8 % CPU / 886 MB (before 100.0 % / 889 MB), direct 76.7 % / 616 MB (73.3 % /
+  614 MB), no lost frames.
 ## v0.87.0 (2026-12-03)
 
 - **USB drives as storage location** (installation ISO, compact image for the Raspberry Pi, Debian without container):
