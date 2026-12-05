@@ -50,8 +50,9 @@ class ZentraleListe(unittest.TestCase):
                     self.assertIn(u, erlaubt, f"{n}: {u} steht nicht in anbieter.js")
 
     def test_jedes_schluesselfeld_hat_link_und_testen(self):
-        live, einst = lesen(UI, "live.js"), lesen(UI, "einstellungen.js")
+        live, einst, quellen = lesen(UI, "live.js"), lesen(UI, "einstellungen.js"), lesen(UI, "quellen.js")
         for datei, s, links, testen in (("live.js", live, ("youtube_api", "google_schluessel"), "/api/suche/api-testen"),
+                                        ("quellen.js", quellen, ("places_api", "google_schluessel", "google_preise"), "/api/google/testen"),
                                         ("einstellungen.js", einst, ("telegram_botfather",), "/api/benachrichtigung/testen"),
                                         ("einstellungen.js", einst, ("tailscale_oauth", "headscale_apikey"), "/api/fernnetz/pruefen")):
             for k in links:

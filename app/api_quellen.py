@@ -3,6 +3,7 @@
 # ihre Namen – die Importe dafür stehen am Dateiende, damit sich die Teile im Kreis importieren dürfen.
 import base64, os, time
 from streams import DATEN
+import bewertungen as BW
 import csvimport as CSV
 import meldung as M
 import quellen as Q
@@ -81,6 +82,47 @@ class QuellenRouten:
                     "bild": f"data:{daten['typ']};base64,{base64.b64encode(daten['bild']).decode()}" if daten["groesse"] < 1_500_000 else None}
         return {"ok": True, "dauer_ms": ms, "daten": Q.gekuerzt(daten)}
 
+    # ---------- Google-Bewertungen (seit 0.89) ----------
+    def post_quellen_google_suche(self, p, d):
+        # Ort suchen (Text Search, SKU „Text Search Pro“): Treffer mit Place ID – gespeichert wird später nur die Place ID
+        e = einst()
+        return {"treffer": BW.suchen(e["google"]["schluessel"], d.get("text"), e["sprache"] or "de")}
+
+    def post_quellen_bewertungen(self, p, d):
+        # Bewertungen einer Google-Quelle zum Freigeben: aus dem Arbeitsspeicher, wenn ein Bildschirm sie gerade zeigt,
+        # sonst ein frischer Abruf – der nirgends bleibt (nur in dieser Antwort)
+        qid = str(d.get("id") or "")
+        q = next((x for x in einst()["quellen"] if x["id"] == qid and x["art"] == "google"), None)
+        if not q:
+            raise M.Meldung("q_google_ort", id=qid)
+        roh, st_ = qn.roh(qid), qn.stand.get(qid) or {}
+        frisch = roh is None or bool(d.get("neu"))
+        if frisch:
+            roh, _ = qn.abrufen(q)
+        fr = q.get("freigabe") or {}
+        return {"ort": roh["ort"], "bewertung": roh["bewertung"], "anzahl": roh["anzahl"], "maps": roh["maps"],
+                "abruf": int(time.time()) if frisch else int(st_.get("abruf") or 0), "frisch": frisch,
+                "bewertungen": [dict(b, freigabe=fr.get(b["id"])) for b in roh["bewertungen"]]}
+
+    def post_google_testen(self, p, d):
+        # UI-Regel Punkt 20: Schlüssel testen mit genau den Daten, die später erscheinen – Bewertungen des ersten Orts
+        # (oder, ohne Google-Quelle, eines bekannten Orts), konkrete Fehler. Der Schlüssel geht nie zurück.
+        e = einst()
+        k = str(d.get("schluessel") or "").strip() or e["google"]["schluessel"]
+        sprache = e["sprache"] or "de"
+        q = next((x for x in e["quellen"] if x["art"] == "google"), None)
+        abrufe, pid = 1, q["google"]["place_id"] if q else ""
+        if not pid:
+            treffer = BW.suchen(k, BW.TESTORT.get(sprache, BW.TESTORT["de"]), sprache)
+            if not treffer:
+                raise M.Meldung("g_keine")
+            pid, abrufe = treffer[0]["place_id"], 2
+        r = BW.details(k, pid, sprache)
+        if not r["bewertungen"]:
+            raise M.Meldung("g_keine")
+        return {"ort": r["ort"], "bewertung": r["bewertung"], "anzahl": r["anzahl"], "abrufe": abrufe, "eigener_ort": bool(q),
+                "bewertungen": [{k2: b[k2] for k2 in ("sterne", "autor", "wann")} | {"text": b["text"][:160]} for b in r["bewertungen"][:3]]}
+
     def post_quellen_jetzt(self, p, d):
         s = qn.stand.get(str(d.get("id", "")))
         if s:
@@ -98,6 +140,9 @@ ROUTEN = [
     ('POST', 'exakt', ['/api/quellen/curl'], 35, 'post_quellen_curl'),
     ('POST', 'exakt', ['/api/quellen/test'], 36, 'post_quellen_test'),
     ('POST', 'exakt', ['/api/quellen/jetzt'], 38, 'post_quellen_jetzt'),
+    ('POST', 'exakt', ['/api/quellen/google-suche'], 38, 'post_quellen_google_suche'),
+    ('POST', 'exakt', ['/api/quellen/bewertungen'], 38, 'post_quellen_bewertungen'),
+    ('POST', 'exakt', ['/api/google/testen'], 38, 'post_google_testen'),
 ]
 
 

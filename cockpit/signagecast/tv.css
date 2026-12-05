@@ -400,3 +400,7 @@ a.verweis:hover, a.verweis:focus-visible { border-bottom-style: solid; }
 .verweis-warn { border: 0; background: none; color: var(--warn); font-size: 1.05em; padding: 0 2px; cursor: pointer; line-height: 1; }
 .verweis-warn:hover, .verweis-warn:focus-visible { color: var(--schlecht); }
 @media (max-width: 700px) { .seitenpanel { width: 100vw; } }
+/* Google-Bewertungen (seit 0.89): Vorschau beim Testen und Freigabe je Bewertung */
+.vorschau-liste { margin: 6px 0; padding-left: 18px; } .vorschau-liste li { margin: 4px 0; }
+.g-sterne { color: #f4b400; letter-spacing: .05em; white-space: nowrap; }
+.g-bewertung { border-top: 1px solid var(--linie); padding: 8px 0; } .g-bewertung p { margin: 4px 0; white-space: pre-line; }

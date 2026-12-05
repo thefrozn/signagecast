@@ -1827,6 +1827,28 @@
    "typ": "application/json"
   }
  },
+ "post_google_testen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "g_ohne_schluessel",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "post_gruppen": {
   "mit": {
    "code": 200,
@@ -2612,6 +2634,28 @@
    "typ": "application/json"
   }
  },
+ "post_quellen_bewertungen": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "q_google_ort",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "post_quellen_curl": {
   "mit": {
    "code": 200,
@@ -2638,6 +2682,28 @@
   "mit": {
    "code": 200,
    "fehlercode": "q_datei_leer",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_quellen_google_suche": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "g_ohne_schluessel",
    "felder": [
     "code",
     "fehler",
@@ -3231,6 +3297,26 @@
   },
   "ohne": {
    "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_bewertungen": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "tv_bewertungen_bild": {
+  "mit": {
+   "code": 404,
    "felder": [
     "ok"
    ],

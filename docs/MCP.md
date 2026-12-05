@@ -80,6 +80,7 @@ the container too (port 8890 must be published, as for the panel).
 | `upload_picture`, `list_media`, `set_media`, `delete_media` | Pictures for layouts (logo, background) and own media for the video window |
 | `list_streams`, `add_stream`, `update_stream`, `remove_stream` | Live cams |
 | `list_sources`, `get_source_data`, `add_source_from_curl` | Own data sources with state, last value and the layouts using them; their values |
+| `get_google_status`, `set_google_key` | Since 0.89: Google reviews – whether a Google API key is saved (`key_set`, **never the key**), the sources of kind `google_reviews` and the most requests per month they can cause; set or remove the key (right *change* only). The key can be set but never read back – a deliberate exception, see [SECURITY.md](../SECURITY.md). Places are searched and reviews approved in the admin |
 | `add_source`, `update_source`, `delete_source`, `fetch_source_now` | Since 0.60: a source from an address (JSON, text, RSS, picture, iCal, camera – tested first), change name/address/interval, pause, delete (asks when layouts use it), fetch now |
 | `upload_file` | Since 0.60: a PDF for the PDF element, a picture or video for the video window, a picture/PDF into a gallery folder, or a JSON/text/RSS/iCal/CSV file as data source (CSV columns are recognised) – from an http(s) address or as Base64 |
 | `list_gallery`, `create_gallery_folder`, `delete_gallery_folder`, `delete_gallery_items` | Since 0.60: gallery folders – since 0.73 **playlists** (names kept): fixed or automatic, entries with duration and times |
@@ -111,7 +112,8 @@ clips, radio, playlists, files, log).
 
 **Deliberately not possible:** the red emergency screen (a false alarm by an assistant would do too much harm – people use
 the announcement panel), updates, backups and restore, commands and settings for players, their terminal, Home Assistant
-connection, storage locations with their credentials, passwords, keys and tokens, notifications, connecting further computers. Secret headers of data sources are shown as
+connection, storage locations with their credentials, passwords, keys and tokens (one exception since 0.89: `set_google_key`
+sets the Google key – it is never readable), notifications, connecting further computers. Secret headers of data sources are shown as
 ••••.
 
 ## Safety
@@ -173,6 +175,11 @@ Seit 0.88 tragen `list_sources`, `list_gallery`, `list_clips`, `list_players`, `
 `list_usb_storage` je Eintrag das Feld `problem` (`null` oder `{"text", "cause"}` mit der Adresse der Ursache in der
 Verwaltung, wie das ⚠ dort) – nie mit Schlüsseln oder Passwörtern.
 
+Seit 0.89 Google-Bewertungen: `get_google_status` sagt nur, **ob** ein Google-Schlüssel gespeichert ist (nie den Schlüssel),
+welche Quellen der Art `google_reviews` es gibt und wie viele Abrufe im Monat sie höchstens kosten; `set_google_key` setzt
+oder entfernt ihn (nur mit Recht *ändern*) – bewusste Ausnahme, lesen geht nie ([SECURITY.md](../SECURITY.md)). Ort suchen und
+Bewertungen freigeben nur in der Verwaltung.
+
 Player nur lesen (`list_players`, seit 0.44: letzte Meldung, Anzeigemodus, Fernverwaltung). Seit 0.70 wartende Geräte auflisten (`list_pending_devices`, ohne Code) und mit dem Code vom Bildschirm annehmen (`accept_device`). Nicht möglich: das rote
-Notfall-Vollbild (bewusst – dafür gibt es das Durchsage-Pult), Speicherorte mit Zugangsdaten, Updates, Sicherungen, Befehle und Einstellungen für Player, Terminal, HA-Verbindung, Passwörter und Schlüssel, weitere Computer
+Notfall-Vollbild (bewusst – dafür gibt es das Durchsage-Pult), Speicherorte mit Zugangsdaten, Updates, Sicherungen, Befehle und Einstellungen für Player, Terminal, HA-Verbindung, Passwörter und Schlüssel (Ausnahme seit 0.89: den Google-Schlüssel setzen, nie lesen), weitere Computer
 verbinden. Jede Änderung steht im Protokoll („MCP *Computer*“), jede Layout-Änderung hinterlässt eine Version.

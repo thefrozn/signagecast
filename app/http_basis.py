@@ -174,9 +174,18 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
                 return self.antwort(200, open(fotograf.datei(m.group(1)), "rb").read(), "image/png")
             except OSError:
                 return self.antwort(404, {"ok": False})
+        m = re.fullmatch(r"/bewertungen/([a-z0-9_]{2,16})(?:\.json|/([A-Za-z0-9_-]{4,200})\.bild)", p.path)
+        if m:                                     # Google-Bewertungen (seit 0.89): nur live, nie in daten.json
+            from api_layouts import ENTWUERFE
+            layouts = einst()["layouts"] + [v["layout"] for v in list(ENTWUERFE.values())]
+            code, d = Q.bewertungen_fuer_bildschirm(qn, m.group(1), einst()["quellen"], layouts, self.headers.get("User-Agent", ""))
+            if not m.group(2) or code != 200:
+                return self.antwort(code, d)
+            b = qn.foto(m.group(1), m.group(2))          # Bild des Autors, nur im Arbeitsspeicher
+            return self.antwort(200, b["bild"], b["typ"]) if b else self.antwort(404, {"ok": False})
         m = re.fullmatch(r"/qbild/([a-z0-9_]{2,16})", p.path)
         if m:                                     # Bild aus einer Datenquelle (für die TV-Seite)
-            q = next((x for x in einst()["quellen"] if x["id"] == m.group(1)), None)
+            q = next((x for x in einst()["quellen"] if x["id"] == m.group(1) and x["art"] != "google"), None)
             pfad = (urllib.parse.parse_qs(p.query).get("p") or [""])[0]
             b = None
             if q and q["art"] == "bild":

@@ -7,6 +7,9 @@ const ANBIETER = {
   // YouTube Data API v3 (Live-Videos › Automatik)
   youtube_api: "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
   google_schluessel: "https://console.cloud.google.com/apis/credentials",
+  // Places API (New) für Google-Bewertungen (Datenquellen › Google, seit 0.89) – Schlüssel wie oben unter google_schluessel
+  places_api: "https://console.cloud.google.com/apis/library/places.googleapis.com",
+  google_preise: "https://developers.google.com/maps/billing-and-pricing/pricing",
   // Telegram-Bot (Einstellungen › Benachrichtigungen)
   telegram_botfather: "https://t.me/BotFather",
   telegram_anleitung: "https://core.telegram.org/bots/tutorial",

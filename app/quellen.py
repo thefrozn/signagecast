@@ -6,10 +6,14 @@ import base64, datetime, email.utils, json, os, re, shlex, threading, time, urll
 import jsondatei as JD
 import xml.etree.ElementTree as ET
 import csvimport as CSV
+import bewertungen as BW
 import meldung
 
 MASKE = "••••"                    # so erscheinen geheime Kopfzeilen in der Verwaltung
-ARTEN = ("json", "text", "rss", "bild", "ical", "video", "csv")
+ARTEN = ("json", "text", "rss", "bild", "ical", "video", "csv", "google")
+# Google-Bewertungen (seit 0.89, bewertungen.py): dauerhaft nur Place ID und Freigabe je Bewertungs-Kennung; geholt nur,
+# solange ein Bildschirm sie zeigt (GEZEIGT_S), nur im Arbeitsspeicher; Abstand mindestens 15 min, Standard 60 min
+GEZEIGT_S, GOOGLE_MIN_S, GOOGLE_STANDARD_S, FREIGABE_MAX = 120, 900, 3600, 300
 # Herkunft (seit 0.26): „url“ = der Dienst holt die Adresse; „datei“ = hochgeladene Datei (z. B. Abfuhrkalender als .ics
 # oder .csv, wenn die Stadt keine Abo-Adresse anbietet). Dateien liegen unter DATEIEN/<hash> (setzt dienst.py).
 HERKUNFT = ("url", "datei", "speicherort")   # speicherort seit 0.48: Datei in einem Speicherort, bei jedem Abruf neu gelesen
@@ -44,8 +48,15 @@ def pruefen(liste):
             raise Fehler("q_art")
         url = str(q.get("url", "")).strip()
         herkunft = q.get("herkunft") if q.get("herkunft") in HERKUNFT else "url"
-        datei = speicherort = None
-        if herkunft == "datei":
+        datei = speicherort = google = None
+        if art == "google":
+            g = q.get("google") if isinstance(q.get("google"), dict) else {}
+            if not BW.PLACE_ID.fullmatch(str(g.get("place_id") or "")):
+                raise Fehler("q_google_ort", id=qid)
+            google, url, herkunft = {"place_id": str(g["place_id"])}, "", "url"
+            fr = q.get("freigabe") if isinstance(q.get("freigabe"), dict) else {}
+            google["freigabe"] = {str(k): bool(v) for k, v in list(fr.items())[-FREIGABE_MAX:] if BW.BEWERTUNG_ID.fullmatch(str(k))}
+        elif herkunft == "datei":
             if art not in DATEI_ARTEN:
                 raise Fehler("q_datei_art", id=qid)
             d = q.get("datei") or {}
@@ -67,7 +78,7 @@ def pruefen(liste):
             raise Fehler("q_adresse", id=qid)
         methode = q.get("methode", "GET") if q.get("methode") in ("GET", "POST") else "GET"
         kopf = []
-        for k in (q.get("kopf") or [])[:20]:
+        for k in ([] if google else (q.get("kopf") or [])[:20]):
             name = str(k.get("name", "")).strip()
             if not name:
                 continue
@@ -83,16 +94,24 @@ def pruefen(liste):
             k = (q.get("csv") or {}).get("kalender") or {}
             csv_opt["kalender"] = {f: str(k.get(f) or "")[:60] for f in ("datum", "zeit", "titel", "ort")}
         try:
-            intervall = int(q.get("intervall_s", 300))
+            intervall = int(q.get("intervall_s", GOOGLE_STANDARD_S if google else 300))
         except (TypeError, ValueError):
             raise Fehler("q_intervall")
+        if google:
+            intervall = max(GOOGLE_MIN_S, intervall)
         aus.append({"id": qid, "name": str(q.get("name", "") or qid)[:40], "art": art, "url": url, "methode": methode,
                     "kopf": kopf, "inhalt": str(q.get("inhalt", ""))[:8000] if methode == "POST" else "",
                     "intervall_s": max(30, min(86400, intervall)), "aktiv": bool(q.get("aktiv", True)),
                     "format": q.get("format") if q.get("format") in FORMATE else "auto", "herkunft": herkunft,
                     **({"datei": datei} if datei else {}), **({"speicherort": speicherort} if speicherort else {}),
-                    **({"csv": csv_opt} if csv_opt else {})})
+                    **({"csv": csv_opt} if csv_opt else {}),
+                    **({"google": {"place_id": google["place_id"]}, "freigabe": google["freigabe"]} if google else {})})
     return aus
+
+
+def nur_freigegebene(d, freigabe):
+    """Google-Bewertungen: nur, was in der Verwaltung freigegeben ist – unbekannte und abgelehnte nie (Sprint-5-Auftrag)."""
+    return dict(d, bewertungen=[b for b in d.get("bewertungen") or [] if (freigabe or {}).get(b.get("id")) is True])
 
 
 def video_format(q):
@@ -767,6 +786,8 @@ class Quellen:
         self.neu = threading.Event()
         self.sperre = threading.Lock()
         self.verlauf = Verlauf(verlauf_datei) if verlauf_datei else None
+        self.gezeigt = {}                     # Google-Bewertungen: id -> letzte Anfrage eines Bildschirms (seit 0.89)
+        self.fotos = {}                       # (id, Bewertung) -> Bild des Autors, nur im Arbeitsspeicher
 
     def verlauf_pfade(self):
         """(Quelle, Pfad) aller Diagramm-Bausteine in allen Layouts."""
@@ -775,10 +796,52 @@ class Quellen:
 
     def daten(self, qid):
         s = self.stand.get(qid)
+        d = s["daten"] if s and s.get("daten") is not None else None
+        if d is not None and s.get("google"):               # Bausteine und Platzhalter sehen nur Freigegebenes
+            q = next((x for x in self.einst().get("quellen", []) if x["id"] == qid), None)
+            return nur_freigegebene(d, (q or {}).get("freigabe"))
+        return d
+
+    def roh(self, qid):
+        """Alle geholten Werte, bei Google-Bewertungen auch die nicht freigegebenen (nur für die Freigabe in der Verwaltung)."""
+        s = self.stand.get(qid)
         return s["daten"] if s and s.get("daten") is not None else None
+
+    def zeigt(self, qid):
+        """Ein Bildschirm zeigt einen Baustein mit dieser Google-Quelle – erst dann wird sie geholt (seit 0.89)."""
+        neu = time.time() - self.gezeigt.get(qid, 0) > GEZEIGT_S
+        self.gezeigt[qid] = time.time()
+        if neu:
+            self.neu.set()
+
+    def vergessen(self, qid):
+        """Google-Bewertungen aus dem Arbeitsspeicher nehmen (niemand zeigt sie, Fehler, Quelle weg)."""
+        s = self.stand.get(qid)
+        if s is not None:
+            s["daten"] = None
+        with self.sperre:
+            for k in [k for k in self.fotos if k[0] == qid]:
+                del self.fotos[k]
+
+    def foto(self, qid, rid):
+        """Bild des Autors einer freigegebenen Bewertung (Namensnennung nach den Google-Richtlinien), nur im Arbeitsspeicher."""
+        b = next((x for x in (self.daten(qid) or {}).get("bewertungen") or [] if x["id"] == rid and x.get("foto")), None)
+        if not b:
+            return None
+        with self.sperre:
+            f = self.fotos.get((qid, rid))
+        if f is None:
+            f = BW.foto(b["foto"]) or {}
+            with self.sperre:
+                self.fotos[(qid, rid)] = f
+        return f or None
 
     def abrufen(self, q):
         t0 = time.time()
+        if q["art"] == "google":
+            e = self.einst()
+            return BW.details((e.get("google") or {}).get("schluessel", ""), q["google"]["place_id"], e.get("sprache") or "de"), \
+                round((time.time() - t0) * 1000)
         if q.get("herkunft") == "speicherort":
             roh, art = SPEICHERORT_LESEN(q["speicherort"]["ort"], q["speicherort"]["pfad"], MAX_DATEI), ""
         else:
@@ -791,24 +854,43 @@ class Quellen:
             jetzt = time.time()
             for qid in list(self.stand):
                 if qid not in quellen:
+                    self.vergessen(qid)
                     self.stand.pop(qid, None)
             for qid, q in quellen.items():
-                sig = json.dumps(q, sort_keys=True)
+                # Freigaben ändern nichts am Abruf (sonst kostete jedes Freigeben einen Abruf bei Google)
+                sig = json.dumps({k: v for k, v in q.items() if k != "freigabe"}, sort_keys=True)
                 s = self.stand.setdefault(qid, {"daten": None, "abruf": None, "fehler": None, "dauer_ms": None,
                                                 "naechster": 0, "versuche": 0, "signatur": sig})
                 if s["signatur"] != sig:          # geändert -> sofort neu holen, alte Daten verwerfen
                     s.update(signatur=sig, naechster=0, versuche=0, daten=None, fehler=None)
+                    self.vergessen(qid)
+                if q["art"] == "google":
+                    # höchstens ein Abruf je Abstand und nie länger als einen Abstand im Arbeitsspeicher; geholt wird nur,
+                    # solange ein Bildschirm sie zeigt (auch im Karussell nicht öfter)
+                    s["google"] = True
+                    if not q["aktiv"] or not (self.einst().get("google") or {}).get("schluessel"):
+                        if s.get("daten") is not None:
+                            self.vergessen(qid)
+                        continue
+                    if s.get("daten") is not None and jetzt - (s.get("abruf") or 0) >= q["intervall_s"]:
+                        self.vergessen(qid)
+                    if jetzt - self.gezeigt.get(qid, 0) > GEZEIGT_S:
+                        continue
                 if not q["aktiv"] or q["art"] == "video" or jetzt < s["naechster"]:
                     continue
                 try:
                     daten, ms = self.abrufen(q)
+                    if q["art"] == "google":
+                        self.vergessen(qid)          # neue Bewertungen: alte Autorenbilder weg
                     s.update(daten=daten, abruf=time.time(), fehler=None, fehler_m=None, dauer_ms=ms, versuche=0,
                              naechster=time.time() + q["intervall_s"])
-                    if self.verlauf:
+                    if self.verlauf and q["art"] != "google":       # Google-Werte nie auf Platte (auch kein Verlauf)
                         for vq, vp in self.verlauf_pfade():
                             if vq == qid:
                                 self.verlauf.merken(qid, vp, wert_bei(daten, vp))
                 except Exception as ex:
+                    if q["art"] == "google":
+                        self.vergessen(qid)          # ohne frische Antwort nichts zeigen (keine Offline-Kopie)
                     s["versuche"] += 1
                     s.update(fehler=str(ex)[:300], fehler_m=meldung.als_dict(ex), naechster=time.time() + min(max(q["intervall_s"], 3600),
                                                                               q["intervall_s"] * 2 ** min(s["versuche"], 6)))
@@ -827,7 +909,14 @@ class Quellen:
             s = self.stand.get(q["id"], {})
             aus[q["id"]] = {"abruf": s.get("abruf"), "fehler": s.get("fehler"), "fehler_m": s.get("fehler_m"), "dauer_ms": s.get("dauer_ms"),
                             "naechster": s.get("naechster"), "versuche": s.get("versuche", 0), "hat_daten": s.get("daten") is not None,
-                            "kurz": kurzwert(s.get("daten"))}
+                            "kurz": kurzwert(s.get("daten")) if q["art"] != "google" else None}
+            if q["art"] == "google":             # seit 0.89: Anzahl und wartende Freigaben statt eines Textes
+                d, fr = s.get("daten") or {}, q.get("freigabe") or {}
+                bw = d.get("bewertungen") or []
+                aus[q["id"]]["google"] = {"gezeigt": time.time() - self.gezeigt.get(q["id"], 0) <= GEZEIGT_S, "n": len(bw),
+                                          "frei": sum(1 for b in bw if fr.get(b["id"]) is True),
+                                          "offen": sum(1 for b in bw if b["id"] not in fr), "bewertung": d.get("bewertung"),
+                                          "anzahl": d.get("anzahl"), "freigaben": sum(1 for v in fr.values() if v)}
         return aus
 
     def bild_aus_url(self, q, url):
@@ -853,14 +942,17 @@ class Quellen:
 
 
 # ---------- Werte der Bausteine für die TV-Seite ----------
-API_TYPEN = ("apiwert", "apiliste", "apibild", "anzeige", "countdown", "qrcode", "text", "webcam", "diagramm", "kalender", "liste")
+API_TYPEN = ("apiwert", "apiliste", "apibild", "anzeige", "countdown", "qrcode", "text", "webcam", "diagramm", "kalender", "liste",
+             "bewertungen")
 HLS_INTERN = f"http://127.0.0.1:{os.environ.get('SC_STREAM_PORT', '8888')}"          # MediaMTX im Container (Pfade cam_<id> nur von 127.0.0.1 lesbar)
 
 
 def baustein_werte(layout, quellen, sprache, einst_quellen, ha_verlauf=None):
     """Je Baustein des Layouts die fertigen Werte (Texte, Zeilen, Bildadresse, Zahl) – nichts von der Abfrage selbst."""
     qmap = {q["id"]: q for q in einst_quellen}
-    dv = quellen.daten
+    # Google-Bewertungen (seit 0.89) nie in daten.json – die hebt der Pi-Agent für den Offline-Fall auf. Andere Bausteine,
+    # Platzhalter und Bedingungen sehen diese Quellen deshalb gar nicht; der Baustein „Google-Bewertungen“ holt sie live.
+    dv = lambda qid: None if (qmap.get(qid) or {}).get("art") == "google" else quellen.daten(qid)   # noqa: E731
     aus, bed = {}, {}
     for e in layout.get("elemente", []):
         o, typ = e["optionen"], e["typ"]
@@ -946,7 +1038,39 @@ def baustein_werte(layout, quellen, sprache, einst_quellen, ha_verlauf=None):
             aus[e["id"]] = {"termine": [t for t in (d or {}).get("termine", []) if t["start"][:10] <= grenze][:o.get("anzahl", 4)]}
         elif typ == "qrcode":
             aus[e["id"]] = {"inhalt": fuellen(o.get("inhalt", ""), None, dv, sprache=sprache)[:900]}
+        elif typ == "bewertungen":            # seit 0.89: nur die Quelle – die Seite holt live /bewertungen/<quelle>.json
+            q = qmap.get(o.get("quelle")) or {}
+            aus[e["id"]] = {"quelle": q["id"]} if q.get("art") == "google" and q.get("aktiv") else {"quelle": ""}
     return aus, bed
+
+
+AGENT_UA = re.compile(r"SignageCast-Player/(\d+)\.(\d+)")
+
+
+def agent_speichert(ua):
+    """Player-Agent vor 2.4 (SignageCast 0.89): hebt jede kleine Antwort für den Offline-Fall auf der Karte auf – er
+    bekommt keine Google-Bewertungen (Agenten ab 2.1 aktualisieren sich selbst, ältere brauchen ein neues Image)."""
+    m = AGENT_UA.match(ua or "")
+    return bool(m) and (int(m[1]), int(m[2])) < (2, 4)
+
+
+def bewertungen_im_layout(qid, layouts):
+    return any(e.get("typ") == "bewertungen" and (e.get("optionen") or {}).get("quelle") == qid
+               for l in layouts for e in l.get("elemente", []))
+
+
+def bewertungen_fuer_bildschirm(quellen, qid, einst_quellen, layouts, ua=""):
+    """/bewertungen/<quelle>.json für die TV-Seite: nur für Quellen, die ein Baustein „Google-Bewertungen“ zeigt, nur
+    freigegebene, nur frisch aus dem Arbeitsspeicher. (Code, Antwort)."""
+    q = next((x for x in einst_quellen if x["id"] == qid), None)
+    if not q or q["art"] != "google" or not q["aktiv"] or agent_speichert(ua) or not bewertungen_im_layout(qid, layouts):
+        return 404, {"ok": False}
+    quellen.zeigt(qid)
+    d = quellen.daten(qid)
+    if not d or not d.get("bewertungen"):
+        return 200, {"ok": True, "da": False}
+    return 200, {"ok": True, "da": True, "ort": d["ort"], "bewertung": d["bewertung"], "anzahl": d["anzahl"], "maps": d["maps"],
+                 "bewertungen": [dict(b, foto=f"/bewertungen/{qid}/{b['id']}.bild" if b.get("foto") else "") for b in d["bewertungen"]]}
 
 
 def _faktor(w):

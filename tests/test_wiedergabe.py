@@ -384,7 +384,8 @@ class Agent(unittest.TestCase):
         return o
 
     def test_puffern_und_nachliefern(self):
-        self.assertEqual(self.A.VERSION, "2.3")
+        # ab Agent 2.3 (seit 0.89 Agent 2.4 – Entscheidung des Nutzers 2026-12-05: „ab 2.3“ statt genau 2.3)
+        self.assertGreaterEqual(tuple(int(x) for x in self.A.VERSION.split(".")), (2, 3))
         gesendet = []
         o = self.offline(gesendet, code=None)                        # Server weg
         for n in (200, 200, 100):                                      # die Seite schickt höchstens 200 je Meldung

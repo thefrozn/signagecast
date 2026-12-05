@@ -32,7 +32,9 @@ MEDIEN_SICHERUNG_MAX = 200 * 1024 * 1024        # Videos nur in die Sicherung, s
 
 
 def sicherung(mit_geheimnissen=False):
-    e = einst()
+    # Den Google-Schlüssel (seit 0.89) enthält keine Sicherung, auch nicht mit Zugangsdaten: MCP und API dürfen ihn setzen,
+    # aber nie lesen (Sprint-5-Auftrag) – nach dem Einspielen auf einem neuen Server neu eintragen.
+    e = dict(einst(), google={"schluessel": ""})
     if not mit_geheimnissen:              # Standard: ohne API-Schlüssel/Passwörter (Datei kann weitergegeben werden)
         e = dict(e, quellen=Q.ohne_geheimnisse(e["quellen"]), sicherung=dict(e["sicherung"], passwort=""),
                  webhook=dict(e["webhook"], token=""), benachrichtigung=bn_geheim(e["benachrichtigung"], lambda w: ""),
@@ -203,6 +205,8 @@ def einspielen(d, mit_strikes=True):
         neu = d["einstellungen"]
         if isinstance(neu, dict) and isinstance(neu.get("webhook"), dict) and not neu["webhook"].get("token"):
             neu["webhook"]["token"] = einst()["webhook"]["token"]
+        if isinstance(neu, dict):
+            neu["google"] = {"schluessel": einst()["google"]["schluessel"]}       # nie aus der Sicherung (seit 0.89): vorhandenen behalten
         if isinstance(neu, dict) and isinstance(neu.get("suche"), dict) and not neu["suche"].get("api_schluessel"):
             neu["suche"]["api_schluessel"] = einst()["suche"]["api_schluessel"]     # ohne Geheimnisse: vorhandenen behalten
         bn_behalten(neu, auch_leer=True)

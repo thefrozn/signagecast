@@ -85,6 +85,7 @@ def einst_aussen():
                 sicherung=dict(e["sicherung"], passwort=Q.MASKE if e["sicherung"]["passwort"] else ""),
                 webhook=dict(e["webhook"], token=Q.MASKE if e["webhook"]["token"] else ""),
                 suche=dict(e["suche"], api_schluessel=Q.MASKE if e["suche"]["api_schluessel"] else ""),
+                google={"gesetzt": bool(e["google"]["schluessel"])},      # seit 0.89: nie der Schlüssel, auch nicht maskiert
                 benachrichtigung=bn_geheim(e["benachrichtigung"], lambda w: Q.MASKE if w else ""),
                 pult=dict(e["pult"], zugaenge=[dict(z, passwort=Q.MASKE if z["passwort"] else "") for z in e["pult"]["zugaenge"]]))
 

@@ -92,6 +92,10 @@ def vorschau_bild(tv_id, layout_id="", hinweise=False):
     try:
         dom = WB.aufnehmen(url, 1920, 1080, 0.5, ziel, einst()["sprache"] or "en", dom=hinweise)
         bild = open(ziel, "rb").read()
+        try:                                      # seit 0.89: nichts auf der Platte lassen (z. B. Google-Bewertungen im Bild)
+            os.remove(ziel)
+        except OSError:
+            pass
         if not hinweise:
             return bild
         # seit 0.60: Lesbarkeit aus der gezeichneten Seite (www/hinweise.js) und Geometrie aus dem Layout

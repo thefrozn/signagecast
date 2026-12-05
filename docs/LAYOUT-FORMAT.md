@@ -291,6 +291,18 @@ Minimum size 4 × 2 cells.
 | `titel` | text (max 40 characters) | `""` |
 | `anzahl` | integer 1–10 | `5` |
 
+### `bewertungen` – Google reviews (since 0.89): approved reviews of a data source of kind google_reviews, one after another (wechsel_s seconds each), with stars, author and the Google Maps attribution; qr = QR code to the place on Google Maps; hidden while there is nothing approved or no internet; the user picks the data source and approves reviews in the admin
+
+Minimum size 6 × 3 cells.
+
+| Option | Value | Default |
+|---|---|---|
+| `quelle` | id of one of your own data sources (Data sources), "" = none | `""` |
+| `titel` | text (max 40 characters) | `""` |
+| `anzahl` | integer 1–5 | `5` |
+| `wechsel_s` | integer 5–120 | `12` |
+| `qr` | true or false | `true` |
+
 ### `webcam` – IP camera (own data source of type video)
 
 Minimum size 4 × 3 cells.

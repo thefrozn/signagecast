@@ -4,6 +4,7 @@
 import json, os, radio, re, secrets, signal, socket, threading, time, urllib.request, wache
 from streams import DATEN
 import einstellungen as E
+import bewertungen as BW
 import meldung as M
 import player as PL
 import datenbank as DB
@@ -387,6 +388,16 @@ def probleme(e):
                 p["quelle:" + q["id"]] = dict(orte_kaputt[ort])
             else:
                 neu("quelle:" + q["id"], s["fehler"], "quellen/" + q["id"], s.get("fehler_m"))
+    # Google-Bewertungen (seit 0.89): fehlt der Schlüssel oder stimmt er nicht, ist er die Ursache (Karte „Google“ unter
+    # Datenquellen) – nicht die einzelne Quelle
+    google = [q for q in e["quellen"] if q.get("art") == "google" and q.get("aktiv")]
+    if google:
+        code = "g_ohne_schluessel" if not (e.get("google") or {}).get("schluessel") else next(
+            (c for q in google if (c := ((st.get(q["id"]) or {}).get("fehler_m") or {}).get("code")) in BW.SCHLUESSEL_FEHLER), None)
+        if code:
+            meldung("schluessel:google", code, "quellen")
+            for q in google:
+                p["quelle:" + q["id"]] = dict(p["schluessel:google"])
     for o in e["galerie"]["ordner"]:
         if o.get("quelle"):
             a = abgleich_status(o["id"]) or {}

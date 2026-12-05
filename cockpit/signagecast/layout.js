@@ -62,7 +62,8 @@ const SYM_TEXTE = {
                 ["Recycl", "mdi-recycle", "#f2c200"], ["Bulky", "mdi-sofa", "#a07850"], ["Hazard", "mdi-biohazard", "#e05050"]] },
 };
 const QUELL_ARTEN = { webcam: ["video"], kalender: ["ical", "csv"], apibild: ["bild", "json"], apiliste: ["json", "rss", "ical", "text", "csv"],
-  diagramm: ["json", "text", "csv"], apiwert: ["json", "text", "rss", "ical", "csv"], anzeige: ["json", "text", "csv"], countdown: ["json", "text", "ical", "csv"], liste: ["csv", "json"] };
+  diagramm: ["json", "text", "csv"], apiwert: ["json", "text", "rss", "ical", "csv"], anzeige: ["json", "text", "csv"], countdown: ["json", "text", "ical", "csv"], liste: ["csv", "json"],
+  bewertungen: ["google"] };     // Google-Quellen nur hier (seit 0.89) – ihre Werte stehen nie in daten.json
 const WAHL = { herkunft: ["kanal", "medien"], ansicht: ["liste", "symbole"], darstellung: ["balken", "ampel"], anpassung: ["einpassen", "fuellen"], modus: ["einbetten", "bild"],
   rand: ["schwarz", "unscharf"], reihenfolge: ["eigene", "name", "neu", "zufall"], uebergang: ["blenden", "hart"] };   // Galerie seit 0.45
 // Schriftvorschau in Auswahllisten (seit 0.45.1 per Skript – Cockpit lässt style="…" im HTML nicht zu)
@@ -1004,7 +1005,7 @@ async function layoutSeite(inhalt) {
           <input type="time" name="z_${k}_zeit" value="${esc((e[k] || "").slice(11, 16))}"></div>`).join("")}
         <h3>${esc(L.bedingung)}${hi("bedingung")}</h3>
         <div class="zeile"><label>${esc(L.bedQuelle)}</label><select name="b_quelle"><option value="">${esc(L.bedHA)}</option>
-          ${(E.quellen || []).map((q) => `<option value="${esc(q.id)}" ${q.id === b.quelle ? "selected" : ""}>${esc(q.name)} (${esc(q.id)})</option>`).join("")}</select></div>
+          ${(E.quellen || []).filter((q) => q.art !== "google" || q.id === b.quelle).map((q) => `<option value="${esc(q.id)}" ${q.id === b.quelle ? "selected" : ""}>${esc(q.name)} (${esc(q.id)})</option>`).join("")}</select></div>
         <div class="zeile" data-bed="ha" ${b.quelle ? "hidden" : ""}><input type="text" name="b_entity" list="ents" value="${esc(b.entity || "")}" placeholder="${esc(L.bedingungEntity)}"></div>
         <div class="zeile" data-bed="api" ${b.quelle ? "" : "hidden"}><input type="text" name="b_pfad" value="${esc(b.pfad || "")}" placeholder="${esc(L.bedPfad)}" spellcheck="false">
           <button class="knopf" type="button" name="bPfadWahl">${esc(L.waehlen)}</button></div><div class="bPfadBaum"></div>
@@ -1203,6 +1204,7 @@ function vorschauInhalt(e, L) {
     case "countdown": return "⏳ " + (o.vorlage || L.typ.countdown);
     case "qrcode": return "▦ " + (o.beschriftung || L.typ.qrcode);
     case "aufruf": return "📣 " + (o.titel || L.typ.aufruf);
+    case "bewertungen": return "⭐ " + (o.titel || ((E.quellen || []).find((q) => q.id === o.quelle) || {}).name || L.typ.bewertungen);
     case "webcam": return "🎥 " + (o.quelle || L.typ.webcam);
     case "unwetter": return "⚠ " + L.typ.unwetter;
     case "diagramm": return "📈 " + (o.name || o.entity || o.pfad || L.typ.diagramm);

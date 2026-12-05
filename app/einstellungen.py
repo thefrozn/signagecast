@@ -200,6 +200,9 @@ STANDARD = {
                        "speicher": True,                      # seit 0.45
                        "hardware": True},                     # seit 0.86: Unterspannung/Drosselung am Pi (Kompakt-Image)
     },
+    # Google (seit 0.89): Schlüssel für die Places API (New) – Datenquellen der Art „Google-Bewertungen“. Die Verwaltung,
+    # MCP und die API geben ihn nie zurück (nur „gesetzt“), keine Sicherung enthält ihn (SECURITY.md).
+    "google": {"schluessel": ""},
     # automatische Sicherung (seit 0.12): plan aus/taeglich/woechentlich; mit Zugangsdaten nur mit Passwort (AES-256)
     # ziel (seit 0.48): zusätzlich eine Kopie in einen Speicherort mit Schreibrecht ({"ort", "pfad"}, ort leer = aus)
     "sicherung": {"plan": "aus", "wochentag": 0, "uhrzeit": "03:30", "behalten": 7, "mit_geheimnissen": False, "passwort": "",
@@ -516,6 +519,8 @@ def pruefen(e):
         bekannt = v.get("kategorien_bekannt") if isinstance(v.get("kategorien_bekannt"), list) else TIER_KATEGORIEN
         sv["kategorien_aus"] += [k for k in KATEGORIEN if k not in bekannt and k not in sv["kategorien_aus"]]
     sv["kategorien_bekannt"] = list(KATEGORIEN)
+    g = e.get("google") if isinstance(e.get("google"), dict) else {}
+    if "schluessel" in g: s["google"]["schluessel"] = _text(g["schluessel"] or "", 80, r"([A-Za-z0-9_-]{30,80})?")
     su = e.get("suche", {})
     ss = s["suche"]
     if "aktiv" in su: ss["aktiv"] = bool(su["aktiv"])

@@ -66,6 +66,8 @@ ROUTEN = [
     ("DELETE", "/playlists/{folder}/eintraege", "delete_gallery_items", False),
     ("PATCH", "/playlists/{playlist}/eintraege/{id}", "set_playlist_entry", False),
     ("GET", "/datenquellen", "list_sources", True),
+    ("GET", "/google", "get_google_status", False),               # seit 0.89: nur „gesetzt“, nie der Schlüssel
+    ("PUT", "/google/schluessel", "set_google_key", False),
     ("POST", "/datenquellen", "add_source", False),
     ("POST", "/datenquellen/aus-curl", "add_source_from_curl", False),
     ("PATCH", "/datenquellen/{id}", "update_source", False),

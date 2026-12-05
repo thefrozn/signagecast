@@ -176,6 +176,9 @@ TYPEN = {
                    "ende": (_t(60), "Heute!")},
     "qrcode":     {"inhalt": (_t(900), ""), "beschriftung": (_t(60), "")},
     "aufruf":     {"titel": (_t(40), ""), "anzahl": (_zahl(1, 10), 5)},     # seit 0.83: letzte Aufrufe (Aufrufsystem)
+    # seit 0.89: freigegebene Google-Bewertungen einer Datenquelle (Art google), eine nach der anderen; qr = Code zum Ort
+    "bewertungen": {"quelle": (_qid, ""), "titel": (_t(40), ""), "anzahl": (_zahl(1, 5), 5), "wechsel_s": (_zahl(5, 120), 12),
+                    "qr": (_b, True)},
     # seit 0.10: Kamera, Verlauf, Webseite
     "webcam":     {"quelle": (_qid, ""), "ton": (_b, False), "anpassung": (_wahl("fuellen", "einpassen"), "fuellen")},
     "diagramm":   {"quelle": (_qid, ""), "pfad": (_pfad, ""), "entity": (_ent(["sensor", "input_number", "number", "counter"]), ""),
@@ -200,7 +203,8 @@ ENTFERNT = {"abfahrten"}                 # seit 0.26 ausgebaut (kein offener Fah
 # Mindestgröße je Typ (Felder)
 MINDEST = {"logo": (2, 1), "video": (8, 5), "kamera": (4, 3), "kalender": (6, 3), "raeume": (4, 2), "vorhersage": (4, 3),
            "apibild": (2, 2), "qrcode": (2, 2), "apiliste": (4, 1), "webcam": (4, 3), "diagramm": (4, 2), "webseite": (4, 3),
-           "pdf": (3, 3), "galerie": (3, 3), "liste": (4, 2), "aufruf": (4, 2)}
+           "pdf": (3, 3), "galerie": (3, 3), "liste": (4, 2), "aufruf": (4, 2),
+           "bewertungen": (6, 3)}
 # Zeitraum eines Bausteins (seit 0.21): „ab“/„bis“ als Datum oder Datum mit Uhrzeit (Ortszeit); leer = unbegrenzt
 ZEITPUNKT = re.compile(r"\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(T([01]\d|2[0-3]):[0-5]\d)?")
 
@@ -454,6 +458,9 @@ TYP_TEXT = {
     "apiwert": "one value from an own data source", "apiliste": "list or feed from an own data source",
     "apibild": "picture from an own data source", "anzeige": "gauge (bar or traffic light) for a value",
     "countdown": "countdown to a date (ziel: YYYY-MM-DD or YYYY-MM-DDTHH:MM)", "qrcode": "QR code",
+    "bewertungen": "Google reviews (since 0.89): approved reviews of a data source of kind google_reviews, one after another "
+    "(wechsel_s seconds each), with stars, author and the Google Maps attribution; qr = QR code to the place on Google Maps; "
+    "hidden while there is nothing approved or no internet; the user picks the data source and approves reviews in the admin",
     "aufruf": "calling system (since 0.83): the last calls with their destination (anzahl = how many); filled live by the server, needs "
     "the calling system switched on",
     "webcam": "IP camera (own data source of type video)", "diagramm": "history chart of a value",

@@ -473,7 +473,8 @@ def w_create_layout_from_template(a):
     return w_save_layout({"layout": l})
 
 
-QUELL_ART = {"json": "json", "text": "text", "rss": "rss", "picture": "bild", "ical": "ical", "camera": "video", "csv": "csv"}
+QUELL_ART = {"json": "json", "text": "text", "rss": "rss", "picture": "bild", "ical": "ical", "camera": "video", "csv": "csv",
+             "google_reviews": "google"}
 QUELL_ART_EN = {v: k for k, v in QUELL_ART.items()}
 
 
@@ -523,8 +524,29 @@ def w_list_sources(a):
     return [{"id": q["id"], "name": q.get("name"), "kind": QUELL_ART_EN.get(q.get("art"), q.get("art")), "from": q.get("herkunft", "url"),
              "url": q.get("url") or (q.get("datei") or {}).get("name") or "", "interval_s": q.get("intervall_s"), "active": q.get("aktiv", True),
              "used_in": quelle_benutzt(e, q["id"]), "last_fetch": (st.get(q["id"]) or {}).get("abruf"), "error": (st.get(q["id"]) or {}).get("fehler"),
-             "last_value": (st.get(q["id"]) or {}).get("kurz"), "problem": problem_von(pr, "quelle", q["id"])}
+             "last_value": (st.get(q["id"]) or {}).get("kurz"), "problem": problem_von(pr, "quelle", q["id"]),
+             **({"place_id": (q.get("google") or {}).get("place_id"), "approved_reviews": sum(1 for v in (q.get("freigabe") or {}).values() if v)}
+                if q.get("art") == "google" else {})}
             for q in e["quellen"]]
+
+
+def w_get_google_status(a):
+    """Seit 0.89: nur, ob ein Google-Schlüssel gespeichert ist – nie der Schlüssel selbst."""
+    e = einst()
+    qs = [q for q in e["quellen"] if q.get("art") == "google"]
+    return {"key_set": bool((e.get("google") or {}).get("gesetzt")),
+            "sources": [{"id": q["id"], "name": q.get("name"), "active": q.get("aktiv", True), "interval_s": q.get("intervall_s"),
+                         "approved": sum(1 for v in (q.get("freigabe") or {}).values() if v)} for q in qs],
+            # wie bewertungen.abrufe_im_monat (MCP bleibt ohne Module des Datendienstes): höchstens ein Abruf je Abstand
+            "max_requests_per_month": sum(-(-31 * 86400 // max(60, int(q.get("intervall_s") or 3600))) for q in qs if q.get("aktiv")),
+            "free_requests_per_month": 1000}
+
+
+def w_set_google_key(a):
+    """Seit 0.89: Google-Schlüssel setzen oder entfernen (leer). Die Antwort sagt nur „gesetzt“ – lesen geht nie."""
+    k = str(a.get("key") or "").strip()
+    post("/api/einstellungen", {"google": {"schluessel": k}})
+    return {"key_set": bool(k)}
 
 
 def w_add_source(a):
@@ -532,6 +554,8 @@ def w_add_source(a):
     if any(x["id"] == a["id"] for x in e["quellen"]):
         raise Fehler(f"Datenquelle {a['id']} gibt es schon")
     art = QUELL_ART.get(a.get("kind", "json"))
+    if art == "google":
+        raise Fehler("Google reviews: search the place and approve reviews in the admin (Data sources › Add data source › Google reviews)")
     if not art or art == "csv":
         raise Fehler("kind: json, text, rss, picture, ical or camera (CSV files: upload_file target 'source')")
     q = {"id": a["id"], "name": a.get("name") or a["id"], "art": art, "url": a["url"], "intervall_s": int(a.get("interval_s") or 300), "aktiv": True}
@@ -1127,6 +1151,11 @@ WERKZEUGE = {
     "update_stream": (w_update_stream, "Change a stream: active, protected, category, name.",
                       schema({"id": S, "active": B, "protected": B, "category": S, "name": S}, ["id"]), True),
     "remove_stream": (w_remove_stream, "Remove a stream; reject = never add it again by search.", schema({"id": S, "reject": B}, ["id"]), True),
+    "get_google_status": (w_get_google_status, "Google reviews (since 0.89): whether a Google API key is saved (never the key itself), "
+                          "the data sources of kind google_reviews and the most requests per month they can cause (1,000 per month "
+                          "are free at Google, then 25 USD per 1,000).", schema({}), False),
+    "set_google_key": (w_set_google_key, "Save the Google API key for the Places API (New) – used by data sources of kind google_reviews; "
+                       "empty = remove. The key can be set but never read back (only key_set).", schema({"key": S}, ["key"]), True),
     "list_sources": (w_list_sources, "Own data sources (JSON/RSS/iCal/CSV/pictures/cameras) with state, last value and the layouts using them.", schema({}), False),
     "get_source_data": (w_get_source_data, "Current answer of a data source (to find paths for apiwert/apiliste/{source:path}).",
                         schema({"id": S}, ["id"]), False),

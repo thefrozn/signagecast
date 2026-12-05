@@ -17,6 +17,7 @@ BEWUSST_OFFEN = {
     "tv_durchsage", "tv_daten", "tv_kamera", "tv_radio", "tv_medien", "tv_einspieler", "tv_qvideo", "tv_pdf", "tv_webbild",
     "tv_qbild", "tv_gong", "tv_galerie", "tv_galerie_seite", "tv_mt_vorschau", "tv_galerie_ordner", "tv_bild", "tv_index",
     "tv_stil", "tv_fehlt",
+    "tv_bewertungen", "tv_bewertungen_bild",   # seit 0.89: nur freigegebene Google-Bewertungen einer Quelle aus einem Layout
     # Meldungen der TV-Seite an den Datendienst (nur 127.0.0.1:8080)
     "tv_m_strike", "tv_m_qualitaet", "tv_m_naechster", "tv_m_allgemein",
     "tv_wiedergabe",                     # seit 0.84: Wiedergabebericht der Render-Kette (Kanal geprüft, Gerät „Videostream“)

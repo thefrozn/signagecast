@@ -32,7 +32,7 @@ INHALTE = [re.compile(m) for m in (
     r"/api/galerie/(eintrag|ordner|loeschen|ordnen|umbenennen|abgleichen)", r"/api/medien/(teil|loeschen)",
     r"/api/mediathek/(datei|loeschen|zur-galerie|umwandlung-verwerfen)", r"/api/bilder",
     r"/api/speicherorte/(lesen|holen)",
-    r"/api/quellen/(datei|curl|test|jetzt)", r"/api/csv/analysieren",
+    r"/api/quellen/(datei|curl|test|jetzt|google-suche|bewertungen)", r"/api/csv/analysieren",   # Google (0.89): Ort suchen, freigeben
     r"/api/radio/(sender|playlist)", r"/api/radio/sender/[a-z0-9]{4,12}(/entfernen)?",
     r"/api/einspieler/[a-z0-9]{4,12}/jetzt",
     r"/api/gruppen/sammel",

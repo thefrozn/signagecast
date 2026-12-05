@@ -11,7 +11,7 @@ const QTEXTE = {
       "In den Layout-Bausteinen „API-Wert“, „API-Liste“, „API-Bild“, „Anzeige“, „Countdown“, „QR-Code“ und im freien Text wählst du dann einen Wert daraus.",
     neu: "Neue Quelle", ausCurl: "Aus curl übernehmen", beispiel: "Beispiel einfügen …", keine: "Noch keine Datenquelle.",
     curlText: "curl-Befehl hier einfügen (z. B. aus einer API-Anleitung). Er wird nur gelesen, nicht ausgeführt.", uebernehmen: "Übernehmen",
-    name: "Name", kennung: "Kennung (a–z, 0–9, _ – steht in Platzhaltern)", art: "Art", artName: { json: "JSON-API", text: "Text", rss: "RSS-/Atom-Feed", bild: "Bild", ical: "Kalender (iCal)", video: "Kamera (Video)", csv: "Tabelle (CSV)" },
+    name: "Name", kennung: "Kennung (a–z, 0–9, _ – steht in Platzhaltern)", art: "Art", artName: { json: "JSON-API", text: "Text", rss: "RSS-/Atom-Feed", bild: "Bild", ical: "Kalender (iCal)", video: "Kamera (Video)", csv: "Tabelle (CSV)", google: "Google-Bewertungen" },
     format: "Format", formatName: { auto: "automatisch", rtsp: "RTSP", hls: "HLS (.m3u8)", mjpeg: "MJPEG" },
     videoHinweis: "Kamera: RTSP oder HLS holt der Container nur, solange ein Fernseher sie zeigt (H.264 nötig); MJPEG wird durchgereicht. Zugangsdaten in der Adresse (rtsp://benutzer:passwort@…) bleiben im Container und erscheinen hier als ••••.",
     url: "Adresse", methode: "Methode", intervall: "Abrufen alle", einheit: { 1: "Sekunden", 60: "Minuten", 3600: "Stunden" }, aktiv: "aktiv",
@@ -47,19 +47,48 @@ const QTEXTE = {
       bild: ["Bild", "Ein Bild, das sich ändert, z. B. Wetterkarte oder Diagramm"],
       video: ["Kamera", "Live-Bild einer Kamera (RTSP, HLS oder MJPEG)"],
       text: ["Text", "Reiner Text von einer Adresse"],
+      google: ["Google-Bewertungen", "Bewertungen deines Orts bei Google Maps – du gibst jede einzeln frei"],
     },
     urlHinweis: { rss: "Meist zu finden über das RSS-Symbol oder als …/feed, …/rss.xml.", json: "Die Adresse steht in der Anleitung der API. Braucht sie einen Schlüssel: unter „Erweitert“ als Kopfzeile eintragen.",
-                  ical: "Bei Google-Kalender: Einstellungen → „Öffentliche Adresse im iCal-Format“.", bild: "Direkte Adresse eines Bildes (.jpg, .png …).", text: "", csv: "", video: "" },
+                  ical: "Bei Google-Kalender: Einstellungen → „Öffentliche Adresse im iCal-Format“.", bild: "Direkte Adresse eines Bildes (.jpg, .png …).", text: "", csv: "", video: "", google: "" },
     abstand: "Neu holen alle", weiterTesten: "Testen", testOk: (ms) => `Hat geklappt (${ms} ms).`,
     gespeichert: "Datenquelle gespeichert", zuLayout: "Zum Layout-Editor",
     sofort: "Jetzt abrufen", abgerufen: "Wird gleich neu geholt",
+    // seit 0.89: Google-Bewertungen
+    g: {
+      karte: "Google", karteText: "Schlüssel für die Places API (New) – nur für Datenquellen der Art „Google-Bewertungen“.",
+      satz: "Im Google-Projekt die Places API (New) aktivieren und ein Rechnungskonto verbinden (Google verlangt es auch für das Gratis-Kontingent), dann unter „Anmeldedaten“ einen API-Schlüssel erstellen und auf die Places API (New) beschränken.",
+      linkAktivieren: "Places API (New) aktivieren", linkSchluessel: "API-Schlüssel erstellen", linkPreise: "Preise bei Google",
+      schluessel: "API-Schlüssel", gesetzt: "Schlüssel gespeichert", nichtGesetzt: "Kein Schlüssel gespeichert", aendern: "Anderen Schlüssel eintragen",
+      speichern: "Speichern", entfernen: "Entfernen", testen: "Testen", gespeichert: "Google-Schlüssel gespeichert", entfernt: "Google-Schlüssel entfernt",
+      wirklichEntfernen: "Google-Schlüssel entfernen? Google-Bewertungen verschwinden dann von allen Bildschirmen.",
+      nurVerwalten: "Den Schlüssel trägt ein Zugang mit „Verwalten“ ein.",
+      nieLesbar: "Einen gespeicherten Schlüssel zeigt SignageCast nie wieder an – auch nicht über MCP oder die API – und keine Sicherung enthält ihn.",
+      kosten: (n) => `Geholt wird nur, solange ein Bildschirm die Bewertungen zeigt, und höchstens einmal je eingestelltem Abstand – bei deinen Quellen höchstens ${n.toLocaleString("de-DE")} Abrufe im Monat. Google gibt 1.000 Abrufe im Monat frei (Place Details mit Bewertungen), danach 25 $ je 1.000.`,
+      kostenUeber: "Das kann über dem Gratis-Kontingent liegen – einen größeren Abstand wählen.",
+      testOrt: "(Test mit einem bekannten Ort – es gibt noch keine Google-Quelle.)",
+      abrufe: (n) => n === 1 ? "1 Abruf bei Google" : `${n} Abrufe bei Google`,
+      bewertungenN: (n) => `${n.toLocaleString("de-DE")} Bewertungen`,
+      suche: "Ort bei Google suchen", sucheText: "Name und Ort, z. B. „Bäckerei Schmidt Köln“", suchen: "Suchen",
+      treffer: "Deinen Ort wählen:", keineTreffer: "Nichts gefunden – anders schreiben (Name, Straße, Ort).", ort: "Ort bei Google", anderer: "Anderen Ort suchen",
+      ortGewaehlt: "Ort gewählt (Place ID gespeichert)", ohneSchluessel: "Zuerst oben auf der Seite „Datenquellen“ den Google-Schlüssel eintragen.",
+      freigabe: "Bewertungen freigeben",
+      freigabeText: "Google liefert bis zu 5 Bewertungen, nach Relevanz ausgewählt. Auf dem Bildschirm erscheinen nur die, die du freigibst – neue warten, bis du entscheidest.",
+      holen: "Bewertungen abrufen", neuHolen: "Neu abrufen", zeigen: "zeigen", nicht: "nicht zeigen", offen: "neu",
+      freigabeSpeichern: "Freigabe speichern", freigabeGespeichert: "Freigabe gespeichert",
+      stand: (z) => `Stand ${z}. Die Bewertungen selbst speichert SignageCast nicht – nur deine Entscheidung je Bewertung.`,
+      wartet: "wird geholt, wenn ein Bildschirm sie zeigt",
+      kurz: (st) => [st.bewertung != null ? `★ ${String(st.bewertung).replace(".", ",")}` : "", `${st.freigaben} freigegeben`, st.offen ? `${st.offen} neu` : ""].filter(Boolean).join(" · "),
+      abstand: "Mindestens 15 Minuten. Je kürzer, desto mehr Abrufe bei Google.",
+      grauzone: "Google erlaubt, nur die Place ID zu speichern. SignageCast holt die Bewertungen deshalb nur live und hält sie nur im Arbeitsspeicher; ohne Internet bleibt der Baustein leer.",
+    },
   },
   en: {
     text: "Your own data for the elements: the container queries the address at the interval you set (API keys stay in the container). " +
       "In the layout elements “API value”, “API list”, “API picture”, “Gauge”, “Countdown”, “QR code” and in free text you then pick a value from it.",
     neu: "New source", ausCurl: "Import from curl", beispiel: "Insert example …", keine: "No data source yet.",
     curlText: "Paste a curl command here (e.g. from an API guide). It is only read, never executed.", uebernehmen: "Import",
-    name: "Name", kennung: "Identifier (a–z, 0–9, _ – used in placeholders)", art: "Type", artName: { json: "JSON API", text: "Text", rss: "RSS/Atom feed", bild: "Picture", ical: "Calendar (iCal)", video: "Camera (video)", csv: "Table (CSV)" },
+    name: "Name", kennung: "Identifier (a–z, 0–9, _ – used in placeholders)", art: "Type", artName: { json: "JSON API", text: "Text", rss: "RSS/Atom feed", bild: "Picture", ical: "Calendar (iCal)", video: "Camera (video)", csv: "Table (CSV)", google: "Google reviews" },
     format: "Format", formatName: { auto: "automatic", rtsp: "RTSP", hls: "HLS (.m3u8)", mjpeg: "MJPEG" },
     videoHinweis: "Camera: RTSP or HLS is only fetched by the container while a TV shows it (H.264 required); MJPEG is passed through. Credentials in the address (rtsp://user:password@…) stay in the container and show as •••• here.",
     url: "Address", methode: "Method", intervall: "Fetch every", einheit: { 1: "seconds", 60: "minutes", 3600: "hours" }, aktiv: "active",
@@ -94,12 +123,40 @@ const QTEXTE = {
       bild: ["Picture", "A picture that changes, e.g. weather map or chart"],
       video: ["Camera", "Live picture of a camera (RTSP, HLS or MJPEG)"],
       text: ["Text", "Plain text from an address"],
+      google: ["Google reviews", "Reviews of your place on Google Maps – you approve each one"],
     },
     urlHinweis: { rss: "Usually found via the RSS icon or as …/feed, …/rss.xml.", json: "The address is in the API's guide. If it needs a key: add it as a header under “Advanced”.",
-                  ical: "Google Calendar: settings → “Public address in iCal format”.", bild: "Direct address of a picture (.jpg, .png …).", text: "", csv: "", video: "" },
+                  ical: "Google Calendar: settings → “Public address in iCal format”.", bild: "Direct address of a picture (.jpg, .png …).", text: "", csv: "", video: "", google: "" },
     abstand: "Fetch again every", weiterTesten: "Test", testOk: (ms) => `It worked (${ms} ms).`,
     gespeichert: "Data source saved", zuLayout: "To the layout editor",
     sofort: "Fetch now", abgerufen: "Will be fetched again shortly",
+    g: {
+      karte: "Google", karteText: "Key for the Places API (New) – only for data sources of the type “Google reviews”.",
+      satz: "Enable the Places API (New) in your Google project and link a billing account (Google requires it even for the free usage), then create an API key under “Credentials” and restrict it to the Places API (New).",
+      linkAktivieren: "Enable Places API (New)", linkSchluessel: "Create API key", linkPreise: "Google pricing",
+      schluessel: "API key", gesetzt: "Key saved", nichtGesetzt: "No key saved", aendern: "Enter another key",
+      speichern: "Save", entfernen: "Remove", testen: "Test", gespeichert: "Google key saved", entfernt: "Google key removed",
+      wirklichEntfernen: "Remove the Google key? Google reviews then disappear from all screens.",
+      nurVerwalten: "An account with “Manage” enters the key.",
+      nieLesbar: "SignageCast never shows a saved key again – not via MCP or the API either – and no backup contains it.",
+      kosten: (n) => `Fetched only while a screen shows the reviews, and at most once per interval – for your sources at most ${n.toLocaleString("en-GB")} requests per month. Google gives 1,000 requests per month for free (Place Details with reviews), then USD 25 per 1,000.`,
+      kostenUeber: "This may exceed the free usage – choose a longer interval.",
+      testOrt: "(Test with a well-known place – there is no Google source yet.)",
+      abrufe: (n) => n === 1 ? "1 request to Google" : `${n} requests to Google`,
+      bewertungenN: (n) => `${n.toLocaleString("en-GB")} reviews`,
+      suche: "Search the place on Google", sucheText: "Name and town, e.g. “Smith Bakery London”", suchen: "Search",
+      treffer: "Pick your place:", keineTreffer: "Nothing found – try other words (name, street, town).", ort: "Place on Google", anderer: "Search another place",
+      ortGewaehlt: "Place chosen (Place ID saved)", ohneSchluessel: "First enter the Google key at the top of the “Data sources” page.",
+      freigabe: "Approve reviews",
+      freigabeText: "Google returns up to 5 reviews, chosen by relevance. The screen shows only those you approve – new ones wait for your decision.",
+      holen: "Fetch reviews", neuHolen: "Fetch again", zeigen: "show", nicht: "don't show", offen: "new",
+      freigabeSpeichern: "Save approval", freigabeGespeichert: "Approval saved",
+      stand: (z) => `As of ${z}. SignageCast does not store the reviews themselves – only your decision per review.`,
+      wartet: "fetched while a screen shows it",
+      kurz: (st) => [st.bewertung != null ? `★ ${st.bewertung}` : "", `${st.freigaben} approved`, st.offen ? `${st.offen} new` : ""].filter(Boolean).join(" · "),
+      abstand: "At least 15 minutes. The shorter, the more requests to Google.",
+      grauzone: "Google allows storing only the Place ID. SignageCast therefore fetches reviews only live and keeps them only in memory; without internet the element stays empty.",
+    },
   },
 };
 const QBEISPIELE = {
@@ -146,7 +203,7 @@ function zeitText(ts) {
 }
 
 // ---------- seit 0.57: Liste, Seitenfeld, Assistent ----------
-const QSYMBOL = { rss: "📰", json: "🔢", ical: "📅", csv: "📋", bild: "🖼", video: "📹", text: "📝" };
+const QSYMBOL = { rss: "📰", json: "🔢", ical: "📅", csv: "📋", bild: "🖼", video: "📹", text: "📝", google: "⭐" };
 let QSTATUS = {};
 
 // Layouts, die eine Quelle benutzen: Baustein-Quelle, Bedingung oder Platzhalter {id:pfad} in einem Text
@@ -166,17 +223,20 @@ function quelleZustand(q) {
   const Q = QT(), s = QSTATUS[q.id] || {};
   if (!q.aktiv) return ["aus", Q.zustand.aus, ""];
   if (q.art === "video") return ["kamera", Q.zustand.kamera, "gut"];
+  if (q.art === "google" && !s.fehler && !s.abruf) return ["warten", Q.g.wartet, "gut"];
   if (s.fehler) return ["fehler", `${Q.zustand.fehler}: ${meldungText(s.fehler_m, s.fehler)}`, "schlecht"];
   if (!s.abruf) return ["warten", Q.zustand.warten, "warn"];
   return ["ok", `${Q.zustand.ok} · ${vorZeit(s.abruf)}`, "gut"];
 }
 function kurzText(s) {
+  if (s && s.google) return QT().g.kurz(s.google);
   const Q = QT(), k = s && s.kurz;
   if (!k) return "";
   if (k.n != null) return `${k.n} ${Q.anzahlName[k.liste] || Q.eintraege}${k.text ? " · " + k.text : ""}`;
   return k.text ? (k.pfad ? `${k.pfad} = ${k.text}` : k.text) : "";
 }
 function herkunftKurz(q) {
+  if (q.art === "google") return "Google Maps";
   if (q.herkunft === "datei") return "📄 " + (q.datei ? q.datei.name : "");
   if (q.herkunft === "speicherort" && q.speicherort) return "📁 " + soName(q.speicherort.ort) + ": " + q.speicherort.pfad;
   try { return new URL(q.url).host || q.url; } catch (_) { return q.url || ""; }
@@ -187,7 +247,9 @@ async function quellenSeite(inhalt) {
   const Q = QT();
   inhalt.innerHTML = `<div class="karte"><div class="lv-kopf"><div><h2>${esc(Q.titel)}</h2><p class="leise">${esc(Q.text)}</p></div>
       <div class="zeile" id="qKopfKnoepfe"><button type="button" class="knopf haupt" id="qNeu">${esc(Q.neuKnopf)}</button></div></div></div>
+    <div class="karte" id="qGoogle"></div>
     <div class="lliste" id="qListe"></div>`;
+  googleKarte();
   $("#qKopfKnoepfe").appendChild(mehrMenue([[Q.mehrCurl, () => quelleAssistent("curl")]]));
   $("#qNeu").onclick = () => quelleAssistent();
   try { await soLaden(); } catch (_) { /* Namen der Speicherorte fehlen dann */ }
@@ -229,7 +291,7 @@ function quelleZeile(q) {
     await quellenSpeichern(E.quellen.map((x) => (x.id === q.id ? Object.assign({}, x, { aktiv: e.target.checked }) : x)));
   });
   const knoepfe = [];
-  if (q.art !== "video") knoepfe.push([Q.sofort, (k) => aktion(k, async () => { await senden("/api/quellen/jetzt", { id: q.id }); setTimeout(() => quellenLaden().catch(() => {}), 3000); }, Q.abgerufen)]);
+  if (q.art !== "video" && q.art !== "google") knoepfe.push([Q.sofort, (k) => aktion(k, async () => { await senden("/api/quellen/jetzt", { id: q.id }); setTimeout(() => quellenLaden().catch(() => {}), 3000); }, Q.abgerufen)]);
   knoepfe.push([Q.loeschen, (k) => quelleLoeschen(q, k), true]);
   z.querySelector(".lz-aktion").appendChild(mehrMenue(knoepfe));
   const oeffnen = () => { quelleDetails(q); z.classList.add("gewaehlt"); };
@@ -262,7 +324,8 @@ function quelleDetails(q) {
     ${q.art !== "video" ? `<p class="leise">${esc(Q.letzter)}: ${esc(zeitText(s.abruf))}${s.dauer_ms != null ? ` (${s.dauer_ms} ${Q.ms})` : ""} · ${esc(Q.naechster)}: ${esc(zeitText(s.naechster))}${s.versuche ? ` · ${s.versuche} ${esc(Q.versuche)}` : ""}</p>` : ""}
     ${kurzText(s) ? `<p>${esc(Q.wert)}: <b>${esc(kurzText(s))}</b></p>` : ""}
     <div class="feld"><label>${esc(Q.benutztLang)}</label>${b.length ? `<p>${esc(b.join(", "))}</p>` : `<p class="leise">${esc(Q.keinLayout)}</p>`}</div>
-    ${q.art !== "video" && s.hat_daten ? `<details class="feld" id="qWerte"><summary>${esc(Q.werteAnsehen)}</summary><p class="leise">${esc(Q.werteText)}</p><div class="qDaten"></div></details>` : ""}
+    ${q.art === "google" ? `<div class="feld" id="qFreigabe"></div>` : ""}
+    ${q.art !== "video" && q.art !== "google" && s.hat_daten ? `<details class="feld" id="qWerte"><summary>${esc(Q.werteAnsehen)}</summary><p class="leise">${esc(Q.werteText)}</p><div class="qDaten"></div></details>` : ""}
     <div id="qForm"></div>
     <details class="feld" id="qVerlauf"><summary>${esc(T.ding.verlauf)}</summary><div data-verlauf></div></details>
     <div class="loeschen"><p class="leise">${esc(b.length ? T.ding.verwendetVon(b.join(", ")) : T.ding.nichtVerwendet)}</p>
@@ -275,7 +338,159 @@ function quelleDetails(q) {
     if (w.open) aktion(null, () => pfadWaehlen(w.querySelector(".qDaten"), q.id, (p) => { pfadHinweis(w, q.id, p); }), null);
   });
   seitenfeld(q.name || q.id, k);
+  if (q.art === "google") freigabeBereich(q, $("#qFreigabe"));
   quelleFormular(JSON.parse(JSON.stringify(q)), q.id, $("#qForm"), {});
+}
+
+// ---------- Google-Bewertungen (seit 0.89) ----------
+const googleAbrufe = (quellen) => quellen.filter((q) => q.art === "google" && q.aktiv)
+  .reduce((n, q) => n + Math.ceil(31 * 86400 / Math.max(60, q.intervall_s || 3600)), 0);
+const sterne = (n) => "★".repeat(n) + "☆".repeat(Math.max(0, 5 - n));
+
+// Karte „Google“ oben auf der Seite (Auftrag Sprint 5, UI-Regel Punkt 20): Schlüssel setzen – nie lesen –, Links genau
+// zur Places API (New), zum Schlüssel und zu den Preisen, „Testen“ mit echten Bewertungen, Kosten-Abschätzung
+function googleKarte() {
+  const Q = QT(), G = Q.g, z = $("#qGoogle");
+  if (!z) return;
+  const gesetzt = !!(E.google && E.google.gesetzt), darf = ROLLE === "verwalten";
+  const qs = (E.quellen || []).filter((q) => q.art === "google"), n = googleAbrufe(E.quellen || []);
+  z.innerHTML = `<div class="lv-kopf"><div><h3>⭐ ${esc(G.karte)}${warnsymbol(dingProblem("schluessel", "google"))}</h3><p class="leise">${esc(G.karteText)}</p></div>
+      <span class="marke ${gesetzt ? "gut" : qs.length ? "schlecht" : ""}">${esc(gesetzt ? G.gesetzt : G.nichtGesetzt)}</span></div>
+    ${qs.length ? `<p class="leise ${n > 1000 ? "warn" : ""}">${esc(G.kosten(n))}${n > 1000 ? " " + esc(G.kostenUeber) : ""}</p>` : ""}
+    <details class="feld" id="gForm" ${!gesetzt && qs.length ? "open" : ""}><summary>${esc(gesetzt ? G.aendern : G.schluessel)}</summary>
+      ${darf ? `<div class="zeile"><label for="gSchluessel">${esc(G.schluessel)}</label>
+        <input type="password" id="gSchluessel" placeholder="AIza…" autocomplete="off" spellcheck="false" class="breit">
+        <button type="button" class="knopf" id="gTest">${esc(G.testen)}</button><button type="button" class="knopf haupt" id="gSpeichern">${esc(G.speichern)}</button>
+        ${gesetzt ? `<button type="button" class="knopf gefahr" id="gWeg">${esc(G.entfernen)}</button>` : ""}</div>` : `<p class="leise">${esc(G.nurVerwalten)}</p>`}
+      <p class="leise">${esc(G.satz)} ${anbieterLink("places_api", G.linkAktivieren)} · ${anbieterLink("google_schluessel", G.linkSchluessel)} · ${anbieterLink("google_preise", G.linkPreise)}</p>
+      <p class="leise">${esc(G.nieLesbar)} ${esc(G.grauzone)}</p><div id="gVorschau"></div></details>`;
+  if (!darf) return;
+  $("#gTest").onclick = async (ev) => {          // testet den eingegebenen Schlüssel, sonst den gespeicherten
+    const v = $("#gVorschau");
+    v.innerHTML = `<p class="leise">${esc(T.laedt)}</p>`;
+    ev.target.disabled = true;
+    try {
+      const r = await senden("/api/google/testen", { schluessel: $("#gSchluessel").value.trim() });
+      v.innerHTML = `<p class="gut">✓ ${esc(r.ort)} · ★ ${esc(String(r.bewertung ?? "–"))} · ${esc(G.bewertungenN(r.anzahl))} · ${esc(G.abrufe(r.abrufe))}
+          ${r.eigener_ort ? "" : `<span class="leise">${esc(G.testOrt)}</span>`}</p>
+        <ul class="vorschau-liste">${r.bewertungen.map((b) => `<li><span class="g-sterne">${sterne(b.sterne)}</span> <b>${esc(b.autor)}</b>
+          <span class="leise">${esc(b.wann)}</span><br>${esc(b.text)}</li>`).join("")}</ul>`;
+    } catch (f) { v.innerHTML = `<p class="schlecht">✗ ${esc(f.message)}</p>`; }
+    finally { ev.target.disabled = false; }
+  };
+  $("#gSpeichern").onclick = (ev) => aktion(ev.target, async () => {
+    const k = $("#gSchluessel").value.trim();
+    if (!k) return;
+    await speichernE({ google: { schluessel: k } });
+    await problemeLaden().catch(() => {});
+    googleKarte();
+  }, G.gespeichert);
+  if ($("#gWeg")) $("#gWeg").onclick = (ev) => {
+    if (!confirm(G.wirklichEntfernen)) return;
+    aktion(ev.target, async () => { await speichernE({ google: { schluessel: "" } }); await problemeLaden().catch(() => {}); googleKarte(); }, G.entfernt);
+  };
+}
+
+// Formular einer Google-Quelle: Name, Ort suchen (gespeichert wird nur die Place ID), Abstand, aktiv
+function googleFormular(q0, altId, z, opt) {
+  const Q = QT(), G = Q.g;
+  const q = Object.assign({ id: "", name: "", art: "google", google: { place_id: "" }, freigabe: {}, intervall_s: 3600, aktiv: true }, q0);
+  let ortText = q.google.place_id ? "✓ " + G.ortGewaehlt : "";
+  const zeichnen = () => {
+    const min = Math.round(q.intervall_s / 60);
+    z.innerHTML = `<div class="feld"><label for="qName">${esc(Q.name)}</label><input type="text" id="qName" value="${esc(q.name)}"></div>
+      ${E.google && E.google.gesetzt ? "" : `<p class="warn">${esc(G.ohneSchluessel)}</p>`}
+      <div class="feld"><label for="gSuche">${esc(G.suche)}</label><div class="zeile">
+        <input type="text" id="gSuche" placeholder="${esc(G.sucheText)}" class="breit"><button type="button" class="knopf" id="gSuchen">${esc(G.suchen)}</button></div>
+        <p class="leise" id="gOrt">${esc(ortText)}</p><div id="gTreffer"></div></div>
+      <div class="feld"><label for="qIvMin">${esc(Q.abstand)}</label><div class="zeile"><input type="number" id="qIvMin" min="15" class="b120" value="${min}">
+        <span>${esc(Q.einheit[60])}</span></div><p class="leise" id="gKosten"></p></div>
+      <div class="zeile">${schalter("qAktiv", q.aktiv)}<span>${esc(Q.aktiv)}</span></div>
+      ${erweitert(LT().erweitert, `<div class="feld"><label for="qId">${esc(Q.kennung)}</label><input type="text" id="qId" value="${esc(q.id)}" class="b160" pattern="[a-z0-9_]{2,16}"></div>`)}
+      <div class="zeile"><button type="button" class="knopf haupt" id="qOk">${esc(Q.speichern)}</button></div>`;
+    const kosten = () => {
+      const iv = Math.max(15, Number($("#qIvMin").value) || 60) * 60;
+      const n = googleAbrufe((E.quellen || []).filter((x) => x.id !== altId).concat([{ art: "google", aktiv: true, intervall_s: iv }]));
+      $("#gKosten").textContent = G.abstand + " " + G.kosten(n) + (n > 1000 ? " " + G.kostenUeber : "");
+      $("#gKosten").classList.toggle("warn", n > 1000);
+    };
+    $("#qIvMin").oninput = kosten;
+    kosten();
+    const suchen = (ev) => aktion(ev && ev.target, async () => {
+      const t = $("#gTreffer");
+      let r;
+      try { r = await senden("/api/quellen/google-suche", { text: $("#gSuche").value.trim() }); }
+      catch (f) { t.innerHTML = `<p class="schlecht">✗ ${esc(f.message)}</p>`; return; }
+      if (!r.treffer.length) { t.innerHTML = `<p class="leise">${esc(G.keineTreffer)}</p>`; return; }
+      t.innerHTML = `<p class="leise">${esc(G.treffer)}</p><div class="bsp-liste">${r.treffer.map((x, i) =>
+        `<button type="button" class="knopf klein" data-i="${i}"><b>${esc(x.name)}</b> <span class="leise">${esc(x.adresse)}</span></button>`).join("")}</div>`;
+      t.querySelectorAll("[data-i]").forEach((b) => { b.onclick = () => {
+        const x = r.treffer[Number(b.dataset.i)];
+        lesen();
+        if (q.google.place_id !== x.place_id) q.freigabe = {};          // anderer Ort: Freigaben gehören nicht dazu
+        q.google = { place_id: x.place_id };
+        if (!q.name) q.name = x.name.slice(0, 40);
+        ortText = `✓ ${x.name} – ${x.adresse}`;                          // nur angezeigt, gespeichert wird nur die Place ID
+        zeichnen();
+        if (opt.beimTest) opt.beimTest(true);
+      }; });
+    }, null);
+    $("#gSuchen").onclick = suchen;
+    $("#gSuche").onkeydown = (ev) => { if (ev.key === "Enter") { ev.preventDefault(); suchen(ev); } };
+    $("#qOk").onclick = (ev) => aktion(ev.target, async () => {
+      lesen();
+      if (!q.google.place_id) throw new Error(meldungText({ code: "q_google_ort", p: { id: q.id } }, G.suche));
+      const rest = E.quellen.filter((x) => x.id !== altId);
+      if (rest.some((x) => x.id === q.id)) throw new Error(`${q.id}: ${Q.kennung}`);
+      await quellenSpeichern(altId ? E.quellen.map((x) => (x.id === altId ? q : x)) : [...rest, q]);
+      googleKarte();
+      if (opt.gespeichert) opt.gespeichert(q);
+      else seitenfeldZu();
+    });
+  };
+  const lesen = () => {
+    q.name = $("#qName").value.trim();
+    q.id = ($("#qId").value.trim().toLowerCase() || q.name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "").slice(0, 16) || "bewertungen");
+    if (q.id.length < 2) q.id = (q.id + "_g").slice(0, 16);
+    q.intervall_s = Math.max(15, Math.round(Number($("#qIvMin").value) || 60)) * 60;
+    q.aktiv = z.querySelector("[name=qAktiv]").checked;
+    return q;
+  };
+  zeichnen();
+}
+
+// Freigabe je Bewertung: Google liefert bis zu 5 (nach Relevanz); gespeichert wird nur die Entscheidung je Kennung
+function freigabeBereich(q, z) {
+  const G = QT().g;
+  z.innerHTML = `<h3>${esc(G.freigabe)}</h3><p class="leise">${esc(G.freigabeText)}</p>
+    <div class="zeile"><button type="button" class="knopf" id="gHolen">${esc(G.holen)}</button></div><div id="gListe"></div>`;
+  const holen = (ev, neu) => aktion(ev && ev.target, async () => {
+    const l = $("#gListe");
+    let r;
+    try { r = await senden("/api/quellen/bewertungen", { id: q.id, neu: !!neu }); }
+    catch (f) { l.innerHTML = `<p class="schlecht">✗ ${esc(f.message)}</p>`; return; }
+    const fr = Object.assign({}, q.freigabe || {});
+    l.innerHTML = `<p class="leise">${esc(r.ort)} · ★ ${esc(String(r.bewertung ?? "–"))} · ${esc(G.bewertungenN(r.anzahl))}</p>
+      ${r.bewertungen.map((b) => `<div class="g-bewertung" data-id="${esc(b.id)}"><div><span class="g-sterne">${sterne(b.sterne)}</span> <b>${esc(b.autor)}</b>
+          <span class="leise">${esc(b.wann)}</span>${b.freigabe == null ? ` <span class="marke warn">${esc(G.offen)}</span>` : ""}</div>
+        <p>${esc(b.text)}</p>
+        <div class="zeile"><label><input type="radio" name="g_${esc(b.id)}" value="1" ${b.freigabe === true ? "checked" : ""}> ${esc(G.zeigen)}</label>
+          <label><input type="radio" name="g_${esc(b.id)}" value="0" ${b.freigabe === false ? "checked" : ""}> ${esc(G.nicht)}</label></div></div>`).join("")}
+      <p class="leise">${esc(G.stand(zeitText(r.abruf)))}</p>
+      <div class="zeile"><button type="button" class="knopf haupt" id="gFreigeben">${esc(G.freigabeSpeichern)}</button>
+        <button type="button" class="knopf" id="gNeu">${esc(G.neuHolen)}</button></div>`;
+    $("#gNeu").onclick = (e2) => holen(e2, true);
+    $("#gFreigeben").onclick = (e2) => aktion(e2.target, async () => {
+      l.querySelectorAll(".g-bewertung").forEach((d) => {
+        const w = d.querySelector("input:checked");
+        if (w) fr[d.dataset.id] = w.value === "1";
+      });
+      const neu = Object.assign({}, q, { freigabe: fr });
+      await quellenSpeichern(E.quellen.map((x) => (x.id === q.id ? neu : x)));
+      q.freigabe = fr;
+    }, G.freigabeGespeichert);
+  }, null);
+  $("#gHolen").onclick = (ev) => holen(ev, false);
 }
 
 // Neue Quelle: 1 Was? (Kacheln, Beispiel, curl) → 2 Woher? (Formular, Testen) → 3 Werte (Antwort-Baum)
@@ -294,7 +509,7 @@ function quelleAssistent(start) {
       ${erweitert(Q.ausCurl, `<p class="leise">${esc(Q.curlText)}</p>
         <textarea id="qCurlText" rows="5" class="voll" spellcheck="false"></textarea>
         <div class="zeile"><button type="button" class="knopf haupt" id="qCurlOk">${esc(Q.uebernehmen)}</button></div>`, ` id="qCurlBox"`)}`;
-    z.querySelectorAll("[data-art]").forEach((b) => { b.onclick = () => woher({ art: b.dataset.art, intervall_s: b.dataset.art === "ical" ? 3600 : 300 }); });
+    z.querySelectorAll("[data-art]").forEach((b) => { b.onclick = () => woher({ art: b.dataset.art, intervall_s: ["ical", "google"].includes(b.dataset.art) ? 3600 : 300 }); });
     z.querySelectorAll("[data-bsp]").forEach((b) => { b.onclick = () => woher(JSON.parse(JSON.stringify(QBEISPIELE[b.dataset.bsp]))); });
     z.querySelector("#qCurlOk").onclick = (ev) => aktion(ev.target, async () => {
       const r = await senden("/api/quellen/curl", { befehl: $("#qCurlText").value }).catch((e) => ({ ok: false, fehler: e.message }));
@@ -320,6 +535,7 @@ function quelleAssistent(start) {
 
 // ---------- Formular (Seitenfeld): Wichtiges oben, Technik unter „Erweitert“ ----------
 function quelleFormular(q0, altId, z, opt) {
+  if (q0.art === "google") return googleFormular(q0, altId, z, opt);       // seit 0.89: Ortssuche statt Adresse
   const Q = QT();
   const q = Object.assign({ id: "", name: "", art: "json", url: "https://", methode: "GET", kopf: [], inhalt: "", intervall_s: 300, aktiv: true, format: "auto",
                             herkunft: "url", datei: null, speicherort: null, csv: null }, q0);

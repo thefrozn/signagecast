@@ -99,6 +99,14 @@ D += [("get_probleme", "d", "GET", "/api/probleme", None, "verwaltung"),
       ("post_suche_api_testen", "d", "POST", "/api/suche/api-testen", {"schluessel": "kurz"}, "verwaltung"),
       ("post_benachrichtigung_testen", "d", "POST", "/api/benachrichtigung/testen", {"chat_id": ""}, "verwaltung")]
 
+# seit 0.89: Google-Bewertungen – Ort suchen, Bewertungen zum Freigeben, Schlüssel testen (ohne Schlüssel: „g_ohne_schluessel“);
+# für die TV-Seite live /bewertungen/<quelle>.json und das Bild des Autors (nie in daten.json, nie aufgehoben)
+D += [("post_quellen_google_suche", "d", "POST", "/api/quellen/google-suche", {"text": "Kölner Dom"}, "verwaltung"),
+      ("post_quellen_bewertungen", "d", "POST", "/api/quellen/bewertungen", {"id": "ab"}, "verwaltung"),
+      ("post_google_testen", "d", "POST", "/api/google/testen", {}, "verwaltung"),
+      ("tv_bewertungen", "d", "GET", "/bewertungen/ab.json", None, "tvseite"),
+      ("tv_bewertungen_bild", "d", "GET", "/bewertungen/ab/abcdef.bild", None, "tvseite")]
+
 # seit 0.87: USB-Datenträger (Zustand, neu suchen) – außerhalb einer Installation direkt auf dem Rechner „so_usb_nicht“
 D += [("get_speicherorte_usb", "d", "GET", "/api/speicherorte/usb", None, "verwaltung"),
       ("post_speicherorte_usb", "d", "POST", "/api/speicherorte/usb", {}, "verwaltung")]

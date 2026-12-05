@@ -17,14 +17,16 @@ const TEXTE = {
           "windy": "Windig", "windy-variant": "Windig, bewölkt" },
         feuchte: "Luftfeuchte", wind: "Wind", keinStream: "Gerade kein Live-Stream", naechstes: "Als Nächstes", wetterQuelle: "Wetterdaten: MET Norway", fernwartung: "Fernwartung aktiv",
         heute: "Heute", morgen: "Morgen", keineTermine: "Keine Termine", locale: "de-DE",
-        bis: "bis", keineWarnung: "Keine Unwetterwarnung", dwd: "Quelle: Deutscher Wetterdienst", alarm: "Notfall" },
+        bis: "bis", keineWarnung: "Keine Unwetterwarnung", dwd: "Quelle: Deutscher Wetterdienst", alarm: "Notfall",
+        bew: { n: (n) => `${n.toLocaleString("de-DE")} Bewertungen`, auswahl: "Ausgewählte Bewertungen", besuch: "Besuch" } },
   en: { lage: { "clear-night": "Clear night", "cloudy": "Cloudy", "exceptional": "Exceptional", "fog": "Fog", "hail": "Hail",
           "lightning": "Thunderstorm", "lightning-rainy": "Thunderstorm, rain", "partlycloudy": "Partly cloudy",
           "pouring": "Pouring", "rainy": "Rainy", "snowy": "Snowy", "snowy-rainy": "Sleet", "sunny": "Sunny",
           "windy": "Windy", "windy-variant": "Windy, cloudy" },
         feuchte: "Humidity", wind: "Wind", keinStream: "No live stream right now", naechstes: "Up next", wetterQuelle: "Weather data: MET Norway", fernwartung: "Remote maintenance active",
         heute: "Today", morgen: "Tomorrow", keineTermine: "No events", locale: "en-GB",
-        bis: "until", keineWarnung: "No weather warning", dwd: "Source: Deutscher Wetterdienst", alarm: "Emergency" },
+        bis: "until", keineWarnung: "No weather warning", dwd: "Source: Deutscher Wetterdienst", alarm: "Emergency",
+        bew: { n: (n) => `${n.toLocaleString("en-GB")} reviews`, auswahl: "Selected reviews", besuch: "Visited" } },
 };
 const FAKTOR = { uhr: 0.82, temperatur: 0.72, datum: 0.5, wetterlage: 0.6, feuchte: 0.5, wind: 0.5, sender: 0.5, text: 0.55, meldung: 0.42, countdown: 0.55 };
 let T = TEXTE.de;
@@ -150,6 +152,11 @@ function bauen(layout) {
     if (e.typ === "anzeige") d.innerHTML = e.optionen.darstellung === "ampel"
       ? `<span class="lampe"></span><div><div class="name">${esc(e.optionen.name)}</div><div class="wert"></div></div>`
       : `<div class="kopf"><span class="name">${esc(e.optionen.name)}</span><span class="wert"></span></div><div class="spur"><div class="fuellung"></div></div>`;
+    // seit 0.89: Google-Bewertungen – Namensnennung nach den Google-Richtlinien (Autor mit Bild, „Google Maps“ unverändert
+    // und unübersetzt, Hinweis auf die Auswahl); QR-Code zum Ort auf Google Maps
+    if (e.typ === "bewertungen") d.innerHTML = `<div class="kopf"><span class="titel"></span><span class="schnitt"></span></div>` +
+      `<div class="bew"><div class="sterne"></div><div class="text"></div><div class="autor"><img alt="" hidden><span class="name"></span><span class="wann"></span></div></div>` +
+      `<div class="fuss"><span class="maps" translate="no">Google Maps</span><span class="auswahl"></span></div><div class="qr" hidden></div>`;
     if (e.typ === "aufruf") d.innerHTML = (e.optionen.titel ? `<div class="titel">${esc(e.optionen.titel)}</div>` : "") + `<div class="aufrufe"></div>`;
     if (e.typ === "qrcode") d.innerHTML = `<div class="qr"></div>${e.optionen.beschriftung ? `<div class="beschriftung">${esc(e.optionen.beschriftung)}</div>` : ""}`;
     if (e.typ === "diagramm") d.innerHTML = `<div class="kopf"><span class="name">${esc(e.optionen.name)}</span><span class="wert"></span></div><div class="kurve"></div>`;
@@ -303,6 +310,13 @@ function fuellen() {
     let sichtbar = e.sichtbar && bedingungErfuellt(e.bedingung) && imZeitraum(e);
     switch (e.typ) {
       case "aufruf": break;                       // seit 0.83: füllt aufrufZeigen() (Long-Polling), nicht daten.json
+      case "bewertungen": {                       // seit 0.89: live über /bewertungen/<quelle>.json, nie aus daten.json
+        b.bwQuelle = ((daten.api || {})[e.id] || {}).quelle || "";
+        bewertungenHolen(b);
+        sichtbar = sichtbar && bewertungDa(b);
+        bewertungZeigen(b);
+        break;
+      }
       case "temperatur": {
         const t = o.entity && !o.entity.startsWith("weather.") ? wert(o.entity) : (o.entity ? wert(o.entity, "temperature") : w.temperatur);
         d.textContent = t != null ? `${zahl(t, 1)} °C` : ""; break;
@@ -1019,6 +1033,55 @@ function aufrufZeigen(x) {
   aufrufTon.src = u; aufrufTon.volume = 1; aufrufTon.onended = ende; aufrufTon.onerror = ende;
   aufrufTon.play().catch(ende);
 }
+
+// Google-Bewertungen (seit 0.89): nur live und nur im Speicher dieser Seite. Höchstens jede Minute neu gefragt – der
+// Server holt sie selbst höchstens einmal je eingestelltem Abstand und nur in den Arbeitsspeicher. Keine Antwort (kein
+// Internet, nichts freigegeben): ausgeblendet. Wechsel nach der Uhr, damit alle Bildschirme dieselbe Bewertung zeigen.
+const bewertungDa = (b) => !!(b.bwQuelle && b.bw && b.bw.da && b.bw.quelle === b.bwQuelle && (b.bw.bewertungen || []).length);
+function bewertungenHolen(b) {
+  const q = b.bwQuelle;
+  if (!q) { b.bw = null; return; }
+  if (b.bwLaedt || (b.bw && b.bw.quelle === q && Date.now() - b.bwZeit < 60000)) return;
+  b.bwLaedt = true;
+  fetch(A("/bewertungen/" + encodeURIComponent(q) + ".json?tv=" + encodeURIComponent(TV)), { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : { da: false })).catch(() => ({ da: false }))
+    .then((x) => {
+      b.bw = Object.assign(x && typeof x === "object" ? x : { da: false }, { quelle: q });
+      b.bwZeit = Date.now(); b.bwLaedt = false; b.bwMarke = "";
+      const sichtbar = b.e.sichtbar && bedingungErfuellt(b.e.bedingung) && imZeitraum(b.e) && bewertungDa(b);
+      b.d.classList.toggle("versteckt", !sichtbar);
+      bewertungZeigen(b);
+    });
+}
+function bewertungZeigen(b) {
+  if (!bewertungDa(b)) return;
+  const x = b.bw, d = b.d, o = b.e.optionen;
+  const liste = x.bewertungen.slice(0, o.anzahl || 5);
+  const r = liste[Math.floor(Date.now() / 1000 / Math.max(5, o.wechsel_s || 12)) % liste.length];
+  const marke = [x.quelle, r.id, liste.length, d.clientWidth, d.clientHeight].join("|");
+  if (b.bwMarke === marke) return;
+  b.bwMarke = marke;
+  d.style.fontSize = Math.max(10, Math.min(d.clientHeight / 9.5, d.clientWidth / 20)) + "px";
+  d.querySelector(".titel").textContent = o.titel || x.ort || "";
+  d.querySelector(".schnitt").textContent = x.bewertung != null ? `★ ${zahl(x.bewertung, 1)} · ${T.bew.n(x.anzahl || 0)}` : "";
+  d.querySelector(".sterne").textContent = "★".repeat(r.sterne) + "☆".repeat(5 - r.sterne);
+  d.querySelector(".text").textContent = r.text;
+  const img = d.querySelector(".autor img");
+  if (r.foto) { img.src = A(r.foto); img.hidden = false; } else { img.hidden = true; img.removeAttribute("src"); }
+  d.querySelector(".autor .name").textContent = r.autor;
+  const besuch = r.besuch ? `${T.bew.besuch} ${r.besuch.slice(5)}/${r.besuch.slice(0, 4)}` : "";
+  d.querySelector(".autor .wann").textContent = [r.wann, besuch].filter(Boolean).join(" · ");
+  d.querySelector(".auswahl").textContent = T.bew.auswahl;
+  const q = d.querySelector(".qr");
+  q.hidden = !o.qr || !x.maps;
+  if (!q.hidden && b.bwQr !== x.maps && typeof qrcode === "function") {
+    b.bwQr = x.maps;
+    qrcode.stringToBytes = qrcode.stringToBytesFuncs["UTF-8"];
+    const qr = qrcode(0, "M"); qr.addData(x.maps); qr.make();
+    q.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  }
+}
+setInterval(() => { for (const b of bausteine) if (b.e.typ === "bewertungen") bewertungZeigen(b); }, 1000);
 
 // Durchsage (seit 0.19): Fenster zeigen, Gong und Sprache nacheinander abspielen; Radio und Tierton solange leiser
 let durchsageId = null;

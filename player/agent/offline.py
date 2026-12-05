@@ -19,7 +19,8 @@ OFFLINE_PORT = int(os.environ.get("SC_OFFLINE_PORT", "8891"))
 OFFLINE_DYN_MAX = 64 << 20          # zuletzt gesehene Bilder aus Datenquellen, Webseiten-Fotos, Galerie-Listen
 OFFLINE_DYN_DATEI = 8 << 20
 OFFLINE_RESERVE = 16 << 20
-OFFLINE_LIVE = re.compile(r"/(hlscam|radio|qvideo|einspieler|durchsage|kamera)/")     # nie aufheben: nur durchreichen
+# nie aufheben: nur durchreichen – seit 2.4 auch Google-Bewertungen (dürfen nach den Google-Bedingungen nicht gespeichert werden)
+OFFLINE_LIVE = re.compile(r"/(hlscam|radio|qvideo|einspieler|durchsage|kamera|bewertungen)/")
 OFFLINE_PFAD = re.compile(r"/([A-Za-z0-9_\-][A-Za-z0-9_.\-]*/)*[A-Za-z0-9_\-][A-Za-z0-9_.\-]*")
 OFFLINE_SOLL = ("name", "stream", "lautstaerke", "modus", "drehung", "aufloesung", "hwdec", "schreibschutz", "bildschirm", "offline")
 OFFLINE_TYPEN = {"html": "text/html; charset=utf-8", "js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8",
