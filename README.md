@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://github.com/thefrozn/signagecast/releases/latest"><img src="https://img.shields.io/github/v/release/thefrozn/signagecast?label=release&color=0066cc" alt="Latest release"></a>
   <a href="https://github.com/thefrozn/signagecast/actions/workflows/tests.yml"><img src="https://github.com/thefrozn/signagecast/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/thefrozn/signagecast?color=0066cc" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-ELv2-0066cc" alt="Elastic License 2.0"></a>
 </p>
 
 <p align="center">
@@ -70,4 +70,4 @@ Proxmox, Raspberry Pi, ISO, NAS: see [installation](docs/INSTALL.md).
 
 - Contributing: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Questions and ideas: [GitHub Discussions](https://github.com/thefrozn/signagecast/discussions) · bugs: [issues](https://github.com/thefrozn/signagecast/issues)
-- License: MIT, see [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md); YouTube, music licences and liability: [legal notes](docs/LEGAL.md)
+- License: [Elastic License 2.0](LICENSE) (source available, no hosted service for others; up to v0.89.0 MIT), see [NOTICE.md](NOTICE.md); YouTube, music licences and liability: [legal notes](docs/LEGAL.md)

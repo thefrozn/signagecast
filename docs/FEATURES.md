@@ -7,7 +7,7 @@ nature and wildlife cams**, always from a place where it is daytime. You design 
 and manage everything in the browser, also from your phone. A small Linux container draws the page and streams it to the
 TV as video, or a Raspberry Pi or PC at the TV shows it directly.
 
-Made for living rooms, waiting rooms and company receptions. Self-hosted, no cloud, no account – free and open source.
+Made for living rooms, waiting rooms and company receptions. Self-hosted, no cloud, no account – free to use, source available.
 
 ## Overview
 

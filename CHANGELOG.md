@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.89.1 (2026-12-06)
+
+- **New license: Elastic License 2.0 (ELv2)** instead of MIT. You may still use, change and pass on SignageCast free of
+  charge – at home, in a company, and as a service provider installing and running it for customers on their own
+  devices. New: you may not offer SignageCast (or a substantial part of its features) to others as a **hosted or
+  managed service**, and you may not remove licensing or copyright notices. SignageCast is now *source available*, no
+  longer *open source* in the OSI sense. Versions up to and including **v0.89.0 stay under MIT**. Details:
+  [LICENSE](LICENSE), [NOTICE.md](NOTICE.md).
+  - Changed along: README badge and license line, NOTICE, LEGAL (disclaimer), FEATURES, CONTRIBUTING (contributions
+    are licensed under ELv2), `org.opencontainers.image.licenses` in the Docker image, SBOM and the MCP extension
+    manifest (`Elastic-2.0`). New test `tests/test_lizenz.py`.
+  - No change to functions or data.
+  - *Deutsch:* Neue Lizenz Elastic License 2.0 statt MIT. Nutzen, Ändern und Weitergeben bleibt kostenlos erlaubt –
+    zu Hause, in Firmen und für Dienstleister beim Kunden vor Ort. Neu verboten: SignageCast als gehosteten oder
+    verwalteten Dienst für andere anzubieten. Bis einschließlich v0.89.0 bleibt es MIT.
+
 ## v0.89.0 (2026-12-05)
 
 - **Google reviews** (UI rule 22): show reviews of your place from Google Maps – only the ones you approve.

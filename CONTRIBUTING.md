@@ -19,6 +19,9 @@ Thank you for helping. Questions and ideas are welcome in
 ## Pull requests
 
 - Small and focused; one topic per pull request.
+- By opening a pull request you agree that your contribution is licensed under the
+  [Elastic License 2.0](LICENSE) like the rest of SignageCast, and that the maintainer may relicense it together
+  with the project.
 - Tests: `sh werkzeug/tests.sh` (all Python tests in `tests/test_*.py`, compile check, shellcheck) must pass – the same runs on every push. What is checked before a release: [TESTING.md](docs/TESTING.md).
 - Security problems: never as a public issue – see [SECURITY.md](SECURITY.md). New endpoints get their sign-in in
   `app/zugang.py` and a line in `tests/endpunkte_liste.py`; endpoints never check sign-in themselves.
@@ -36,5 +39,7 @@ Danke fürs Mitmachen. Fragen und Ideen gehören in die Discussions, Fehler in d
   im Pull Request beantworten.
 - Begriffe aus dem [Glossar](docs/GLOSSARY.md) verwenden.
 - Keine Passwörter, Tokens, API-Keys oder privaten Schlüssel einchecken.
+- Mit einem Pull Request stimmst du zu, dass dein Beitrag wie der Rest unter der [Elastic License 2.0](LICENSE)
+  steht und der Projektinhaber ihn zusammen mit dem Projekt neu lizenzieren darf.
 - Tests grün, CHANGELOG und Doku nachziehen. Menü-Änderungen ziehen UI-RULES, MANUAL und GLOSSARY im selben Commit
   mit.

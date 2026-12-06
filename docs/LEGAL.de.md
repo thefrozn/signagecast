@@ -60,7 +60,7 @@ soweit das Gesetz dies zwingend vorschreibt (für Mängel nur bei arglistigem Ve
 Verfügbarkeit und Fehlerfreiheit, für Inhalte und Dienste Dritter (z. B. YouTube-Streams, Datenquellen, Wetter,
 Tailscale) sowie für Schäden an Geräten, Daten oder Netzen. Vor Updates eine Sicherung anlegen; Fernzugriff,
 Fernwartung und angebundene Dienste liegen in der Verantwortung des Betreibers. Die Haftungsregeln der
-[MIT-Lizenz](../LICENSE) gelten daneben, soweit sie nach deutschem Recht wirksam sind.
+[Elastic License 2.0](../LICENSE) gelten daneben, soweit sie nach deutschem Recht wirksam sind.
 
 ## Danke
 

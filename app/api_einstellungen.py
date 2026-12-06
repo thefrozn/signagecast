@@ -80,7 +80,7 @@ def mcpb_bauen(eintrag, code, adresse):
         "description": "Manage the content of your SignageCast TVs (layouts, ticker, announcements, streams) – in your home network.",
         "author": {"name": "SignageCast", "url": f"https://github.com/{PROJEKT}"},
         "homepage": f"https://github.com/{PROJEKT}", "documentation": f"https://github.com/{PROJEKT}/blob/main/docs/MCP.md",
-        "license": "MIT",
+        "license": "Elastic-2.0",
         "server": {"type": "node", "entry_point": "server/index.js",
                    "mcp_config": {"command": "node", "args": ["${__dirname}/server/index.js"]}},
         "tools_generated": True,

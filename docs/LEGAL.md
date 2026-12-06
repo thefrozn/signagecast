@@ -55,7 +55,7 @@ intent and gross negligence and to injury to life, body or health, as far as man
 if fraudulently concealed). No warranty for availability or freedom from errors, for content and services of third
 parties (e.g. YouTube streams, data sources, weather, Tailscale), or for damage to devices, data or networks. Make a
 backup before updates; remote access, remote maintenance and connected services are the responsibility of whoever
-runs them. The disclaimer of the [MIT license](../LICENSE) applies in addition, as far as it is valid under the applicable
+runs them. The disclaimer of the [Elastic License 2.0](../LICENSE) applies in addition, as far as it is valid under the applicable
 law (for users in Germany: German law, see the German version in [LEGAL.de.md](LEGAL.de.md#haftung-und-gewährleistung)).
 
 ## Thanks

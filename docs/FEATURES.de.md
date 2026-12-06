@@ -8,7 +8,7 @@ SignageCast zeigt Uhr, Wetter und auf Wunsch Werte aus **Home Assistant** neben 
 zeichnet die Seite und schickt sie als Video an den Fernseher – oder ein Raspberry Pi bzw. PC am Fernseher zeigt sie
 direkt.
 
-Gemacht für Wohnzimmer, Wartezimmer und Firmenempfang. Selbst betrieben, ohne Cloud und ohne Konto – frei und quelloffen.
+Gemacht für Wohnzimmer, Wartezimmer und Firmenempfang. Selbst betrieben, ohne Cloud und ohne Konto – kostenlos, Quelltext offen.
 
 ## Überblick
 

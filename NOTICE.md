@@ -1,6 +1,16 @@
 # Third-party components / Fremdkomponenten
 
-SignageCast itself is licensed under the MIT License (see `LICENSE`). It contains or uses (machine-readable in
+SignageCast itself is licensed under the **Elastic License 2.0** (ELv2, see `LICENSE`) since v0.89.1; licensor:
+thefrozn. In short: you may use, change and pass on SignageCast, also in a company and for customers on their own
+devices, but you may not offer it to others as a hosted or managed service. Versions up to and including v0.89.0 were
+released under the MIT License and stay under it.
+
+SignageCast selbst steht seit v0.89.1 unter der **Elastic License 2.0** (ELv2, siehe `LICENSE`); Lizenzgeber:
+thefrozn. Kurz: Nutzen, Ändern und Weitergeben ist erlaubt, auch in Firmen und für Kunden auf deren eigenen Geräten,
+aber nicht das Anbieten als gehosteter oder verwalteter Dienst für andere. Versionen bis einschließlich v0.89.0 sind
+unter der MIT-Lizenz erschienen und bleiben es.
+
+It contains or uses (machine-readable in
 `werkzeug/komponenten.json` and in the SBOM `signagecast-vX.Y.Z.cdx.json` of every release since v0.30.0):
 
 | Component | Where | License |
@@ -15,7 +25,7 @@ SignageCast itself is licensed under the MIT License (see `LICENSE`). It contain
 | [Piper](https://github.com/rhasspy/piper) 2023.11.14-2 (text to speech for announcements) and the voices Kerstin, Thorsten (German, datasets CC0), LJ Speech (English, [dataset](https://keithito.com/LJ-Speech-Dataset/) public domain) and Joe (English, [dataset](https://github.com/NabuCasa/voice-datasets) CC0) from [piper-voices](https://huggingface.co/rhasspy/piper-voices) | downloaded on demand when a voice is loaded (checksum verified), not included | Piper: MIT License; voices: see datasets |
 | Chromium, ffmpeg, Xvfb, PulseAudio, Cockpit, fonts | Debian packages, installed by `installieren.sh` | their respective licenses |
 
-Logo (`docs/logo/`, `www/favicon.svg`, `cockpit/signagecast/logo.svg`): own design, MIT like the rest. The word mark uses
+Logo (`docs/logo/`, `www/favicon.svg`, `cockpit/signagecast/logo.svg`): own design, Elastic License 2.0 like the rest. The word mark uses
 letter shapes of the font [Sora](https://github.com/sora-xor/sora-font) (SIL Open Font License 1.1), converted to paths;
 the font itself is not included.
 
