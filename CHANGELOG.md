@@ -15,6 +15,11 @@
   - *Deutsch:* Neue Lizenz Elastic License 2.0 statt MIT. Nutzen, Ändern und Weitergeben bleibt kostenlos erlaubt –
     zu Hause, in Firmen und für Dienstleister beim Kunden vor Ort. Neu verboten: SignageCast als gehosteten oder
     verwalteten Dienst für andere anzubieten. Bis einschließlich v0.89.0 bleibt es MIT.
+- Tested: 1154 tests (4 new in `tests/test_lizenz.py`: LICENSE is the unchanged ELv2 text, machine-readable
+  `Elastic-2.0`, no MIT or open source for SignageCast itself); release test (v0.89.0 → 0.89.1): LXC and Docker update
+  with restore, browser incl. Google reviews, Pi image in the emulator (repeated alone after the test's observer
+  started too slowly), compact image, installation ISO, PC player, README – all OK. Consumption not worse: stream
+  97.0 % CPU / 875 MB (before 96.3 % / 872 MB), direct 74.8 % / 590 MB (74.8 % / 588 MB), no lost frames, no stutter.
 
 ## v0.89.0 (2026-12-05)
 
