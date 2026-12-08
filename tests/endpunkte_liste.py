@@ -44,7 +44,7 @@ D = [  # ---------- Datendienst: TV-Seite (offen, nur 127.0.0.1) ----------
 ]
 
 for _p in ("status", "einstellungen", "ki", "fernnetz", "alarm", "einspieler", "galerie", "galerie/ordner", "galerie/zeitleiste?id=ab", "konten", "api-zugang", "ha/einrichtung",
-           "ha/entitaeten", "ha/quellen?tv=tv", "ha/test", "layouts/format", "layouts/version?id=standard", "layouts/versionen?id=standard",
+           "ha/entitaeten", "ha/quellen?tv=tv", "ha/test", "layouts/format", "layouts/animationen", "layouts/version?id=standard", "layouts/versionen?id=standard",
            "leistung", "mediathek", "ort/suche?q=Berlin", "player", "protokoll", "pult", "quellen/daten?id=ab", "quellen/status",
            "radio/suche?q=x", "radio/vorschlaege", "sicherung", "sicherungen", "speicher", "speicherorte",
            "speicherorte/ordner?id=ab&pfad=", "streams", "streams/abrufe", "updates", "vorlagen", "vorschau/daten?tv=tv",

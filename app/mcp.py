@@ -192,6 +192,46 @@ def w_save_layout(a):
             "notes": hinweise_text(r.get("geometrie")) + ([{"note": "check text size, contrast and fit with preview"}] if neu["elemente"] else [])}
 
 
+def w_list_animation_effects(a):
+    """Seit 0.90: Animations-Effekte für Bausteine (Erscheinen, Verschwinden, Betonung) mit Standardwerten und Leistungshinweisen."""
+    effekte = get("/api/layouts/animationen")["effekte"]
+    if a.get("kind"):
+        effekte = [x for x in effekte if x["typ"] == a["kind"]]
+    return [{"id": x["id"], "kind": x["typ"], "name": x["name"], "name_en": x["name_en"], "duration_ms": x["dauer_ms"],
+             "easing": x["easing"], "demanding": x["aufwendig"], "common": x["standard"],
+             "measured": x["gemessen"], "notes": [h["code"] for h in x["hinweise"]]} for x in effekte]
+
+
+def w_set_element_animation(a):
+    """Seit 0.90: Animation eines Bausteins setzen (Effekt-Kennung, Dauer, Verzögerung …) oder mit leerem effect entfernen.
+    Geprüft wird wie beim Speichern in der Verwaltung; das Layout bekommt vorher eine Version."""
+    e = einst()
+    layout_pruefen(e, a.get("layout", ""))
+    kind = a.get("kind")
+    if kind not in ("erscheinen", "verschwinden", "betonung"):
+        raise Fehler("kind: erscheinen, verschwinden oder betonung")
+    l = next(x for x in e["layouts"] if x["id"] == a["layout"])
+    el = next((x for x in l["elemente"] if x["id"] == a.get("element")), None)
+    if not el:
+        raise Fehler(f"unbekannter Baustein {a.get('element')} (vorhanden: {', '.join(x['id'] for x in l['elemente'])})")
+    liste = [x for x in el.get("animationen") or [] if x["typ"] != kind]
+    if a.get("effect"):
+        neu = {"typ": kind, "effekt": a["effect"]}
+        for von, nach in (("duration_ms", "dauer_ms"), ("delay_ms", "verzoegerung_ms"), ("easing", "easing"), ("repeat", "wiederholung")):
+            if a.get(von) is not None:
+                neu[nach] = a[von]
+        liste.append(neu)
+    if liste:
+        el["animationen"] = liste
+    else:
+        el.pop("animationen", None)
+    post("/api/einstellungen", {"layouts": e["layouts"]})
+    jetzt = next(x for x in einst()["layouts"] if x["id"] == a["layout"])
+    return {"layout": a["layout"], "element": el["id"],
+            "animationen": [{k: v for k, v in x.items() if k != "keyframes"} for x in
+                            next(x for x in jetzt["elemente"] if x["id"] == el["id"]).get("animationen") or []]}
+
+
 def w_delete_layout(a):
     e = einst()
     layout_pruefen(e, a["id"])
@@ -1128,6 +1168,18 @@ WERKZEUGE = {
     "save_layout": (w_save_layout, "Create a new layout or replace one (replace_id). Invalid parts are repaired and listed in 'hinweise'. "
                     "The previous version is kept.", schema({"layout": dict(O, description="layout object (or JSON text)"),
                                                             "replace_id": dict(S, description="id of the layout to replace; empty = new layout")}, ["layout"]), True),
+    "list_animation_effects": (w_list_animation_effects, "Animation effects for elements (since 0.90): entrance (erscheinen), exit (verschwinden), "
+                               "emphasis (betonung) – id, German and English name, default duration, demanding (filter/clip-path/3D), "
+                               "common (the 8 shown first), measured per device (pi3, pi4, stream) and notes (pi3_ruckelt = may stutter on "
+                               "Pi 3, pi4_ruckelt, stream_last = more server load in stream mode).",
+                               schema({"kind": {"type": "string", "enum": ["erscheinen", "verschwinden", "betonung"]}}), False),
+    "set_element_animation": (w_set_element_animation, "Set the animation of one kind on an element of a layout (since 0.90): effect id from "
+                              "list_animation_effects, duration_ms (100–20000), delay_ms (0–60000), easing, repeat (1 = once, up to 100, "
+                              "0 = endless, only for betonung). Empty effect removes the animation of this kind. Entrance plays when the "
+                              "element appears, exit before it is hidden, emphasis after the entrance. The previous layout version is kept.",
+                              schema({"layout": S, "element": S, "kind": {"type": "string", "enum": ["erscheinen", "verschwinden", "betonung"]},
+                                      "effect": dict(S, description="effect id; empty = remove"), "duration_ms": I, "delay_ms": I,
+                                      "easing": S, "repeat": I}, ["layout", "element", "kind"]), True),
     "delete_layout": (w_delete_layout, "Delete a layout that no TV uses (can be restored from its versions).", schema({"id": S}, ["id"]), True),
     "list_layout_versions": (w_list_layout_versions, "Earlier versions of a layout (newest first, nr 0) and deleted layouts.", schema({"id": S}), False),
     "restore_layout_version": (w_restore_layout_version, "Restore version nr of a layout (also brings back a deleted layout).",

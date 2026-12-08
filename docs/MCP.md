@@ -70,6 +70,7 @@ the container too (port 8890 must be published, as for the panel).
 | `list_tvs`, `list_layouts`, `get_layout` | TVs with layout, schedule, carousel; layouts with element types and where they are used |
 | `get_layout_format` | The [layout format](LAYOUT-FORMAT.md) – the assistant reads it before building |
 | `save_layout` | Create a layout or replace one; invalid parts are repaired and listed, the old version is kept |
+| `list_animation_effects`, `set_element_animation` | Since 0.90: animations of an element like in PowerPoint – entrance, exit, emphasis; effect id, duration, delay, easing, repeat; checked like in the editor, the old layout version is kept |
 | `delete_layout`, `list_layout_versions`, `restore_layout_version` | Delete unused layouts, undo changes, bring back deleted ones |
 | `preview` | Picture (960 × 540) of a TV page – as it is now, or with any layout without changing anything (the video window is a placeholder). Since 0.60 with **readability notes** per element, measured on the rendered page with the same rules as the layout editor: main text under 18 px (1080p) or any text under 12 px, contrast below 3:1, content that does not fit, an element completely covered, more than one live video. `save_layout` reports covering and live videos right away |
 | `list_templates`, `create_layout_from_template` | The 16 ready layouts for places (since 0.60) – a copy to start from |

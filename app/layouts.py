@@ -2,6 +2,7 @@
 # Ein Layout = Hintergrund + Farbschema + Liste von Bausteinen (Position/Größe in Rasterfeldern, Optionen, Bedingung).
 # Werte kommen aus HA-Entitäten oder (seit 0.9) aus eigenen Datenquellen (app/quellen.py: API, RSS, Bild).
 import copy, re
+import animationen as ANI
 from meldung import Meldung
 
 SPALTEN, ZEILEN = 48, 27
@@ -299,6 +300,9 @@ def pruefe_layout(l):
                          "textfarbe": _farbe(e.get("textfarbe", "")),                                   # leer = Farbschema
                          "optionen": optionen, "bedingung": _pruefe_bedingung(e.get("bedingung")),
                          "ab": _zeitpunkt(e.get("ab")), "bis": _zeitpunkt(e.get("bis"))})
+        anim = ANI.pruefe_liste(e.get("animationen"))         # seit 0.90; ohne Animation fehlt der Schlüssel ganz
+        if anim:
+            elemente[-1]["animationen"] = anim
     return {"id": lid, "name": str(l.get("name", lid))[:40] or lid,
             "hintergrund": {"art": art, "farbe": _farbe(hg.get("farbe", "#202020")) or "#202020", "bild": bild,
                             "bilder_tageszeit": je_zeit, "stil": stil, "wechsel": wechsel, "diashow_min": diashow_min,
@@ -433,6 +437,9 @@ def import_pruefen(roh, belegte_ids=(), bild_da=lambda n: True, quellen=(), pdf_
             x["bedingung"] = _pruefe_bedingung(x.get("bedingung") if isinstance(x.get("bedingung"), dict) else None)
         except (Meldung, ValueError, TypeError):
             hinweise.append(Meldung("l_imp_bedingung", b=name)); x["bedingung"] = None
+        if "animationen" in x:                                 # seit 0.90: ungültige Animationen weglassen
+            x["animationen"], h = ANI.import_liste(x.get("animationen"), name)
+            hinweise += h
         for k in ("ab", "bis"):
             try:
                 x[k] = _zeitpunkt(x.get(k))
@@ -519,6 +526,7 @@ def format_beschreibung():
          '| `bedingung` | show only when …: `{"entity": "binary_sensor.door", "op": "an"}` or `{"quelle": "id", "pfad": "a.b", "op": ">", "wert": "5"}`; '
          f"op: {', '.join(f'`{x}`' for x in OPERATOREN)} | null |",
          '| `ab`, `bis` | show only in this period: `"YYYY-MM-DD"` or `"YYYY-MM-DDTHH:MM"` (local time) | "" |',
+         '| `animationen` | entrance, exit and emphasis animations, see “Animations” below; missing = none | – |',
          "", "## Element types and options", ""]
     for typ, opts in TYPEN.items():
         mw, mh = MINDEST.get(typ, (1, 1))
@@ -530,6 +538,7 @@ def format_beschreibung():
             for k, (pf, std) in opts.items():
                 z.append(f"| `{k}` | {getattr(pf, 'art', '')} | `{_wert_json(std)}` |")
         z.append("")
+    z += [ANI.format_text()]
     z += ["## Rules for good layouts", "",
           "- Leave a margin of 1 cell at the screen edges (TVs often cut off the border).",
           "- Text needs height: a clock of 3 rows is easy to read from 3 m, a text line needs at least 1 row.",

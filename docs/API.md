@@ -40,7 +40,7 @@ accounts, credentials and secrets.
 | Status | `GET /status` |
 | Channels | `GET /kanaele` · `PUT /kanaele/{tv}/layout`, `…/zeitplan`, `…/karussell`, `…/video`, `…/ton`, `…/themen` · `GET /kanaele/{tv}/vorschau` |
 | Short-term | `POST`/`DELETE /laufschrift` · `POST`/`DELETE /layout-vorrang` · `POST /durchsagen` |
-| Layouts | `GET`/`POST /layouts` · `GET`/`PUT`/`DELETE /layouts/{id}` · `GET /layouts/{id}/versionen` · `POST /layouts/{id}/wiederherstellung` · `GET /layout-format` · `GET /vorlagen` · `POST /vorlagen/{template}/layouts` |
+| Layouts | `GET`/`POST /layouts` · `GET`/`PUT`/`DELETE /layouts/{id}` · `GET /layouts/{id}/versionen` · `POST /layouts/{id}/wiederherstellung` · `GET /layout-format` · `GET /animationen` · `PUT`/`DELETE /layouts/{layout}/elemente/{element}/animationen/{kind}` (seit 0.90; DELETE ohne Effekt entfernt) · `GET /vorlagen` · `POST /vorlagen/{template}/layouts` |
 | Media | `GET /medien` · `PATCH /medien/{id}` · `POST /dateien` · `POST /bilder` · `GET /eigene-medien` · `PATCH`/`DELETE /eigene-medien/{id}` |
 | Playlists | `GET`/`POST /playlists` · `GET /playlists/{folder}` · `PATCH`/`DELETE /playlists/{id}` · `POST`/`DELETE /playlists/{…}/eintraege` · `PATCH /playlists/{playlist}/eintraege/{id}` |
 | Data sources | `GET`/`POST /datenquellen` · `POST /datenquellen/aus-curl` · `PATCH`/`DELETE /datenquellen/{id}` · `GET /datenquellen/{id}/daten` · `POST /datenquellen/{id}/abruf` |

@@ -438,6 +438,28 @@
    "typ": "application/json"
   }
  },
+ "get_layouts_animationen": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "easings",
+    "effekte",
+    "grenzen",
+    "ok",
+    "standard"
+   ],
+   "ok": true,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "get_layouts_format": {
   "mit": {
    "code": 200,

@@ -48,6 +48,9 @@ ROUTEN = [
     ("GET", "/layouts/{id}/versionen", "list_layout_versions", False),
     ("POST", "/layouts/{id}/wiederherstellung", "restore_layout_version", False),
     ("GET", "/layout-format", "get_layout_format", False),
+    ("GET", "/animationen", "list_animation_effects", True),                                   # seit 0.90
+    ("PUT", "/layouts/{layout}/elemente/{element}/animationen/{kind}", "set_element_animation", False),
+    ("DELETE", "/layouts/{layout}/elemente/{element}/animationen/{kind}", "set_element_animation", False),
     ("GET", "/vorlagen", "list_templates", True),
     ("POST", "/vorlagen/{template}/layouts", "create_layout_from_template", False),
     ("GET", "/medien", "list_files", True),

@@ -23,6 +23,7 @@ It contains or uses (machine-readable in
 | [xterm.js](https://github.com/xtermjs/xterm.js) 5.5.0 with addon-fit 0.10.0 (The xterm.js authors) – terminal for remote maintenance | `cockpit/signagecast/xterm/` (with its `LICENSE` files) | MIT License |
 | [MediaMTX](https://github.com/bluenviron/mediamtx) v1.21.3 | downloaded by `installieren.sh` (checksum verified), not included | MIT License |
 | [Piper](https://github.com/rhasspy/piper) 2023.11.14-2 (text to speech for announcements) and the voices Kerstin, Thorsten (German, datasets CC0), LJ Speech (English, [dataset](https://keithito.com/LJ-Speech-Dataset/) public domain) and Joe (English, [dataset](https://github.com/NabuCasa/voice-datasets) CC0) from [piper-voices](https://huggingface.co/rhasspy/piper-voices) | downloaded on demand when a voice is loaded (checksum verified), not included | Piper: MIT License; voices: see datasets |
+| Animation effects (since 0.90) modelled on [Animate.css](https://animate.style) 4.1.1 (Daniel Eden, Elton Mesquita) – own keyframes for the Web Animations API, no Animate.css code included | `app/animationen.py` | Animate.css: MIT License |
 | Chromium, ffmpeg, Xvfb, PulseAudio, Cockpit, fonts | Debian packages, installed by `installieren.sh` | their respective licenses |
 
 Logo (`docs/logo/`, `www/favicon.svg`, `cockpit/signagecast/logo.svg`): own design, Elastic License 2.0 like the rest. The word mark uses

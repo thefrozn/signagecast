@@ -3,6 +3,7 @@
 # ihre Namen – die Importe dafür stehen am Dateiende, damit sich die Teile im Kreis importieren dürfen.
 import base64, html, json, os, re, subprocess, threading, time, urllib.request
 from streams import DATEN
+import animationen as ANI
 import einstellungen as E
 import layouts as L
 import meldung as M
@@ -155,6 +156,12 @@ class LayoutsRouten:
         # Formatbeschreibung für Menschen und KI (Markdown)
         return self.antwort(200, L.format_beschreibung().encode(), "text/markdown; charset=utf-8")
 
+    def get_layouts_animationen(self, pfad, q):
+        # seit 0.90: Animations-Effekte mit Keyframes, Standardwerten, Messstand und Hinweisen (Designer, MCP)
+        return self.antwort(200, {"ok": True, "effekte": ANI.liste(), "standard": ANI.STANDARD,
+                                  "grenzen": {"dauer_ms": ANI.DAUER, "verzoegerung_ms": ANI.VERZOEGERUNG, "wiederholung": ANI.WIEDERHOLUNG},
+                                  "easings": ANI.EASINGS})
+
     def get_vorlagen(self, pfad, q):
         return self.antwort(200, {"vorlagen": L.vorlagen(einst()["sprache"] or "de")})
 
@@ -222,6 +229,7 @@ ROUTEN = [
     ('GET', 'exakt', ['/api/layouts/versionen'], 13, 'get_layouts_versionen'),
     ('GET', 'exakt', ['/api/layouts/version'], 14, 'get_layouts_version'),
     ('GET', 'exakt', ['/api/layouts/format'], 15, 'get_layouts_format'),
+    ('GET', 'exakt', ['/api/layouts/animationen'], 15, 'get_layouts_animationen'),
     ('GET', 'exakt', ['/api/vorlagen'], 25, 'get_vorlagen'),
     ('GET', 'exakt', ['/api/vorschau/daten'], 26, 'get_vorschau_daten'),
     ('GET', 'exakt', ['/api/vorschau/bild'], 36, 'get_vorschau_bild'),

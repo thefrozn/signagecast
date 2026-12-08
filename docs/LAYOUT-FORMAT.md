@@ -50,6 +50,7 @@ The wrapper (`art`, `version`, `layout`) is optional – a bare layout object wo
 | `optionen` | options of the type, see below | defaults |
 | `bedingung` | show only when …: `{"entity": "binary_sensor.door", "op": "an"}` or `{"quelle": "id", "pfad": "a.b", "op": ">", "wert": "5"}`; op: `=`, `!=`, `>`, `<`, `an`, `aus` | null |
 | `ab`, `bis` | show only in this period: `"YYYY-MM-DD"` or `"YYYY-MM-DDTHH:MM"` (local time) | "" |
+| `animationen` | entrance, exit and emphasis animations, see “Animations” below; missing = none | – |
 
 ## Element types and options
 
@@ -388,6 +389,33 @@ Minimum size 4 × 2 cells.
 | `spalte_text` | text (max 120 characters) | `"{text}"` |
 | `spalte_info` | text (max 120 characters) | `"{info}"` |
 | `spalte_wert` | text (max 120 characters) | `"{wert}"` |
+
+## Animations (since 0.90)
+
+Every element may have `animationen`: a list with at most one entry per kind – `erscheinen` (entrance: plays when the element appears – layout start, condition or period becomes true), `verschwinden` (exit: plays before the element is hidden) and `betonung` (emphasis: plays after the entrance). Usually set only the effect id; its keyframes are filled in:
+
+```json
+"animationen": [{"typ": "erscheinen", "effekt": "einblenden", "dauer_ms": 800, "verzoegerung_ms": 0},
+                {"typ": "betonung", "effekt": "pulsieren", "wiederholung": 0}]
+```
+
+| Field | Meaning | Default |
+|---|---|---|
+| `typ` | `erscheinen`, `verschwinden` or `betonung` | – |
+| `effekt` | effect id (see below; must match the kind) or `eigen` with own `keyframes` | – |
+| `dauer_ms` | duration 100–20000 ms | effect default |
+| `verzoegerung_ms` | delay 0–60000 ms | 0 |
+| `easing` | `linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`, `cubic-bezier(a, b, c, d)` or `steps(n)` | effect default |
+| `wiederholung` | 1 = once, 2–100 = so many times, 0 = endless (only `betonung`) | 1 |
+| `keyframes` | Web Animations keyframes, filled from the effect; own ones only with `transform`, `opacity`, `transformOrigin`, `filter`, `clipPath`, `offset`, `easing` | from the effect |
+
+Effects marked *demanding* use filter, clip-path or 3D and need more power on small players.
+
+**erscheinen:** `einblenden`, `einblenden_oben`, `einblenden_oben_weit`, `einblenden_unten`, `einblenden_unten_weit`, `einblenden_links`, `einblenden_links_weit`, `einblenden_rechts`, `einblenden_rechts_weit`, `einblenden_oben_links`, `einblenden_oben_rechts`, `einblenden_unten_links`, `einblenden_unten_rechts`, `hineinschweben`, `hereinfliegen_oben`, `hereinfliegen_unten`, `hereinfliegen_links`, `hereinfliegen_rechts`, `hereinschieben_oben`, `hereinschieben_unten`, `hereinschieben_links`, `hereinschieben_rechts`, `zoomen`, `zoomen_oben`, `zoomen_unten`, `zoomen_links`, `zoomen_rechts`, `springen`, `springen_oben`, `springen_unten`, `springen_links`, `springen_rechts`, `anfliegen_oben`, `anfliegen_unten`, `anfliegen_links`, `anfliegen_rechts`, `hineindrehen`, `hineindrehen_links_ab`, `hineindrehen_rechts_ab`, `hineindrehen_links_auf`, `hineindrehen_rechts_auf`, `lichtgeschwindigkeit_rechts`, `lichtgeschwindigkeit_links`, `hereinkippen_waagrecht` *(demanding)*, `hereinkippen_senkrecht` *(demanding)*, `hereinrollen`, `springteufel`, `wischen_oben` *(demanding)*, `wischen_unten` *(demanding)*, `wischen_links` *(demanding)*, `wischen_rechts` *(demanding)*, `teilen_waagrecht` *(demanding)*, `teilen_senkrecht` *(demanding)*, `kreis` *(demanding)*, `unscharf_einblenden` *(demanding)*
+
+**verschwinden:** `ausblenden`, `ausblenden_oben`, `ausblenden_oben_weit`, `ausblenden_unten`, `ausblenden_unten_weit`, `ausblenden_links`, `ausblenden_links_weit`, `ausblenden_rechts`, `ausblenden_rechts_weit`, `ausblenden_oben_links`, `ausblenden_oben_rechts`, `ausblenden_unten_links`, `ausblenden_unten_rechts`, `hinausschweben`, `hinausfliegen_oben`, `hinausfliegen_unten`, `hinausfliegen_links`, `hinausfliegen_rechts`, `hinausschieben_oben`, `hinausschieben_unten`, `hinausschieben_links`, `hinausschieben_rechts`, `wegzoomen`, `wegzoomen_oben`, `wegzoomen_unten`, `wegzoomen_links`, `wegzoomen_rechts`, `wegspringen`, `wegspringen_oben`, `wegspringen_unten`, `wegspringen_links`, `wegspringen_rechts`, `abfliegen_oben`, `abfliegen_unten`, `abfliegen_links`, `abfliegen_rechts`, `hinausdrehen`, `hinausdrehen_links_ab`, `hinausdrehen_rechts_ab`, `hinausdrehen_links_auf`, `hinausdrehen_rechts_auf`, `lichtgeschwindigkeit_raus_rechts`, `lichtgeschwindigkeit_raus_links`, `wegkippen_waagrecht` *(demanding)*, `wegkippen_senkrecht` *(demanding)*, `hinausrollen`, `abstuerzen`, `wegwischen_oben` *(demanding)*, `wegwischen_unten` *(demanding)*, `wegwischen_links` *(demanding)*, `wegwischen_rechts` *(demanding)*, `teilen_waagrecht_zu` *(demanding)*, `teilen_senkrecht_zu` *(demanding)*, `kreis_zu` *(demanding)*, `unscharf_ausblenden` *(demanding)*
+
+**betonung:** `pulsieren`, `herzschlag`, `blinken`, `huepfen`, `gummiband`, `schuetteln`, `schuetteln_senkrecht`, `kopfschuetteln`, `schaukeln`, `tada`, `wackeln`, `wabbeln`, `ueberschlag` *(demanding)*, `drehen`, `vergroessern`, `transparenz`
 
 ## Rules for good layouts
 
