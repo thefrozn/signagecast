@@ -17,6 +17,7 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Bulk action | Sammelaktion | Writes one setting (layout, schedule, video source/playlist, sound) to every channel of a group, after a preview “affects N channels”; afterwards each channel keeps its own value. Schreibt eine Einstellung in jeden Kanal der Gruppe. | Vererbung, Vorlage |
 | Device | Gerät | The hardware at the TV that plays a channel: Raspberry Pi, PC or browser device. Die Hardware am Fernseher. | Player (as a noun in the UI / als Hauptwort in der Oberfläche) |
 | Pairing code | Kopplungscode | 6-digit code a new device shows; compare it and click Accept under Devices (since 0.70). Code, den ein neues Gerät zeigt – vergleichen und unter Geräte annehmen. | PIN, Passwort |
+| Animation | Animation | Movement of an element (since 0.90): entrance, exit, emphasis. Bewegung eines Bausteins: Erscheinen, Verschwinden, Betonung. | Effekt alone for the whole / allein für das Ganze, Übergang |
 | TV | Fernseher | The real screen (switched on/off via Home Assistant or CEC). Der echte Bildschirm. | – |
 | Layout | Layout | Arrangement of elements on the screen. Anordnung der Bausteine. | Seite, Ansicht |
 | Template | Vorlage | A ready layout to start from. Fertiges Layout als Ausgangspunkt. | Muster |

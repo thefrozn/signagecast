@@ -290,8 +290,16 @@ layout – background, picture area, colour scheme, cards, accent colour and fon
 the layout; *Element* is greyed out until you select one.
 An element's settings are split into **Content** (what it shows: text, source, entity, options), **Look** (card,
 position of the text, font, text colour, weight, position and size, plus colour, opacity and picture fit where an
-element has them) and **When** (period and condition – a ● on the tab shows that one is set). The tab you chose stays
-open when you select the next element and after reloading. **ⓘ** next to a field opens a short explanation below it.
+element has them), **When** (period and condition – a ● on the tab shows that one is set) and, since 0.90,
+**Animation** (see below). The tab you chose stays open when you select the next element and after reloading. **ⓘ** next to a field opens a short explanation below it.
+**Animation** (since 0.90), like in PowerPoint: choose *Entrance*, *Exit* or *Emphasis*, then a tile – the 8 common
+effects come first, above them *Recently used*; hovering a tile plays the effect on a small sample. *Show all* lists
+every effect by kind with a search field. Each animation has a duration and a delay; *Advanced* sets the easing and
+the repeat (off, a count, or endless – endless only for emphasis). *Play* shows the animation on the canvas, the live
+preview plays it too. Entrance plays when the element appears (start of the layout, condition or period), emphasis
+right after it, exit before the element is hidden by its condition, period or missing data – a layout change switches
+at once. Effects marked *demanding* use blur, clipping or 3D; a short note such as “May stutter on Pi 3” or “Higher
+server load in stream mode” appears only where a measurement showed it. Direct mode and stream look the same.
 **Zoom** in the toolbar: *Fit* (as before), 50, 75, 100 (real size of a 1080p TV), 150 or 200 %; Ctrl+mouse wheel
 over the canvas zooms around the mouse pointer. When zoomed, the canvas scrolls; dragging, the frame, guides and
 arrow keys work as usual.
