@@ -301,6 +301,49 @@ function wert(entity, feld) {
   return feld ? w[feld] : w.state;
 }
 
+// ---------- Animationen (seit 0.90): Web Animations API, gleich im Direktmodus und im Stream ----------
+// Erscheinen: wenn der Baustein sichtbar wird (Layoutstart, Bedingung, Zeitraum, Daten da). Betonung: danach (ohne
+// Erscheinen gleich beim Sichtbarwerden), Wiederholungen ohne Pause. Verschwinden: bevor der Baustein ausgeblendet wird –
+// nicht beim Layoutwechsel (der baut sofort neu). Im Vorschaubild (?vorschau=1, MCP preview) keine Bewegung: Endzustand.
+const ANIMATION = !VORSCHAU && typeof Element !== "undefined" && typeof Element.prototype.animate === "function";
+function animStarten(b, typ, fill) {
+  const a = ANIMATION && (b.e.animationen || []).find((x) => x.typ === typ);
+  if (!a) return null;
+  try {
+    return b.d.animate(a.keyframes, { duration: a.dauer_ms, delay: a.verzoegerung_ms, easing: a.easing || "ease", fill: fill || "none",
+                                      iterations: a.wiederholung === 0 ? Infinity : Math.max(1, a.wiederholung || 1) });
+  } catch (_) { return null; }                 // alter Browser oder ungültige Keyframes: ohne Animation zeigen
+}
+function animStoppen(b) {
+  if (b.lauf) { const l = b.lauf; b.lauf = null; b.phase = null; l.cancel(); }
+}
+function animFolge(b, l, phase, danach) {
+  b.lauf = l; b.phase = phase;
+  l.onfinish = () => { if (b.lauf !== l) return; b.lauf = null; b.phase = null; danach(); };
+}
+function betonen(b) {
+  const l = animStarten(b, "betonung");
+  if (l) animFolge(b, l, "betonung", () => {});
+}
+function zeigen(b, an) {
+  if (an) {
+    if (b.zeigt === true) return;
+    animStoppen(b);                            // auch ein laufendes Verschwinden: dann wieder erscheinen
+    b.zeigt = true;
+    b.d.classList.remove("versteckt");
+    const l = animStarten(b, "erscheinen", "backwards");     // während der Verzögerung im Anfangszustand
+    if (l) animFolge(b, l, "erscheinen", () => betonen(b)); else betonen(b);
+  } else {
+    if (b.zeigt === false) return;
+    const warDa = b.zeigt === true;
+    animStoppen(b);
+    b.zeigt = false;
+    const l = warDa ? animStarten(b, "verschwinden", "forwards") : null;
+    if (!l) { b.d.classList.add("versteckt"); return; }
+    animFolge(b, l, "verschwinden", () => { b.d.classList.add("versteckt"); l.cancel(); });
+  }
+}
+
 // ---------- Werte eintragen ----------
 function fuellen() {
   const w = daten.wetter || {};
@@ -574,7 +617,7 @@ function fuellen() {
         break;
       }
     }
-    d.classList.toggle("versteckt", !sichtbar);
+    zeigen(b, sichtbar);                         // seit 0.90 mit Animation (Erscheinen/Verschwinden)
     if (e.typ === "video" && player) player.aus = !sichtbar;
     if (sichtbar && (e.typ === "text" || e.typ === "apiliste") && e.optionen.laufband) laufband(d);
     else if (sichtbar && e.typ === "text" && d.classList.contains("mehrzeilig")) einpassenMehrzeilig(d);
@@ -852,7 +895,8 @@ function uhr() {
   const zone = ZEIT.zone ? { timeZone: ZEIT.zone } : {};
   const hg = daten && daten.layout && !daten.layout.schwarz && daten.layout.hintergrund;
   if (hg && hg.art === "galerie" && !hgGalerieSetzen(hg) && $("hg").dataset.galerie) hintergrund(daten.layout);   // Ordner leer geworden
-  for (const { e, d } of bausteine) {
+  for (const b of bausteine) {
+    const { e, d } = b;
     if (e.typ === "uhr") {
       d.textContent = jetzt.toLocaleTimeString(T.locale, { hour: "2-digit", minute: "2-digit", ...(e.optionen.sekunden ? { second: "2-digit" } : {}), ...zone });
       if (!d.dataset.gepasst) { einpassen(d, FAKTOR.uhr); d.dataset.gepasst = 1; }
@@ -868,7 +912,7 @@ function uhr() {
       galerieFolie(bausteine.find((x) => x.e === e));
     } else if (e.typ === "meldung" && !d.classList.contains("versteckt")) {
       const m = meldungen[e.optionen.entity];
-      if (m && Date.now() - m.seit > e.optionen.dauer * 1000) d.classList.add("versteckt");
+      if (m && Date.now() - m.seit > e.optionen.dauer * 1000) zeigen(b, false);
     }
   }
 }
@@ -1052,7 +1096,7 @@ function bewertungenHolen(b) {
       b.bw = Object.assign(x && typeof x === "object" ? x : { da: false }, { quelle: q });
       b.bwZeit = Date.now(); b.bwLaedt = false; b.bwMarke = "";
       const sichtbar = b.e.sichtbar && bedingungErfuellt(b.e.bedingung) && imZeitraum(b.e) && bewertungDa(b);
-      b.d.classList.toggle("versteckt", !sichtbar);
+      zeigen(b, sichtbar);
       bewertungZeigen(b);
       if (!bewertungDa(b)) setTimeout(() => bewertungenHolen(b), 10500);
     });

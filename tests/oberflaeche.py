@@ -9,7 +9,7 @@ DATEIEN = [s for s in re.findall(r'<script src="([^"]+)"', _index) if not s.star
 TV_TEILE = DATEIEN[DATEIEN.index("texte-de.js"):DATEIEN.index("tv.js") + 1]
 
 
-LAYOUT_TEILE = ["layout-daten.js", "layout.js"]     # seit 0.72.2: Texte und Tabellen des Layout-Editors getrennt
+LAYOUT_TEILE = ["layout-daten.js", "layout.js", "animation.js"]     # seit 0.72.2: Texte und Tabellen getrennt; seit 0.90 Animation
 
 
 def lesen(name):

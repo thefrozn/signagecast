@@ -92,7 +92,7 @@ window.SC_VORSCHAU = {
   adr: (p) => (EIGEN ? "/tvseite" + p : "/cockpit/channel/" + cockpit.transport.csrf_token + "?" + window.btoa(JSON.stringify(
     { payload: "http-stream2", address: "127.0.0.1", port: 8080, method: "GET", path: p, headers: {}, binary: "raw", external: {} }))),
 };
-let EIG_REITER = "inhalt";  // seit 0.59: Reiter der Baustein-Eigenschaften (Inhalt, Aussehen, Wann)
+let EIG_REITER = "inhalt";  // seit 0.59: Reiter der Baustein-Eigenschaften (Inhalt, Aussehen, Wann; seit 0.90 Animation)
 try { EIG_REITER = localStorage.getItem("signagecast-eig-reiter") || "inhalt"; } catch (_) { /* egal */ }
 let ZOOM = 0;               // seit 0.59: 0 = einpassen, sonst Maßstab zur echten Größe (1 = 1920 px breit)
 const ZOOM_STUFEN = [0.5, 0.75, 1, 1.5, 2];
@@ -985,7 +985,7 @@ async function layoutSeite(inhalt) {
     })() : "";
     ziel.innerHTML = `<div data-warn></div><h2>${esc(L.typ[e.typ] || e.typ)}</h2>${L.optHilfe[e.typ] ? `<p class="leise">${esc(L.optHilfe[e.typ])}</p>` : ""}${vomKanal}
       <div class="reiter" role="tablist">${Object.keys(B.reiter).map((r) => `<button type="button" role="tab" class="reiter-knopf ${r === EIG_REITER ? "an" : ""}" data-reiter="${r}"
-        aria-selected="${r === EIG_REITER}">${esc(B.reiter[r])}${r === "wann" && wannAn ? ` <span class="punkt" title="${esc(B.wannAktiv)}">●</span>` : ""}</button>`).join("")}</div>
+        aria-selected="${r === EIG_REITER}">${esc(B.reiter[r])}${r === "wann" && wannAn ? ` <span class="punkt" title="${esc(B.wannAktiv)}">●</span>` : ""}${r === "animation" && (e.animationen || []).length ? ` <span class="punkt" title="${esc(B.animAktiv)}">●</span>` : ""}</button>`).join("")}</div>
       ${feldReiter("inhalt", `${Object.keys(o).filter((k) => !AUSSEHEN_OPT.includes(k)).map(feld).join("")}
         <div class="zeile"><label>${esc(L.sichtbar)}${hi("sichtbar")}</label>${schalter("sichtbar", e.sichtbar)}</div>`)}
       ${feldReiter("aussehen", `${Object.keys(o).filter((k) => AUSSEHEN_OPT.includes(k)).map(feld).join("")}
@@ -1011,6 +1011,7 @@ async function layoutSeite(inhalt) {
           <button class="knopf" type="button" name="bPfadWahl">${esc(L.waehlen)}</button></div><div class="bPfadBaum"></div>
         <div class="zeile"><select name="b_op">${Object.keys(L.op).map((k) => `<option value="${esc(k)}" ${k === (b.op || "=") ? "selected" : ""}>${esc(L.op[k])}</option>`).join("")}</select>
           <input type="text" name="b_wert" value="${esc(b.wert || "")}" class="b140"></div>`)}
+      ${feldReiter("animation", `<div data-animation></div>`)}
       <div class="zeile eig-fuss"><button class="knopf" name="vorne">${esc(L.vorne)}</button><button class="knopf" name="hinten">${esc(L.hinten)}</button>
         <button class="knopf" name="dup" title="Strg+D"><i class="mdi mdi-content-duplicate"></i> ${esc(B.duplizieren)}</button>
         <button class="knopf gefahr" name="weg">${esc(L.entfernen)}</button></div>`;
@@ -1139,6 +1140,13 @@ async function layoutSeite(inhalt) {
     ziel.querySelector("[name=hinten]").onclick = () => { merken(); els.splice(i, 1); els.unshift(e); zeichnen(); };
     ziel.querySelector("[name=weg]").onclick = () => { merken(); els.splice(i, 1); GEWAEHLT = null; zeichnen(); };
     ziel.querySelector("[name=dup]").onclick = duplizieren;
+    // seit 0.90: Animationen (animation.js) – eigene Felder, eigene Änderung (rückgängig wie alles andere)
+    animationReiter(ziel.querySelector("[data-animation]"), e, {
+      aendern: (fn) => { merken(); fn(); $("#lSpeichern").textContent = L.speichern + " *"; if (handy()) listeZeichnen(); else leinwandZeichnen();
+        const r = ziel.querySelector('[data-reiter="animation"]');
+        if (r) r.innerHTML = esc(B.reiter.animation) + ((e.animationen || []).length ? ` <span class="punkt" title="${esc(B.animAktiv)}">●</span>` : ""); },
+      leinwand: () => $("#leinwand") && $("#leinwand").querySelector(`[data-id="${e.id}"]`),
+    });
     if (WARN[e.id]) ziel.querySelector("[data-warn]").innerHTML = WARN[e.id].map((t) => `<p class="warn">⚠ ${esc(t)}</p>`).join("");
   };
 
