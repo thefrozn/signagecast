@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.90.0 (2026-12-09)
+
+- **Animations in the layout designer**, like in PowerPoint: every element can have an **entrance**, an **exit** and an
+  **emphasis**, each with duration and delay. Played with the browser's Web Animations API – no library, identical in
+  direct mode and stream mode.
+  - New tab **Animation** in the element settings: the 8 common effects per kind as tiles that play the effect when
+    you hover them, *Recently used* above them, **Show all** with all 126 effects grouped by kind and a search field.
+    *Advanced*: easing and repeat (off, a count, endless – endless only for emphasis). **Play** shows it on the canvas;
+    the live preview plays it too. Effect names in German and English.
+  - When it plays: entrance when the element appears (layout start, condition or period applies, data arrives),
+    emphasis right after it, exit before the element is hidden by its condition, period or missing data. A layout
+    change still switches at once. Preview pictures (MCP `preview`, readability notes) show the end state.
+  - 126 effects: own keyframes modelled on Animate.css (MIT, noted in NOTICE.md) and PowerPoint (wipe, split, circle,
+    fly in, float). Mostly only `transform` and `opacity`; effects with blur, clipping or 3D are marked *demanding*.
+  - Data model: each animation is stored on the element as keyframes plus parameters (`animationen`: kind, effect id,
+    keyframes, duration, delay, easing, repeat); an effect is only a template that fills the keyframes – ready for a
+    timeline later. Layouts without animations stay unchanged byte for byte.
+  - API and MCP: `GET /api/v1/animationen`, `PUT`/`DELETE /api/v1/layouts/{layout}/elemente/{element}/animationen/{kind}`,
+    MCP `list_animation_effects` and `set_element_animation`, animations in `save_layout` and the
+    [layout format](docs/LAYOUT-FORMAT.md) – all checked (only harmless keyframe values, ranges, kind matches effect).
+  - **Performance notes measured per effect** (stream mode, test environment, effect looping as worst case, without and
+    with live video): all effects smooth (page 60 fps, no lost frames); every running animation costs the render chain
+    extra CPU (+8 to +98 percentage points of a core, median +47). A note “Higher server load in stream mode” appears on
+    *Circle* and *Circle (close)*, which stand out (~+97); *endless* repeat shows a note of its own. Raspberry Pi 3 and
+    Pi 4: not measured yet (no device) – no note until then.
+  - *Deutsch:* Animationen im Layout-Designer wie in PowerPoint – Erscheinen, Verschwinden, Betonung mit Dauer und
+    Verzögerung, 126 Effekte (8 gängige als Kacheln mit Vorschau, „Alle anzeigen“ mit Suche), gleich im Direkt- und
+    Stream-Modus; über API und MCP setzbar; Leistungshinweise aus Messungen.
+- Tested: TESTED_PLATZHALTER
+
 ## v0.89.1 (2026-12-06)
 
 - **New license: Elastic License 2.0 (ELv2)** instead of MIT. You may still use, change and pass on SignageCast free of

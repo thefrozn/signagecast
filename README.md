@@ -20,9 +20,9 @@
   <a href="README.de.md"><b>Deutsch</b></a>
 </p>
 
-<p align="center"><img src="docs/img/hauptbild/v0.89-en.jpg" alt="A screen above a restaurant counter shows approved Google reviews with stars, the time and today's offers" width="800"></p>
+<p align="center"><img src="docs/img/hauptbild/v0.90-en.jpg" alt="A screen in a practice waiting room shows the logo, time, date, a calm video and a welcome message above blue chairs" width="800"></p>
 
-<p align="center"><sub>New in v0.89: approved Google reviews on screen – live only, can stay free. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
+<p align="center"><sub>New in v0.90: animations like in PowerPoint – elements enter, exit and get emphasis with 126 effects. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
 
 ## Try it
 
