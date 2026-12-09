@@ -20,6 +20,7 @@ const ANIM_TEXTE = {
     aufwendig: "aufwendig", aufwendigTitel: "Nutzt Unschärfe, Ausschnitt oder 3D – braucht mehr Rechenleistung als einfache Bewegung",
     hinweis: { pi3_ruckelt: "Kann auf Pi 3 ruckeln", pi4_ruckelt: "Kann auf Pi 4 ruckeln", stream_last: "Im Stream-Modus erhöhte Serverlast" },
     laden: "Effekte werden geladen …", fehler: "Effekte nicht ladbar",
+    endlosLast: "Im Stream-Modus dauerhaft erhöhte Serverlast (etwa ein halber Kern je Kanal).",
   },
   en: {
     arten: { erscheinen: "Entrance", verschwinden: "Exit", betonung: "Emphasis" },
@@ -36,6 +37,7 @@ const ANIM_TEXTE = {
     aufwendig: "demanding", aufwendigTitel: "Uses blur, clipping or 3D – needs more computing power than simple movement",
     hinweis: { pi3_ruckelt: "May stutter on Pi 3", pi4_ruckelt: "May stutter on Pi 4", stream_last: "Higher server load in stream mode" },
     laden: "Loading effects …", fehler: "Effects could not be loaded",
+    endlosLast: "In stream mode permanently higher server load (about half a core per channel).",
   },
 };
 const ANIM_ARTEN = ["erscheinen", "verschwinden", "betonung"];
@@ -101,6 +103,7 @@ function animZeichnen(ziel, e, h, A, d) {
           `<option value="${x}" ${x === wdhArt ? "selected" : ""}>${esc(A.wdh[x])}</option>`).join("")}</select>
           <input type="number" name="animAnzahl" min="2" max="${d.grenzen.wiederholung[1]}" step="1" value="${a.wiederholung > 1 ? a.wiederholung : 2}" class="b70" ${wdhArt === "anzahl" ? "" : "hidden"}>
           <span class="leise" ${wdhArt === "anzahl" ? "" : "hidden"}>${esc(A.mal)}</span></div>
+        ${wdhArt === "endlos" ? `<p class="anim-hinweis" data-endlos>⚠ ${esc(A.endlosLast)}</p>` : ""}
       </details>` : `<p class="leise">${esc(A.kein)}</p>`}
     ${ANIM_ALLE ? `<input type="search" name="animSuche" class="voll" placeholder="${esc(A.suche)}" aria-label="${esc(A.suche)}" value="${esc(ANIM_SUCHE)}">
       ${ANIM_ARTEN.map((t) => { const xs = d.effekte.filter((x) => x.typ === t && passt(x));

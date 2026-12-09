@@ -84,15 +84,30 @@ class Effekte(unittest.TestCase):
             self.assertEqual(e["hinweise"], [])                                                # ohne Messung kein Hinweis
             self.assertTrue(e["standard"])
             ANI.MESSUNG["einblenden"] = {"pi3": {"fps": 18, "fps_video": 12}, "pi4": {"fps": 60, "fps_video": 50},
-                                         "stream": {"cpu_mehr": 14.0, "cpu_mehr_video": 15.0}}
+                                         "stream": {"cpu_mehr": 95.0, "cpu_mehr_video": 15.0}}
             e = next(x for x in ANI.liste() if x["id"] == "einblenden")
             self.assertEqual([h["code"] for h in e["hinweise"]], ["pi3_ruckelt", "stream_last"])
             self.assertEqual(e["gemessen"], {"pi3": True, "pi4": True, "stream": True})
-            ANI.MESSUNG["einblenden"] = {"pi3": {"fps": 30, "fps_video": 22}, "stream": {"cpu_mehr": 2.0, "cpu_mehr_video": 9.9}}
-            self.assertEqual(ANI.hinweise("einblenden"), [])                                   # Grenzen: 22 fps, 10 % CPU
+            ANI.MESSUNG["einblenden"] = {"pi3": {"fps": 30, "fps_video": 22}, "stream": {"cpu_mehr": 89.9, "cpu_mehr_video": 99.0}}
+            self.assertEqual(ANI.hinweise("einblenden"), [])                                   # Grenzen: 22 fps, 90 Punkte ohne Video
         finally:
             ANI.MESSUNG.clear()
             ANI.MESSUNG.update(alt)
+
+
+class Messung(unittest.TestCase):
+    """Seit 2026-12-09 gemessen: Stream für jeden Effekt, Pi 3/Pi 4 noch nicht; Hinweis nur bei deutlich höherer Last."""
+
+    def test_jeder_effekt_im_stream_gemessen(self):
+        for e in ANI.liste():
+            self.assertEqual(e["gemessen"], {"pi3": False, "pi4": False, "stream": True}, e["id"])
+            m = e["messung"]["stream"]
+            self.assertGreaterEqual(min(m["fps"], m["fps_video"]), ANI.GRENZE_FPS, e["id"])
+
+    def test_hinweis_nur_bei_kreis(self):
+        mit = sorted(e["id"] for e in ANI.liste() if e["hinweise"])
+        self.assertEqual(mit, ["kreis", "kreis_zu"])
+        self.assertEqual(ANI.hinweise("kreis"), [{"code": "stream_last"}])
 
 
 class Datenmodell(unittest.TestCase):
@@ -252,7 +267,8 @@ class Schnittstellen(unittest.TestCase):
         b = MCP.w_list_animation_effects({"kind": "betonung"})
         self.assertTrue(b and all(x["kind"] == "betonung" for x in b))
         self.assertEqual(sum(x["common"] for x in b), 8)
-        self.assertEqual(b[0]["measured"], {"pi3": False, "pi4": False, "stream": False})
+        self.assertEqual(b[0]["measured"], {"pi3": False, "pi4": False, "stream": True})
+        self.assertEqual(next(x for x in alle if x["id"] == "kreis")["notes"], ["stream_last"])
 
     def test_setzen_und_entfernen(self):
         r = MCP.w_set_element_animation({"layout": "test", "element": "t", "kind": "erscheinen", "effect": "einblenden",

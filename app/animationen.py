@@ -379,10 +379,14 @@ del _E
 # Messwerte je Gerät: "pi3", "pi4" (fps auf der TV-Seite im Direktmodus, Full HD, ohne und mit laufendem Video) und
 # "stream" (Serverlast: CPU je Kette in %, ohne und mit Video, gegen dieselbe Seite ohne Animation). Fehlt ein Gerät,
 # gilt der Effekt dort als „noch nicht gemessen“ – dann gibt es keinen Hinweis. Werte trägt werkzeug/animationen_messen.py ein.
+# Stream: Jede dauernd laufende Animation kostet in der Kette spürbar CPU (gemessen +8 … +98 Prozentpunkte eines Kerns,
+# Median +47) – ein Hinweis an jedem Effekt sagte nichts. Entscheidung 2026-12-09: Hinweis am Effekt nur, wo er deutlich
+# über allen anderen liegt (ohne Video, ab GRENZE_CPU_MEHR – heute Kreis und Kreis schließen, ~+97; nächster +80); für
+# dauerhafte Last zeigt der Designer bei „endlos“ einen eigenen Hinweis. Mit Video schwankt die Grundlast zu stark.
 GRENZE_FPS = 22                    # darunter ruckelt es
-GRENZE_CPU_MEHR = 10.0             # Prozentpunkte CPU je Kette mehr als ohne Animation = „erhöhte Serverlast“
+GRENZE_CPU_MEHR = 90.0             # Prozentpunkte CPU je Kette (ohne Video) mehr als ohne Animation = „erhöhte Serverlast“
 GERAETE = ("pi3", "pi4", "stream")
-MESSUNG = {}                       # {effekt: {"pi3": {"fps": 58, "fps_video": 40}, "stream": {"cpu_mehr": 2.1, "cpu_mehr_video": 3.0}}}
+from animationen_messung import MESSUNG   # noqa: E402  {effekt: {"stream": {"cpu_mehr", "cpu_mehr_video", "fps", "fps_video"}}}
 
 
 def hinweise(kennung):
@@ -393,7 +397,7 @@ def hinweise(kennung):
         if w and min(w.get("fps", 99), w.get("fps_video", 99)) < GRENZE_FPS:
             aus.append({"code": f"{g}_ruckelt"})
     w = m.get("stream")
-    if w and max(w.get("cpu_mehr", 0), w.get("cpu_mehr_video", 0)) >= GRENZE_CPU_MEHR:
+    if w and (w.get("cpu_mehr", 0) >= GRENZE_CPU_MEHR or min(w.get("fps", 99), w.get("fps_video", 99)) < GRENZE_FPS):
         aus.append({"code": "stream_last"})
     return aus
 

@@ -299,7 +299,10 @@ the repeat (off, a count, or endless – endless only for emphasis). *Play* show
 preview plays it too. Entrance plays when the element appears (start of the layout, condition or period), emphasis
 right after it, exit before the element is hidden by its condition, period or missing data – a layout change switches
 at once. Effects marked *demanding* use blur, clipping or 3D; a short note such as “May stutter on Pi 3” or “Higher
-server load in stream mode” appears only where a measurement showed it. Direct mode and stream look the same.
+server load in stream mode” appears only where a measurement showed it clearly (since 0.90: *Circle* and *Circle
+(close)*). In stream mode every running animation costs extra server time (measured: about half a core per channel
+while it runs), so *endless* shows a note of its own; a single entrance or exit costs it only for its duration.
+Direct mode and stream look the same.
 **Zoom** in the toolbar: *Fit* (as before), 50, 75, 100 (real size of a 1080p TV), 150 or 200 %; Ctrl+mouse wheel
 over the canvas zooms around the mouse pointer. When zoomed, the canvas scrolls; dragging, the frame, guides and
 arrow keys work as usual.
