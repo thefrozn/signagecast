@@ -28,7 +28,13 @@
   - *Deutsch:* Animationen im Layout-Designer wie in PowerPoint – Erscheinen, Verschwinden, Betonung mit Dauer und
     Verzögerung, 126 Effekte (8 gängige als Kacheln mit Vorschau, „Alle anzeigen“ mit Suche), gleich im Direkt- und
     Stream-Modus; über API und MCP setzbar; Leistungshinweise aus Messungen.
-- Tested: TESTED_PLATZHALTER
+- Tested: 1180 tests (26 new in `tests/test_animationen.py`: data model, effect list, checks via layout API, import and
+  MCP, measured values and notes, unchanged layouts without animations); release test (v0.89.1 → 0.90.0): LXC and
+  Docker update with restore, browser incl. animations (TV page: entrance, emphasis, exit, still preview; designer tab,
+  tiles, hover preview, all effects with search, notes, saving; MCP), Pi image in the emulator (cold start without
+  server repeated alone after a black first picture), compact image, installation ISO, PC player, README – all OK.
+  Consumption not worse: stream 98.5 % CPU / 868 MB (before 99.3 % / 872 MB), direct 74.5 % / 590 MB (73.9 % / 591 MB),
+  no lost frames, no stutter.
 
 ## v0.89.1 (2026-12-06)
 
