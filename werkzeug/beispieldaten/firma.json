@@ -38,5 +38,7 @@
       "h": 19
     }
   },
-  "_lesbarkeit": "README-Regel Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe – Datum über die ganze Kopfzeile, Wetter weg (dann auch kein 11-px-Quellenhinweis von MET), Begrüßung über die ganze rechte Spalte"
+  "_lesbarkeit": "README-Regel Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe – Datum über die ganze Kopfzeile, Wetter weg (dann auch kein 11-px-Quellenhinweis von MET), Begrüßung über die ganze rechte Spalte",
+  "animation_element": "gruss",
+  "_animation": "README-Regel Abschnitt 8 (seit 2026-12-09): ausgeloste Effekte laufen an der Begrüßung"
 }

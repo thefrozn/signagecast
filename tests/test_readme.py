@@ -1,6 +1,6 @@
 # README-Regel (docs/README-RULES.md, seit 2026-12-03): README.md und README.de.md bleiben ein kurzes Schaufenster.
 # Geprüft: Wortzahl, Überschriften, Badges, die vier Links, feste Reihenfolge, Zeile „Neu in“ mit der aktuellen Version,
-# Hauptbild (16:9, 1600 px, unter 400 KB, Alternativtext), Galerie, keine weiteren Tabellen, alle Links/Bilder/Anker da;
+# Hauptbild (16:9, 1600 px, animiertes WebP ≤ 3 MB plus Standbild-JPG unter 400 KB, Alternativtext), Galerie, keine weiteren Tabellen, alle Links/Bilder/Anker da;
 # dazu die Doku-Startseite docs/README.md mit genau vier Gruppen. Nur Standardbibliothek.
 import json, os, re, struct, unittest, urllib.parse
 
@@ -152,15 +152,21 @@ class ReadmeRegel(unittest.TestCase):
 
     @unittest.skipUnless(MIT_BILDERN, "Release-Paket ohne Doku-Bilder")
     def test_hauptbild(self):
-        """8.: Hauptbild 16:9, 1600 px breit, JPG/WebP unter 400 KB, Alternativtext; höchstens die letzten vier im Repo."""
+        """8.: Hauptbild 16:9, 1600 px breit, Alternativtext; höchstens die letzten vier im Repo. Seit 2026-12-09 animiert:
+        <picture> mit animiertem WebP (höchstens 3 MB) und Standbild-JPG (unter 400 KB) für „weniger Bewegung“."""
         for name in SPRACHEN:
-            pfad, alt = re.search(r'<img src="(docs/img/hauptbild/[^"]+)" alt="([^"]*)"', lesen(name)).groups()
-            self.assertTrue(re.fullmatch(r"docs/img/hauptbild/" + re.escape(KURZ) + r"-(en|de)\.(jpg|webp)", pfad), pfad)
-            datei = os.path.join(BASIS, pfad)
-            w, h = bildgroesse(datei)
-            self.assertEqual(w, 1600, pfad)
-            self.assertAlmostEqual(w / h, 16 / 9, delta=0.01, msg=pfad)
-            self.assertLess(os.path.getsize(datei), 400 * 1024, pfad)
+            m = re.search(r'<picture><source media="\(prefers-reduced-motion: reduce\)" srcset="(docs/img/hauptbild/[^"]+)">'
+                          r'<img src="(docs/img/hauptbild/[^"]+)" alt="([^"]*)"[^>]*></picture>', lesen(name))
+            self.assertTrue(m, f"{name}: Hauptbild ohne <picture> mit Standbild für „weniger Bewegung“")
+            still, pfad, alt = m.groups()
+            sprache = "en" if name == "README.md" else "de"
+            self.assertEqual(pfad, f"docs/img/hauptbild/{KURZ}-{sprache}.webp")
+            self.assertEqual(still, f"docs/img/hauptbild/{KURZ}-{sprache}.jpg")
+            for datei, grenze in ((pfad, 3072), (still, 400)):
+                w, h = bildgroesse(os.path.join(BASIS, datei))
+                self.assertEqual(w, 1600, datei)
+                self.assertAlmostEqual(w / h, 16 / 9, delta=0.01, msg=datei)
+                self.assertLess(os.path.getsize(os.path.join(BASIS, datei)), grenze * 1024, datei)
             self.assertGreater(len(alt.split()), 4, f"{name}: Alternativtext fehlt")
         # Nachtrag 2026-12-04: Messwerte der Montage (werkzeug/hauptbild.py) liegen neben dem Bild
         werte = json.load(open(os.path.join(BASIS, "docs", "img", "hauptbild", f"{KURZ}-pruefung.json"), encoding="utf-8"))
@@ -172,6 +178,13 @@ class ReadmeRegel(unittest.TestCase):
             self.assertGreaterEqual(w["groesste_schrift_prozent"], 2.0, f"{sprache}: größte Schrift unter 2 %")
             self.assertLessEqual(w["verzerrung_prozent"], 2.0, f"{sprache}: TV-Seite verzerrt")
             self.assertFalse(w["fehler"], f"{sprache}: {w['fehler']}")
+            # Nachtrag 2026-12-09: ausgeloste Effekte, nahtlose Schleife 6–8 s, Bewegung nur im Fernseher
+            self.assertEqual(sorted(w["animation"]), ["betonung", "erscheinen", "verschwinden"], f"{sprache}: Effekte fehlen")
+            a = w["animiert"]
+            self.assertTrue(5900 <= a["dauer_ms"] <= 8100 and a["schleife"], f"{sprache}: Schleife {a['dauer_ms']} ms")
+            self.assertGreater(a["bewegung"], 0.004, f"{sprache}: keine sichtbare Animation")
+            self.assertLessEqual(a["bewegung_aussen"], 0.0005, f"{sprache}: Bewegung außerhalb des Fernsehers")
+            self.assertLessEqual(a["naht"], 0.0005, f"{sprache}: Schleife nicht nahtlos")
         versionen = {re.sub(r"-(en|de)\.\w+$", "", n) for n in os.listdir(os.path.join(BASIS, "docs", "img", "hauptbild"))
                      if n.endswith((".jpg", ".webp"))}
         self.assertLessEqual(len(versionen), 4, "nur die letzten vier Hauptbilder bleiben im Repo")

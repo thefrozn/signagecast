@@ -20,7 +20,7 @@
   <a href="README.md"><b>English</b></a>
 </p>
 
-<p align="center"><img src="docs/img/hauptbild/v0.90-de.jpg" alt="Ein Bildschirm im Wartezimmer einer Praxis zeigt Logo, Uhrzeit, Datum, ein ruhiges Video und einen Willkommensgruß über blauen Stühlen" width="800"></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.90-de.jpg"><img src="docs/img/hauptbild/v0.90-de.webp" alt="Ein Bildschirm in der beleuchteten Nische hinter einer goldenen Empfangstheke zeigt die Firmen-Vorlage mit Logo, Uhrzeit, Winterbild und einer animierten Begrüßung" width="800"></picture></p>
 
 <p align="center"><sub>Neu in v0.90: Animationen wie in PowerPoint – Bausteine erscheinen, verschwinden und betonen mit 126 Effekten. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
 

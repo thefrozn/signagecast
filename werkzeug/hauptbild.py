@@ -1,22 +1,31 @@
 # SignageCast – Hauptbild für das README (docs/README-RULES.md, Abschnitt 8). Gehört NICHT zum Produkt.
+# Seit 2026-12-09 animiert: Auf dem Bildschirm laufen ausgeloste Effekte (Erscheinen, Betonung, Verschwinden) als
+# nahtlose Schleife; das README zeigt ein animiertes WebP, ein Standbild-JPG dient als Social Preview und als Ersatz
+# bei „weniger Bewegung“.
 #
+#   auslosen   – auf dem Arbeitsrechner: je Art einen Effekt auslosen (fest je Version, ohne die Effekte der letzten
+#                drei Hauptbilder) -> „erscheinen,betonung,verschwinden“
+#       python3 hauptbild.py auslosen <version> <docs/img/hauptbild>
 #   aufnehmen  – auf einer Testinstanz mit dem neuen Release (root, nur Standardbibliothek, Chromium):
 #                Beispieldaten (werkzeug/beispieldaten/<vorlage>.json) einspielen, die echte TV-Seite in 1920×1080
 #                aufnehmen, dazu die größte Schrift der Seite (für die Lesbarkeit) – danach die Einstellungen wieder
-#                herstellen. Kein Live-Video, keine Fehlermeldung, kein leerer Baustein: sonst Abbruch.
-#       python3 hauptbild.py aufnehmen <beispieldaten.json> <de|en> <ausgabe.png>
+#                herstellen. Kein Live-Video, keine Fehlermeldung, kein leerer Baustein: sonst Abbruch. Mit Effekten:
+#                Baustein „animation_element“ der Beispieldaten bekommt sie im Layout, die Schleife wird Bild für Bild
+#                aufgenommen (alle Animationen angehalten, Zeitpunkt je Bild gesetzt) nach <ausgabe>-bilder/.
+#       python3 hauptbild.py aufnehmen <beispieldaten.json> <de|en> <ausgabe.png> [<effekte>]
 #   montieren  – auf dem Arbeitsrechner, mit Pillow (nur hier erlaubt): Screenshot perspektivisch in das Raumfoto
 #                (docs/img/raeume/<raum>.json mit den vier Ecken des Bildschirms), drei Ausschnitte als Varianten,
-#                jede geprüft, die beste wird das Hauptbild (1600 px, JPG unter 400 KB).
+#                jede geprüft, die beste wird das Hauptbild (1600 px, JPG unter 400 KB). Gibt es Einzelbilder, wird
+#                die beste Variante zusätzlich als animiertes WebP (höchstens 3 MB) montiert und geprüft.
 #       python3 hauptbild.py montieren <screenshot.png> <raum.json> <version> <de|en> <ausgabeordner>
 #   editor     – wie aufnehmen, aber der Layout-Editor mit dem Layout der Beispieldaten (Galerie, 1600×900)
 #       python3 hauptbild.py editor <beispieldaten.json> <de|en> <ausgabe.png>
-#   uebernehmen – beste Variante je Sprache ins README-Bildverzeichnis, Messwerte als <version>-pruefung.json
+#   uebernehmen – beste Variante je Sprache ins README-Bildverzeichnis (JPG und WebP), Messwerte als <version>-pruefung.json
 #       python3 hauptbild.py uebernehmen <ausgabeordner> <version> <docs/img/hauptbild>
 #   raum       – taugt ein Raumfoto? (Bildschirm im Original breit genug für 40 % bei höchstens 1,25-facher Vergrößerung)
 #       python3 hauptbild.py raum <raum.json>
-#   pruefen    – nur die Qualitätsprüfung für ein fertiges Bild (Werte als JSON).
-#       python3 hauptbild.py pruefen <bild.jpg>
+#   pruefen    – nur die Qualitätsprüfung für ein fertiges Bild (Werte als JSON); bei einem WebP auch die Animation.
+#       python3 hauptbild.py pruefen <bild.jpg|bild.webp>
 import base64, json, os, socket, struct, subprocess, sys, tempfile, time, urllib.request
 
 # Grenzen der Qualitätsprüfung (Abschnitt 8)
@@ -29,6 +38,70 @@ MIN_ANTEIL = 0.40            # Bildschirm des Fernsehers ≥ 40 % der Bildbreite
 MAX_VERGROESSERUNG = 1.25    # Raumfoto beim Zuschneiden höchstens 1,25-fach vergrößern
 MAX_VERZERRUNG = 0.02        # Abweichung der Ecken ≤ 2 %
 BREITE, HOEHE, MAX_KB = 1600, 900, 400
+# Animation (seit 2026-12-09)
+ANIM_FPS = 15
+ANIM_MAX_KB = 3072
+ANIM_DAUER_MS = (6000, 8000)  # Länge der Schleife
+ANIM_BEWEGUNG = 0.004         # mindestens so viel der Bildfläche ändert sich im Lauf (sonst „keine Animation“)
+ANIM_RUHE = 2.0               # außerhalb des Fernsehers: mittlere Abweichung je Bild höchstens so groß (WebP verlustbehaftet)
+ANIM_NAHT = 0.0005           # erstes gegen letztes Bild: höchstens dieser Anteil der Pixel deutlich anders (nahtlos)
+ANIM_TYPEN = ("erscheinen", "betonung", "verschwinden")
+
+
+# ---------------------------------------------------------------- Animation: auslosen und Zeitplan
+def _animationen():
+    """app/animationen.py – im Repo neben werkzeug/, auf der Testinstanz unter /opt/signagecast/app."""
+    for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"), "/opt/signagecast/app"):
+        if os.path.isfile(os.path.join(p, "animationen.py")):
+            sys.path.insert(0, p)
+            import animationen
+            return animationen
+    raise SystemExit("app/animationen.py nicht gefunden")
+
+
+def auslosen(version, ordner):
+    """Je Art einen Effekt auslosen. Fest je Version (gleiches Ergebnis bei jedem Lauf), ohne die Effekte der letzten
+    drei Hauptbilder (aus deren <version>-pruefung.json), damit nicht zweimal hintereinander derselbe kommt."""
+    import random
+    A = _animationen()
+    schon = set()
+    vorher = sorted((n for n in os.listdir(ordner) if n.endswith("-pruefung.json") and not n.startswith(version + "-")),
+                    key=lambda n: [int(x) for x in n.split("-")[0][1:].split(".")])[-3:]
+    for n in vorher:
+        w = json.load(open(os.path.join(ordner, n)))
+        for sprache in ("de", "en"):
+            schon.update(((w.get(sprache) or {}).get("animation") or {}).values())
+    r = random.Random("hauptbild-" + version)
+    wahl = []
+    for typ in ANIM_TYPEN:
+        frei = sorted(k for k, e in A.EFFEKTE.items() if e["typ"] == typ and k not in schon)
+        wahl.append(r.choice(frei))
+    return ",".join(wahl)
+
+
+def zeitplan(effekte):
+    """Nahtlose Schleife: unsichtbar – Erscheinen – stehen – Betonung – stehen (Standbild) – Verschwinden – unsichtbar.
+    effekte: {art: Effekt aus animationen.EFFEKTE} -> (Abschnitte [(beginn_ms, dauer_ms, phase)], Länge, Standbild_ms)."""
+    d = {t: min(1400, max(700, effekte[t]["dauer_ms"])) for t in ANIM_TYPEN}
+    teile = [("weg", 400), ("erscheinen", d["erscheinen"]), ("da", 1100), ("betonung", d["betonung"]), ("da", 1600),
+             ("verschwinden", d["verschwinden"]), ("weg", 400)]
+    laenge = sum(x for _, x in teile)
+    if laenge < ANIM_DAUER_MS[0]:                  # zu kurz: länger stehen lassen
+        teile[4] = ("da", teile[4][1] + ANIM_DAUER_MS[0] - laenge)
+        laenge = ANIM_DAUER_MS[0]
+    abschnitte, t = [], 0
+    for phase, x in teile:
+        abschnitte.append((t, x, phase))
+        t += x
+    standbild = abschnitte[4][0] + abschnitte[4][1] // 2
+    return abschnitte, laenge, standbild
+
+
+def phase_bei(abschnitte, t):
+    for beginn, dauer, phase in abschnitte:
+        if t < beginn + dauer:
+            return phase, t - beginn
+    return abschnitte[-1][2], abschnitte[-1][1]
 
 
 # ---------------------------------------------------------------- aufnehmen (Testinstanz)
@@ -117,6 +190,30 @@ PRUEF_JS = r"""(() => {
 })()"""
 
 
+# Einzelbilder: alle Animationen der Seite anhalten (Laufband, Übergänge), dann je Bild die Keyframes des Bausteins mit
+# der Web Animations API an genau diesen Zeitpunkt setzen – dieselben Keyframes und dasselbe Easing wie in www/seite.js
+ANIM_JS = r"""((id, P) => {
+  const d = document.querySelector(`[data-id="${id}"]`);
+  if (!d) return false;
+  // alles andere anhalten: Timer der Seite (Playlist, Uhr, Datenabruf), Videos, CSS-Animationen (Laufband). Virtuelle
+  // Zeit von Chromium (Emulation.setVirtualTimePolicy) ginge auch, dann hängt aber Page.captureScreenshot.
+  const letzte = setTimeout(() => {}, 0);
+  for (let i = 0; i <= letzte; i++) { clearTimeout(i); clearInterval(i); }
+  for (const v of document.querySelectorAll("video")) v.pause();
+  for (const a of document.getAnimations()) a.pause();
+  let lauf = null;
+  window.__hbBild = (phase, t) => {
+    if (lauf) { lauf.cancel(); lauf = null; }
+    d.classList.remove("versteckt");
+    d.style.visibility = phase === "weg" ? "hidden" : "";
+    const a = P[phase];
+    if (a) { lauf = d.animate(a.keyframes, { duration: a.dauer_ms, easing: a.easing || "ease", fill: "both" }); lauf.pause(); lauf.currentTime = t; }
+    return true;
+  };
+  return true;
+})"""
+
+
 def api(pfad, daten=None):
     kopf = {"X-SignageCast": "1", "Content-Type": "application/json"}
     r = urllib.request.Request("http://127.0.0.1:8080" + pfad, data=None if daten is None else json.dumps(daten).encode(), headers=kopf)
@@ -192,8 +289,9 @@ def google_attrappe(g, sprache):
     return aufraeumen
 
 
-def einspielen(d, basis, sprache, zone):
-    """Beispieldaten auf der Testinstanz einspielen -> (Layout-Kennung, Kanal-Kennung)."""
+def einspielen(d, basis, sprache, zone, effekte=None):
+    """Beispieldaten auf der Testinstanz einspielen -> (Layout-Kennung, Kanal-Kennung). effekte: {art: Effekt} für den
+    Baustein „animation_element“ (normale Layout-Einstellung, geprüft wie im Designer)."""
     sys.path.insert(0, "/opt/signagecast/app")
     import layouts as L
     import mcp
@@ -248,6 +346,13 @@ def einspielen(d, basis, sprache, zone):
         if el["typ"] == "bewertungen":
             el["optionen"]["quelle"] = "hbgoogle"
         v["elemente"].append(el)
+    if effekte:                                   # seit 2026-12-09: Animationen am Baustein, wie im Designer gesetzt
+        A = _animationen()
+        el = next((x for x in v["elemente"] if x["id"] == d.get("animation_element")), None)
+        if not el:
+            raise SystemExit("Beispieldaten ohne gültiges „animation_element“")
+        el["animationen"] = [A.pruefe_animation({"typ": t, "effekt": e["id"], "dauer_ms": e["dauer_ms"], "wiederholung": 1})
+                             for t, e in effekte.items()]
     if d.get("wetter") is False:                  # ohne Wetter auch kein Quellenhinweis von MET (11 px, nie lesbar)
         e["anzeige"]["wetter_quelle"] = "ha"
     e["layouts"] = [x for x in e["layouts"] if x["id"] != lid] + [v]
@@ -272,9 +377,13 @@ class Chromium:
                 time.sleep(0.5)
         self.s = Seite(port)
 
-    def foto(self, pfad):
-        with open(pfad, "wb") as f:
-            f.write(base64.b64decode(self.s.rufen("Page.captureScreenshot", format="png")["data"]))
+    def foto(self, pfad=None):
+        b = base64.b64decode(self.s.rufen("Page.captureScreenshot", format="png")["data"])
+        if pfad:
+            with open(pfad, "wb") as f:
+                f.write(b)
+        return b
+
 
     def ende(self):
         self.cr.terminate()
@@ -285,20 +394,73 @@ class Chromium:
         self.profil.cleanup()
 
 
-def aufnehmen(datei, sprache, ausgabe, editor=False):
+def bilder_aufnehmen(c, element, effekte, ausgabe):
+    """Die Schleife Bild für Bild nach <ausgabe>-bilder/ (PNG, 1920×1080), Standbild nach <ausgabe>. Vorher und nachher
+    dasselbe Bild „stehen“: unterscheiden sie sich, hat sich sonst etwas bewegt (Uhr, Daten) – dann neu (höchstens 3×)."""
+    import shutil
+    abschnitte, laenge, standbild = zeitplan(effekte)
+    p = {t: {k: e[k] for k in ("keyframes", "dauer_ms", "easing")} for t, e in effekte.items()}
+    if not c.s.js(f"{ANIM_JS}({json.dumps(element)}, {json.dumps(p)})"):
+        raise SystemExit(f"Baustein {element} nicht auf der Seite")
+    n = round(laenge * ANIM_FPS / 1000)
+    ordner = ausgabe + "-bilder"
+    for versuch in range(3):
+        shutil.rmtree(ordner, ignore_errors=True)
+        os.makedirs(ordner)
+        while not 1 <= time.localtime().tm_sec <= 3:      # Uhr der Seite springt erst in knapp einer Minute
+            time.sleep(0.2)
+        c.s.js(f"__hbBild('da', 0)")
+        vorher, beginn = c.foto(), time.time()
+        for i in range(n):
+            phase, t = phase_bei(abschnitte, i * 1000 / ANIM_FPS)
+            c.s.js(f"__hbBild({json.dumps(phase)}, {t})")
+            c.foto(os.path.join(ordner, f"{i:04d}.png"))
+        c.s.js(f"__hbBild('da', 0)")
+        nachher = c.foto()
+        if nachher == vorher:
+            break
+        for name, png in (("vorher", vorher), ("nachher", nachher)):   # zum Nachsehen, was sich bewegt hat
+            with open(f"{ordner}-{name}.png", "wb") as f:
+                f.write(png)
+        print(f"Versuch {versuch + 1}: außerhalb der Animation hat sich etwas geändert ({time.time() - beginn:.0f} s) – neu")
+    else:
+        raise SystemExit("Einzelbilder nicht ruhig zu bekommen")
+    i = round(standbild * ANIM_FPS / 1000)
+    shutil.copy(os.path.join(ordner, f"{i:04d}.png"), ausgabe)
+    return {"fps": ANIM_FPS, "bilder": n, "laenge_ms": laenge, "standbild": i, "element": element,
+            "effekte": {t: e["id"] for t, e in effekte.items()}, "aufnahme_s": round(time.time() - beginn)}
+
+
+VORHER = "/root/hauptbild-vorher.json"             # Einstellungen der Testinstanz vor der Aufnahme (bis sie zurück sind)
+
+
+def aufnehmen(datei, sprache, ausgabe, editor=False, effekte=None):
     basis = os.path.dirname(os.path.abspath(datei))
     d = json.load(open(datei))
+    if effekte:                                    # „a,b,c“ -> {art: Effekt}
+        A = _animationen()
+        effekte = dict(zip(ANIM_TYPEN, (A.EFFEKTE[k] for k in effekte.split(","))))
+        if [e["typ"] for e in effekte.values()] != list(ANIM_TYPEN):
+            raise SystemExit("Effekte in der Reihenfolge erscheinen,betonung,verschwinden angeben")
     # Tag simulieren: Die Uhr auf dem Bildschirm ist echt. Ist es hier nicht Tag, bekommt die Testinstanz für die Aufnahme
     # eine Zeitzone, in der es gerade Vormittag ist (vorhandene Einstellung „Zeitzone“, nichts wird nachbearbeitet)
     zone = tag_zone()
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("abgebrochen (SIGTERM)"))    # auch dann zurückstellen (finally)
+    if os.path.isfile(VORHER):                     # letzter Lauf hart abgebrochen: zuerst dessen Stand zurückspielen
+        api("/api/einstellungen", json.load(open(VORHER)))
+        os.remove(VORHER)
+        print("Einstellungen des abgebrochenen Laufs zurückgespielt")
     vorher = api("/api/einstellungen")["einstellungen"]
+    with open(VORHER, "w") as f:
+        json.dump(vorher, f)
     konto, google_weg = None, None
     if d.get("google"):
         if (vorher.get("google") or {}).get("gesetzt"):
             raise SystemExit("Auf dieser Instanz ist ein Google-Schlüssel gespeichert – für die Aufnahme nur eine Testinstanz ohne")
         google_weg = google_attrappe(d["google"], sprache)
     try:
-        lid, tv = einspielen(d, basis, sprache, zone)
+        lid, tv = einspielen(d, basis, sprache, zone, effekte)
         time.sleep(20)
         c = Chromium(sprache)
         try:
@@ -313,6 +475,8 @@ def aufnehmen(datei, sprache, ausgabe, editor=False):
                         break
                     time.sleep(0.25)
                 info = c.s.js(PRUEF_JS)
+                if effekte:
+                    info["animation"] = bilder_aufnehmen(c, d["animation_element"], effekte, ausgabe)
             else:                                  # Galerie: der Layout-Editor mit demselben Layout (16:9, 1600×900)
                 import secrets
                 konto, pw = "hb-bild", "H-" + secrets.token_urlsafe(16)
@@ -333,7 +497,8 @@ def aufnehmen(datei, sprache, ausgabe, editor=False):
                 c.s.js("(() => { const r = document.querySelector('.layoutbereich'); if (r) window.scrollTo(0, r.getBoundingClientRect().top + window.scrollY - 118); })()")
                 time.sleep(3)
                 info = {"groesste_schrift_px": 0, "probleme": [] if c.s.js("!!document.querySelector('.leinwand, #leinwand, iframe')") else ["Editor nicht offen"]}
-            c.foto(ausgabe)
+            if not (effekte and not editor):
+                c.foto(ausgabe)
         finally:
             c.ende()
     finally:
@@ -343,6 +508,7 @@ def aufnehmen(datei, sprache, ausgabe, editor=False):
             google_weg()
         if konto:
             api("/api/konten", {"aktion": "loeschen", "name": konto})
+        os.remove(VORHER)
     info["sprache"], info["vorlage"], info["zeitzone"] = sprache, d["vorlage"], zone or "System"
     with open(ausgabe + ".json", "w") as f:
         json.dump(info, f, ensure_ascii=False, indent=1)
@@ -389,10 +555,85 @@ def verzerrung(ecken, breite, hoehe):
     return max(0.0, (soll * flucht) / verhaeltnis - 1) if verhaeltnis < soll * flucht else 0.0
 
 
+def _tv_rahmen(pfad):
+    """Rahmen des Fernsehers im fertigen Bild aus <version>-pruefung.json daneben (für readme.sh/pruefen)."""
+    name = os.path.basename(pfad)
+    version, sprache = name.split("-")[0], name.split("-")[1].split(".")[0]
+    j = os.path.join(os.path.dirname(os.path.abspath(pfad)), f"{version}-pruefung.json")
+    return (json.load(open(j)).get(sprache) or {}).get("tv_rahmen") if os.path.isfile(j) else None
+
+
+def webp_zeiten(pfad):
+    """Dauer je Bild und Schleifenzahl direkt aus den RIFF-Blöcken (ANIM/ANMF) – Pillow liefert die Dauer nicht."""
+    d = open(pfad, "rb").read()
+    if d[:4] != b"RIFF" or d[8:12] != b"WEBP":
+        return [], None
+    zeiten, schleifen, i = [], None, 12
+    while i + 8 <= len(d):
+        art, n = d[i:i + 4], int.from_bytes(d[i + 4:i + 8], "little")
+        if art == b"ANIM":
+            schleifen = int.from_bytes(d[i + 12:i + 14], "little")
+        elif art == b"ANMF":
+            zeiten.append(int.from_bytes(d[i + 20:i + 23], "little"))
+        i += 8 + n + (n & 1)
+    return zeiten, schleifen
+
+
+def pruefen_animation(pfad, rahmen):
+    """Animiertes WebP: Länge, Schleife, Bewegung nur im Fernseher, Raum ruhig, nahtlos, jedes Bild hell genug."""
+    from PIL import Image, ImageChops, ImageDraw, ImageSequence, ImageStat
+    im = Image.open(pfad)
+    bilder = [f.convert("RGB").resize((320, 180)) for f in ImageSequence.Iterator(im)]
+    zeiten, schleifen = webp_zeiten(pfad)
+    dauer = sum(zeiten)
+    grau = [b.convert("L") for b in bilder]
+    werte = {"bilder": len(bilder), "dauer_ms": dauer, "schleife": schleifen == 0}
+    fehler = []
+    if len(bilder) < 2:
+        return dict(werte, fehler=["WebP ist nicht animiert"])
+    if not ANIM_DAUER_MS[0] - 100 <= dauer <= ANIM_DAUER_MS[1] + 100:
+        fehler.append(f"Schleife {dauer} ms (soll {ANIM_DAUER_MS[0]}–{ANIM_DAUER_MS[1]} ms)")
+    if not werte["schleife"]:
+        fehler.append("läuft nicht endlos")
+    hell = [ImageStat.Stat(g).mean[0] for g in grau]
+    werte["helligkeit_min"] = round(min(hell), 1)
+    if min(hell) < MIN_HELLIGKEIT:
+        fehler.append("ein Bild der Animation ist zu dunkel")
+    mx, mn = grau[0], grau[0]
+    for g in grau[1:]:
+        mx, mn = ImageChops.lighter(mx, g), ImageChops.darker(mn, g)
+    bewegt = ImageChops.subtract(mx, mn).point(lambda v: 255 if v > 24 else 0)
+    aussen = Image.new("L", (320, 180), 255)
+    if rahmen:
+        x0, y0, x1, y1 = (round(v * 320 / BREITE) for v in rahmen)
+        ImageDraw.Draw(aussen).rectangle((x0 - 3, y0 - 3, x1 + 3, y1 + 3), fill=0)
+    anteil_aussen = ImageStat.Stat(aussen).mean[0] / 255
+    werte["bewegung"] = round(ImageStat.Stat(bewegt).mean[0] / 255, 4)
+    if werte["bewegung"] < ANIM_BEWEGUNG:
+        fehler.append("keine sichtbare Animation auf dem Bildschirm")
+    if rahmen:
+        werte["bewegung_aussen"] = round(ImageStat.Stat(ImageChops.multiply(bewegt, aussen)).mean[0] / 255, 4)
+        ruhe = max(ImageStat.Stat(ImageChops.multiply(ImageChops.difference(g, grau[0]), aussen)).mean[0] / anteil_aussen
+                   for g in grau)
+        werte["ruhe_aussen"] = round(ruhe, 2)
+        if werte["bewegung_aussen"] > 0.0005 or ruhe > ANIM_RUHE:
+            fehler.append("außerhalb des Fernsehers bewegt sich etwas")
+    else:
+        fehler.append("Rahmen des Fernsehers unbekannt (pruefung.json)")
+    naht = ImageChops.difference(grau[0], grau[-1]).point(lambda v: 255 if v > 24 else 0)
+    werte["naht"] = round(ImageStat.Stat(naht).mean[0] / 255, 4)
+    if werte["naht"] > ANIM_NAHT:
+        fehler.append("Schleife nicht nahtlos (erstes und letztes Bild verschieden)")
+    werte["fehler"] = fehler
+    return werte
+
+
 def pruefen_bild(pfad, werte_mess=None, alt=None):
-    """Bildwerte (Größe, Format, Helligkeit, Sättigung) plus die Messwerte der Montage (Anteil, Vergrößerung, Schrift)."""
+    """Bildwerte (Größe, Format, Helligkeit, Sättigung) plus die Messwerte der Montage (Anteil, Vergrößerung, Schrift).
+    Ein WebP ist seit 2026-12-09 das animierte Hauptbild: dann zusätzlich pruefen_animation, Grenze 3 MB."""
     from PIL import Image
     im = Image.open(pfad)
+    animiert = pfad.endswith(".webp")
     w, h = im.size
     klein = im.convert("RGB").resize((320, 180))
     lum = list(klein.convert("L").getdata())
@@ -404,7 +645,13 @@ def pruefen_bild(pfad, werte_mess=None, alt=None):
     fehler = []
     if (w, h) != (BREITE, HOEHE):
         fehler.append(f"Größe {w}×{h} statt {BREITE}×{HOEHE}")
-    if werte["format"] not in ("JPEG", "WEBP") or werte["kb"] >= MAX_KB:
+    if animiert:
+        if werte["format"] != "WEBP" or werte["kb"] > ANIM_MAX_KB:
+            fehler.append(f"{werte['format']} {werte['kb']} KB (Animation höchstens {ANIM_MAX_KB} KB)")
+        a = pruefen_animation(pfad, (werte_mess or {}).get("tv_rahmen") or _tv_rahmen(pfad))
+        fehler += a.pop("fehler")
+        werte["animation"] = a
+    elif werte["format"] != "JPEG" or werte["kb"] >= MAX_KB:
         fehler.append(f"{werte['format']} {werte['kb']} KB")
     if werte["helligkeit"] < MIN_HELLIGKEIT or werte["dunkel_anteil"] > MAX_DUNKEL:
         fehler.append("zu dunkel")
@@ -429,7 +676,7 @@ def pruefen_bild(pfad, werte_mess=None, alt=None):
 def montieren(screenshot, raum_json, version, sprache, ordner):
     """Zuerst das Raumfoto zuschneiden und auf 1600×900 bringen (höchstens 1,25-fach vergrößert), dann den Screenshot in
     voller Zielauflösung perspektivisch einsetzen (2-fach gerechnet, dann verkleinert: scharf und mit glatten Kanten)."""
-    from PIL import Image, ImageChops, ImageFilter
+    from PIL import Image
     raum = json.load(open(raum_json))
     basis = os.path.dirname(os.path.abspath(raum_json))
     foto = Image.open(os.path.join(basis, raum["foto"])).convert("RGB")
@@ -442,7 +689,6 @@ def montieren(screenshot, raum_json, version, sprache, ordner):
         if kante.convert("L").getextrema()[1] < 12:
             raise SystemExit("Aufnahme hat einen schwarzen Rand")
     ecken = [tuple(e) for e in raum["ecken"]]          # Bildfläche im Originalfoto: oben links, oben rechts, unten rechts, unten links
-    quelle = [(0, 0), (bild.width, 0), (bild.width, bild.height), (0, bild.height)]
     os.makedirs(ordner, exist_ok=True)
     ergebnisse = []
     for nr, (name, aus) in enumerate(raum["ausschnitte"].items(), 1):
@@ -453,40 +699,79 @@ def montieren(screenshot, raum_json, version, sprache, ordner):
         e_ziel = [((x - x0) * massstab, (y - y0) * massstab) for x, y in ecken]
         anteil = (max(x for x, _ in e_ziel) - min(x for x, _ in e_ziel)) / BREITE
         tv_hoehe = min(e_ziel[3][1] - e_ziel[0][1], e_ziel[2][1] - e_ziel[1][1])   # die kürzere Kante (Perspektive)
-        q = 2
-        raumbild = foto.crop((x0, y0, x1, y1)).resize((BREITE * q, HOEHE * q), Image.LANCZOS)
-        kq = _koeffizienten([(x * q, y * q) for x, y in e_ziel], quelle)
-        flaeche = bild.transform(raumbild.size, Image.PERSPECTIVE, kq, Image.BICUBIC)
-        maske = Image.new("L", bild.size, 255).transform(raumbild.size, Image.PERSPECTIVE, kq, Image.BICUBIC)
-        # ein Hauch Spiegelung (Glas) – aus dem stark weichgezeichneten Raum: Im echten Foto steht in der Bildfläche der alte
-        # Inhalt (fremde Texte, Logos); scharf würde er durchscheinen (Abschnitt 8: keine fremden Inhalte, seit 0.88)
-        glanz = raumbild.resize((BREITE // 16, HOEHE // 16), Image.BILINEAR).filter(ImageFilter.GaussianBlur(3)).resize(raumbild.size, Image.BILINEAR)
-        flaeche = Image.blend(flaeche, ImageChops.screen(flaeche, glanz), 0.10)
-        raumbild.paste(flaeche, (0, 0), maske.filter(ImageFilter.GaussianBlur(0.6 * q)))
-        v = raumbild.resize((BREITE, HOEHE), Image.LANCZOS)
+        v = _montage(foto, aus, e_ziel, bild.size)(bild)
         pfad = os.path.join(ordner, f"{version}-{sprache}-variante{nr}-{name}.jpg")
         for qual in (88, 85, 82, 78, 74, 70):
             v.save(pfad, "JPEG", quality=qual, optimize=True, progressive=True)
             if os.path.getsize(pfad) < MAX_KB * 1024:
                 break
-        mess = {"bildschirm_anteil": round(anteil, 3), "vergroesserung": round(massstab, 3),
+        mess = {"bildschirm_anteil": round(anteil, 3), "tv_rahmen": [round(min(x for x, _ in e_ziel)), round(min(y for _, y in e_ziel)),
+                                                                       round(max(x for x, _ in e_ziel)), round(max(y for _, y in e_ziel))], "vergroesserung": round(massstab, 3),
                 "groesste_schrift_prozent": round(100 * info["groesste_schrift_px"] * tv_hoehe / bild.height / HOEHE, 2),
                 "kleinste_schrift_prozent": round(100 * info["kleinste_schrift_px"] * tv_hoehe / bild.height / HOEHE, 2),
                 "verzerrung_prozent": round(100 * verzerrung(e_ziel, bild.width, bild.height), 3)}
         w = pruefen_bild(pfad, mess, raum.get("alt"))
-        w.update(variante=nr, name=name, datei=pfad)
+        w.update(variante=nr, name=name, datei=pfad, ausschnitt=aus, e_ziel=e_ziel)
         ergebnisse.append(w)
     # bevorzugt die mittlere Variante (Raum gut erkennbar, Bildschirm gut lesbar – Entscheidung 2026-12-03); besteht sie
     # nicht, die bestandene mit dem größten Bildschirmanteil
     ok = [w for w in ergebnisse if not w["fehler"]]
     beste = next((w for w in ok if w["name"] == raum.get("bevorzugt", "mittel")), None) or \
         max(ok, key=lambda w: (w["bildschirm_anteil"], w["helligkeit"]), default=None)
+    # seit 2026-12-09: die beste Variante zusätzlich als animiertes WebP (Einzelbilder aus der Aufnahme)
+    if beste and info.get("animation"):
+        beste["animiert"] = animieren(screenshot + "-bilder", info["animation"], foto, beste, bild.size,
+                                      os.path.join(ordner, f"{version}-{sprache}-animiert.webp"))
+        if beste["animiert"]["fehler"]:
+            beste["fehler"] = beste["fehler"] + beste["animiert"]["fehler"]
+            beste = None
     bericht = {"varianten": ergebnisse, "beste": beste and beste["datei"], "aufnahme": info,
                "raum": raum["foto"], "ecken": raum["ecken"]}
     with open(os.path.join(ordner, f"{version}-{sprache}-pruefung.json"), "w") as f:
         json.dump(bericht, f, ensure_ascii=False, indent=1)
     print(json.dumps(bericht, ensure_ascii=False, indent=1))
     return 0 if beste else 1
+
+
+def _montage(foto, aus, e_ziel, groesse):
+    """Raum zuschneiden (2-fach gerechnet) und eine Funktion liefern, die einen Screenshot einsetzt -> 1600×900."""
+    from PIL import Image, ImageChops, ImageFilter
+    x0, y0, x1, y1 = aus
+    q = 2
+    raumbild = foto.crop((x0, y0, x1, y1)).resize((BREITE * q, HOEHE * q), Image.LANCZOS)
+    quelle = [(0, 0), (groesse[0], 0), (groesse[0], groesse[1]), (0, groesse[1])]
+    kq = _koeffizienten([(x * q, y * q) for x, y in e_ziel], quelle)
+    maske = Image.new("L", groesse, 255).transform(raumbild.size, Image.PERSPECTIVE, kq, Image.BICUBIC).filter(ImageFilter.GaussianBlur(0.6 * q))
+    # ein Hauch Spiegelung (Glas) – aus dem stark weichgezeichneten Raum: Im echten Foto steht in der Bildfläche der alte
+    # Inhalt (fremde Texte, Logos); scharf würde er durchscheinen (Abschnitt 8: keine fremden Inhalte, seit 0.88)
+    glanz = raumbild.resize((BREITE // 16, HOEHE // 16), Image.BILINEAR).filter(ImageFilter.GaussianBlur(3)).resize(raumbild.size, Image.BILINEAR)
+
+    def einsetzen(bild):
+        flaeche = bild.transform(raumbild.size, Image.PERSPECTIVE, kq, Image.BICUBIC)
+        flaeche = Image.blend(flaeche, ImageChops.screen(flaeche, glanz), 0.10)
+        r = raumbild.copy()
+        r.paste(flaeche, (0, 0), maske)
+        return r.resize((BREITE, HOEHE), Image.LANCZOS)
+    return einsetzen
+
+
+def animieren(ordner_bilder, anim, foto, variante, groesse, pfad):
+    """Jedes Einzelbild wie das Standbild in denselben Ausschnitt einsetzen, als animiertes WebP speichern (endlos,
+    höchstens 3 MB: Qualität schrittweise senken) und prüfen."""
+    from PIL import Image
+    einsetzen = _montage(foto, variante["ausschnitt"], variante["e_ziel"], groesse)
+    namen = sorted(n for n in os.listdir(ordner_bilder) if n.endswith(".png"))
+    if len(namen) != anim["bilder"]:
+        raise SystemExit(f"{len(namen)} Einzelbilder statt {anim['bilder']}")
+    bilder = [einsetzen(Image.open(os.path.join(ordner_bilder, n)).convert("RGB")) for n in namen]
+    ms = round(1000 / anim["fps"])
+    for qual in (82, 75, 68, 60, 52):
+        bilder[0].save(pfad, "WEBP", save_all=True, append_images=bilder[1:], duration=ms, loop=0, quality=qual, method=4)
+        if os.path.getsize(pfad) <= ANIM_MAX_KB * 1024:
+            break
+    w = pruefen_bild(pfad, {"tv_rahmen": variante["tv_rahmen"]})
+    w.update(datei=pfad, qualitaet=qual, effekte=anim["effekte"])
+    return w
 
 
 def uebernehmen(ordner, version, ziel):
@@ -500,9 +785,16 @@ def uebernehmen(ordner, version, ziel):
             raise SystemExit(f"{sprache}: keine Variante besteht die Prüfung")
         shutil.copy(b["beste"], os.path.join(ziel, f"{version}-{sprache}.jpg"))
         w = next(v for v in b["varianten"] if v["datei"] == b["beste"])
+        if not w.get("animiert"):
+            raise SystemExit(f"{sprache}: kein animiertes Hauptbild (seit 2026-12-09 Pflicht)")
+        shutil.copy(w["animiert"]["datei"], os.path.join(ziel, f"{version}-{sprache}.webp"))
         werte[sprache] = {k: w[k] for k in ("name", "bildschirm_anteil", "vergroesserung", "groesste_schrift_prozent",
                                             "kleinste_schrift_prozent", "verzerrung_prozent", "helligkeit", "saettigung", "kb", "fehler")}
         werte[sprache]["raum"] = b["raum"]
+        werte[sprache]["tv_rahmen"] = w["tv_rahmen"]
+        werte[sprache]["animation"] = w["animiert"]["effekte"]
+        werte[sprache]["animiert"] = {k: w["animiert"][k] for k in ("kb", "qualitaet")}
+        werte[sprache]["animiert"].update(w["animiert"]["animation"])
     with open(os.path.join(ziel, f"{version}-pruefung.json"), "w") as f:
         json.dump(werte, f, ensure_ascii=False, indent=1)
         f.write("\n")
@@ -526,8 +818,11 @@ def raum_pruefen(raum_json):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a[:1] == ["aufnehmen"] and len(a) == 4:
-        sys.exit(aufnehmen(a[1], a[2], a[3]))
+    if a[:1] == ["aufnehmen"] and len(a) in (4, 5):
+        sys.exit(aufnehmen(a[1], a[2], a[3], effekte=a[4] if len(a) == 5 else None))
+    if a[:1] == ["auslosen"] and len(a) == 3:
+        print(auslosen(a[1], a[2]))
+        sys.exit(0)
     if a[:1] == ["editor"] and len(a) == 4:
         sys.exit(aufnehmen(a[1], a[2], a[3], editor=True))
     if a[:1] == ["montieren"] and len(a) == 6:

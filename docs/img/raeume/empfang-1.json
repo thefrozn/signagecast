@@ -1,0 +1,16 @@
+{
+  "raum": "empfang",
+  "foto": "empfang-1.jpg",
+  "art": "mockup",
+  "_art": "Mockup: echtes Foto eines Empfangs mit goldener Theke (Pexels 32978233, Ausschnitt y 1000–2800 des Originals), der markenlose Flachbildschirm ist frontal an der Stelle des Wandbilds in der beleuchteten Nische eingezeichnet (Wandbild ganz verdeckt) – 2026-12-09",
+  "ecken": [[690, 508], [1570, 508], [1570, 1003], [690, 1003]],
+  "ausschnitte": {
+    "weit": [50, 200, 2210, 1415],
+    "mittel": [180, 260, 2080, 1329],
+    "nah": [330, 330, 1930, 1230]
+  },
+  "alt": {
+    "de": "Ein Bildschirm in der beleuchteten Nische hinter einer goldenen Empfangstheke zeigt die Firmen-Vorlage mit Logo, Uhrzeit, Winterbild und einer animierten Begrüßung",
+    "en": "A screen in the lit niche behind a golden reception desk shows the company template with logo, clock, winter picture and an animated welcome"
+  }
+}

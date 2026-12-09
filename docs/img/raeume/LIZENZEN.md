@@ -7,6 +7,7 @@ eine `.json` mit den vier Ecken der Bildfläche, den drei Ausschnitten (Variante
 | Datei | Raum | Urheber | Lizenz | Quelle |
 |---|---|---|---|---|
 | `buero-1.jpg` | Flur eines Büros mit Glaswänden, Fernseher an der Wand über einer bunten Kommode – echtes Foto, Bildinhalt des Fernsehers wird beim Montieren ganz ersetzt; auf halbe Größe verkleinert | Walls.io | Pexels-Lizenz | <https://www.pexels.com/photo/15467763/> |
+| `empfang-1.jpg` | heller Empfang mit goldener Theke und Orchidee, ohne Personen – **Mockup:** der markenlose Flachbildschirm ist frontal in die beleuchtete Wandnische eingezeichnet und verdeckt das Wandbild ganz; Ausschnitt ohne Decke (dort eine Kamera) | Eric Nixon | Pexels-Lizenz | <https://www.pexels.com/photo/32978233/> |
 | `theke-1.jpg` | helle Restaurant-Theke („Order here / Pick up here“) ohne Personen – **Mockup:** der markenlose Flachbildschirm ist eingezeichnet, an zwei Seilen über der Theke (für v0.89, Google-Bewertungen); Herstellerlogos an Kasse und Netzwerkgerät übermalt, Schrift auf den Kassenbildschirmen weichgezeichnet | Team Picsfast | Pexels-Lizenz | <https://www.pexels.com/photo/8753815/> |
 | `wartezimmer-1.jpg` | helles Arzt-Wartezimmer mit Stuhlreihe – **Mockup:** der markenlose Flachbildschirm ist eingezeichnet (kein freies Wartezimmer-Foto mit großem Fernseher gefunden) | Cristian Rojas | Pexels-Lizenz | <https://www.pexels.com/photo/8459996/> |
 
@@ -15,4 +16,5 @@ Telefon-Marke), Pexels 15621208 (Hotellobby, Fernseher zu klein), Pexels 5008386
 23 %, großes Wandbild daneben), Unsplash 0nPvfWqPc2I (Plakate mit Personen, Lautsprecher-Marke) und gut 40 weitere
 Wartezimmer ohne Fernseher.
 
-Weitere Räume (Empfang, Wohnzimmer, Hotel-Lobby) kommen vor dem Release dazu, in dem sie dran sind.
+Weitere Räume (Wohnzimmer, Hotel-Lobby) kommen vor dem Release dazu, in dem sie dran sind. Ein Raum kommt erst wieder
+dran, wenn alle sechs einmal dran waren (README-Regel, Nachtrag 2026-12-09).

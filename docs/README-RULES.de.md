@@ -81,6 +81,20 @@ Inhalt
   mit Fernseher eingesetzt. Räume wechseln je Release: Wartezimmer, Empfang,
   Theke/Imbiss, Wohnzimmer, Hotel-Lobby, Büro.
 - Vorlage und Raum passen zusammen (Praxis-Vorlage im Wartezimmer usw.).
+- Ein Raum kommt erst wieder dran, wenn alle sechs Räume einmal dran waren (Nachtrag 2026-12-09).
+
+Animation (Nachtrag 2026-12-09)
+- Das Hauptbild ist animiert: Auf dem Bildschirm läuft mindestens ein Effekt aus dem Layout-Designer. Das Werkzeug lost
+  je Art (Erscheinen, Betonung, Verschwinden) einen Effekt aus – fest je Version, ohne die Effekte der letzten drei
+  Hauptbilder. Bringt ein Release selbst neue Effekte oder Bausteine, wird einer davon genommen statt ausgelost.
+- Die Effekte sind normale Einstellungen am Baustein (Beispieldaten: `animation_element`). Aufgenommen wird Bild für
+  Bild: Alle anderen Bewegungen der Seite stehen still, je Bild wird der Effekt mit denselben Keyframes wie in der
+  TV-Seite an genau diesen Zeitpunkt gesetzt. So geht kein Bild verloren und nichts ruckelt.
+- Ablauf als nahtlose Schleife von 6–8 Sekunden: unsichtbar – Erscheinen – stehen – Betonung – stehen – Verschwinden –
+  unsichtbar. Außerhalb des Fernsehers bewegt sich nichts.
+- Im README steht ein animiertes WebP in einem `<picture>`; bei „weniger Bewegung“ (`prefers-reduced-motion`) zeigt der
+  Browser stattdessen das Standbild-JPG. Das Standbild ist ein Moment, in dem der Baustein ganz zu sehen ist, und
+  dient auch als Social Preview (GitHub und Messenger zeigen dort nur Standbilder).
 
 Was auf dem Bildschirm zu sehen ist
 - Gepflegte Beispieldaten, die nach echtem Betrieb aussehen: sinnvolle,
@@ -128,7 +142,10 @@ Qualitätsprüfung (automatisch, alle müssen bestehen)
   der Vorlage mindestens 2 % der Bildhöhe).
 - Bildschirm füllt den Fernseher exakt aus, keine Ränder, keine Verzerrung
   über 2 % an den Ecken.
-- 16:9, 1600 px breit, WebP oder JPG unter 400 KB, Alternativtext DE/EN.
+- 16:9, 1600 px breit, Alternativtext DE/EN. Standbild JPG unter 400 KB, Animation WebP höchstens 3 MB.
+- Animation (seit 2026-12-09): Schleife 6–8 Sekunden und endlos; im Fernseher bewegt sich sichtbar etwas, außerhalb
+  nichts; erstes und letztes Bild gleich (nahtlos); jedes Bild hell genug. Die Werte stehen in
+  `<version>-pruefung.json` neben dem Bild.
 - Das Werkzeug liegt unter werkzeug/ und gehört nicht zum Produkt; dort ist
   eine Bildbibliothek erlaubt, im Produkt nicht.
 
@@ -140,5 +157,7 @@ Ablauf
   und die Prüfwerte zeigen und auf mein OK warten. Danach ohne Rückfrage.
 - Im Repo bleiben nur die letzten vier Hauptbilder, ältere werden entfernt
   (sie bleiben in der Git-Geschichte).
-- Im Abschlussbericht jedes Release: Link zum neuen Bild und Erinnerung, es
-  als Social-Preview-Bild in den GitHub-Einstellungen hochzuladen.
+- Im Abschlussbericht jedes Release: Link zum neuen Bild und Erinnerung, das
+  Standbild-JPG als Social-Preview-Bild in den GitHub-Einstellungen hochzuladen.
+- Nach dem Nachtrag 2026-12-09 (Animation) gilt der Haltepunkt einmal neu: drei
+  Varianten, Prüfwerte und ausgeloste Effekte zeigen, auf OK warten.

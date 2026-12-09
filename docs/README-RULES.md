@@ -71,6 +71,20 @@ Content
 - The screenshot is placed with correct perspective into a photo of a real room with a TV. Rooms change per release:
   waiting room, reception, counter/snack bar, living room, hotel lobby, office.
 - Template and room match (practice template in the waiting room and so on).
+- A room comes again only after all six rooms have had their turn (addendum 2026-12-09).
+
+Animation (addendum 2026-12-09)
+- The main picture is animated: at least one effect from the layout designer runs on the screen. The tool draws one
+  effect per kind (entrance, emphasis, exit) – fixed per version, without the effects of the last three main pictures.
+  If a release brings new effects or elements itself, one of those is used instead of a drawn one.
+- The effects are normal settings on the element (sample data: `animation_element`). Recording is frame by frame: all
+  other movement on the page is stopped, and for every frame the effect is set to exactly that point in time with the
+  same keyframes as on the TV page. So no frame is lost and nothing stutters.
+- Sequence as a seamless loop of 6–8 seconds: invisible – entrance – hold – emphasis – hold – exit – invisible. Nothing
+  moves outside the TV.
+- The README shows an animated WebP inside a `<picture>`; with "reduced motion" (`prefers-reduced-motion`) the browser
+  shows the still JPG instead. The still is a moment in which the element is fully visible, and it also serves as
+  social preview (GitHub and messengers only show still pictures there).
 
 What is on the screen
 - Well-kept sample data that looks like real operation: sensible, friendly texts (e.g. opening hours, welcome,
@@ -112,7 +126,10 @@ Quality check (automatic, all must pass)
 - Text on the screen still readable at half the picture size (largest font of the template at least 2 % of the
   picture height).
 - The screen fills the TV exactly, no borders, no distortion over 2 % at the corners.
-- 16:9, 1600 px wide, WebP or JPG under 400 KB, alternative text DE/EN.
+- 16:9, 1600 px wide, alternative text DE/EN. Still JPG under 400 KB, animation WebP at most 3 MB.
+- Animation (since 2026-12-09): loop of 6–8 seconds, endless; something visibly moves inside the TV, nothing outside;
+  first and last frame the same (seamless); every frame bright enough. The values are stored in
+  `<version>-pruefung.json` next to the picture.
 - The tool lives under werkzeug/ and is not part of the product; an image library is allowed there, not in the product.
 
 Process
@@ -121,5 +138,7 @@ Process
 - The first time: HOLD POINT. Show room photos, sample data, all three variants and the check values and wait for the
   maintainer's OK. Afterwards without asking.
 - Only the last four main pictures stay in the repository, older ones are removed (they stay in the Git history).
-- In the final report of every release: link to the new picture and a reminder to upload it as social preview picture
-  in the GitHub settings.
+- In the final report of every release: link to the new picture and a reminder to upload the still JPG as social preview
+  picture in the GitHub settings.
+- After the addendum of 2026-12-09 (animation) the hold point applies once more: show three variants, check values and
+  the drawn effects, wait for OK.
