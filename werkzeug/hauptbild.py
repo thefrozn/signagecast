@@ -1,7 +1,7 @@
 # SignageCast – Hauptbild für das README (docs/README-RULES.md, Abschnitt 8). Gehört NICHT zum Produkt.
 # Seit 2026-12-09 animiert: Auf dem Bildschirm laufen ausgeloste Effekte (Erscheinen, Betonung, Verschwinden) als
-# nahtlose Schleife; das README zeigt ein animiertes WebP, ein Standbild-JPG dient als Social Preview und als Ersatz
-# bei „weniger Bewegung“.
+# nahtlose Schleife; das README zeigt ein animiertes WebP, ein Standbild-JPG dient als Ersatz bei
+# „weniger Bewegung“ (Social Preview: fest, docs/logo/signagecast-vorschau.png).
 #
 #   auslosen   – auf dem Arbeitsrechner: je Art einen Effekt auslosen (fest je Version, ohne die Effekte der letzten
 #                drei Hauptbilder) -> „erscheinen,betonung,verschwinden“

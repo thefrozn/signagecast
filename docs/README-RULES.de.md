@@ -93,8 +93,7 @@ Animation (Nachtrag 2026-12-09)
 - Ablauf als nahtlose Schleife von 6–8 Sekunden: unsichtbar – Erscheinen – stehen – Betonung – stehen – Verschwinden –
   unsichtbar. Außerhalb des Fernsehers bewegt sich nichts.
 - Im README steht ein animiertes WebP in einem `<picture>`; bei „weniger Bewegung“ (`prefers-reduced-motion`) zeigt der
-  Browser stattdessen das Standbild-JPG. Das Standbild ist ein Moment, in dem der Baustein ganz zu sehen ist, und
-  dient auch als Social Preview (GitHub und Messenger zeigen dort nur Standbilder).
+  Browser stattdessen das Standbild-JPG. Das Standbild ist ein Moment, in dem der Baustein ganz zu sehen ist.
 
 Was auf dem Bildschirm zu sehen ist
 - Gepflegte Beispieldaten, die nach echtem Betrieb aussehen: sinnvolle,
@@ -157,7 +156,10 @@ Ablauf
   und die Prüfwerte zeigen und auf mein OK warten. Danach ohne Rückfrage.
 - Im Repo bleiben nur die letzten vier Hauptbilder, ältere werden entfernt
   (sie bleiben in der Git-Geschichte).
-- Im Abschlussbericht jedes Release: Link zum neuen Bild und Erinnerung, das
-  Standbild-JPG als Social-Preview-Bild in den GitHub-Einstellungen hochzuladen.
+- Im Abschlussbericht jedes Release: Link zum neuen Bild.
+- Social Preview (Nachtrag 2026-12-10): fest und ohne Versionsbezug, `docs/logo/signagecast-vorschau.png`,
+  1280 × 640 px (GitHub-Empfehlung). Logo, Nutzensatz und Fernseher mit echter TV-Seite; Logo und Satz links, damit
+  sie auch in der kleinen Messenger-Vorschau lesbar sind. Kein „Open Source“, keine fremden Logos. Wird nicht je
+  Release neu hochgeladen, nur wenn sich Logo oder Nutzensatz ändern.
 - Nach dem Nachtrag 2026-12-09 (Animation) gilt der Haltepunkt einmal neu: drei
   Varianten, Prüfwerte und ausgeloste Effekte zeigen, auf OK warten.

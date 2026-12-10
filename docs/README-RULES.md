@@ -83,8 +83,7 @@ Animation (addendum 2026-12-09)
 - Sequence as a seamless loop of 6–8 seconds: invisible – entrance – hold – emphasis – hold – exit – invisible. Nothing
   moves outside the TV.
 - The README shows an animated WebP inside a `<picture>`; with "reduced motion" (`prefers-reduced-motion`) the browser
-  shows the still JPG instead. The still is a moment in which the element is fully visible, and it also serves as
-  social preview (GitHub and messengers only show still pictures there).
+  shows the still JPG instead. The still is a moment in which the element is fully visible.
 
 What is on the screen
 - Well-kept sample data that looks like real operation: sensible, friendly texts (e.g. opening hours, welcome,
@@ -138,7 +137,10 @@ Process
 - The first time: HOLD POINT. Show room photos, sample data, all three variants and the check values and wait for the
   maintainer's OK. Afterwards without asking.
 - Only the last four main pictures stay in the repository, older ones are removed (they stay in the Git history).
-- In the final report of every release: link to the new picture and a reminder to upload the still JPG as social preview
-  picture in the GitHub settings.
+- In the final report of every release: link to the new picture.
+- Social preview (addendum 2026-12-10): fixed and without version reference, `docs/logo/signagecast-vorschau.png`,
+  1280 × 640 px (GitHub recommendation). Logo, benefit sentence and a TV with the real TV page; logo and sentence on
+  the left so they stay readable in small messenger previews. No "open source", no third-party logos. Not uploaded
+  again per release, only when the logo or the benefit sentence change.
 - After the addendum of 2026-12-09 (animation) the hold point applies once more: show three variants, check values and
   the drawn effects, wait for OK.
