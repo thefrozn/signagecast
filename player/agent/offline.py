@@ -102,6 +102,7 @@ class Offline:
         self.laeuft, self.naechster, self.abgleich_zeit, self.soll_alt = False, 0, 0, None
         self.dyn_zeit, self.uhr_geschaetzt, self.uhr_gemerkt, self.http = {}, False, 0, None
         self.wg_sperre, self.wg_laeuft = threading.Lock(), False   # Wiedergabeberichte (seit 2.3)
+        self.bild_zeit = 0                  # seit 2.5: letzter Abruf der Seite mit bild=1 (sie zeichnet), siehe Player.zeichnet_nicht
 
     # --- Speicher ---
     def pfad(self, *teile):
@@ -614,6 +615,8 @@ def offline_bearbeiter(o):
             u = urllib.parse.urlparse(self.path)
             pfad = "/index.html" if u.path == "/" else u.path
             if pfad == "/daten.json":
+                if "1" in urllib.parse.parse_qs(u.query).get("bild", []):
+                    o.bild_zeit = time.time()
                 code, roh = o.daten(u.query)
                 return self.senden(code, roh)
             if pfad == "/durchsage.json":

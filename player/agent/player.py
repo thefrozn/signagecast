@@ -10,6 +10,12 @@ from .hotspot import Hotspot
 from .offline import OFFLINE_PORT, Offline
 
 
+def version_ab(text, mindestens):
+    """„0.90.1“ (auch „0.90.1-dev“) mindestens so neu wie (0, 90, 1)? Unlesbar oder leer: nein."""
+    z = re.findall(r"\d+", str(text or ""))[:3]
+    return len(z) == 3 and tuple(map(int, z)) >= mindestens
+
+
 # ---------- Player ----------
 class Player:
     def __init__(self, k):
@@ -487,6 +493,21 @@ class Player:
             self.rueckfall, self.rueckfall_bis, self.direkt_fehler = grund, jetzt + 3600, []
             log("Direktmodus: Rückfall auf den Stream für 1 h")
 
+    def zeichnet_nicht(self, jetzt):
+        """Seit 2.5: Die Seite meldet dem lokalen Dienst, dass sie zeichnet (daten.json mit bild=1, alle 15 s). Fehlt das
+        90 s lang, obwohl der Browser seit 2 min läuft, hängt Chromium – im Emulator gesehen: Kaltstart ohne Server, alle
+        Prozesse da, Bild weiß. Ohne Server greift „seite_laedt_nicht“ nie, darum diese Prüfung auf dem Gerät. Nur mit
+        Offline-Kopie (sonst sieht der lokale Dienst die Seite nicht), nur wenn die Seite das Lebenszeichen kennt (Kopie ab
+        0.90.1 oder schon einmal gesehen) und nur mit angeschlossenem Bildschirm (ohne zeichnet Chromium nie)."""
+        o = self.offline
+        if self.browser.url != f"http://127.0.0.1:{OFFLINE_PORT}/" or jetzt - self.browser.gestartet < 120:
+            return False
+        if not (o.bild_zeit or version_ab(o.version, (0, 90, 1))):
+            return False
+        if ausgaenge() and not hdmi()[0]:
+            return False
+        return jetzt - max(o.bild_zeit, self.browser.gestartet) > 90
+
     def direkt_schritt(self, jetzt):
         if self.anzeige.laeuft():                   # mpv gibt den Bildschirm frei (nur einer kann ihn belegen)
             self.anzeige.beenden()
@@ -503,6 +524,9 @@ class Player:
         abruf = self.soll.get("direkt_abruf")
         if jetzt - self.browser.gestartet > 90 and jetzt - self.kontakt < 30 and (abruf is None or abruf > 90):
             self.direkt_problem("seite_laedt_nicht", jetzt)   # der Server sieht keine Abrufe der Seite
+            return
+        if self.zeichnet_nicht(jetzt):
+            self.direkt_problem("seite_zeichnet_nicht", jetzt)
             return
         self.zustand, self.zustand_text = "direkt", ""
 

@@ -952,10 +952,19 @@ setInterval(() => {
 }, 10000);
 
 // ---------- Laden ----------
+// seit 0.90.1: Lebenszeichen für den Player-Agenten (Direktmodus mit Offline-Kopie). Je Abruf ein einziges
+// requestAnimationFrame – kommt es, zeichnet Chromium wirklich; der nächste Abruf meldet das mit bild=1. Fehlt es 90 s,
+// startet der Agent den Browser neu, auch ohne Server (Kaltstart 2026-12-10: weißes Bild, JavaScript lief weiter oder
+// nicht). Der Server ignoriert den Wert. Kein Dauer-requestAnimationFrame: das hielte die Bildpipeline wach.
+let gezeichnet = false;
 async function laden() {
+  const bild = gezeichnet;
+  gezeichnet = false;
+  requestAnimationFrame(() => { gezeichnet = true; });
   try {
     const r = await fetch(A("/daten.json?tv=" + encodeURIComponent(TV) + (VORSCHAU_LAYOUT ? "&layout=" + encodeURIComponent(VORSCHAU_LAYOUT) : "")
-                            + (ENTWURF ? "&entwurf=" + encodeURIComponent(ENTWURF) : "") + (KETTE ? "&kette=1" : "")), { cache: "no-store" });
+                            + (ENTWURF ? "&entwurf=" + encodeURIComponent(ENTWURF) : "") + (KETTE ? "&kette=1" : "") + (bild ? "&bild=1" : "")),
+                          { cache: "no-store" });
     // seit 0.70: per Code gekoppelter Fernseher-Browser, Gerät in der Verwaltung gelöscht → zurück zur Seite mit dem Code
     const koppel = /(?:^|;\s*)sc_koppel=(samsung|tv)/.exec(document.cookie);
     if (r.status === 403 && koppel) { location.replace("/" + koppel[1]); return; }

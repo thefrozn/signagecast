@@ -412,6 +412,55 @@ class Direktmodus(unittest.TestCase):
         self.assertEqual((p.rueckfall, p.rueckfall_bis, p.direkt_fehler), ("startet_nicht", jetzt + 900 + 3600, []))
         self.assertEqual(p.browser.namen().count("beenden"), 4)
 
+    def test_zeichnet_nicht(self):
+        """Seit 2.5 (0.90.1): Wächter ohne Server – Neustart erst, wenn die Seite 90 s kein Lebenszeichen gibt."""
+        p = spieler()
+        p.zeichnet_nicht = types.MethodType(A.Player.zeichnet_nicht, p)
+        jetzt = 1_000_000
+        p.browser.url, p.browser.gestartet = f"http://127.0.0.1:{A.offline.OFFLINE_PORT}/", jetzt - 300
+        p.offline.version, p.offline.bild_zeit = "0.90.1", 0
+        an = ("/sys/class/drm/card1-HDMI-A-1/status",)
+        with ersetzt(ausgaenge=lambda: an, hdmi=lambda: (True, "TV", "HDMI-A-1")):
+            self.assertTrue(p.zeichnet_nicht(jetzt))                      # nie gezeichnet
+            p.offline.bild_zeit = jetzt - 60
+            self.assertFalse(p.zeichnet_nicht(jetzt))                     # zeichnet
+            p.offline.bild_zeit = jetzt - 91
+            self.assertTrue(p.zeichnet_nicht(jetzt))                      # 90 s nichts
+            p.browser.gestartet = jetzt - 100
+            self.assertFalse(p.zeichnet_nicht(jetzt))                     # Browser erst kurz da
+            p.browser.gestartet, p.offline.bild_zeit, p.offline.version = jetzt - 300, 0, "0.90.0"
+            self.assertFalse(p.zeichnet_nicht(jetzt))                     # alte Seite kennt bild=1 nicht
+            p.offline.version = "0.90.1"
+            p.browser.url = "http://x:8890/anzeige/abc"
+            self.assertFalse(p.zeichnet_nicht(jetzt))                     # ohne Offline-Kopie: nur der Server prüft
+        p.browser.url = f"http://127.0.0.1:{A.offline.OFFLINE_PORT}/"
+        with ersetzt(ausgaenge=lambda: an, hdmi=lambda: (False, "", "")):
+            self.assertFalse(p.zeichnet_nicht(jetzt))                     # Fernseher ab: Chromium zeichnet nie
+        with ersetzt(ausgaenge=lambda: (), hdmi=lambda: (False, "", "")):
+            self.assertTrue(p.zeichnet_nicht(jetzt))                      # ohne HDMI-Anschluss (Emulator): prüfen
+
+    def test_version_ab(self):
+        for text, ok in (("0.90.1", True), ("0.91.0", True), ("1.0.0-dev", True), ("0.90.0", False), ("", False), (None, False),
+                         ("0.90", False)):
+            self.assertEqual(A.player.version_ab(text, (0, 90, 1)), ok, text)
+
+    def test_lokaler_dienst_merkt_lebenszeichen(self):
+        import http.client, threading
+        from http.server import ThreadingHTTPServer
+        o = types.SimpleNamespace(bild_zeit=0, daten=lambda q: (200, b'{"ok": true}'))
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), A.offline.offline_bearbeiter(o))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            for pfad, gesetzt in (("/daten.json?tv=x", False), ("/daten.json?tv=x&bild=1", True)):
+                c = http.client.HTTPConnection("127.0.0.1", srv.server_address[1], timeout=5)
+                c.request("GET", pfad, headers={"Host": "127.0.0.1"})
+                self.assertEqual(c.getresponse().status, 200)
+                c.close()
+                self.assertEqual(o.bild_zeit > 0, gesetzt, pfad)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
 
 class Grundlagen(unittest.TestCase):
     def test_texte_vollstaendig(self):

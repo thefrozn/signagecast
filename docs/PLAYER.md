@@ -397,7 +397,8 @@ Durchsagen, Gong) kommt aus dem HDMI des Pi.
   erlaubt. Die Werte sind geschätzt, auf echten Pis noch nicht gemessen.
 - Videos und Kameras dekodiert der Pi – sie können ruckeln, vor allem H.264 auf dem Pi 5 (ohne Hardware-Dekoder).
 - **Rückfall:** Stürzt der Browser ab oder lädt die Seite dreimal in 10 Minuten nicht, zeigt der Pi eine Stunde lang den
-  Stream; die Verwaltung zeigt einen Hinweis. *Wiedergabe neu starten* versucht den Direktmodus sofort wieder.
+  Stream; die Verwaltung zeigt einen Hinweis. Seit 0.90.1 (Agent 2.5) prüft der Pi auch selbst, ob die Seite zeichnet:
+  Meldet sie das 90 Sekunden lang nicht, startet er den Browser neu – auch ohne Verbindung zum Server. *Wiedergabe neu starten* versucht den Direktmodus sofort wieder.
 - Images von **vor 0.24** haben keinen Browser – die Verwaltung sagt das; neues Image herunterladen und flashen.
 - Sicherheit: Der Pi öffnet `http://<Server>:8890/anzeige/<Schlüssel>` (mit Offline-Kopie, seit 0.51, holt sein
   lokaler Dienst von dort). Der Schlüssel ist aus dem Geräteschlüssel

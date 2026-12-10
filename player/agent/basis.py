@@ -1,7 +1,7 @@
 # SignageCast Player – Grundlagen: Konstanten, Texte, Konfiguration, Hilfen für Befehle und Dateien, Systemwerte, Netz/WLAN, CEC.
 import hashlib, hmac, json, os, re, socket, subprocess, time
 
-VERSION = "2.4"                                   # 2.1 (0.78.1): Module, auf dem Gerät agent.pyz; 2.2 (0.81): Playlist-Einspieler offline; 2.3 (0.84): Wiedergabeberichte; 2.4 (0.89): Google-Bewertungen nie aufheben
+VERSION = "2.5"                                   # 2.1 (0.78.1): Module, auf dem Gerät agent.pyz; 2.2 (0.81): Playlist-Einspieler offline; 2.3 (0.84): Wiedergabeberichte; 2.4 (0.89): Google-Bewertungen nie aufheben; 2.5 (0.90.1): Wächter „Seite zeichnet nicht“ auch ohne Server
 PC = os.path.exists("/etc/signagecast-pc")       # PC-Player (seit 1.5)
 BOOT = os.environ.get("SC_BOOT", "/boot/firmware")
 KONFIG = os.environ.get("SC_KONFIG", BOOT + "/signagecast.json")
