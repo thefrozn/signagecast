@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.90.1 (2026-12-10)
+
+- **Pi in direct mode no longer stays white after a hang without server:** after a cold start without server the
+  emulator once showed a white picture for good – Chromium was running but never drew the page. The Pi only noticed a
+  page that does not load through the server, so without server nothing happened. Now the TV page reports that it draws
+  (one `requestAnimationFrame` per data fetch, every 15 s, to the local service of the offline copy); if that is missing
+  for 90 s, the agent restarts the browser – with or without server. Only with offline copy and a connected screen;
+  three problems in 10 minutes still mean one hour of stream. Agent 2.5, comes to every Pi with the normal update.
+  - *Deutsch:* Ein Pi im Direktmodus bleibt nach einem Hänger ohne Server nicht mehr weiß: Die Seite meldet, dass sie
+    zeichnet; fehlt das 90 s, startet der Pi den Browser neu – auch ohne Server (Agent 2.5).
+
 ## v0.90.0 (2026-12-09)
 
 - **Animations in the layout designer**, like in PowerPoint: every element can have an **entrance**, an **exit** and an
