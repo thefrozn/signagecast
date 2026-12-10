@@ -10,6 +10,14 @@
   three problems in 10 minutes still mean one hour of stream. Agent 2.5, comes to every Pi with the normal update.
   - *Deutsch:* Ein Pi im Direktmodus bleibt nach einem Hänger ohne Server nicht mehr weiß: Die Seite meldet, dass sie
     zeichnet; fehlt das 90 s, startet der Pi den Browser neu – auch ohne Server (Agent 2.5).
+- Tested: 1183 tests; cold start without server reproduced in the emulator (10 runs: 9 fine, 1 white for good, logs
+  saved); the new check in the emulator: cold start without server 8 min without false alarm, page renderer stopped
+  with the server off → browser restarted after about 90 s, picture back. Release test (v0.90.0 → 0.90.1): LXC and
+  Docker update with restore, browser, Pi image in the emulator (now also checks the new watchdog), compact image,
+  installation ISO, PC player, README – all OK; browser, emulator, PC player and compact image repeated after
+  fixing two test races (reading a page before it reloaded, reading the data partition without its journal) and one
+  missing run. Consumption measured alone (a first run next to other VMs scattered too much): not worse – stream
+  92.4 % CPU / 874 MB (before 99.0 % / 873 MB), direct 70.8 % / 595 MB (74.0 % / 589 MB), no lost frames, no stutter.
 
 ## v0.90.0 (2026-12-09)
 
