@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.90.2 (2026-12-13)
+
+- **Device list works again:** since 0.73.0 the playlist texts of the admin had the same internal name as the device
+  texts and replaced them. The **Devices** page then showed empty labels, and with a Samsung display or TV browser in
+  the list it stopped with “undefined is not an object (evaluating 'T.pl.sa.perCode')”. The playlist texts have their
+  own name now. A new test fails as soon as a text key appears twice or a text the admin reads is missing in a language.
+  - *Deutsch:* Die Geräteliste geht wieder: Seit 0.73.0 überschrieben die Playlist-Texte die Gerätetexte (gleicher
+    interner Name) – leere Beschriftungen, mit Samsung-Gerät brach die Seite ab.
+
 ## v0.90.1 (2026-12-10)
 
 - **Pi in direct mode no longer stays white after a hang without server:** after a cold start without server the
