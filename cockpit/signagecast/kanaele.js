@@ -452,8 +452,8 @@ async function fernseherSeite(inhalt) {
         <div class="zeile"><label>${esc(T.videoZeigen)}</label>${schalter("video", t.video)}</div>
         <div class="zeile"><label>${esc(T.videoQuelle)}</label><select name="video_quelle">${Object.keys(T.videoQuelleArt).map((x) => `<option value="${x}" ${x === (t.video_quelle || "youtube") ? "selected" : ""}>${esc(T.videoQuelleArt[x])}</option>`).join("")}</select>
           <span name="alleTeil"><label>${esc(T.medienAlle)}</label><input type="number" name="medien_alle" min="1" max="20" value="${t.medien_alle || 3}" class="b70"></span></div>
-        <div class="zeile" name="plTeil"><label>${esc(T.pl.medienAus)}</label><select name="medien_playlist"><option value="">${esc(T.pl.medienAlle)}</option>${((E.galerie || {}).ordner || []).map((o) =>
-          `<option value="${esc(o.id)}" ${o.id === t.medien_playlist ? "selected" : ""}>${esc(T.pl.playlist)} „${esc(o.name)}“</option>`).join("")}</select>${oeffnenKnopf("galerie", "medien_playlist", "galerie", t.medien_playlist)}</div>
+        <div class="zeile" name="plTeil"><label>${esc(T.plist.medienAus)}</label><select name="medien_playlist"><option value="">${esc(T.plist.medienAlle)}</option>${((E.galerie || {}).ordner || []).map((o) =>
+          `<option value="${esc(o.id)}" ${o.id === t.medien_playlist ? "selected" : ""}>${esc(T.plist.playlist)} „${esc(o.name)}“</option>`).join("")}</select>${oeffnenKnopf("galerie", "medien_playlist", "galerie", t.medien_playlist)}</div>
         ${rechtHinweis("youtube", T.videoRecht)}
         ${t.video_quelle !== "medien" ? rechtHinweis("stream", T.streamRecht) : ""}
         <div class="zeile"><label>${esc(T.ytStream)}</label>${schalter("youtube_im_stream", t.youtube_im_stream !== false)}</div>

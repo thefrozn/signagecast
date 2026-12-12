@@ -63,8 +63,8 @@ async function gruppenSeite(inhalt) {
       } else if (art === "video") {
         z.innerHTML = `<div class="zeile"><label>${esc(T.videoQuelle)}</label><select name="video_quelle">${Object.keys(T.videoQuelleArt).map((x) => `<option value="${x}">${esc(T.videoQuelleArt[x])}</option>`).join("")}</select>
             <label>${esc(T.medienAlle)}</label><input type="number" name="medien_alle" min="1" max="20" value="3" class="b70"></div>
-          <div class="zeile"><label>${esc(T.pl.medienAus)}</label><select name="medien_playlist"><option value="">${esc(T.pl.medienAlle)}</option>${((E.galerie || {}).ordner || []).map((o) =>
-            `<option value="${esc(o.id)}">${esc(T.pl.playlist)} „${esc(o.name)}“</option>`).join("")}</select></div>`;
+          <div class="zeile"><label>${esc(T.plist.medienAus)}</label><select name="medien_playlist"><option value="">${esc(T.plist.medienAlle)}</option>${((E.galerie || {}).ordner || []).map((o) =>
+            `<option value="${esc(o.id)}">${esc(T.plist.playlist)} „${esc(o.name)}“</option>`).join("")}</select></div>`;
       } else {
         z.innerHTML = `<div class="zeile"><label>${esc(T.ton)}</label><select name="ton">${Object.keys(T.tonArt).map((x) => `<option value="${x}">${esc(T.tonArt[x])}</option>`).join("")}</select></div>
           <div class="zeile"><label>${esc(T.sender)}</label><select name="radio_sender" class="breit"><option value="">${esc(T.keinSender)}</option>
