@@ -379,6 +379,8 @@ def einspielen(d, basis, sprache, zone, effekte=None):
         el = json.loads(json.dumps(z))
         if el["typ"] == "bewertungen":
             el["optionen"]["quelle"] = "hbgoogle"
+        if isinstance(el.get("optionen", {}).get("text"), dict):   # seit 0.91: Text je Sprache
+            el["optionen"]["text"] = el["optionen"]["text"][sprache]
         v["elemente"].append(el)
     if effekte:                                   # seit 2026-12-09: Animationen am Baustein, wie im Designer gesetzt
         A = _animationen()

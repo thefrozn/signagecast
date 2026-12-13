@@ -28,18 +28,27 @@
   "vh": null,
   "heute": null,
   "video": null,
+  "info": null,
   "uhr": {
    "y": 7,
    "h": 5
   },
   "datum": {
    "y": 12,
-   "h": 2
+   "h": 2,
+   "optionen": {
+    "wochentag": false,
+    "jahr": false
+   }
   },
   "wlan": {
    "y": 16,
    "h": 8,
-   "w": 7
+   "w": 7,
+   "optionen": {
+    "inhalt": "WIFI:T:WPA;S:Hotel-Gast;P:bitte-aendern;;",
+    "beschriftung": ""
+   }
   },
   "wlantext": {
    "x": 9,
@@ -50,19 +59,36 @@
  },
  "zusatz": [
   {
+   "id": "gruss",
+   "typ": "text",
+   "x": 18,
+   "y": 1,
+   "w": 29,
+   "h": 4,
+   "karte": true,
+   "ausrichtung": "mitte",
+   "optionen": {
+    "text": {
+     "de": "Willkommen im Fichtenhain!",
+     "en": "Welcome to the Fichtenhain!"
+    },
+    "laufband": false
+   }
+  },
+  {
    "id": "kamin",
    "typ": "stimmung",
    "x": 18,
-   "y": 11,
+   "y": 6,
    "w": 29,
-   "h": 15,
+   "h": 20,
    "optionen": {
     "variante": "kamin",
     "funken": false
    }
   }
  ],
- "_lesbarkeit": "README-Regel Abschnitt 8: Wetter weg (kein 11-px-Quellenhinweis von MET), Liste „Heute“ weg, Uhr und Datum größer, WLAN-Feld größer",
+ "_lesbarkeit": "README-Regel Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe – Wetter weg (kein 11-px-Quellenhinweis von MET), Listen „Gut zu wissen“ und „Heute“ weg (Listenschrift höchstens 34 px), Datum kurz, QR ohne Beschriftung, Gruß und Kamin groß",
  "animation_element": "kamin",
  "_animation": "README-Regel Abschnitt 8: neuer Baustein des Release (Stimmung) mit dem neuen Effekt „Verbrennen“ beim Verschwinden; Erscheinen und Betonung ausgelost. Funken aus, damit die Schleife nahtlos bleibt (Funken fliegen auch, wenn der Baustein unsichtbar ist)"
 }
