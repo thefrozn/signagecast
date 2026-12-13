@@ -60,7 +60,7 @@ Beiträge sind willkommen, setzen aber die Zustimmung zum [Contributor License A
 ### Kontakt
 
 - GitHub: [thefrozn](https://github.com/thefrozn)
-- E-Mail: {{E-MAIL-ADRESSE}}
+- E-Mail: freez3 (at) me (punkt) com
 
 Diese Zusammenfassung ist keine Rechtsberatung. Verbindlich sind die Lizenztexte.
 
@@ -121,6 +121,6 @@ Contributions are welcome but require agreeing to the [Contributor License Agree
 ### Contact
 
 - GitHub: [thefrozn](https://github.com/thefrozn)
-- Email: {{E-MAIL-ADRESSE}}
+- Email: freez3 (at) me (dot) com
 
 This summary is not legal advice. The license texts are binding.
