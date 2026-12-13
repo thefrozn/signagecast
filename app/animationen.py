@@ -33,8 +33,17 @@ _FILTER = re.compile(r"none|(?:(?:blur|brightness|contrast|grayscale|saturate|op
 _CLIP = re.compile(r"none|inset\(\s*%s(?:\s+%s){0,3}\s*\)|circle\(\s*%s\s+at\s+%s\s+%s\s*\)" % (_L, _L, _L, _L, _L))
 _EASING = re.compile(r"(?:linear|ease|ease-in|ease-out|ease-in-out)|cubic-bezier\(\s*%s\s*,\s*%s\s*,\s*%s\s*,\s*%s\s*\)|"
                      r"steps\(\s*\d{1,3}\s*(?:,\s*(?:start|end|jump-start|jump-end|jump-none|jump-both))?\s*\)" % (_Z, _Z, _Z, _Z))
-EIGENSCHAFTEN = {"transform": _TRANSFORM, "transformOrigin": _ORIGIN, "filter": _FILTER, "clipPath": _CLIP}
+# Maske (seit 0.91, Gruppe „Magisch“): nur Verläufe von schwarz (sichtbar) nach transparent – keine Bilder, keine Adressen
+_STOP = r"(?:black|transparent)\s+%s%%" % _Z
+_MASKE = re.compile(r"none|linear-gradient\(\s*(?:to (?:left|right|top|bottom)|%sdeg)\s*(?:,\s*%s\s*){2,6}\)|"
+                    r"radial-gradient\(\s*circle(?: at %s%% %s%%)?\s*(?:,\s*%s\s*){2,6}\)" % (_Z, _STOP, _Z, _Z, _STOP))
+_MASKE_GROESSE = re.compile(r"auto|%s%%(?:\s+%s%%)?" % (_Z, _Z))
+_MASKE_LAGE = re.compile(r"%s%%\s+%s%%" % (_Z, _Z))
+_MASKE_WDH = re.compile(r"no-repeat|repeat")
+EIGENSCHAFTEN = {"transform": _TRANSFORM, "transformOrigin": _ORIGIN, "filter": _FILTER, "clipPath": _CLIP,
+                 "maskImage": _MASKE, "maskSize": _MASKE_GROESSE, "maskPosition": _MASKE_LAGE, "maskRepeat": _MASKE_WDH}
 NEUTRAL = {"opacity": 1, "transform": "none", "filter": "blur(0px)", "clipPath": "inset(0% 0% 0% 0%)"}
+MASKE = ("maskImage", "maskSize", "maskPosition", "maskRepeat")     # wie transformOrigin: Wert vom Nachbarn übernehmen
 
 
 def _easing(w):
@@ -85,17 +94,52 @@ def keyframes_pruefen(kf):
         aus.append(n)
     if aus[0]["offset"] != 0 or aus[-1]["offset"] != 1:
         raise Meldung("l_anim_wert", feld="offset", w=f'{aus[0]["offset"]} … {aus[-1]["offset"]}')
-    benutzt = {f for k in aus for f in k if f in NEUTRAL or f == "transformOrigin"}
+    benutzt = {f for k in aus for f in k if f in NEUTRAL or f == "transformOrigin" or f in MASKE}
     for k in (aus[0], aus[-1]):
         for f in benutzt:
             if f not in k:
-                k[f] = next((x[f] for x in aus if f in x), None) if f == "transformOrigin" else NEUTRAL[f]
+                k[f] = next((x[f] for x in aus if f in x), None) if f not in NEUTRAL else NEUTRAL[f]
     return aus
 
 
-def aufwendig(kf):
-    """filter, clip-path oder 3D-Perspektive: rechnet nicht allein die Grafikkarte."""
-    return any("filter" in k or "clipPath" in k or "perspective(" in k.get("transform", "") for k in kf)
+def aufwendig(kf, partikel=None):
+    """filter, clip-path, Maske, 3D-Perspektive oder Teilchen: rechnet nicht allein die Grafikkarte."""
+    return bool(partikel) or any("filter" in k or "clipPath" in k or "maskImage" in k or "perspective(" in k.get("transform", "")
+                                 for k in kf)
+
+
+# ---------- Teilchen (seit 0.91): optionale Angabe neben den Keyframes, gezeichnet von www/partikel.js ----------
+# {"art": "glitzer" | "staub" | "rauch" | "glut", "quelle": "flaeche" | "mitte" | "kante_links" | … , "menge": 10–150}
+# quelle kante_<seite>: Teilchen entstehen an der Kante, die von dieser Seite her durch den Baustein wandert. Ihre Lage
+# folgt dem Fortschritt t der Animation (0 … 1): Abstand von der Seite = 2·t − 0,5 der Breite bzw. Höhe – passend zu
+# einer Maske mit maskSize 300 % und dem Übergang in der Mitte des Verlaufs (so bauen es die magischen Effekte unten).
+# Nur beim Verschwinden; Schnee oder Konfetti wären in partikel.js eine neue Voreinstellung (heute nicht gebaut).
+PARTIKEL_ARTEN = ("glitzer", "staub", "rauch", "glut")
+PARTIKEL_QUELLEN = ("flaeche", "mitte", "kante_links", "kante_rechts", "kante_oben", "kante_unten")
+PARTIKEL_MENGE = (10, 150)
+
+def _ganz(w, feld, lo, hi):
+    try:
+        w = int(w)
+    except (TypeError, ValueError):
+        raise Meldung("l_anim_wert", feld=feld, w=str(w)[:40]) from None
+    if not lo <= w <= hi:
+        raise Meldung("e_bereich", w=w, lo=lo, hi=hi)
+    return w
+
+
+def pruefe_partikel(p, typ):
+    if p in (None, {}):
+        return None
+    if not isinstance(p, dict) or typ != "verschwinden":
+        raise Meldung("l_anim_partikel")
+    art, quelle = p.get("art"), p.get("quelle", "flaeche")
+    if art not in PARTIKEL_ARTEN or quelle not in PARTIKEL_QUELLEN or set(p) - {"art", "quelle", "menge"}:
+        raise Meldung("l_anim_partikel")
+    aus = {"art": art, "quelle": quelle}
+    if "menge" in p:
+        aus["menge"] = _ganz(p["menge"], "menge", *PARTIKEL_MENGE)
+    return aus
 
 
 # ---------- Effekte ----------
@@ -117,8 +161,8 @@ def _k(offset, **w):
     return dict(offset=offset, **w)
 
 
-def _eff(kennung, typ, de, en, kf, dauer=1000, easing="ease", vorbild=""):
-    _E.append((kennung, typ, de, en, kf, dauer, easing, vorbild))
+def _eff(kennung, typ, de, en, kf, dauer=1000, easing="ease", vorbild="", gruppe="", partikel=None):
+    _E.append((kennung, typ, de, en, kf, dauer, easing, vorbild, gruppe, partikel))
 
 
 BZ1, BZ2 = "cubic-bezier(0.215, 0.61, 0.355, 1)", "cubic-bezier(0.755, 0.05, 0.855, 0.06)"
@@ -360,6 +404,31 @@ _eff("vergroessern", "betonung", "Vergrößern und zurück", "Grow and shrink",
 _eff("transparenz", "betonung", "Transparenz", "Transparency", [_k(0, op=1), _k(0.5, op=0.35), _k(1, op=1)],
      dauer=1500, easing="ease-in-out", vorbild="PowerPoint")
 
+# --- Magisch (seit 0.91, nur Verschwinden): CSS-Maske plus Teilchen aus www/partikel.js an der Kante. Das Element wird
+# nicht abfotografiert. Die Maske braucht Chromium ≥ 120 – ältere Browser ignorieren sie, die Deckkraft blendet trotzdem aus.
+RUND = "radial-gradient(circle at 50% 50%, black 0%, black 45%, transparent 70%)"
+_eff("verzaubern", "verschwinden", "Verzaubern", "Enchant",
+     [_k(0, op=1, t="none", maskImage=RUND, maskSize="300% 300%", maskPosition="50% 50%", maskRepeat="no-repeat"),
+      _k(0.7, op=1, t="scale(0.6) rotate(8deg)", maskSize="120% 120%"),
+      _k(1, op=0, t="scale(0.1) rotate(20deg)", maskSize="0% 0%")],
+     dauer=1400, easing="ease-in", vorbild="eigen", gruppe="magisch", partikel={"art": "glitzer", "quelle": "flaeche", "menge": 90})
+_eff("zu_staub", "verschwinden", "Zu Staub zerfallen", "Turn to dust",
+     [_k(0, op=1, maskImage="linear-gradient(to right, transparent 0%, transparent 40%, black 60%, black 100%)",
+         maskSize="300% 100%", maskPosition="100% 0%", maskRepeat="no-repeat"),
+      _k(0.9, op=1), _k(1, op=0, maskPosition="0% 0%")],
+     dauer=2200, easing="linear", vorbild="eigen", gruppe="magisch", partikel={"art": "staub", "quelle": "kante_links", "menge": 120})
+_eff("rauchwolke", "verschwinden", "Rauchwolke", "Puff of smoke",
+     [_k(0, op=1, t="none", filter="blur(0px)", maskImage=RUND, maskSize="300% 300%", maskPosition="50% 50%", maskRepeat="no-repeat"),
+      _k(0.25, op=1, t="scale(1.08)"),
+      _k(1, op=0, t="scale(1.2)", filter="blur(8px)", maskSize="60% 60%")],
+     dauer=900, easing="ease-out", vorbild="eigen", gruppe="magisch", partikel={"art": "rauch", "quelle": "mitte", "menge": 40})
+_eff("verbrennen", "verschwinden", "Verbrennen", "Burn away",
+     [_k(0, op=1, maskImage="linear-gradient(to top, transparent 0%, transparent 49%, black 51%, black 100%)",
+         maskSize="100% 300%", maskPosition="0% 0%", maskRepeat="no-repeat"),
+      _k(0.9, op=1), _k(1, op=0, maskPosition="0% 100%")],
+     dauer=2600, easing="linear", vorbild="eigen", gruppe="magisch", partikel={"art": "glut", "quelle": "kante_unten", "menge": 110})
+GRUPPEN = ("magisch",)                   # Namen der Gruppen in der Verwaltung (animation.js, ANIM_TEXTE.gruppen)
+
 # Die 8 gängigsten je Art – erste Ansicht im Designer (Kacheln), in dieser Reihenfolge
 STANDARD = {
     "erscheinen": ["einblenden", "hineinschweben", "hereinfliegen_links", "hereinfliegen_unten", "wischen_links", "teilen_senkrecht", "zoomen", "springen"],
@@ -368,11 +437,13 @@ STANDARD = {
 }
 
 EFFEKTE = {}
-for _kenn, _typ, _de, _en, _kf, _dauer, _ez, _vorbild in _E:
+for _kenn, _typ, _de, _en, _kf, _dauer, _ez, _vorbild, _gruppe, _pt in _E:
     assert _kenn not in EFFEKTE, _kenn
     _kf = keyframes_pruefen(_kf)
     EFFEKTE[_kenn] = {"id": _kenn, "typ": _typ, "name": _de, "name_en": _en, "keyframes": _kf, "dauer_ms": _dauer,
-                      "easing": _ez, "aufwendig": aufwendig(_kf), "vorbild": _vorbild}
+                      "easing": _ez, "aufwendig": aufwendig(_kf, _pt), "vorbild": _vorbild, "gruppe": _gruppe}
+    if _pt:                                   # nur Effekte mit Teilchen haben den Schlüssel
+        EFFEKTE[_kenn]["partikel"] = pruefe_partikel(_pt, _typ)
 del _E
 
 # ---------- Leistung je Effekt (Abschnitt „Leistungshinweise“ im Auftrag) ----------
@@ -410,14 +481,6 @@ def liste():
 
 
 # ---------- Animationen eines Bausteins prüfen ----------
-def _ganz(w, feld, lo, hi):
-    try:
-        w = int(w)
-    except (TypeError, ValueError):
-        raise Meldung("l_anim_wert", feld=feld, w=str(w)[:40]) from None
-    if not lo <= w <= hi:
-        raise Meldung("e_bereich", w=w, lo=lo, hi=hi)
-    return w
 
 
 def pruefe_animation(a):
@@ -445,10 +508,15 @@ def pruefe_animation(a):
     w = _ganz(a.get("wiederholung", 1), "wiederholung", *WIEDERHOLUNG)
     if w == 0 and typ != "betonung":
         raise Meldung("l_anim_endlos")
-    return {"typ": typ, "effekt": effekt, "keyframes": kf,
-            "dauer_ms": _ganz(a.get("dauer_ms", std["dauer_ms"]), "dauer_ms", *DAUER),
-            "verzoegerung_ms": _ganz(a.get("verzoegerung_ms", 0), "verzoegerung_ms", *VERZOEGERUNG),
-            "easing": _easing(a.get("easing") or std["easing"]), "wiederholung": w}
+    aus = {"typ": typ, "effekt": effekt, "keyframes": kf,
+           "dauer_ms": _ganz(a.get("dauer_ms", std["dauer_ms"]), "dauer_ms", *DAUER),
+           "verzoegerung_ms": _ganz(a.get("verzoegerung_ms", 0), "verzoegerung_ms", *VERZOEGERUNG),
+           "easing": _easing(a.get("easing") or std["easing"]), "wiederholung": w}
+    # Teilchen (seit 0.91): mitgeschickt oder vom Effekt; ohne Teilchen fehlt der Schlüssel (alte Layouts bleiben gleich)
+    pt = pruefe_partikel(a["partikel"], typ) if "partikel" in a else copy.deepcopy((vorlage or {}).get("partikel"))
+    if pt:
+        aus["partikel"] = pt
+    return aus
 
 
 def pruefe_liste(roh):
@@ -504,8 +572,13 @@ def format_text():
          "| `easing` | " + ", ".join(f"`{x}`" for x in EASINGS) + ", `cubic-bezier(a, b, c, d)` or `steps(n)` | effect default |",
          "| `wiederholung` | 1 = once, 2–100 = so many times, 0 = endless (only `betonung`) | 1 |",
          "| `keyframes` | Web Animations keyframes, filled from the effect; own ones only with `transform`, `opacity`, "
-         "`transformOrigin`, `filter`, `clipPath`, `offset`, `easing` | from the effect |", "",
-         "Effects marked *demanding* use filter, clip-path or 3D and need more power on small players.", ""]
+         "`transformOrigin`, `filter`, `clipPath`, `maskImage` (black/transparent gradients only), `maskSize`, `maskPosition`, "
+         "`maskRepeat`, `offset`, `easing` | from the effect |",
+         "| `partikel` | since 0.91, only `verschwinden`: particles drawn at the element – `{\"art\": \"glitzer|staub|rauch|glut\", "
+         "\"quelle\": \"flaeche|mitte|kante_links|kante_rechts|kante_oben|kante_unten\", \"menge\": 10–150}` | from the effect |", "",
+         "Effects marked *demanding* use filter, clip-path, mask, particles or 3D and need more power on small players. "
+         "The group *magical* (`verzaubern`, `zu_staub`, `rauchwolke`, `verbrennen`) hides the element with a mask and particles; "
+         "with reduced motion it is a plain fade.", ""]
     for typ in TYPEN:
         z.append(f"**{typ}:** " + ", ".join(f"`{e['id']}`" + (" *(demanding)*" if e["aufwendig"] else "")
                                            for e in EFFEKTE.values() if e["typ"] == typ))

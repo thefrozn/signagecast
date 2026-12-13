@@ -8,6 +8,7 @@ import layouts as L
 import meldung as M
 import pdf as PDF
 import quellen as Q
+import stimmung as STI
 import unwetter as UW
 import zeit as Z
 
@@ -182,6 +183,8 @@ def tv_daten(tv_id, vorschau_layout=None, entwurf=None, kette=False):
     ew = ENTWUERFE.get(entwurf) if entwurf else None     # seit 0.55: ungespeicherter Entwurf aus dem Designer
     layout = (ew and ew["layout"]) or layout or layout_fuer(t, e["layouts"])
     hat_video = any(x["typ"] == "video" and x["sichtbar"] for x in layout.get("elemente", []))
+    for sv in STI.benutzt([layout]):             # seit 0.91: Clips des Bausteins „Stimmung“ rechtzeitig laden
+        STI.anstossen(sv)
     # seit 0.61: Videofenster mit herkunft "medien" (Geschäftsvorlagen) zeigt nur eigene Medien, nie YouTube
     quelle = "medien" if any(x["typ"] == "video" and x["sichtbar"] and (x.get("optionen") or {}).get("herkunft") == "medien"
                              for x in layout.get("elemente", [])) else t["video_quelle"]

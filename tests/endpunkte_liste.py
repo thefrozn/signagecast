@@ -24,6 +24,7 @@ D = [  # ---------- Datendienst: TV-Seite (offen, nur 127.0.0.1) ----------
     ("tv_radio", "d", "GET", "/radio/tv/abcd", None, "tvseite"),
     ("tv_medien", "d", "GET", f"/medien/{H16}.jpg", None, "tvseite"),
     ("tv_einspieler", "d", "GET", "/einspieler/abcd.mp4", None, "tvseite"),
+    ("tv_stimmung", "d", "GET", "/stimmung/kamin.mp4", None, "tvseite"),     # seit 0.91: noch nicht geladen -> 404, lädt im Hintergrund
     ("tv_qvideo", "d", "GET", "/qvideo/ab", None, "tvseite"),
     ("tv_pdf", "d", "GET", f"/pdf/{H16}/1.jpg", None, "tvseite"),
     ("tv_webbild", "d", "GET", f"/webbild/{H16}.png", None, "tvseite"),

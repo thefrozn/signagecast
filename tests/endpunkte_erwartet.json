@@ -3616,6 +3616,16 @@
    "typ": "text/css"
   }
  },
+ "tv_stimmung": {
+  "mit": {
+   "code": 404,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "tv_webbild": {
   "mit": {
    "code": 404,

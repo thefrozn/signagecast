@@ -925,6 +925,9 @@ async function layoutSeite(inhalt) {
     const hi = (k) => (B.h[k] ? ` <button type="button" class="ihilfe" data-hilfe="${k}" aria-label="${esc(B.hilfe)}" aria-expanded="false" title="${esc(B.hilfe)}">ⓘ</button>` : "");
     const feld = (k) => {
       const w = o[k], lab = esc(e.typ === "galerie" && k === "sekunden" ? L.galSekunden : L.opt[k] || k) + hi(k);
+      if (e.typ === "stimmung" && k === "variante") return `<h3>${lab}</h3><input type="hidden" name="o_variante" value="${esc(w)}">
+        <div class="stimmung-kacheln" role="radiogroup" aria-label="${lab}">${STIMMUNG_VARIANTEN.map((v) => `<button type="button" role="radio" class="stimmung-kachel${v === w ? " an" : ""}"
+          data-variante="${v}" aria-checked="${v === w}"><img alt="" data-stimmung-bild="${v}"><span>${esc(L.stimmung[v] || v)}</span></button>`).join("")}</div>`;   // seit 0.91
       if (k === "ordner") return `<div class="zeile"><label>${lab}</label><select name="o_ordner">${galerieOptionen(w, L.galKeinOrdner)}</select>${oeffnenKnopf("galerie", "o_ordner", "galerie", w)}</div>
         <p class="leise"><a href="#galerie">${esc(L.galOrdnerAnlegen)}</a></p>`;
       if (k === "liste") return `<h3>${lab}</h3><div id="raumListe">${(w || []).map((r, i) => `<div class="zeile" data-i="${i}">
@@ -1071,6 +1074,12 @@ async function layoutSeite(inhalt) {
       for (const k of ["icon", "ohne_symbol"]) { const ic = ziel.querySelector(`[name=o_${k}] + .icon`); if (ic) ic.className = "icon mdi " + (o[k] || ""); }
     };
     ziel.querySelectorAll("input, select").forEach((i) => { i.onchange = aendern; });
+    ziel.querySelectorAll(".stimmung-kachel").forEach((k) => {      // seit 0.91: Variante der Stimmung per Kachel
+      k.onclick = () => { ziel.querySelector("[name=o_variante]").value = k.dataset.variante;
+        ziel.querySelectorAll(".stimmung-kachel").forEach((x) => { x.classList.toggle("an", x === k); x.setAttribute("aria-checked", String(x === k)); });
+        aendern(); };
+    });
+    ziel.querySelectorAll("[data-stimmung-bild]").forEach((img) => stimmungBild(img, img.dataset.stimmungBild));
     ziel.querySelectorAll(".neuner button").forEach((k) => {
       k.onclick = () => { ziel.querySelector("[name=ausrichtung]").value = k.dataset.pos;
         ziel.querySelectorAll(".neuner button").forEach((x) => x.classList.toggle("an", x === k)); aendern(); };
@@ -1219,7 +1228,16 @@ function vorschauInhalt(e, L) {
     case "webseite": return "🌐 " + (o.url.replace(/^https?:\/\//, "").slice(0, 30) || L.typ.webseite);
     case "pdf": return "📄 " + (o.datei ? "PDF" : L.typ.pdf);
     case "liste": return "☰ " + (o.titel || (o.zeilen || []).map((r) => r.text).filter(Boolean).slice(0, 3).join(", ") || o.quelle || L.typ.liste);
+    case "stimmung": return "🔥 " + (L.stimmung[o.variante] || L.typ.stimmung) + (o.funken ? " ✦" : "");
     case "galerie": return "🖼 " + ((((E.galerie && E.galerie.ordner) || []).find((x) => x.id === o.ordner) || {}).name || L.typ.galerie);
     default: return L.typ[e.typ] || e.typ;
   }
+}
+
+// Baustein „Stimmung“ (seit 0.91): Standbilder der Varianten kommen von der TV-Seite (www/bilder/stimmung/), einmal geladen
+const STIMMUNG_VARIANTEN = ["kamin", "lagerfeuer", "feuerschale", "kerzen"], STIMMUNG_BILDER = {};
+function stimmungBild(img, v) {
+  if (!STIMMUNG_BILDER[v]) STIMMUNG_BILDER[v] = dienstBinaer.get(`/bilder/stimmung/${v}.jpg`, {}, {})
+    .then((d) => URL.createObjectURL(new Blob([d], { type: "image/jpeg" }))).catch(() => { delete STIMMUNG_BILDER[v]; return ""; });
+  STIMMUNG_BILDER[v].then((u) => { if (u) img.src = u; });
 }

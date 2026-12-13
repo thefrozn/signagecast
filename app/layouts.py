@@ -199,13 +199,16 @@ TYPEN = {
     "liste":      {"titel": (_t(40), ""), "zeilen": (_zeilen, []), "spalten": (_zahl(1, 3), 1), "punkte": (_b, True),
                    "quelle": (_qid, ""), "pfad": (_pfad, "zeilen"), "spalte_text": (_t(120), "{text}"),
                    "spalte_info": (_t(120), "{info}"), "spalte_wert": (_t(120), "{wert}")},
+    # seit 0.91: Stimmung – nahtlos geloopter Clip (Lagerfeuer, Kamin, Feuerschale, Kerzen, siehe stimmung.py); funken =
+    # Teilchen steigen vom Feuer auf und dürfen über den Rand des Bausteins fliegen (www/partikel.js)
+    "stimmung":   {"variante": (_wahl("kamin", "lagerfeuer", "feuerschale", "kerzen"), "kamin"), "funken": (_b, False)},
 }
 ENTFERNT = {"abfahrten"}                 # seit 0.26 ausgebaut (kein offener Fahrplan-Dienst für Deutschland)
 # Mindestgröße je Typ (Felder)
 MINDEST = {"logo": (2, 1), "video": (8, 5), "kamera": (4, 3), "kalender": (6, 3), "raeume": (4, 2), "vorhersage": (4, 3),
            "apibild": (2, 2), "qrcode": (2, 2), "apiliste": (4, 1), "webcam": (4, 3), "diagramm": (4, 2), "webseite": (4, 3),
            "pdf": (3, 3), "galerie": (3, 3), "liste": (4, 2), "aufruf": (4, 2),
-           "bewertungen": (6, 3)}
+           "bewertungen": (6, 3), "stimmung": (4, 3)}
 # Zeitraum eines Bausteins (seit 0.21): „ab“/„bis“ als Datum oder Datum mit Uhrzeit (Ortszeit); leer = unbegrenzt
 ZEITPUNKT = re.compile(r"\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])(T([01]\d|2[0-3]):[0-5]\d)?")
 
@@ -475,6 +478,9 @@ TYP_TEXT = {
     "pdf": "PDF shown page by page",
     "liste": "fixed list with text left, small info line and value right (menu with prices, opening hours, directory); "
     "with quelle the rows come from a data source (CSV: columns text, info, wert – or own placeholders in spalte_*)",
+    "stimmung": "mood (since 0.91): a seamlessly looping video clip – variante kamin (fireplace), lagerfeuer (campfire), "
+    "feuerschale (fire bowl) or kerzen (candles); funken = sparks rise from the fire and may fly beyond the element "
+    "(default off); the clip is downloaded once on first use, until then (or without internet) a calm still picture is shown",
     "galerie": "playlist (shown as „Playlist“, since 0.73): pictures, PDF pages and muted videos from Media → Playlists one after another; the playlist can set the duration and the times of each entry, otherwise sekunden applies; the user picks the playlist",
 }
 

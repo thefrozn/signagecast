@@ -8,6 +8,7 @@ import meldung as M
 import offline as OFF
 import pdf as PDF
 import player as PL
+import stimmung as STI
 
 
 # ---------- Raspberry-Pi-Player (seit 0.23) ----------
@@ -49,6 +50,11 @@ def offline_dateien(g):
         for oid in galerie_im_layout(l):
             if oid in ordner_da:
                 ein += _pl_offline(oid)
+    for sv in STI.benutzt(ls):                    # seit 0.91: Clips des Bausteins „Stimmung“ (nur geladene, geprüfte)
+        if STI.vorhanden(sv):
+            ein.append((f"/stimmung/{sv}.mp4", STI.datei(sv), OFF.RANG_LAYOUT))
+        else:
+            STI.anstossen(sv)
     if t["video"]:
         if t.get("medien_playlist") in ordner_da:   # seit 0.74: eigene Medien des Videofensters aus einer Playlist
             ein += [(a, p, OFF.RANG_MEDIEN) for a, p, _ in _pl_offline(t["medien_playlist"])]

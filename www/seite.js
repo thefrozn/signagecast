@@ -104,6 +104,7 @@ function bauen(layout) {
   const f = $("flaeche");
   WG.alleEnden();                               // seit 0.84: neues Layout – was lief, endet hier
   for (const b of bausteine) if (b.stopp) b.stopp();          // Kameras/Webseiten sauber beenden
+  if (window.Partikel) Partikel.alleStoppen();               // seit 0.91: Funken und Teilchen des alten Layouts
   f.querySelectorAll(".baustein").forEach((b) => b.remove());
   if (player) { player.stoppen(); player = null; }
   bausteine = [];
@@ -169,6 +170,7 @@ function bauen(layout) {
       if (e.optionen.uebergang === "hart") d.classList.add("hart");
     }
     if (e.typ === "logo") d.innerHTML = e.optionen.bild ? `<img src="${esc(A("bild/" + e.optionen.bild))}" alt="">` : `<div class="platzhalter">Logo</div>`;
+    if (e.typ === "stimmung") stimmungBauen(e, d);           // seit 0.91
     if (e.typ === "video") {
       if (!e.optionen.leiste) d.classList.add("ohneleiste");
       if (VORSCHAU) d.innerHTML = `<div class="platzhalter">▶ Live</div>`;
@@ -176,6 +178,7 @@ function bauen(layout) {
     }
     f.appendChild(d);
     bausteine.push({ e, d, sichtbar: e.sichtbar });
+    if (e.typ === "stimmung") bausteine[bausteine.length - 1].stopp = function () { stimmungStoppen(this); };
   }
   aufrufBausteine();                                          // seit 0.83: letzte Aufrufe gleich wieder zeigen
   hintergrund(layout);
@@ -306,13 +309,61 @@ function wert(entity, feld) {
 // Erscheinen gleich beim Sichtbarwerden), Wiederholungen ohne Pause. Verschwinden: bevor der Baustein ausgeblendet wird –
 // nicht beim Layoutwechsel (der baut sofort neu). Im Vorschaubild (?vorschau=1, MCP preview) keine Bewegung: Endzustand.
 const ANIMATION = !VORSCHAU && typeof Element !== "undefined" && typeof Element.prototype.animate === "function";
+// Seit 0.91: Animationen mit Teilchen (Gruppe „Magisch“) – Maske in den Keyframes, Teilchen aus partikel.js an der Kante.
+// Bei „weniger Bewegung“ (prefers-reduced-motion) keine Teilchen und keine Maske, sondern schlichtes Ausblenden.
+const SCHLICHT = [{ offset: 0, opacity: 1 }, { offset: 1, opacity: 0 }];
 function animStarten(b, typ, fill) {
   const a = ANIMATION && (b.e.animationen || []).find((x) => x.typ === typ);
   if (!a) return null;
+  const pt = a.partikel && window.Partikel ? a.partikel : null;
+  const schlicht = a.partikel && (!window.Partikel || Partikel.weniger());
   try {
-    return b.d.animate(a.keyframes, { duration: a.dauer_ms, delay: a.verzoegerung_ms, easing: a.easing || "ease", fill: fill || "none",
-                                      iterations: a.wiederholung === 0 ? Infinity : Math.max(1, a.wiederholung || 1) });
+    const l = b.d.animate(schlicht ? SCHLICHT : a.keyframes, { duration: a.dauer_ms, delay: a.verzoegerung_ms, easing: a.easing || "ease",
+                                      fill: fill || "none", iterations: a.wiederholung === 0 ? Infinity : Math.max(1, a.wiederholung || 1) });
+    if (pt && !schlicht) Partikel.starten({ art: pt.art, quelle: pt.quelle, menge: pt.menge, ziel: b.d, anim: l, samen: b.e.id + ":" + a.effekt });
+    return l;
   } catch (_) { return null; }                 // alter Browser oder ungültige Keyframes: ohne Animation zeigen
+}
+
+// ---------- Stimmung (seit 0.91): nahtlos geloopter Clip, bis er da ist (oder ohne Internet) das ruhige Standbild ----------
+// Funken: Teilchen steigen aus der Zone über dem Feuer (Anteile des Videobilds) und fliegen über den Rand des Bausteins.
+const STIMMUNG_FUNKEN = {          // x0…x1, y0…y1 im Videobild (0…1), rate = neue Funken je Sekunde
+  kamin: { x0: 0.48, x1: 0.70, y0: 0.25, y1: 0.45, rate: 18 }, lagerfeuer: { x0: 0.45, x1: 0.66, y0: 0.50, y1: 0.65, rate: 24 },
+  feuerschale: { x0: 0.30, x1: 0.72, y0: 0.40, y1: 0.60, rate: 22 }, kerzen: { x0: 0.62, x1: 0.70, y0: 0.15, y1: 0.30, rate: 4 },
+};
+function stimmungBauen(e, d) {
+  const v = e.optionen.variante || "kamin", bild = A(`bilder/stimmung/${v}.jpg`);
+  if (VORSCHAU) { d.innerHTML = `<img alt="" src="${esc(bild)}">`; return; }
+  d.innerHTML = `<video muted loop playsinline autoplay preload="auto" poster="${esc(bild)}"></video>`;
+  const vid = d.querySelector("video");
+  let versuch = 0;
+  const laden = () => { vid.src = A(`stimmung/${v}.mp4`) + (versuch ? `?n=${versuch}` : ""); vid.play().catch(() => {}); };
+  vid.addEventListener("error", () => {          // noch nicht geladen oder kein Netz: Standbild bleibt, in einer Minute neu
+    if (d.stimmungAus) return;
+    clearTimeout(d.stimmungNeu);
+    d.stimmungNeu = setTimeout(() => { versuch++; vid.removeAttribute("src"); laden(); }, 60000);
+  });
+  laden();
+}
+function stimmungFunken(b, an) {
+  const z = STIMMUNG_FUNKEN[b.e.optionen.variante] || STIMMUNG_FUNKEN.kamin;
+  if (!an || !b.e.optionen.funken || !window.Partikel || !ANIMATION) {
+    if (b.funken) { b.funken.stoppen(); b.funken = null; }
+    return;
+  }
+  if (b.funken) return;
+  const r = b.d.getBoundingClientRect(), s = Math.max(r.width / 1920, r.height / 1080) || 1;   // Video füllt (cover)
+  const ox = (r.width - 1920 * s) / 2, oy = (r.height - 1080 * s) / 2;
+  const fx = (x) => (ox + x * 1920 * s) / (r.width || 1), fy = (y) => (oy + y * 1080 * s) / (r.height || 1);
+  b.funken = Partikel.starten({ art: "funken", rate: z.rate, ziel: b.d, samen: b.e.id + ":funken",
+                                bereich: { x0: fx(z.x0), x1: fx(z.x1), y0: fy(z.y0), y1: fy(z.y1) } });
+}
+function stimmungStoppen(b) {
+  stimmungFunken(b, false);
+  b.d.stimmungAus = true;
+  clearTimeout(b.d.stimmungNeu);
+  const vid = b.d.querySelector("video");
+  if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); }
 }
 function animStoppen(b) {
   if (b.lauf) { const l = b.lauf; b.lauf = null; b.phase = null; l.cancel(); }
@@ -618,6 +669,7 @@ function fuellen() {
       }
     }
     zeigen(b, sichtbar);                         // seit 0.90 mit Animation (Erscheinen/Verschwinden)
+    if (e.typ === "stimmung") stimmungFunken(b, sichtbar);
     if (e.typ === "video" && player) player.aus = !sichtbar;
     if (sichtbar && (e.typ === "text" || e.typ === "apiliste") && e.optionen.laufband) laufband(d);
     else if (sichtbar && e.typ === "text" && d.classList.contains("mehrzeilig")) einpassenMehrzeilig(d);

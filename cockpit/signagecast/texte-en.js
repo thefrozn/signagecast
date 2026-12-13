@@ -543,7 +543,7 @@ Object.assign(TEXTE, {
       l_anim_typ: "Animation: kind erscheinen, verschwinden or betonung (not “{w}”)", l_anim_effekt: "Animation: unknown effect “{w}”",
       l_anim_falsch: "Animation: the effect “{w}” belongs to the kind {typ}", l_anim_keyframes: "Animation: 2 to {n} keyframes needed",
       l_anim_eigenschaft: "Animation: property “{feld}” is not allowed (only transform, opacity, transformOrigin, filter, clipPath, offset, easing)",
-      l_anim_wert: "Animation: invalid value for {feld}: “{w}”", l_anim_endlos: "Animation: endless repeat only for emphasis",
+      l_anim_wert: "Animation: invalid value for {feld}: “{w}”", l_anim_endlos: "Animation: endless repeat only for emphasis", l_anim_partikel: "Animation: particles only for exit, with art glitzer/staub/rauch/glut and a valid quelle",
       l_anim_doppelt: "Animation: at most one of kind {typ} per element", l_imp_animation: "Element {b}: invalid animation – left out ({d})",
       p_recht: "This account may not do that", p_kein_schalten: "No switch from Home Assistant is set for this channel",
       ki_name: "Please enter a name for the computer (letters, digits, spaces, . @ -)", ki_doppelt: "There is already a computer with this name",

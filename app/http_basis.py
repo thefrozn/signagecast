@@ -156,6 +156,12 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
         if m:                                     # eigene Medien für die TV-Seite (mit Range für Videos)
             typ = {"jpg": "image/jpeg", "png": "image/png", "mp4": "video/mp4", "webm": "video/webm"}[m.group(2)]
             return datei_mit_range(self, os.path.join(MEDIEN, f"{m.group(1)}.{m.group(2)}"), typ)
+        m = STI.PFAD.fullmatch(p.path)
+        if m:                                     # seit 0.91: Clip des Bausteins „Stimmung“ – fehlt er, im Hintergrund laden
+            if STI.vorhanden(m.group(1)):         # (die TV-Seite zeigt bis dahin das Standbild)
+                return datei_mit_range(self, STI.datei(m.group(1)), "video/mp4")
+            STI.anstossen(m.group(1))
+            return self.antwort(404, {"ok": False})
         m = re.fullmatch(r"/einspieler/([a-z0-9]{4,12})\.mp4", p.path)
         if m:                                     # vorab geladener Einspieler (mit Range, damit der Browser springen kann)
             return einspieler_ausliefern(self, m.group(1))
@@ -285,6 +291,7 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
 from kern import BILDER, NETZ, WWW, einst, fernseher, qn, streams   # noqa: E402
 from tvseite import datei_mit_range, kamera_bild, mjpeg_weiterleiten, tv_daten   # noqa: E402
+import stimmung as STI   # noqa: E402
 
 
 # Routen aller Teile

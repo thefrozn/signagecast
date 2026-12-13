@@ -197,9 +197,12 @@ def w_list_animation_effects(a):
     effekte = get("/api/layouts/animationen")["effekte"]
     if a.get("kind"):
         effekte = [x for x in effekte if x["typ"] == a["kind"]]
-    return [{"id": x["id"], "kind": x["typ"], "name": x["name"], "name_en": x["name_en"], "duration_ms": x["dauer_ms"],
-             "easing": x["easing"], "demanding": x["aufwendig"], "common": x["standard"],
-             "measured": x["gemessen"], "notes": [h["code"] for h in x["hinweise"]]} for x in effekte]
+    if a.get("group"):                            # seit 0.91: z. B. "magisch"
+        effekte = [x for x in effekte if x.get("gruppe") == a["group"]]
+    return [dict({"id": x["id"], "kind": x["typ"], "name": x["name"], "name_en": x["name_en"], "duration_ms": x["dauer_ms"],
+                  "easing": x["easing"], "demanding": x["aufwendig"], "common": x["standard"], "group": x.get("gruppe", ""),
+                  "measured": x["gemessen"], "notes": [h["code"] for h in x["hinweise"]]},
+                 **({"particles": x["partikel"]} if x.get("partikel") else {})) for x in effekte]
 
 
 def w_set_element_animation(a):
@@ -1169,10 +1172,12 @@ WERKZEUGE = {
                     "The previous version is kept.", schema({"layout": dict(O, description="layout object (or JSON text)"),
                                                             "replace_id": dict(S, description="id of the layout to replace; empty = new layout")}, ["layout"]), True),
     "list_animation_effects": (w_list_animation_effects, "Animation effects for elements (since 0.90): entrance (erscheinen), exit (verschwinden), "
-                               "emphasis (betonung) – id, German and English name, default duration, demanding (filter/clip-path/3D), "
-                               "common (the 8 shown first), measured per device (pi3, pi4, stream) and notes (pi3_ruckelt = may stutter on "
+                               "emphasis (betonung) – id, German and English name, default duration, demanding (filter/clip-path/mask/particles/3D), "
+                               "common (the 8 shown first), group (since 0.91: \"magisch\" = magical exits with particles – enchant, "
+                               "turn to dust, puff of smoke, burn away; plain fade with reduced motion), particles, measured per device (pi3, pi4, stream) and notes (pi3_ruckelt = may stutter on "
                                "Pi 3, pi4_ruckelt, stream_last = more server load in stream mode).",
-                               schema({"kind": {"type": "string", "enum": ["erscheinen", "verschwinden", "betonung"]}}), False),
+                               schema({"kind": {"type": "string", "enum": ["erscheinen", "verschwinden", "betonung"]},
+                                       "group": {"type": "string", "enum": ["magisch"]}}), False),
     "set_element_animation": (w_set_element_animation, "Set the animation of one kind on an element of a layout (since 0.90): effect id from "
                               "list_animation_effects, duration_ms (100–20000), delay_ms (0–60000), easing, repeat (1 = once, up to 100, "
                               "0 = endless, only for betonung). Empty effect removes the animation of this kind. Entrance plays when the "

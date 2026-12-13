@@ -184,6 +184,7 @@ DE = {
     "l_anim_eigenschaft": "Animation: Eigenschaft „{feld}“ ist nicht erlaubt (nur transform, opacity, transformOrigin, filter, clipPath, offset, easing)",
     "l_anim_wert": "Animation: ungültiger Wert für {feld}: „{w}“",
     "l_anim_endlos": "Animation: endlos wiederholen geht nur bei der Betonung",
+    "l_anim_partikel": "Animation: Teilchen nur beim Verschwinden, mit art glitzer/staub/rauch/glut und gültiger quelle",
     "l_anim_doppelt": "Animation: je Baustein höchstens eine der Art {typ}",
     "l_imp_animation": "Baustein {b}: ungültige Animation – weggelassen ({d})",
     "l_version_fehlt": "Diese Version gibt es nicht mehr",

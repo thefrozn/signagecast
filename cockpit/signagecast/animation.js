@@ -17,9 +17,9 @@ const ANIM_TEXTE = {
     erweitert: "Erweitert", easing: "Verlauf (Easing)", wiederholung: "Wiederholung",
     wdh: { aus: "aus", anzahl: "Anzahl", endlos: "endlos" }, mal: "mal", eigen: "eigener",
     easings: { linear: "gleichmäßig", ease: "sanft", "ease-in": "langsam beginnen", "ease-out": "langsam enden", "ease-in-out": "langsam beginnen und enden" },
-    aufwendig: "aufwendig", aufwendigTitel: "Nutzt Unschärfe, Ausschnitt oder 3D – braucht mehr Rechenleistung als einfache Bewegung",
+    aufwendig: "aufwendig", aufwendigTitel: "Nutzt Unschärfe, Ausschnitt, Maske, Teilchen oder 3D – braucht mehr Rechenleistung als einfache Bewegung",
     hinweis: { pi3_ruckelt: "Kann auf Pi 3 ruckeln", pi4_ruckelt: "Kann auf Pi 4 ruckeln", stream_last: "Im Stream-Modus erhöhte Serverlast" },
-    laden: "Effekte werden geladen …", fehler: "Effekte nicht ladbar",
+    laden: "Effekte werden geladen …", fehler: "Effekte nicht ladbar", gruppen: { magisch: "Magisch" },
     endlosLast: "Im Stream-Modus dauerhaft erhöhte Serverlast (etwa ein halber Kern je Kanal).",
   },
   en: {
@@ -34,9 +34,9 @@ const ANIM_TEXTE = {
     erweitert: "Advanced", easing: "Easing", wiederholung: "Repeat",
     wdh: { aus: "off", anzahl: "count", endlos: "endless" }, mal: "times", eigen: "custom",
     easings: { linear: "linear", ease: "smooth", "ease-in": "slow start", "ease-out": "slow end", "ease-in-out": "slow start and end" },
-    aufwendig: "demanding", aufwendigTitel: "Uses blur, clipping or 3D – needs more computing power than simple movement",
+    aufwendig: "demanding", aufwendigTitel: "Uses blur, clipping, a mask, particles or 3D – needs more computing power than simple movement",
     hinweis: { pi3_ruckelt: "May stutter on Pi 3", pi4_ruckelt: "May stutter on Pi 4", stream_last: "Higher server load in stream mode" },
-    laden: "Loading effects …", fehler: "Effects could not be loaded",
+    laden: "Loading effects …", fehler: "Effects could not be loaded", gruppen: { magisch: "Magical" },
     endlosLast: "In stream mode permanently higher server load (about half a core per channel).",
   },
 };
@@ -84,6 +84,10 @@ function animZeichnen(ziel, e, h, A, d) {
   const wdhArt = !a ? "aus" : a.wiederholung === 0 ? "endlos" : a.wiederholung > 1 ? "anzahl" : "aus";
   const zuletzt = animZuletzt().map((id) => nachId[id]).filter((x) => x && x.typ === ANIM_ART).slice(0, 4);
   const standard = d.standard[ANIM_ART].map((id) => nachId[id]).filter(Boolean);
+  // seit 0.91: Effektgruppen (z. B. „Magisch“) – in der ersten Ansicht unter den gängigen, in „Alle anzeigen“ je Art am Ende
+  const gruppen = [...new Set(d.effekte.map((x) => x.gruppe).filter(Boolean))];
+  const gruppenRaster = (xs, kopf) => gruppen.map((k) => { const ys = xs.filter((x) => x.gruppe === k);
+    return ys.length ? `<${kopf}>${esc(A.gruppen[k] || k)}</${kopf}>${raster(ys)}` : ""; }).join("");
   const s = ANIM_SUCHE.trim().toLowerCase();
   const passt = (x) => !s || name(x).toLowerCase().includes(s) || x.id.includes(s) || x.name.toLowerCase().includes(s);
   const easingWahl = [...(d.easings || [])];
@@ -107,9 +111,9 @@ function animZeichnen(ziel, e, h, A, d) {
       </details>` : `<p class="leise">${esc(A.kein)}</p>`}
     ${ANIM_ALLE ? `<input type="search" name="animSuche" class="voll" placeholder="${esc(A.suche)}" aria-label="${esc(A.suche)}" value="${esc(ANIM_SUCHE)}">
       ${ANIM_ARTEN.map((t) => { const xs = d.effekte.filter((x) => x.typ === t && passt(x));
-        return xs.length ? `<h3>${esc(A.arten[t])} <span class="leise">(${xs.length})</span></h3>${raster(xs)}` : ""; }).join("")
+        return xs.length ? `<h3>${esc(A.arten[t])} <span class="leise">(${xs.length})</span></h3>${raster(xs.filter((x) => !x.gruppe))}${gruppenRaster(xs, "h4")}` : ""; }).join("")
         || `<p class="leise">${esc(A.nichts)}</p>`}`
-      : `${zuletzt.length ? `<h3>${esc(A.zuletzt)}</h3>${raster(zuletzt)}` : ""}<h3>${esc(A.gaengig)}</h3>${raster(standard)}`}
+      : `${zuletzt.length ? `<h3>${esc(A.zuletzt)}</h3>${raster(zuletzt)}` : ""}<h3>${esc(A.gaengig)}</h3>${raster(standard)}${gruppenRaster(d.effekte.filter((x) => x.typ === ANIM_ART), "h3")}`}
     <div class="zeile"><button type="button" class="knopf" name="animAlle">${esc(ANIM_ALLE ? A.weniger : A.alle)}</button></div>`;
 
   const neu = () => animZeichnen(ziel, e, h, A, d);
@@ -123,7 +127,7 @@ function animZeichnen(ziel, e, h, A, d) {
   ziel.querySelectorAll(".anim-kachel").forEach((k) => {
     const x = nachId[k.dataset.effekt], muster = k.querySelector(".anim-muster");
     let probe = null;
-    const an = () => { if (!probe && muster.animate) try { probe = muster.animate(x.keyframes, animOptionen({ dauer_ms: x.dauer_ms, easing: x.easing }, { iterations: Infinity, endDelay: 0 })); } catch (_) { /* egal */ } };
+    const an = () => { if (!probe && muster.animate) try { probe = muster.animate(x.keyframes, animOptionen({ dauer_ms: x.dauer_ms, easing: x.easing }, { iterations: Infinity, endDelay: 0 })); animTeilchen(muster, probe, x.partikel, x.id); } catch (_) { /* egal */ } };
     const aus = () => { if (probe) { probe.cancel(); probe = null; } };
     k.onmouseenter = an; k.onfocus = an; k.onmouseleave = aus; k.onblur = aus;
     k.onclick = () => {
@@ -132,7 +136,8 @@ function animZeichnen(ziel, e, h, A, d) {
       animZuletztMerken(x.id);
       setzen((alt) => ({ typ: x.typ, effekt: x.id, keyframes: JSON.parse(JSON.stringify(x.keyframes)), dauer_ms: alt && alt.effekt === x.id ? alt.dauer_ms : x.dauer_ms,
                          verzoegerung_ms: alt ? alt.verzoegerung_ms : 0, easing: x.easing,
-                         wiederholung: alt ? (alt.wiederholung === 0 && x.typ !== "betonung" ? 1 : alt.wiederholung) : 1 }));
+                         wiederholung: alt ? (alt.wiederholung === 0 && x.typ !== "betonung" ? 1 : alt.wiederholung) : 1,
+                         ...(x.partikel ? { partikel: { ...x.partikel } } : {}) }));
       neu();
       animAbspielen(h.leinwand(), e, x.typ);
     };
@@ -165,8 +170,16 @@ function animAbspielen(d, e, nur) {
     try {
       const l = d.animate(a.keyframes, animOptionen(a, { iterations: a.wiederholung === 0 ? 3 : Math.min(3, Math.max(1, a.wiederholung || 1)),
                                                          fill: a.typ === "erscheinen" ? "backwards" : "none" }));
+      animTeilchen(d, l, a.partikel, e.id + ":" + a.effekt);
       l.onfinish = () => naechste(i + 1);
     } catch (_) { /* ungültig: nichts zeigen */ }
   };
   naechste(0);
+}
+
+// Teilchen (seit 0.91, partikel.js) zur Vorschau – kleine Menge an der Kachel, volle an der Leinwand; endet mit der Animation
+function animTeilchen(ziel, l, pt, samen) {
+  if (!pt || !window.Partikel || !l) return;
+  const klein = ziel.classList.contains("anim-muster");
+  Partikel.starten({ art: pt.art, quelle: pt.quelle, menge: klein ? Math.max(8, Math.round((pt.menge || 60) / 5)) : pt.menge, ziel, anim: l, samen });
 }
