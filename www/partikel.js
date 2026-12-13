@@ -24,7 +24,7 @@
                auftrieb: 120, widerstand: 1.6, mischen: "lighter", flackern: true, wachsen: 0.3, stern: true },
     staub:   { farben: ["#c9b9a0", "#a89880", "#e0d4c0", "#8c7f6c"], groesse: [1.6, 3.8], leben: [1.0, 2.2], vx: [40, 160], vy: [-70, 10],
                auftrieb: -10, widerstand: 0.6, mischen: "source-over", flackern: false, wachsen: 0.5 },
-    rauch:   { farben: ["#9a9a9a", "#b8b8b8", "#7d7d7d"], groesse: [18, 42], leben: [0.7, 1.3], vx: [-120, 120], vy: [-140, 40],
+    rauch:   { farben: ["#9a9a9a", "#b8b8b8", "#7d7d7d"], groesse: [12, 28], leben: [0.7, 1.3], vx: [-120, 120], vy: [-140, 40],
                auftrieb: -40, widerstand: 2.4, mischen: "source-over", flackern: false, wachsen: 2.6, weich: true, deckkraft: 0.35 },
     glut:    { farben: ["#ffcf6b", "#ff9a2e", "#ff5e1a", "#ffe9a8"], groesse: [1.2, 3.0], leben: [0.6, 1.5], vx: [-30, 30], vy: [-120, -40],
                auftrieb: -30, widerstand: 0.5, mischen: "lighter", flackern: true, wachsen: 0.5 },

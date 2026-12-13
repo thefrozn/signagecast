@@ -106,7 +106,7 @@ class Messung(unittest.TestCase):
 
     def test_hinweis_nur_bei_kreis(self):
         mit = sorted(e["id"] for e in ANI.liste() if e["hinweise"])
-        self.assertEqual(mit, ["kreis", "kreis_zu"])
+        self.assertEqual(mit, ["kreis", "kreis_zu", "rauchwolke", "verbrennen", "verzaubern", "zu_staub"])   # seit 0.91 auch Magisch (Nutzer-OK 2026-12-13)
         self.assertEqual(ANI.hinweise("kreis"), [{"code": "stream_last"}])
 
 

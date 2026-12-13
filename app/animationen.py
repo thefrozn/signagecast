@@ -418,9 +418,9 @@ _eff("zu_staub", "verschwinden", "Zu Staub zerfallen", "Turn to dust",
       _k(0.9, op=1), _k(1, op=0, maskPosition="0% 0%")],
      dauer=2200, easing="linear", vorbild="eigen", gruppe="magisch", partikel={"art": "staub", "quelle": "kante_links", "menge": 120})
 _eff("rauchwolke", "verschwinden", "Rauchwolke", "Puff of smoke",
-     [_k(0, op=1, t="none", filter="blur(0px)", maskImage=RUND, maskSize="300% 300%", maskPosition="50% 50%", maskRepeat="no-repeat"),
+     [_k(0, op=1, t="none", maskImage=RUND, maskSize="300% 300%", maskPosition="50% 50%", maskRepeat="no-repeat"),
       _k(0.25, op=1, t="scale(1.08)"),
-      _k(1, op=0, t="scale(1.2)", filter="blur(4px)", maskSize="60% 60%")],
+      _k(1, op=0, t="scale(1.2)", maskSize="60% 60%")],
      dauer=900, easing="ease-out", vorbild="eigen", gruppe="magisch", partikel={"art": "rauch", "quelle": "mitte", "menge": 25})
 _eff("verbrennen", "verschwinden", "Verbrennen", "Burn away",
      [_k(0, op=1, maskImage="linear-gradient(to top, transparent 0%, transparent 49%, black 51%, black 100%)",
@@ -452,7 +452,8 @@ del _E
 # gilt der Effekt dort als „noch nicht gemessen“ – dann gibt es keinen Hinweis. Werte trägt werkzeug/animationen_messen.py ein.
 # Stream: Jede dauernd laufende Animation kostet in der Kette spürbar CPU (gemessen +8 … +98 Prozentpunkte eines Kerns,
 # Median +47) – ein Hinweis an jedem Effekt sagte nichts. Entscheidung 2026-12-09: Hinweis am Effekt nur, wo er deutlich
-# über allen anderen liegt (ohne Video, ab GRENZE_CPU_MEHR – heute Kreis und Kreis schließen, ~+97; nächster +80); für
+# über allen anderen liegt (ohne Video, ab GRENZE_CPU_MEHR – Kreis und Kreis schließen ~+97, seit 0.91 die vier Effekte von
+# „Magisch“ (Maske und Teilchen); nächster +80); für
 # dauerhafte Last zeigt der Designer bei „endlos“ einen eigenen Hinweis. Mit Video schwankt die Grundlast zu stark.
 GRENZE_FPS = 22                    # darunter ruckelt es
 GRENZE_CPU_MEHR = 90.0             # Prozentpunkte CPU je Kette (ohne Video) mehr als ohne Animation = „erhöhte Serverlast“

@@ -300,7 +300,7 @@ preview plays it too. Entrance plays when the element appears (start of the layo
 right after it, exit before the element is hidden by its condition, period or missing data – a layout change switches
 at once. Effects marked *demanding* use blur, clipping or 3D; a short note such as “May stutter on Pi 3” or “Higher
 server load in stream mode” appears only where a measurement showed it clearly (since 0.90: *Circle* and *Circle
-(close)*). In stream mode every running animation costs extra server time (measured: about half a core per channel
+(close)*, since 0.91 also the four *Magical* effects). In stream mode every running animation costs extra server time (measured: about half a core per channel
 while it runs), so *endless* shows a note of its own; a single entrance or exit costs it only for its duration.
 Direct mode and stream look the same.
 **Magical** (since 0.91): four exit effects with particles – *Enchant* (shrinks in a circle with glitter), *Turn to

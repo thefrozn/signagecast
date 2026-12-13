@@ -3,6 +3,11 @@
 # Effekt in Dauerschleife (ungünstigster Fall), je 30 s. cpu_mehr = CPU der Kette (Chromium, Xvfb, ffmpeg) in Prozentpunkten eines
 # Kerns mehr als dieselbe Seite ohne Animation; _video = mit laufendem Live-Video (Grundlast schwankt dort stark, nur Anhalt).
 # fps = Bildrate der Seite (requestAnimationFrame). pi3/pi4: noch nicht gemessen (kein Gerät da).
+# Seit 0.91 die vier Effekte von „Magisch“ (Maske + Teilchen, nur Verschwinden): mit Teilchen geht keine Dauerschleife als
+# Betonung – gemessen als Verschwinden in Schleife (ausblenden, 150 ms später wieder zeigen) mit dem Mess-Skript
+# des Release-Tests, 2026-12-13, sonst gleiche Umgebung. Diese Methode ergibt kleinere Werte (kreis_zu dort +64,6 statt +97,2;
+# mit Video +30,2 statt +50,2) – die vier Werte sind mit diesen Faktoren auf die Skala oben umgerechnet (×1,505 / ×1,662).
+# In derselben Methode liegen alle vier über kreis_zu (+82 … +103) – daher der Hinweis (Nutzer-OK 2026-12-13).
 MESSUNG = {
     "einblenden": {"stream": {"cpu_mehr": 43.1, "cpu_mehr_video": 45.9, "fps": 60.2, "fps_video": 60.1}},
     "ausblenden": {"stream": {"cpu_mehr": 41.8, "cpu_mehr_video": 49.9, "fps": 60.2, "fps_video": 60.2}},
@@ -130,4 +135,8 @@ MESSUNG = {
     "drehen": {"stream": {"cpu_mehr": 46.0, "cpu_mehr_video": 39.6, "fps": 60.2, "fps_video": 57.4}},
     "vergroessern": {"stream": {"cpu_mehr": 23.0, "cpu_mehr_video": 17.6, "fps": 60.1, "fps_video": 60.2}},
     "transparenz": {"stream": {"cpu_mehr": 19.8, "cpu_mehr_video": 19.4, "fps": 60.1, "fps_video": 60.2}},
+    "verzaubern": {"stream": {"cpu_mehr": 139.1, "cpu_mehr_video": 84.6, "fps": 60.05, "fps_video": 60.05}},
+    "zu_staub": {"stream": {"cpu_mehr": 132.4, "cpu_mehr_video": 84.6, "fps": 60.1, "fps_video": 60.05}},
+    "rauchwolke": {"stream": {"cpu_mehr": 145.3, "cpu_mehr_video": 108.9, "fps": 60.05, "fps_video": 59.8}},
+    "verbrennen": {"stream": {"cpu_mehr": 124.0, "cpu_mehr_video": 88.8, "fps": 60.05, "fps_video": 60.05}},
 }
