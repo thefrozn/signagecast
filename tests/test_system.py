@@ -44,7 +44,7 @@ class Leistung(unittest.TestCase):
 
 
 class Sbom(unittest.TestCase):
-    """Seit 0.30: SBOM (CycloneDX) aus werkzeug/komponenten.json – muss zu NOTICE.md und den Installationsskripten passen."""
+    """Seit 0.30: SBOM (CycloneDX) aus werkzeug/komponenten.json – muss zu THIRD_PARTY_NOTICES.md (bis 0.91 NOTICE.md) und den Installationsskripten passen."""
     BASIS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 
     def lesen(self, *p):
@@ -52,7 +52,7 @@ class Sbom(unittest.TestCase):
 
     def test_komponenten_wie_notice_und_skripte(self):
         k = {x["id"]: x for x in json.loads(self.lesen("werkzeug", "komponenten.json"))["komponenten"]}
-        notice = self.lesen("NOTICE.md")
+        notice = self.lesen("THIRD_PARTY_NOTICES.md")
         for x in k.values():
             self.assertIn(x["version"], notice, x["name"])
             for p in x["pfade"]:

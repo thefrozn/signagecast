@@ -9,7 +9,7 @@
 # Gespeichert werden immer die Keyframes selbst – so bleibt später eine Zeitleiste ohne Umbau möglich.
 # Bausteine ohne Animation haben keinen Schlüssel „animationen“ (bestehende Layouts bleiben Byte für Byte gleich).
 #
-# Die Effekte sind eigene Nachbauten nach dem Vorbild von Animate.css (MIT, https://animate.style, Herkunft in NOTICE.md)
+# Die Effekte sind eigene Nachbauten nach dem Vorbild von Animate.css (MIT, https://animate.style, Herkunft in THIRD_PARTY_NOTICES.md)
 # und den bekannten PowerPoint-Effekten (Wischen, Teilen, Kreis, Hereinfliegen, Schweben). Bevorzugt nur transform und
 # opacity (laufen auf der Grafikkarte); Effekte mit filter, clip-path oder 3D-Perspektive heißen „aufwendig“.
 import copy, re

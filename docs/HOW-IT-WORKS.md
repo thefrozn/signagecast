@@ -13,7 +13,7 @@
 | Settings / data | `/etc/signagecast/`, `/var/lib/signagecast/` | backup and restore in the admin |
 
 Only the Python standard library and Debian packages are used. Third-party components and picture sources:
-see [NOTICE.md](../NOTICE.md).
+see [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
 
 ## Live demo (GitHub Pages)
 

@@ -18,3 +18,4 @@ Write "no admin change" if the admin page is not touched.
 - [ ] Menu changed? Then UI-RULES, MANUAL and GLOSSARY updated in the same commit, old addresses redirected (`ALT`)
 - [ ] No secrets (passwords, tokens, keys)
 - [ ] TV page or render chain changed? Then CPU/RAM/lost frames measured
+- [ ] I have read the Contributor License Agreement in CLA.md and I agree to it. / Ich habe das CLA in CLA.md gelesen und stimme zu.

@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://github.com/thefrozn/signagecast/releases/latest"><img src="https://img.shields.io/github/v/release/thefrozn/signagecast?label=release&color=0066cc" alt="Neueste Version"></a>
   <a href="https://github.com/thefrozn/signagecast/actions/workflows/tests.yml"><img src="https://github.com/thefrozn/signagecast/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-ELv2-0066cc" alt="Elastic License 2.0"></a>
+  <a href="LICENSING.md"><img src="https://img.shields.io/badge/license-PolyForm%20Internal%20Use%20%2B%20personal-0066cc" alt="PolyForm Internal Use License 1.0.0 plus personal use"></a>
 </p>
 
 <p align="center">
@@ -70,4 +70,4 @@ Proxmox, Raspberry Pi, ISO, NAS: siehe [Installation](docs/INSTALL.md#deutsch-ku
 
 - Mitmachen: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Fragen und Ideen: [GitHub Discussions](https://github.com/thefrozn/signagecast/discussions) · Fehler: [Issues](https://github.com/thefrozn/signagecast/issues)
-- Lizenz: [Elastic License 2.0](LICENSE) (Quelltext offen, kein gehosteter Dienst für andere; bis v0.89.0 MIT), siehe [NOTICE.md](NOTICE.md); YouTube, Musiklizenzen und Haftung: [Rechtliches](docs/LEGAL.de.md)
+- Lizenz: Source Available – [PolyForm Internal Use 1.0.0](LICENSE) plus private Nutzung: kostenlos für dich und dein eigenes Unternehmen, für alles andere eine kommerzielle Lizenz, siehe [LICENSING.md](LICENSING.md) (bis v0.89.0 MIT, v0.89.1–v0.91.0 ELv2); Fremdes: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); YouTube, Musiklizenzen und Haftung: [Rechtliches](docs/LEGAL.de.md)

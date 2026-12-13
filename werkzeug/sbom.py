@@ -57,7 +57,7 @@ def bom(version, haupt, teile, beschreibung):
     inhalt = json.dumps([haupt, teile], sort_keys=True)
     haupt = dict(haupt, **{"bom-ref": "signagecast", "type": "application", "version": version,
                            "supplier": {"name": "SignageCast", "url": [f"https://github.com/{REPO}"]},
-                           "licenses": [{"license": {"id": "Elastic-2.0"}}],
+                           "licenses": [{"expression": "LicenseRef-PolyForm-Internal-Use-1.0.0"}],   # keine offizielle SPDX-ID
                            "externalReferences": [{"type": "vcs", "url": f"https://github.com/{REPO}"}]})
     return {"bomFormat": "CycloneDX", "specVersion": "1.5",
             "serialNumber": "urn:uuid:" + str(uuid.uuid5(uuid.NAMESPACE_URL, f"https://github.com/{REPO}/sbom/{inhalt}")),

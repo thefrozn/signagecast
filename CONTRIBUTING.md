@@ -19,9 +19,14 @@ Thank you for helping. Questions and ideas are welcome in
 ## Pull requests
 
 - Small and focused; one topic per pull request.
-- By opening a pull request you agree that your contribution is licensed under the
-  [Elastic License 2.0](LICENSE) like the rest of SignageCast, and that the maintainer may relicense it together
-  with the project.
+- **Contributor License Agreement:** I can only accept a pull request if you agree to the [CLA](CLA.md). Add this
+  sentence to the pull request description or as a comment on it:
+  > I have read the Contributor License Agreement in CLA.md and I agree to it.
+
+  Why? SignageCast is source available (see [LICENSING.md](LICENSING.md)); to license it commercially and to change
+  its license later, the maintainer needs the rights to all contributions.
+- Only submit your own code. Mark third-party code with its source and license – code under GPL, AGPL, LGPL or
+  CC BY-SA (for example from Stack Overflow) cannot be accepted.
 - Tests: `sh werkzeug/tests.sh` (all Python tests in `tests/test_*.py`, compile check, shellcheck) must pass – the same runs on every push. What is checked before a release: [TESTING.md](docs/TESTING.md).
 - Security problems: never as a public issue – see [SECURITY.md](SECURITY.md). New endpoints get their sign-in in
   `app/zugang.py` and a line in `tests/endpunkte_liste.py`; endpoints never check sign-in themselves.
@@ -39,7 +44,11 @@ Danke fürs Mitmachen. Fragen und Ideen gehören in die Discussions, Fehler in d
   im Pull Request beantworten.
 - Begriffe aus dem [Glossar](docs/GLOSSARY.md) verwenden.
 - Keine Passwörter, Tokens, API-Keys oder privaten Schlüssel einchecken.
-- Mit einem Pull Request stimmst du zu, dass dein Beitrag wie der Rest unter der [Elastic License 2.0](LICENSE)
-  steht und der Projektinhaber ihn zusammen mit dem Projekt neu lizenzieren darf.
+- Pull Requests nur mit Zustimmung zum [Contributor License Agreement](CLA.md): den Satz „I have read the Contributor
+  License Agreement in CLA.md and I agree to it.“ in die Beschreibung oder als Kommentar schreiben. SignageCast ist
+  „Source Available“ ([LICENSING.md](LICENSING.md)); für kommerzielle Lizenzen und spätere Lizenzänderungen braucht
+  der Projektinhaber die Rechte an allen Beiträgen.
+- Nur eigenen Code einreichen; fremden mit Herkunft und Lizenz kennzeichnen. Code unter GPL, AGPL, LGPL oder CC BY-SA
+  (z. B. aus Stack Overflow) geht nicht.
 - Tests grün, CHANGELOG und Doku nachziehen. Menü-Änderungen ziehen UI-RULES, MANUAL und GLOSSARY im selben Commit
   mit.

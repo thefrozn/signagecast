@@ -1,5 +1,5 @@
 {
- "_hinweis": "Fremdkomponenten von SignageCast – eine Quelle für NOTICE.md (ein Test prüft die Übereinstimmung) und die SBOM (werkzeug/sbom.py). Debian-Pakete liest sbom.py aus installieren.sh bzw. dem Pi-Image.",
+ "_hinweis": "Fremdkomponenten von SignageCast – eine Quelle für THIRD_PARTY_NOTICES.md (ein Test prüft die Übereinstimmung) und die SBOM (werkzeug/sbom.py). Debian-Pakete liest sbom.py aus installieren.sh bzw. dem Pi-Image.",
  "komponenten": [
   {"name": "Material Design Icons", "id": "mdi", "version": "7.4.47", "lizenz": "Apache-2.0",
    "url": "https://pictogrammers.com/library/mdi/", "purl": "pkg:npm/%40mdi/font@7.4.47",

@@ -3,7 +3,7 @@
 # nie „latest“ – so sehen Update-Prüfung und Player-Images es nicht) auf GitHub. Der Dienst lädt eine Variante beim ersten
 # Gebrauch im Hintergrund, vergleicht die SHA-256 unten (Teil des signierten Pakets) und legt sie erst dann ab. Bis dahin
 # – und ohne Internet – zeigt die TV-Seite das ruhige Standbild aus www/bilder/stimmung/. Gebaut mit
-# werkzeug/stimmung_clips.sh; Quelle und Lizenz je Clip in docs/LIZENZEN-STIMMUNG.md und NOTICE.md.
+# werkzeug/stimmung_clips.sh; Quelle und Lizenz je Clip in docs/LIZENZEN-STIMMUNG.md und THIRD_PARTY_NOTICES.md.
 # Nur Python-Standardbibliothek.
 import hashlib, os, re, threading, time, urllib.request
 

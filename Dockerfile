@@ -25,7 +25,7 @@ RUN sed -i "s/^Components:.*/Components: main contrib non-free non-free-firmware
  && useradd -r -M -d /var/lib/signagecast -s /usr/sbin/nologin signagecast \
  && mkdir -p /data/config && ln -s /data /var/lib/signagecast && ln -s /data/config /etc/signagecast
 
-COPY VERSION LICENSE NOTICE.md /opt/signagecast/
+COPY VERSION LICENSE LICENSING.md THIRD_PARTY_NOTICES.md /opt/signagecast/
 COPY app /opt/signagecast/app
 COPY www /opt/signagecast/www
 COPY render /opt/signagecast/render
@@ -41,7 +41,7 @@ RUN chmod -R a+rX,go-w /opt/signagecast && chmod 755 /opt/signagecast/render/tv-
 LABEL org.opencontainers.image.title="SignageCast" \
       org.opencontainers.image.description="Turn any TV into a calm information screen with live wildlife cams" \
       org.opencontainers.image.source="https://github.com/thefrozn/signagecast" \
-      org.opencontainers.image.licenses="Elastic-2.0"
+      org.opencontainers.image.licenses="LicenseRef-PolyForm-Internal-Use-1.0.0"
 EXPOSE 8888 8890 19090
 VOLUME /data
 HEALTHCHECK --interval=60s --timeout=5s --start-period=60s CMD curl -fs -o /dev/null http://127.0.0.1:8080/daten.json || exit 1
