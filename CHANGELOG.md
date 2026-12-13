@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.92.0 (2026-12-13)
+
+- **New license: PolyForm Internal Use License 1.0.0 plus a permission for personal use** – SignageCast stays
+  *source available* (not open source). Free for yourself: privately, or within your own company for its internal
+  operations, on as many machines and sites as you like, and you may run and adapt it yourself. A commercial license
+  is needed to sell or pass it on, to run it as a hosted service for others, to ship it with hardware, for paid
+  installation or maintenance for customers, or to build it into a commercial product. What is allowed, with examples:
+  [LICENSING.md](LICENSING.md). Earlier versions keep their license: up to v0.89.0 MIT, v0.89.1 to v0.91.0 Elastic
+  License 2.0.
+  - *Deutsch:* Neue Lizenz: PolyForm Internal Use 1.0.0 plus Erlaubnis für private Nutzung – kostenlos privat und im
+    eigenen Unternehmen, für Weitergabe, Verkauf, gehosteten Dienst, Hardware-Bündel oder bezahlte Einrichtung eine
+    kommerzielle Lizenz. Alte Versionen behalten ihre Lizenz.
+- `NOTICE.md` is now `THIRD_PARTY_NOTICES.md`; the license text of the Material Design Icons is included next to them.
+  Contributions need the [Contributor License Agreement](CLA.md) (see `CONTRIBUTING.md`). Machine-readable license:
+  `LicenseRef-PolyForm-Internal-Use-1.0.0` (container label, SBOM, MCP bundle).
+- No change to the program; the README picture is the one of v0.91.
+
 ## v0.91.0 (2026-12-13)
 
 - **Element “Mood”** (elements bar › *Media*): a calm, seamless Full HD loop – fireplace, campfire, fire bowl or candles,

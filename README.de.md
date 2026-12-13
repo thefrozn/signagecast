@@ -20,9 +20,9 @@
   <a href="README.md"><b>English</b></a>
 </p>
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.91-de.jpg"><img src="docs/img/hauptbild/v0.91-de.webp" alt="Ein Bildschirm an der warm beleuchteten Wand einer Hotel-Lounge über einem hellen Sofa zeigt die Hotel-Vorlage mit Logo, Uhrzeit, Winterwald und einem knisternden Kaminfeuer, das animiert erscheint und verbrennt" width="800"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.92-de.jpg"><img src="docs/img/hauptbild/v0.92-de.webp" alt="Ein Bildschirm an der warm beleuchteten Wand einer Hotel-Lounge über einem hellen Sofa zeigt die Hotel-Vorlage mit Logo, Uhrzeit, Winterwald und einem knisternden Kaminfeuer, das animiert erscheint und verbrennt" width="800"></picture></p>
 
-<p align="center"><sub>Neu in v0.91: Kaminfeuer, Lagerfeuer oder Kerzen als Baustein – und vier magische Effekte zum Verschwinden mit Funken, Staub und Rauch. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
+<p align="center"><sub>Neu in v0.92: neue Lizenz – kostenlos für dich und dein Unternehmen, Kaminfeuer und magische Effekte aus v0.91 inklusive. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
 
 ## Ausprobieren
 
