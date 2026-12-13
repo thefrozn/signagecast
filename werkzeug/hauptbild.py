@@ -734,7 +734,7 @@ def montieren(screenshot, raum_json, version, sprache, ordner):
         e_ziel = [((x - x0) * massstab, (y - y0) * massstab) for x, y in ecken]
         anteil = (max(x for x, _ in e_ziel) - min(x for x, _ in e_ziel)) / BREITE
         tv_hoehe = min(e_ziel[3][1] - e_ziel[0][1], e_ziel[2][1] - e_ziel[1][1])   # die kürzere Kante (Perspektive)
-        v = _montage(foto, aus, e_ziel, bild.size)(bild)
+        v = _montage(foto, aus, e_ziel, bild.size, raum.get("vorne") or ())(bild)
         pfad = os.path.join(ordner, f"{version}-{sprache}-variante{nr}-{name}.jpg")
         for qual in (88, 85, 82, 78, 74, 70):
             v.save(pfad, "JPEG", quality=qual, optimize=True, progressive=True)
@@ -755,7 +755,7 @@ def montieren(screenshot, raum_json, version, sprache, ordner):
         max(ok, key=lambda w: (w["bildschirm_anteil"], w["helligkeit"]), default=None)
     # seit 2026-12-09: die beste Variante zusätzlich als animiertes WebP (Einzelbilder aus der Aufnahme)
     if beste and info.get("animation"):
-        beste["animiert"] = animieren(screenshot + "-bilder", info["animation"], foto, beste, bild.size,
+        beste["animiert"] = animieren(screenshot + "-bilder", info["animation"], foto, beste, bild.size, raum.get("vorne") or (),
                                       os.path.join(ordner, f"{version}-{sprache}-animiert.webp"))
         if beste["animiert"]["fehler"]:
             beste["fehler"] = beste["fehler"] + beste["animiert"]["fehler"]
@@ -768,15 +768,22 @@ def montieren(screenshot, raum_json, version, sprache, ordner):
     return 0 if beste else 1
 
 
-def _montage(foto, aus, e_ziel, groesse):
-    """Raum zuschneiden (2-fach gerechnet) und eine Funktion liefern, die einen Screenshot einsetzt -> 1600×900."""
-    from PIL import Image, ImageChops, ImageFilter
+def _montage(foto, aus, e_ziel, groesse, vorne=()):
+    """Raum zuschneiden (2-fach gerechnet) und eine Funktion liefern, die einen Screenshot einsetzt -> 1600×900.
+    vorne (seit 0.91): Vielecke im Foto, die vor dem Bildschirm stehen (z. B. eine Lampe) – dort bleibt das Foto."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
     x0, y0, x1, y1 = aus
     q = 2
     raumbild = foto.crop((x0, y0, x1, y1)).resize((BREITE * q, HOEHE * q), Image.LANCZOS)
     quelle = [(0, 0), (groesse[0], 0), (groesse[0], groesse[1]), (0, groesse[1])]
     kq = _koeffizienten([(x * q, y * q) for x, y in e_ziel], quelle)
     maske = Image.new("L", groesse, 255).transform(raumbild.size, Image.PERSPECTIVE, kq, Image.BICUBIC).filter(ImageFilter.GaussianBlur(0.6 * q))
+    if vorne:
+        s = BREITE * q / (x1 - x0)
+        davor = Image.new("L", raumbild.size, 0)
+        for vieleck in vorne:
+            ImageDraw.Draw(davor).polygon([((x - x0) * s, (y - y0) * s) for x, y in vieleck], fill=255)
+        maske = ImageChops.subtract(maske, davor.filter(ImageFilter.GaussianBlur(0.8 * q)))
     # ein Hauch Spiegelung (Glas) – aus dem stark weichgezeichneten Raum: Im echten Foto steht in der Bildfläche der alte
     # Inhalt (fremde Texte, Logos); scharf würde er durchscheinen (Abschnitt 8: keine fremden Inhalte, seit 0.88)
     glanz = raumbild.resize((BREITE // 16, HOEHE // 16), Image.BILINEAR).filter(ImageFilter.GaussianBlur(3)).resize(raumbild.size, Image.BILINEAR)
@@ -790,11 +797,11 @@ def _montage(foto, aus, e_ziel, groesse):
     return einsetzen
 
 
-def animieren(ordner_bilder, anim, foto, variante, groesse, pfad):
+def animieren(ordner_bilder, anim, foto, variante, groesse, vorne, pfad):
     """Jedes Einzelbild wie das Standbild in denselben Ausschnitt einsetzen, als animiertes WebP speichern (endlos,
     höchstens 3 MB: Qualität schrittweise senken) und prüfen."""
     from PIL import Image
-    einsetzen = _montage(foto, variante["ausschnitt"], variante["e_ziel"], groesse)
+    einsetzen = _montage(foto, variante["ausschnitt"], variante["e_ziel"], groesse, vorne)
     namen = sorted(n for n in os.listdir(ordner_bilder) if n.endswith(".png"))
     if len(namen) != anim["bilder"]:
         raise SystemExit(f"{len(namen)} Einzelbilder statt {anim['bilder']}")

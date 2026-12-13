@@ -1,0 +1,109 @@
+{
+  "raum": "lobby",
+  "foto": "lobby-1.jpg",
+  "art": "mockup",
+  "_art": "Mockup: echtes Foto einer Hotel-Lounge (Unsplash XTC538P_eWk, Ausschnitt y 700–2900 des Originals), der markenlose Flachbildschirm ist frontal an der Stelle der beiden Wandbilder eingezeichnet (beide ganz verdeckt, ihr Schatten darunter waagrecht verwischt); die Stehlampe rechts steht davor (Fläche „vorne“) – 2026-12-13",
+  "ecken": [
+    [
+      1175,
+      456
+    ],
+    [
+      2385,
+      456
+    ],
+    [
+      2385,
+      1137
+    ],
+    [
+      1175,
+      1137
+    ]
+  ],
+  "vorne": [
+    [
+      [
+        2263,
+        1128
+      ],
+      [
+        2290,
+        1110
+      ],
+      [
+        2310,
+        1088
+      ],
+      [
+        2337,
+        1083
+      ],
+      [
+        2360,
+        1097
+      ],
+      [
+        2363,
+        1113
+      ],
+      [
+        2360,
+        1135
+      ],
+      [
+        2402,
+        1160
+      ],
+      [
+        2402,
+        1169
+      ],
+      [
+        2356,
+        1148
+      ],
+      [
+        2350,
+        1173
+      ],
+      [
+        2323,
+        1173
+      ],
+      [
+        2283,
+        1153
+      ],
+      [
+        2263,
+        1140
+      ]
+    ]
+  ],
+  "_vorne": "Bildteile, die vor dem Bildschirm stehen (Stehlampe): kommen nach dem Einsetzen aus dem Foto wieder darüber",
+  "ausschnitte": {
+    "weit": [
+      17,
+      80,
+      3007,
+      1762
+    ],
+    "mittel": [
+      112,
+      120,
+      2912,
+      1695
+    ],
+    "nah": [
+      216,
+      170,
+      2808,
+      1628
+    ]
+  },
+  "alt": {
+    "de": "Ein Bildschirm an der warm beleuchteten Wand einer Hotel-Lounge über einem hellen Sofa zeigt die Hotel-Vorlage mit Logo, Uhrzeit, Winterwald und einem knisternden Kaminfeuer, das animiert erscheint und verbrennt",
+    "en": "A screen on the warmly lit wall of a hotel lounge above a light sofa shows the hotel template with logo, clock, winter forest and a crackling fireplace that animates in and burns away"
+  }
+}

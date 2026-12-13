@@ -420,8 +420,8 @@ _eff("zu_staub", "verschwinden", "Zu Staub zerfallen", "Turn to dust",
 _eff("rauchwolke", "verschwinden", "Rauchwolke", "Puff of smoke",
      [_k(0, op=1, t="none", filter="blur(0px)", maskImage=RUND, maskSize="300% 300%", maskPosition="50% 50%", maskRepeat="no-repeat"),
       _k(0.25, op=1, t="scale(1.08)"),
-      _k(1, op=0, t="scale(1.2)", filter="blur(8px)", maskSize="60% 60%")],
-     dauer=900, easing="ease-out", vorbild="eigen", gruppe="magisch", partikel={"art": "rauch", "quelle": "mitte", "menge": 40})
+      _k(1, op=0, t="scale(1.2)", filter="blur(4px)", maskSize="60% 60%")],
+     dauer=900, easing="ease-out", vorbild="eigen", gruppe="magisch", partikel={"art": "rauch", "quelle": "mitte", "menge": 25})
 _eff("verbrennen", "verschwinden", "Verbrennen", "Burn away",
      [_k(0, op=1, maskImage="linear-gradient(to top, transparent 0%, transparent 49%, black 51%, black 100%)",
          maskSize="100% 300%", maskPosition="0% 0%", maskRepeat="no-repeat"),
