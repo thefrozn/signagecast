@@ -413,7 +413,7 @@ _eff("verzaubern", "verschwinden", "Verzaubern", "Enchant",
       _k(1, op=0, t="scale(0.1) rotate(20deg)", maskSize="0% 0%")],
      dauer=1400, easing="ease-in", vorbild="eigen", gruppe="magisch", partikel={"art": "glitzer", "quelle": "flaeche", "menge": 90})
 _eff("zu_staub", "verschwinden", "Zu Staub zerfallen", "Turn to dust",
-     [_k(0, op=1, maskImage="linear-gradient(to right, transparent 0%, transparent 40%, black 60%, black 100%)",
+     [_k(0, op=1, maskImage="linear-gradient(to right, transparent 0%, transparent 46%, black 54%, black 100%)",
          maskSize="300% 100%", maskPosition="100% 0%", maskRepeat="no-repeat"),
       _k(0.9, op=1), _k(1, op=0, maskPosition="0% 0%")],
      dauer=2200, easing="linear", vorbild="eigen", gruppe="magisch", partikel={"art": "staub", "quelle": "kante_links", "menge": 120})

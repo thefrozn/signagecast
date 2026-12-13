@@ -18,11 +18,11 @@
   // Voreinstellungen: Farben, Größe (px), Lebensdauer (s), Startgeschwindigkeit (px/s), Auftrieb (px/s², negativ = steigt),
   // Luftwiderstand (je s), Mischung, Flackern, Wachsen (Faktor über das Leben)
   const ARTEN = {
-    funken:  { farben: ["#ffd27a", "#ffb347", "#ff8a1f", "#fff1c1"], groesse: [1.2, 2.8], leben: [1.2, 2.6], vx: [-35, 35], vy: [-190, -90],
+    funken:  { farben: ["#ffd27a", "#ffb347", "#ff8a1f", "#fff1c1"], groesse: [2.0, 3.8], leben: [1.2, 2.6], vx: [-35, 35], vy: [-190, -90],
                auftrieb: -25, widerstand: 0.4, mischen: "lighter", flackern: true, wachsen: 0.6 },
     glitzer: { farben: ["#ffffff", "#fff6c9", "#e6d7ff", "#c9f1ff"], groesse: [1.5, 3.5], leben: [0.6, 1.4], vx: [-140, 140], vy: [-160, 60],
                auftrieb: 120, widerstand: 1.6, mischen: "lighter", flackern: true, wachsen: 0.3, stern: true },
-    staub:   { farben: ["#c9b9a0", "#a89880", "#e0d4c0", "#8c7f6c"], groesse: [1.2, 3.2], leben: [1.0, 2.2], vx: [40, 160], vy: [-70, 10],
+    staub:   { farben: ["#c9b9a0", "#a89880", "#e0d4c0", "#8c7f6c"], groesse: [1.6, 3.8], leben: [1.0, 2.2], vx: [40, 160], vy: [-70, 10],
                auftrieb: -10, widerstand: 0.6, mischen: "source-over", flackern: false, wachsen: 0.5 },
     rauch:   { farben: ["#9a9a9a", "#b8b8b8", "#7d7d7d"], groesse: [18, 42], leben: [0.7, 1.3], vx: [-120, 120], vy: [-140, 40],
                auftrieb: -40, widerstand: 2.4, mischen: "source-over", flackern: false, wachsen: 2.6, weich: true, deckkraft: 0.35 },
