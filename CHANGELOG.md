@@ -8,6 +8,14 @@
   own name now. A new test fails as soon as a text key appears twice or a text the admin reads is missing in a language.
   - *Deutsch:* Die Geräteliste geht wieder: Seit 0.73.0 überschrieben die Playlist-Texte die Gerätetexte (gleicher
     interner Name) – leere Beschriftungen, mit Samsung-Gerät brach die Seite ab.
+- Tested: 1186 tests (new: no duplicate text keys, every text the admin reads exists in both languages). The browser
+  release test now opens every admin page the admin itself lists (30) plus the details of a Pi, a Samsung display and a
+  playlist, and fails on error cards too – before, it used page names that did not exist and silently landed on the
+  overview, so it never saw the device list. Against 0.90.1 it fails on Devices, Set up, Updates and both device
+  details; against 0.90.2 all 66 page views are clean. Release test (v0.90.1 → 0.90.2): LXC and Docker update with
+  restore, browser, Pi image in the emulator (with watchdog), compact image, installation ISO, PC player, README – all
+  OK. Consumption not worse: stream 87.5 % CPU / 891 MB (before 88.5 % / 888 MB), direct 66.2 % / 597 MB
+  (66.9 % / 602 MB), no lost frames, no stutter.
 
 ## v0.90.1 (2026-12-10)
 
