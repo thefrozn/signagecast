@@ -1,5 +1,48 @@
 # Changelog
 
+## v0.91.0 (2026-12-13)
+
+- **Element “Mood”** (elements bar › *Media*): a calm, seamless Full HD loop – fireplace, campfire, fire bowl or candles,
+  picked from tiles with a picture. Real footage under the Pexels License (campfire also CC0), no people, no brands;
+  sources and authors in `docs/LIZENZEN-STIMMUNG.md`. The clips are **not** in the repository or the package: the server
+  downloads a clip from the release asset `stimmung-1` the first time a layout uses it (2–10 MB), checks size and SHA-256
+  against the values fixed in the code and only then keeps it. Until then – or without internet – the still picture shows,
+  never an error. Players keep the clip in their offline copy. Option **Sparks** (off by default) lets sparks rise from
+  the fire, also beyond the element.
+  - *Deutsch:* Baustein „Stimmung“: Kamin, Lagerfeuer, Feuerschale oder Kerzen als ruhiger Clip in Dauerschleife; lädt
+    beim ersten Gebrauch geprüft nach, ohne Internet ein Standbild; wahlweise Funken.
+- **Group “Magical”** for exits: *Enchant*, *Turn to dust*, *Puff of smoke*, *Burn away* – a CSS mask hides the element
+  step by step while particles fly from the edge (the element is not copied as a picture). In the tile picker under the
+  common effects, in *Show all*, in the search, with hover preview, and via MCP/API (`list_animation_effects`, new filter
+  `group`; `set_element_animation`). Data model: an optional field `partikel` next to the keyframes, only for exits;
+  masks only as `linear-`/`radial-gradient` in black/transparent. All four count as *demanding* and show “Higher server
+  load in stream mode”.
+  - *Deutsch:* Gruppe „Magisch“ beim Verschwinden: Verzaubern, Zu Staub zerfallen, Rauchwolke, Verbrennen – Maske plus
+    Teilchen von der Kante; alle vier „aufwendig“ mit Hinweis auf Serverlast im Stream.
+- **Particles** (`www/partikel.js`, Canvas 2D, no library): one canvas over the screen exists only while particles fly –
+  no drawing loop afterwards. Fixed cap per screen: 150 on ARM devices (Raspberry Pi, TVs), 400 otherwise. Same pictures
+  in stream and direct mode (fixed random seed). With *reduce motion* on the device: no particles, a plain fade.
+  - *Deutsch:* Teilchen ohne Bibliothek, Obergrenze 150 (Pi) / 400, keine Zeichenschleife danach, bei „Bewegung
+    reduzieren“ nur schlichtes Ausblenden.
+- Layouts without the new features stay byte for byte the same.
+- Measured (1080p, server CT 104, CPU of the whole chain in % of one core): **without the new features not worse** than
+  0.90.2 – stream 95.5 % / 870 MB (0.90.2: 94.9 % / 865 MB), direct mode 78.6 % / 596 MB (80.6 % / 590 MB), 25 / 60
+  frames per second, 0 lost, 0 jank. **Fireplace with sparks:** stream 120.3 % / 921 MB (24 % for the empty page),
+  direct mode 89.4 % / 462 MB, 60 fps, 0 lost, 0 jank over 50 ms. **Magical exits:** as an endless loop (worst case,
+  exit and back again without a pause) +82 … +97 points in stream mode, about as much as *Circle (close)* (+63 … +66) –
+  hence the notice; direct mode 0–3 jank per 20 s in the loop. Realistic case (an exit with a live video next to it,
+  20 times with a pause, direct mode): *Puff of smoke* 0 jank, *Burn away* 0–2, *Enchant* 2, *Turn to dust* 3
+  (longest 67 ms) – *Circle (close)* 4 (67 ms) and *Blur out* 1 in the same test. *Puff of smoke* now draws without
+  blur and with fewer, smaller particles (with blur it stuttered). **Raspberry Pi:** the ARM64 emulator cannot measure
+  jank (0.8 frames per second already for the empty page – software emulation without a GPU); everything ran there
+  without errors (clips through the offline copy, particle cap 150). A real Pi 3/Pi 4 is **not measured yet**.
+- Tested: 1217 tests (1186 before; new: particle engine, Mood element and clip check, group Magical via MCP and API,
+  open TV path only for the four clip names). Release test v0.90.2 → 0.91.0 all OK: LXC and Docker update, Pi image in
+  the emulator, compact image, installation ISO, PC player, README, browser (every admin page plus a new check: Mood in
+  the designer, Magical tiles, particle cap, MCP), measurement not worse.
+  - *Deutsch:* Ohne die neuen Funktionen nicht schlechter; Kamin mit Funken und magische Effekte ohne Bildverlust, im
+    echten Fall 0–3 Ruckler über 20 Durchläufe (Kreis schließen: 4); Pi im Emulator nicht messbar, echter Pi offen.
+
 ## v0.90.2 (2026-12-13)
 
 - **Device list works again:** since 0.73.0 the playlist texts of the admin had the same internal name as the device
