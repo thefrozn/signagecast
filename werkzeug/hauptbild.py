@@ -46,6 +46,8 @@ ANIM_BEWEGUNG = 0.004         # mindestens so viel der Bildfläche ändert sich 
 ANIM_RUHE = 2.0               # außerhalb des Fernsehers: mittlere Abweichung je Bild höchstens so groß (WebP verlustbehaftet)
 ANIM_NAHT = 0.0005           # erstes gegen letztes Bild: höchstens dieser Anteil der Pixel deutlich anders (nahtlos)
 ANIM_TYPEN = ("erscheinen", "betonung", "verschwinden")
+ANIM_NACHGLUEHEN = 1600       # seit 0.91: so lange bleibt es nach einem Effekt mit Teilchen leer (längstes Teilchenleben)
+ANIM_TAKT_MS = 1000 / 60      # Teilchen werden je Einzelbild in diesen Schritten weitergerechnet (wie 60 Bilder/s)
 
 
 # ---------------------------------------------------------------- Animation: auslosen und Zeitplan
@@ -79,12 +81,22 @@ def auslosen(version, ordner):
     return ",".join(wahl)
 
 
+def dauer_im_bild(e):
+    """Dauer eines Effekts in der Schleife: 0,7–1,4 s; Effekte mit Teilchen (seit 0.91) bis 2,2 s, sonst wirken sie gehetzt."""
+    return min(2200 if e.get("partikel") else 1400, max(700, e["dauer_ms"]))
+
+
 def zeitplan(effekte):
     """Nahtlose Schleife: unsichtbar – Erscheinen – stehen – Betonung – stehen (Standbild) – Verschwinden – unsichtbar.
     effekte: {art: Effekt aus animationen.EFFEKTE} -> (Abschnitte [(beginn_ms, dauer_ms, phase)], Länge, Standbild_ms)."""
-    d = {t: min(1400, max(700, effekte[t]["dauer_ms"])) for t in ANIM_TYPEN}
+    d = {t: dauer_im_bild(effekte[t]) for t in ANIM_TYPEN}
     teile = [("weg", 400), ("erscheinen", d["erscheinen"]), ("da", 1100), ("betonung", d["betonung"]), ("da", 1600),
              ("verschwinden", d["verschwinden"]), ("weg", 400)]
+    if effekte["verschwinden"].get("partikel"):   # seit 0.91: Teilchen fliegen nach – hinten länger leer, bis alle verglüht
+        teile[6] = ("weg", ANIM_NACHGLUEHEN)
+        zuviel = sum(x for _, x in teile) - ANIM_DAUER_MS[1]
+        if zuviel > 0:
+            teile[4] = ("da", max(600, teile[4][1] - zuviel))
     laenge = sum(x for _, x in teile)
     if laenge < ANIM_DAUER_MS[0]:                  # zu kurz: länger stehen lassen
         teile[4] = ("da", teile[4][1] + ANIM_DAUER_MS[0] - laenge)
@@ -192,7 +204,7 @@ PRUEF_JS = r"""(() => {
 
 # Einzelbilder: alle Animationen der Seite anhalten (Laufband, Übergänge), dann je Bild die Keyframes des Bausteins mit
 # der Web Animations API an genau diesen Zeitpunkt setzen – dieselben Keyframes und dasselbe Easing wie in www/seite.js
-ANIM_JS = r"""((id, P) => {
+ANIM_JS = r"""((id, P, TAKT) => {
   const d = document.querySelector(`[data-id="${id}"]`);
   if (!d) return false;
   // alles andere anhalten: Timer der Seite (Playlist, Uhr, Datenabruf), Videos, CSS-Animationen (Laufband). Virtuelle
@@ -201,14 +213,36 @@ ANIM_JS = r"""((id, P) => {
   for (let i = 0; i <= letzte; i++) { clearTimeout(i); clearInterval(i); }
   for (const v of document.querySelectorAll("video")) v.pause();
   for (const a of document.getAnimations()) a.pause();
-  let lauf = null;
-  window.__hbBild = (phase, t) => {
-    if (lauf) { lauf.cancel(); lauf = null; }
+  // Seit 0.91: requestAnimationFrame läuft nur noch auf Befehl mit fester Uhr – die Teilchen (www/partikel.js) rechnen so je
+  // Einzelbild genau dieselben Schritte wie bei 60 Bildern/s, ohne dass echte Zeit vergeht
+  const warte = new Map(); let nr = 0, uhr = 0;
+  window.requestAnimationFrame = (f) => { warte.set(++nr, f); return nr; };
+  window.cancelAnimationFrame = (i) => { warte.delete(i); };
+  const takt = (ms) => { for (let s = 0; s < ms - 0.01; s += TAKT) { uhr += TAKT; const jetzt = [...warte.values()]; warte.clear(); for (const f of jetzt) f(uhr); } };
+  let lauf = null, art = null, vorher = 0;
+  window.__hbBild = (phase, t, gesamt) => {
+    if (phase !== art || !lauf) {                    // neuer Abschnitt: eine Animation für den ganzen Abschnitt
+      if (lauf) { lauf.cancel(); lauf = null; }
+      art = phase;
+      const a = P[phase];
+      if (a) {
+        lauf = d.animate(a.keyframes, { duration: a.dauer_ms, easing: a.easing || "ease", fill: "both" }); lauf.pause();
+        if (a.partikel && window.Partikel)            // wie animStarten in www/seite.js (gleicher Startwert)
+          Partikel.starten({ art: a.partikel.art, quelle: a.partikel.quelle, menge: a.partikel.menge, ziel: d, anim: lauf, samen: id + ":" + a.effekt });
+      }
+    }
     d.classList.remove("versteckt");
     d.style.visibility = phase === "weg" ? "hidden" : "";
-    const a = P[phase];
-    if (a) { lauf = d.animate(a.keyframes, { duration: a.dauer_ms, easing: a.easing || "ease", fill: "both" }); lauf.pause(); lauf.currentTime = t; }
-    return true;
+    if (lauf) lauf.currentTime = t;
+    if (gesamt === undefined) { if (window.Partikel) Partikel.alleStoppen(); vorher = 0; }   // Ruhebild ohne Teilchen
+    else { takt(Math.max(0, gesamt - vorher)); vorher = gesamt; }
+    // Videos im Baustein (Stimmung): an den Zeitpunkt der Schleife springen und warten, bis das Bild da ist
+    const vs = [...d.querySelectorAll("video")].filter((v) => v.duration > 0);
+    return Promise.all(vs.map((v) => new Promise((ok) => {
+      const z = ((gesamt || 0) / 1000) % v.duration;
+      if (Math.abs(v.currentTime - z) < 0.001) return ok(true);
+      v.addEventListener("seeked", () => ok(true), { once: true }); v.currentTime = z; setTimeout(() => ok(false), 3000);
+    }))).then(() => true);
   };
   return true;
 })"""
@@ -399,8 +433,8 @@ def bilder_aufnehmen(c, element, effekte, ausgabe):
     dasselbe Bild „stehen“: unterscheiden sie sich, hat sich sonst etwas bewegt (Uhr, Daten) – dann neu (höchstens 3×)."""
     import shutil
     abschnitte, laenge, standbild = zeitplan(effekte)
-    p = {t: {k: e[k] for k in ("keyframes", "dauer_ms", "easing")} for t, e in effekte.items()}
-    if not c.s.js(f"{ANIM_JS}({json.dumps(element)}, {json.dumps(p)})"):
+    p = {t: dict({k: e[k] for k in ("keyframes", "dauer_ms", "easing")}, effekt=e["id"], partikel=e.get("partikel")) for t, e in effekte.items()}
+    if not c.s.js(f"{ANIM_JS}({json.dumps(element)}, {json.dumps(p)}, {ANIM_TAKT_MS})"):
         raise SystemExit(f"Baustein {element} nicht auf der Seite")
     n = round(laenge * ANIM_FPS / 1000)
     ordner = ausgabe + "-bilder"
@@ -413,7 +447,7 @@ def bilder_aufnehmen(c, element, effekte, ausgabe):
         vorher, beginn = c.foto(), time.time()
         for i in range(n):
             phase, t = phase_bei(abschnitte, i * 1000 / ANIM_FPS)
-            c.s.js(f"__hbBild({json.dumps(phase)}, {t})")
+            c.s.js(f"__hbBild({json.dumps(phase)}, {t}, {i * 1000 / ANIM_FPS})")
             c.foto(os.path.join(ordner, f"{i:04d}.png"))
         c.s.js(f"__hbBild('da', 0)")
         nachher = c.foto()
@@ -440,6 +474,7 @@ def aufnehmen(datei, sprache, ausgabe, editor=False, effekte=None):
     if effekte:                                    # „a,b,c“ -> {art: Effekt}
         A = _animationen()
         effekte = dict(zip(ANIM_TYPEN, (A.EFFEKTE[k] for k in effekte.split(","))))
+        effekte = {t: dict(e, dauer_ms=dauer_im_bild(e)) for t, e in effekte.items()}   # Baustein und Aufnahme gleich lang
         if [e["typ"] for e in effekte.values()] != list(ANIM_TYPEN):
             raise SystemExit("Effekte in der Reihenfolge erscheinen,betonung,verschwinden angeben")
     # Tag simulieren: Die Uhr auf dem Bildschirm ist echt. Ist es hier nicht Tag, bekommt die Testinstanz für die Aufnahme

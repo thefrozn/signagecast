@@ -128,6 +128,15 @@ memory. The MCP preview picture (`vorschau-mcp.png`) is deleted right after read
 disk – the requests of the current Google month (`google-abrufe.json`: month, details, search). Residual grey area: see
 [LEGAL.md](docs/LEGAL.md#google-reviews-since-089).
 
+## Mood clips (since 0.91)
+
+The clips of the element *Mood* come from the fixed release asset `stimmung-1` on GitHub, not from an address someone
+could set. Size and SHA-256 of each clip are fixed in `app/stimmung.py` (part of the signed package); a download is
+written to a temporary file, cut off when it gets larger than expected and only kept when the checksum matches. A clip on
+disk is checked again before it is served whenever its size or time changed; a changed file is deleted. The open TV path `/stimmung/<variant>.mp4` accepts
+only the four fixed names (no paths, no own files). Downloads start only when a layout uses the element, one at a time,
+and wait 10 minutes after a failure.
+
 ## Backup with credentials only for *Manage* (fixed in 0.88.1)
 
 From 0.77 to 0.88.0 an account with the role *Content* or *Read only* could fetch `GET /api/sicherung?geheim=1` on
@@ -184,6 +193,12 @@ nie in einer Sicherung. Die TV-Seite holt sie über `/bewertungen/<quelle>.json`
 Bausteins *Google-Bewertungen*, nur freigegebene; Agent 2.4 reicht den Weg nur durch, ältere Agenten bekommen dort 404.
 Autorenbilder nur von `*.googleusercontent.com`, höchstens 300 KB, nur im Arbeitsspeicher. Das MCP-Vorschaubild wird gleich
 nach dem Lesen gelöscht. *Kostenlos bleiben* legt nur Zahlen ab (`google-abrufe.json`: Monat, Abrufe, Suchen). Restrisiko Grauzone: [LEGAL.de.md](docs/LEGAL.de.md#google-bewertungen-seit-089).
+
+**Stimmungs-Clips (seit 0.91):** Die Clips des Bausteins *Stimmung* kommen vom festen Release-Asset `stimmung-1` auf
+GitHub, nicht von einer einstellbaren Adresse. Größe und SHA-256 stehen fest in `app/stimmung.py` (Teil des signierten
+Pakets); ein Download wird abgebrochen, sobald er größer wird als erwartet, und nur bei passender Prüfsumme behalten. Vor
+dem Ausliefern wird erneut geprüft, sobald sich Größe oder Zeit der Datei geändert haben; eine veränderte Datei wird gelöscht. Der offene Weg `/stimmung/<variante>.mp4` nimmt nur
+die vier festen Namen an.
 
 **Sicherung mit Zugangsdaten nur für *Verwalten* (behoben in 0.88.1):** Von 0.77 bis 0.88.0 konnte ein Zugang mit
 *Inhalte* oder *Nur lesen* auf 19090 `GET /api/sicherung?geheim=1` abrufen – die Sicherung als JSON **mit allen

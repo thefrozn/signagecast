@@ -184,3 +184,9 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     Bewertungen; konkrete Fehler), der Abschätzung der Abrufe im Monat und dem Schalter **Kostenlos bleiben** mit dem
     Stand des Monats (eine Eigenschaft des Schlüssels, deshalb auf derselben Karte). Den Baustein *Google-Bewertungen* gibt es
     im Layout-Editor unter *Daten*; nur er kann Google-Quellen wählen.
+23. **Stimmung und Magisch** (seit 0.91) – nichts, was man anlegt oder verwaltet: der Baustein *Stimmung* ist eine neue
+    Baustein-Art im Layout-Editor (Punkt 7) in der Elementleiste unter *Medien*; die Variante (Kamin, Lagerfeuer,
+    Feuerschale, Kerzen) wird aus **Kacheln mit Bild** gewählt, *Funken* ist ein Schalter auf seinem Reiter *Inhalt*. Die
+    Clips lädt der Server beim ersten Gebrauch selbst – keine Einstellung, keine Download-Seite; bis dahin steht das
+    Standbild. Die vier Effekte von *Magisch* sind eine **Gruppe** in der vorhandenen Kachelauswahl des Reiters
+    *Animation* (nur Verschwinden, unter den häufigen Effekten und in *Alle anzeigen*), kein neuer Reiter und keine neue Art.

@@ -126,6 +126,8 @@ class Magisch(unittest.TestCase):
         finally:
             MCP.anfrage = alt
         self.assertIn("magisch", MCP.WERKZEUGE["list_animation_effects"][1])
+        import api_v1 as V1                                    # /api/v1/animationen?group=magisch reicht den Filter durch
+        self.assertEqual(V1.argumente("list_animation_effects", {}, {"group": ["magisch"]}, None), {"group": "magisch"})
 
     def test_seite_ausblenden_und_teilchen(self):
         js = lesen("www", "seite.js")

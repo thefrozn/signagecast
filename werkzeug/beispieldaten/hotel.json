@@ -1,0 +1,68 @@
+{
+ "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Vorlage „Hotel / Pension – Lobby“ (seit 0.91). Erfundenes „Hotel Fichtenhain“, Logo für SignageCast gezeichnet, frei lizenzierte Bilder (QUELLEN.md). Statt des Videofensters der Baustein „Stimmung“ (Kamin). Wird von werkzeug/hauptbild.py aufnehmen auf einer Testinstanz eingespielt.",
+ "vorlage": "hotel",
+ "standort": {
+  "breite": 47.42,
+  "laenge": 10.98,
+  "name": "Garmisch-Partenkirchen"
+ },
+ "logo": "bilder/hotel-logo.png",
+ "hintergrund": "bilder/winter-wald.jpg",
+ "medien": [
+  "bilder/winter-bruecke-16x9.jpg"
+ ],
+ "texte": {
+  "de": [
+   "WLAN für Gäste: Code scannen"
+  ],
+  "en": [
+   "Guest Wi-Fi: scan the code"
+  ]
+ },
+ "playlist": {
+  "de": "Lobby",
+  "en": "Lobby"
+ },
+ "wetter": false,
+ "elemente": {
+  "vh": null,
+  "heute": null,
+  "video": null,
+  "uhr": {
+   "y": 7,
+   "h": 5
+  },
+  "datum": {
+   "y": 12,
+   "h": 2
+  },
+  "wlan": {
+   "y": 16,
+   "h": 8,
+   "w": 7
+  },
+  "wlantext": {
+   "x": 9,
+   "y": 16,
+   "w": 7,
+   "h": 8
+  }
+ },
+ "zusatz": [
+  {
+   "id": "kamin",
+   "typ": "stimmung",
+   "x": 18,
+   "y": 11,
+   "w": 29,
+   "h": 15,
+   "optionen": {
+    "variante": "kamin",
+    "funken": false
+   }
+  }
+ ],
+ "_lesbarkeit": "README-Regel Abschnitt 8: Wetter weg (kein 11-px-Quellenhinweis von MET), Liste „Heute“ weg, Uhr und Datum größer, WLAN-Feld größer",
+ "animation_element": "kamin",
+ "_animation": "README-Regel Abschnitt 8: neuer Baustein des Release (Stimmung) mit dem neuen Effekt „Verbrennen“ beim Verschwinden; Erscheinen und Betonung ausgelost. Funken aus, damit die Schleife nahtlos bleibt (Funken fliegen auch, wenn der Baustein unsichtbar ist)"
+}

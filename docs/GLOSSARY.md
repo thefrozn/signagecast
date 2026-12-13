@@ -18,6 +18,9 @@ Ein Begriff pro Sache, gleich in Verwaltung, TV-Seite, Doku und Tour. Interne Ke
 | Device | Gerät | The hardware at the TV that plays a channel: Raspberry Pi, PC or browser device. Die Hardware am Fernseher. | Player (as a noun in the UI / als Hauptwort in der Oberfläche) |
 | Pairing code | Kopplungscode | 6-digit code a new device shows; compare it and click Accept under Devices (since 0.70). Code, den ein neues Gerät zeigt – vergleichen und unter Geräte annehmen. | PIN, Passwort |
 | Animation | Animation | Movement of an element (since 0.90): entrance, exit, emphasis. Bewegung eines Bausteins: Erscheinen, Verschwinden, Betonung. | Effekt alone for the whole / allein für das Ganze, Übergang |
+| Mood | Stimmung | Element with a calm, seamless clip (fireplace, campfire, fire bowl, candles; since 0.91), optional sparks. Baustein mit ruhigem Clip in Dauerschleife, wahlweise mit Funken. | Ambiente, Video |
+| Magical | Magisch | Group of four exit effects with particles (since 0.91): Enchant, Turn to dust, Puff of smoke, Burn away. Gruppe von vier Verschwinden-Effekten mit Teilchen: Verzaubern, Zu Staub zerfallen, Rauchwolke, Verbrennen. | Zauber-Effekte |
+| Sparks / particles | Funken / Teilchen | Small glowing points drawn over the layout (since 0.91); with *Reduce motion* on the device none. Kleine Leuchtpunkte über dem Layout; bei „Bewegung reduzieren“ keine. | Partikel (only in code / nur im Code) |
 | TV | Fernseher | The real screen (switched on/off via Home Assistant or CEC). Der echte Bildschirm. | – |
 | Layout | Layout | Arrangement of elements on the screen. Anordnung der Bausteine. | Seite, Ansicht |
 | Template | Vorlage | A ready layout to start from. Fertiges Layout als Ausgangspunkt. | Muster |

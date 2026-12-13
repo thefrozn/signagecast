@@ -303,6 +303,16 @@ server load in stream mode” appears only where a measurement showed it clearly
 (close)*). In stream mode every running animation costs extra server time (measured: about half a core per channel
 while it runs), so *endless* shows a note of its own; a single entrance or exit costs it only for its duration.
 Direct mode and stream look the same.
+**Magical** (since 0.91): four exit effects with particles – *Enchant* (shrinks in a circle with glitter), *Turn to
+dust* (crumbles from right to left), *Puff of smoke* and *Burn away* (a glowing edge burns from the bottom up). They are
+a group of their own under the common exit effects and in *Show all*; all four count as *demanding*. The element is not
+copied as a picture: a mask hides it step by step while particles fly from the edge. If the device asks for reduced
+motion, it simply fades out.
+**Mood** (since 0.91, elements bar › *Media*): a calm, seamless clip – fireplace, campfire, fire bowl or candles (Full
+HD, no sound, free stock videos, sources in `docs/LIZENZEN-STIMMUNG.md`). The server downloads a clip the first time a
+layout uses it (2–10 MB, checked against a fixed checksum) and keeps it; until then, or without internet, the still
+picture shows – never an error. *Sparks* lets sparks rise from the fire, also beyond the element (off by default; at
+most 150 particles on a Pi, 400 otherwise). Players keep the clip in their offline copy.
 **Zoom** in the toolbar: *Fit* (as before), 50, 75, 100 (real size of a 1080p TV), 150 or 200 %; Ctrl+mouse wheel
 over the canvas zooms around the mouse pointer. When zoomed, the canvas scrolls; dragging, the frame, guides and
 arrow keys work as usual.
@@ -893,6 +903,16 @@ Bildschirm den Baustein zeigt, höchstens einmal je Abstand, und bis zum nächst
 „einmal täglich“ bis zu 24 Stunden); nie auf Platte, in Sicherungen, im Verlauf eines Diagramms
 oder auf der Karte eines Pi (Agent 2.4; Pis mit Image vor 0.78.1 zeigen den Baustein leer – neues Image). Ohne Internet
 blendet er sich aus. Andere Bausteine und Platzhalter können Google-Quellen nicht nutzen.
+
+Seit 0.91: **Stimmung und Magisch.** Der Baustein **Stimmung** (Elementleiste › *Medien*) zeigt einen ruhigen Clip in
+Dauerschleife – Kamin, Lagerfeuer, Feuerschale oder Kerzen (Full HD, ohne Ton, freie Stock-Videos, Quellen in
+`docs/LIZENZEN-STIMMUNG.md`), gewählt aus Kacheln mit Bild. Der Server lädt einen Clip, sobald ein Layout ihn nutzt
+(2–10 MB, geprüft gegen eine feste Prüfsumme), und behält ihn; bis dahin oder ohne Internet steht das Standbild, nie ein
+Fehler. **Funken** (Standard aus) lässt Funken aufsteigen, auch über den Baustein hinaus – höchstens 150 Teilchen auf
+einem Pi, 400 sonst. Pis nehmen den Clip in ihre Offline-Kopie. Auf dem Reiter *Animation* gibt es bei *Verschwinden*
+die Gruppe **Magisch**: *Verzaubern*, *Zu Staub zerfallen*, *Rauchwolke*, *Verbrennen* – eine Maske blendet den Baustein
+Stück für Stück aus, während Teilchen von der Kante fliegen; alle vier gelten als *aufwendig*. Verlangt das Gerät
+reduzierte Bewegung, gibt es keine Teilchen, nur ein schlichtes Ausblenden.
 
 Seit 0.58 im **Layout-Editor**: **+ Baustein** öffnet eine Leiste mit allen Bausteinen nach Gruppen (anklicken = freie
 Stelle, oder auf die Leinwand ziehen). **Mehrere wählen** mit Umschalt+Klick oder einem aufgezogenen Rahmen, dann

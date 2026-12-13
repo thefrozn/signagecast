@@ -174,3 +174,9 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     (New), the key and the pricing; “Test” shows real reviews; specific errors), the estimate of requests per month and
     the switch **Stay free** with this month's count (a property of the key, therefore on the same card).
     The element *Google reviews* is in the layout editor under *Data*; only it can pick Google sources.
+23. **Mood and Magical** (since 0.91) – nothing you create or manage: the element *Mood* is a new element type in the
+    layout designer (point 7) in the elements bar under *Media*; the variant (fireplace, campfire, fire bowl, candles) is
+    chosen from **tiles with a picture**, *Sparks* is a switch on its *Content* tab. The clips are loaded by the server
+    itself on first use – no setting, no download page; until then the still picture shows. The four effects of
+    *Magical* are a **group** in the existing tile picker of the *Animation* tab (exit only, under the common effects and
+    in *Show all*), not a new tab or kind.
