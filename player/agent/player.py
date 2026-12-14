@@ -294,6 +294,11 @@ class Player:
             self.agent_aktualisieren(h)
 
     def agent_aktualisieren(self, soll):
+        if datei_hash(AGENT_BOOT) == soll:     # liegt schon da und stürzte ab (start.sh nahm
+            if not getattr(self, "_boot_agent_gemeldet", False):           # den eingebauten): nicht neu laden, sonst
+                log("Agent-Update: dieser Agent stürzte ab – bleibe beim eingebauten bis zum Neustart")   # Schleife (B2)
+                self._boot_agent_gemeldet = True
+            return
         try:
             code, roh = self.server.anfrage("/player/agent", {}, zeit=60)
         except (OSError, PermissionError) as f:

@@ -240,6 +240,20 @@ class AgentUpdate(unittest.TestCase):
             self.assertEqual(geschrieben, [(A.AGENT_BOOT, roh)] if schreibt else [])
             self.assertEqual("beenden" in p.anzeige.namen() and "beenden" in p.browser.namen(), schreibt)
 
+    def test_kein_neuladen_wenn_boot_agent_schon_dieser(self):
+        """Audit B2: Stürzt der aktualisierte Agent 3× ab, läuft der eingebaute – und lud bisher denselben Agenten
+        wieder, schrieb ihn auf FAT und startete neu, alle ~20 s bis zum Neustart. Liegt genau dieser schon auf der
+        Boot-Partition: nichts laden, beim eingebauten bleiben."""
+        roh = gueltiger_agent()
+        soll = hashlib.sha256(roh).hexdigest()
+        p = spieler()
+        p.server.rueck["anfrage"] = (200, roh)
+        with ersetzt(datei_hash=lambda pfad: soll if pfad == A.AGENT_BOOT else "eingebaut",
+                     schreiben_sicher=lambda *a: self.fail("darf nicht schreiben")):
+            p.agent_aktualisieren(soll)
+            p.agent_aktualisieren(soll)
+        self.assertNotIn("beenden", p.anzeige.namen())
+
     def test_netzfehler(self):
         p = spieler()
         p.server.rueck["anfrage"] = OSError("weg")
