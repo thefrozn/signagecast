@@ -95,6 +95,26 @@ def _einspieler_frei(x, eigen):
     return bool(x.get("fernseher")) and set(x["fernseher"]) <= eigen
 
 
+HA_FELDER = ("ha_schalten", "ha_quelle", "ha_oeffnen", "ha_dienst", "ha_daten")
+
+
+def ha_frei(roh, e):
+    """Seit 0.92.1 (Audit S5, Nutzer-Entscheidung): die Home-Assistant-Felder eines Kanals ändert nur „Verwalten“ –
+    über Schalten und den eigenen HA-Dienst ließe sich sonst jedes Gerät in Home Assistant steuern."""
+    d = _json(roh)
+    if not isinstance(d, dict) or "fernseher" not in d:
+        return True
+    try:
+        neu = E.pruefen(E.zusammenfuehren(e, {"fernseher": d["fernseher"]}))
+    except E.Meldung:
+        return True                                     # ungültig – der Datendienst lehnt es mit der passenden Meldung ab
+    except Exception:
+        return False
+    alt = {t["id"]: t for t in e["fernseher"]}
+    return all(t.get(k) == alt[t["id"]].get(k) for t in neu["fernseher"] if t["id"] in alt for k in HA_FELDER) and \
+        not any(t.get(k) for t in neu["fernseher"] if t["id"] not in alt for k in HA_FELDER)     # neuer Kanal: leer
+
+
 def kanal_rechte(kanaele, pfad, roh, lage, gruppen=()):
     """Zusätzliche Prüfung für „inhalte“ mit Kanal-Liste (nur POST, nachdem erlaubt() schon ja gesagt hat).
     kanaele: erlaubte Kanäle (seit 0.82 samt denen der Gruppen; leer = keiner), gruppen: die Gruppen des Zugangs.

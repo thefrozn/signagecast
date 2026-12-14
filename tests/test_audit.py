@@ -212,5 +212,40 @@ class S14PultAnmeldungAuchGlobalGebremst(unittest.TestCase):
         self.assertIn("ZG.pult_fehlversuch()", w[i:i + 600])
 
 
+class S5HomeAssistantNurVerwalten(unittest.TestCase):
+    """S5 (Nutzer-Entscheidung 2026-12-14): Die Home-Assistant-Felder eines Kanals (Schalten, Quelle, Seite öffnen,
+    eigener HA-Dienst) änderte auch „Inhalte“ – damit ließ sich jedes switch.* und über den eigenen Dienst jeder
+    HA-Dienst auslösen. Jetzt nur „Verwalten“; alles andere am Kanal bleibt für Inhalte wie bisher."""
+    def setUp(self):
+        import einstellungen as E
+        self.E = E
+        self.e = E.pruefen(E.zusammenfuehren(E.STANDARD, {}))
+
+    def frei(self, aenderung):
+        import json, rollen as R
+        t = [dict(self.e["fernseher"][0], **aenderung)]
+        return R.ha_frei(json.dumps({"fernseher": t}).encode(), self.e)
+
+    def test_ha_felder_gesperrt(self):
+        for k, v in (("ha_schalten", "switch.garage"), ("ha_oeffnen", "eigen"), ("ha_dienst", "lock.unlock"),
+                     ("ha_quelle", "HDMI 2")):
+            with self.subTest(k=k):
+                self.assertFalse(self.frei({k: v}))
+
+    def test_anderes_frei(self):
+        import json, rollen as R
+        self.assertTrue(self.frei({"name": "Neu"}))
+        self.assertTrue(self.frei({}))
+        self.assertTrue(R.ha_frei(json.dumps({"layouts": []}).encode(), self.e))
+        neu = dict(self.e["fernseher"][0], id="neu2")
+        self.assertTrue(R.ha_frei(json.dumps({"fernseher": self.e["fernseher"] + [neu]}).encode(), self.e))
+        neu["ha_schalten"] = "switch.garage"
+        self.assertFalse(R.ha_frei(json.dumps({"fernseher": self.e["fernseher"] + [neu]}).encode(), self.e))
+
+    def test_verwaltung_prueft(self):
+        v = lesen("app", "verwaltung.py")
+        self.assertRegex(v, r'rolle != "verwalten" and pfad == "/api/einstellungen" and not R\.ha_frei\(')
+
+
 if __name__ == "__main__":
     unittest.main()

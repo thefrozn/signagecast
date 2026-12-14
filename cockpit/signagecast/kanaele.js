@@ -434,7 +434,7 @@ async function fernseherSeite(inhalt) {
           <div class="zeile"><label>${esc(T.karussellAn)}</label>${schalter("k_aktiv", (t.karussell || {}).aktiv)}
             <label>${esc(T.karussellMin)}</label><input type="number" name="k_min" min="1" max="1440" value="${(t.karussell || {}).minuten || 5}" class="b80"></div>
           ${E.layouts.map((l) => `<label class="abstand-r"><input type="checkbox" name="k_l" value="${esc(l.id)}" ${((t.karussell || {}).layouts || []).includes(l.id) ? "checked" : ""}> ${esc(l.name)}</label>`).join("")}</details>
-        <h3>${esc(T.schalten)}${t.ha_schalten ? " ✓" : ""}${haZustandText(sta, t) ? " · " + esc(haZustandText(sta, t)) : ""}</h3><p class="leise">${esc(T.schaltenText)}</p>
+        <div name="haTeil"><h3>${esc(T.schalten)}${t.ha_schalten ? " ✓" : ""}${haZustandText(sta, t) ? " · " + esc(haZustandText(sta, t)) : ""}</h3><p class="leise">${esc(T.schaltenText)}</p>
           <div class="zeile"><input type="text" name="ha_schalten" value="${esc(t.ha_schalten || "")}" placeholder="media_player.tv_wohnzimmer" spellcheck="false" class="breit">
             <button class="knopf" name="schAus">${esc(T.schaltenAus)}</button><button class="knopf" name="schAn">${esc(T.schaltenAn)}</button></div>
           <p class="leise" name="haZustand">${esc(haZustandText(sta, t, true))}</p>
@@ -447,7 +447,7 @@ async function fernseherSeite(inhalt) {
           <div name="eigenTeil"><div class="zeile"><label>${esc(T.haDienst)}</label><input type="text" name="ha_dienst" value="${esc(t.ha_dienst || "")}" placeholder="script.turn_on" spellcheck="false"></div>
             <textarea name="ha_daten" rows="3" spellcheck="false" placeholder='{"entity_id": "script.tv_seite", "variables": {"adresse": "{url}"}}'>${esc(t.ha_daten || "")}</textarea></div>
           <p class="leise" name="oeffnenInfo"></p>
-          <div class="zeile"><button class="knopf" name="nachTest">${esc(T.nachTest)}</button><span class="leise" name="nachErg">${esc(nachText(sta, t))}</span></div></div>
+          <div class="zeile"><button class="knopf" name="nachTest">${esc(T.nachTest)}</button><span class="leise" name="nachErg">${esc(nachText(sta, t))}</span></div></div></div>
         <div class="kanal-teil" data-teil="video">
         <div class="zeile"><label>${esc(T.videoZeigen)}</label>${schalter("video", t.video)}</div>
         <div class="zeile"><label>${esc(T.videoQuelle)}</label><select name="video_quelle">${Object.keys(T.videoQuelleArt).map((x) => `<option value="${x}" ${x === (t.video_quelle || "youtube") ? "selected" : ""}>${esc(T.videoQuelleArt[x])}</option>`).join("")}</select>
@@ -549,6 +549,12 @@ async function fernseherSeite(inhalt) {
           .forEach((b) => { b.hidden = true; });
         k.querySelector("h2").insertAdjacentHTML("afterend", nurAnsehen(T.zg.kanalFremd));
       } else if (KANAELE.length && k.querySelector("[name=weg]")) k.querySelector("[name=weg]").hidden = true;   // Kanäle löschen nur ohne Beschränkung
+      if (!neu && eigenerKanal(t.id) && ROLLE !== "verwalten") {       // seit 0.92.1: HA-Felder nur „Verwalten“ (Audit S5)
+        const ha = k.querySelector("[name=haTeil]");
+        ha.querySelectorAll("input, select, textarea").forEach((x) => { x.disabled = true; });
+        ha.querySelector("[name=quellenHolen]").hidden = true;
+        ha.querySelector("h3").insertAdjacentHTML("afterend", nurAnsehen(T.zg.haNurVerwalten));
+      }
       liste.appendChild(k);
     });
     const lesen = () => {

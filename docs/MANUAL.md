@@ -56,7 +56,7 @@ installation type (until 0.75 only on Docker); restoring it brings them back and
 | Role | May |
 |---|---|
 | **Manage** | everything, including accounts, settings, storage locations, backup, updates, pairing and deleting devices |
-| **Content** | channels, layouts, playlists, media, clips, data sources, radio, live videos, announcement, message, emergency; TVs on/off (screen, reload page) |
+| **Content** | channels, layouts, playlists, media, clips, data sources, radio, live videos, announcement, message, emergency; TVs on/off (screen, reload page) – a channel's Home Assistant fields view only (since 0.92.1) |
 | **Read only** | view everything (including the live preview), change nothing – only the own password |
 
 Accounts from 0.75/0.76 get *Manage*, so nothing changes for them. At least one account always keeps *Manage*
@@ -722,7 +722,7 @@ mit Passwort; der Verlauf zeigt bei jeder Änderung, welcher Zugang sie gemacht 
   | Rolle | Darf |
   |---|---|
   | **Verwalten** | alles, auch Zugänge, Einstellungen, Speicherorte, Sicherung, Updates, Geräte koppeln und löschen |
-  | **Inhalte** | Kanäle, Layouts, Playlists, Medien, Einspieler, Datenquellen, Radio, Live-Videos, Durchsage, Meldung, Notfall; Fernseher ein/aus (Bildschirm, Seite neu laden) |
+  | **Inhalte** | Kanäle, Layouts, Playlists, Medien, Einspieler, Datenquellen, Radio, Live-Videos, Durchsage, Meldung, Notfall; Fernseher ein/aus (Bildschirm, Seite neu laden) – Home-Assistant-Felder eines Kanals nur ansehen (seit 0.92.1) |
   | **Nur lesen** | alles ansehen (auch die Live-Vorschau), nichts ändern – nur das eigene Passwort |
 
   Zugänge aus 0.75/0.76 haben *Verwalten* – für sie ändert sich nichts. Mindestens ein Zugang behält immer

@@ -237,6 +237,8 @@ class Bearbeiter(BaseHTTPRequestHandler):
         pfad = urllib.parse.urlparse(self.path).path[len("/dienst"):]
         if not R.erlaubt(rolle, self.command, pfad, daten or b""):
             return self.abgelehnt(rolle)
+        if rolle != "verwalten" and pfad == "/api/einstellungen" and not R.ha_frei(daten or b"", Lage().einst()):
+            return self.abgelehnt(rolle)                  # seit 0.92.1: HA-Felder eines Kanals nur „Verwalten“ (Audit S5)
         if kanaele is not None:                           # seit 0.82: der Datendienst zeigt nur diese Gruppen
             kopf["X-SignageCast-Gruppen"] = ",".join(gruppen) or "-"
         if kanaele is not None and self.command == "POST":

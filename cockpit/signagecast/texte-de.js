@@ -360,6 +360,7 @@ const TEXTE = {
           nurKanaele: (n) => `nur ${n}`,
           gruppenText: "Seit 0.82 auch auf Kanalgruppen (Kanäle › Gruppen): Ein Kanal, der später in eine seiner Gruppen kommt, gehört gleich dazu; eine gelöschte Gruppe nimmt ihm deren Kanäle.",
           kanalFremd: "Nur ansehen – dein Zugang ist auf andere Kanäle beschränkt.",
+          haNurVerwalten: "Nur ansehen – Home Assistant ändert ein Zugang mit „Verwalten“.",
           layoutFremd: "Nur ansehen – dieses Layout zeigt auch ein Kanal, für den dein Zugang nicht freigegeben ist.",
           einspielerFremd: "Nur ansehen – dieser Einspieler läuft auch auf Kanälen, für die dein Zugang nicht freigegeben ist.",
           kontenServer: (url) => `Mit Zugängen läuft die Verwaltung auf eigener Adresse: ${url} – Cockpit zeigt dann nur noch den Weg dorthin und diese Zugänge. Ohne Zugang ist sie aus und alles bleibt in Cockpit.`,

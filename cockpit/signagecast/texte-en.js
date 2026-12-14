@@ -356,6 +356,7 @@ Object.assign(TEXTE, {
           nurKanaele: (n) => `only ${n}`,
           gruppenText: "Since 0.82 also to channel groups (Channels › Groups): a channel added later to one of its groups is included right away; a deleted group takes its channels away.",
           kanalFremd: "View only – your account is limited to other channels.",
+          haNurVerwalten: "View only – an account with “Manage” changes Home Assistant.",
           layoutFremd: "View only – a channel your account is not allowed to change also shows this layout.",
           einspielerFremd: "View only – this clip also runs on channels your account is not allowed to change.",
           kontenServer: (url) => `With accounts the admin runs on its own address: ${url} – Cockpit then only shows the way there and these accounts. Without an account it is off and everything stays in Cockpit.`,
