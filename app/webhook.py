@@ -178,7 +178,7 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
             pw = str(daten.get("passwort", ""))
             z = next((z for z in einst()["pult"]["zugaenge"] if z["passwort"] and DS.passwort_ok(pw, z["passwort"])), None)
             if not z:
-                ZG.pult_fehlversuch()
+                time.sleep(1)
                 return self.antwort(403, {"ok": False, "fehler": "falsches Passwort"})
             token = secrets.token_urlsafe(24)
             pult_sitzungen[token] = {"zugang": z["id"], "bis": time.time() + 12 * 3600}
