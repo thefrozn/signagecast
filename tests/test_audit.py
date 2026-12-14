@@ -318,5 +318,37 @@ class B1NotfallNieVersehentlichAnAlle(unittest.TestCase):
         self.assertIsNone(self.GR.ziele({}, ["flur", "kantine"]))
 
 
+class D1EinstellungenUnterEinerSperre(unittest.TestCase):
+    """D1: Einstellungen wurden ohne Sperre gelesen → geändert → gespeichert. Zwei Admins, Admin + fertige Umwandlung
+    oder Admin + Hintergrund gleichzeitig: eine Änderung war still weg. Jetzt steht jedes E.speichern in einem Block
+    „with einst_sperre“ (eine wiedereintretbare Sperre, auch die der Mediathek)."""
+    def test_jedes_speichern_unter_der_sperre(self):
+        import ast
+        ohne = []
+        for name in sorted(os.listdir(os.path.join(BASIS, "app"))):
+            if not name.endswith(".py") or name == "umzug.py":       # umzug: einmal beim Start, vor allen Servern
+                continue
+            baum = ast.parse(lesen("app", name))
+            eltern = {}
+            for knoten in ast.walk(baum):
+                for kind in ast.iter_child_nodes(knoten):
+                    eltern[kind] = knoten
+            for knoten in ast.walk(baum):
+                if isinstance(knoten, ast.Call) and ast.unparse(knoten.func) == "E.speichern":
+                    k, gesperrt = knoten, False
+                    while k in eltern:
+                        k = eltern[k]
+                        if isinstance(k, ast.With) and any(ast.unparse(w.context_expr) in ("einst_sperre", "mt_sperre") for w in k.items):
+                            gesperrt = True
+                            break
+                    if not gesperrt:
+                        ohne.append(f"{name}:{knoten.lineno}")
+        self.assertEqual(ohne, [])
+
+    def test_eine_sperre(self):
+        import kern, api_medien
+        self.assertIs(api_medien.mt_sperre, kern.einst_sperre)
+
+
 if __name__ == "__main__":
     unittest.main()

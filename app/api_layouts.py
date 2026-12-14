@@ -217,10 +217,11 @@ class LayoutsRouten:
             l = VERSIONEN.holen(lid, nr)
         except KeyError:
             raise M.Meldung("l_version_fehlt") from None
-        e = einst()
-        neu = [l if x["id"] == lid else x for x in e["layouts"]] if any(x["id"] == lid for x in e["layouts"]) else e["layouts"] + [l]
-        alt_layouts = e["layouts"]
-        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"layouts": neu}))
+        with einst_sperre:                              # Audit D1
+            e = einst()
+            neu = [l if x["id"] == lid else x for x in e["layouts"]] if any(x["id"] == lid for x in e["layouts"]) else e["layouts"] + [l]
+            alt_layouts = e["layouts"]
+            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"layouts": neu}))
         VERSIONEN.merken(alt_layouts, einst()["layouts"], verwaltung_wer(self))
         self.protokoll_detail = {"text": l["name"]}
         return {"einstellungen": einst_aussen()}
@@ -247,6 +248,6 @@ ROUTEN = [
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
 from api_medien import PDF_ORDNER   # noqa: E402
 from api_system import verwaltung_wer   # noqa: E402
-from kern import BILDER, VERSIONEN, einst, einst_aussen, fernseher, layout_fuer, sperre, zustand   # noqa: E402
+from kern import einst_sperre, BILDER, VERSIONEN, einst, einst_aussen, fernseher, layout_fuer, sperre, zustand   # noqa: E402
 from kette import anzeige_nr, aufnahme_fuer, kette_laeuft   # noqa: E402
 from tvseite import tv_daten   # noqa: E402

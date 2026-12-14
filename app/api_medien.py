@@ -254,7 +254,6 @@ def galerie_stand():
 
 # ---------- Mediathek (seit 0.72, app/mediathek.py) ----------
 # Ein Katalog über allen drei Ablagen (medien, galerie, pdf) – Schlüssel ist die Prüfsumme. Die Dateien bleiben liegen.
-mt_sperre = threading.RLock()                     # Medienliste und Katalog nicht gleichzeitig aus zwei Threads ändern
 
 
 def mt_ok():
@@ -265,12 +264,13 @@ def mt_ok():
 
 def mt_speichern(medien=None, meta=None):
     """Medienliste und/oder Katalog ersetzen (nicht zusammenführen: gelöschte Einträge sollen verschwinden)."""
-    neu = copy.deepcopy(einst())
-    if medien is not None:
-        neu["medien"] = medien
-    if meta is not None:
-        neu["mediathek"]["dateien"] = meta
-    zustand["einstellungen"] = E.speichern(neu)
+    with mt_sperre:                              # Audit D1
+        neu = copy.deepcopy(einst())
+        if medien is not None:
+            neu["medien"] = medien
+        if meta is not None:
+            neu["mediathek"]["dateien"] = meta
+        zustand["einstellungen"] = E.speichern(neu)
 
 
 def mt_pdf_layouts(h):
@@ -568,7 +568,8 @@ class MedienRouten:
         self.protokoll_detail = {"text": str(d.get("name") or datei)[:60]}
         medium = {"id": MED.neue_kennung(), "name": str(d.get("name") or datei)[:60], "art": art, "datei": datei,
                   "dauer_s": dauer, "aktiv": True}
-        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"medien": einst()["medien"] + [medium]}))
+        with mt_sperre:                              # Audit D1
+            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"medien": einst()["medien"] + [medium]}))
         return {"medium": medium, "einstellungen": einst_aussen()}
 
     def get_mediathek(self, pfad, q):
@@ -607,47 +608,48 @@ class MedienRouten:
 
     def post_galerie_ordner(self, p, d):
         # seit 0.45: Ordner anlegen, umbenennen, löschen
-        g = einst()["galerie"]
-        ordner = [dict(o) for o in g["ordner"]]
-        a, oid = d.get("aktion"), str(d.get("id", ""))
-        if a == "neu":
-            if len(ordner) >= 50:
-                raise M.Meldung("gal_ordner_viele")
-            oid = next(k for k in (MED.neue_kennung()[:8] for _ in range(20)) if k not in {o["id"] for o in ordner})
-            ordner.append({"id": oid, "name": str(d.get("name") or "").strip()[:40] or oid})
-        elif a == "umbenennen":
-            for o in ordner:
-                if o["id"] == oid:
-                    o["name"] = str(d.get("name") or "").strip()[:40] or oid
-        elif a == "verknuepfen":                # seit 0.48: mit einem Ordner eines Speicherorts (quelle None = lösen)
-            q = d.get("quelle") if isinstance(d.get("quelle"), dict) else None
-            if q:
-                ORTE.ort(str(q.get("ort", "")))
-                if not ORTE.info(str(q["ort"]), SO.rel_pfad(q.get("pfad")))["ordner"]:
-                    raise M.Meldung("so_ordner_typ")
-            for o in ordner:
-                if o["id"] == oid:
-                    o.pop("quelle", None)
-                    if q:
-                        o["quelle"] = q
-            abgleich_jetzt.set()
-        elif a == "einstellen":                 # seit 0.73: Art (fest/auto), Schlagwort, Reihenfolge, Dauer je Art
-            for o in ordner:
-                if o["id"] == oid:
-                    if d.get("art") == "auto" and o.get("quelle"):
-                        raise M.Meldung("pl_auto_quelle")
-                    o.update({k: d[k] for k in ("art", "schlagwort", "reihenfolge", "dauer", "ersatz") if k in d})
-        elif a == "loeschen":
-            benutzt = [l["name"] for l in einst()["layouts"] if galerie_im_layout(l, oid)]
-            benutzt += [t["name"] for t in einst()["fernseher"] if t.get("medien_playlist") == oid]          # seit 0.74
-            benutzt += [x["name"] for x in einst()["einspieler"] if x.get("playlist") == oid]
-            benutzt += [o["name"] for o in ordner if o.get("ersatz") == oid and o["id"] != oid]
-            if benutzt:
-                raise M.Meldung("gal_benutzt", layouts=", ".join(benutzt))
-            ordner = [o for o in ordner if o["id"] != oid]
-        else:
-            raise M.Meldung("gal_ordner")
-        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"galerie": {"ordner": ordner}}))
+        with mt_sperre:                              # Audit D1 – shortcut: hält die Sperre auch beim Prüfen eines verknüpften Ordners (SMB/WebDAV, Sekunden), erweitern, falls das andere Speichervorgänge spürbar aufhält
+            g = einst()["galerie"]
+            ordner = [dict(o) for o in g["ordner"]]
+            a, oid = d.get("aktion"), str(d.get("id", ""))
+            if a == "neu":
+                if len(ordner) >= 50:
+                    raise M.Meldung("gal_ordner_viele")
+                oid = next(k for k in (MED.neue_kennung()[:8] for _ in range(20)) if k not in {o["id"] for o in ordner})
+                ordner.append({"id": oid, "name": str(d.get("name") or "").strip()[:40] or oid})
+            elif a == "umbenennen":
+                for o in ordner:
+                    if o["id"] == oid:
+                        o["name"] = str(d.get("name") or "").strip()[:40] or oid
+            elif a == "verknuepfen":                # seit 0.48: mit einem Ordner eines Speicherorts (quelle None = lösen)
+                q = d.get("quelle") if isinstance(d.get("quelle"), dict) else None
+                if q:
+                    ORTE.ort(str(q.get("ort", "")))
+                    if not ORTE.info(str(q["ort"]), SO.rel_pfad(q.get("pfad")))["ordner"]:
+                        raise M.Meldung("so_ordner_typ")
+                for o in ordner:
+                    if o["id"] == oid:
+                        o.pop("quelle", None)
+                        if q:
+                            o["quelle"] = q
+                abgleich_jetzt.set()
+            elif a == "einstellen":                 # seit 0.73: Art (fest/auto), Schlagwort, Reihenfolge, Dauer je Art
+                for o in ordner:
+                    if o["id"] == oid:
+                        if d.get("art") == "auto" and o.get("quelle"):
+                            raise M.Meldung("pl_auto_quelle")
+                        o.update({k: d[k] for k in ("art", "schlagwort", "reihenfolge", "dauer", "ersatz") if k in d})
+            elif a == "loeschen":
+                benutzt = [l["name"] for l in einst()["layouts"] if galerie_im_layout(l, oid)]
+                benutzt += [t["name"] for t in einst()["fernseher"] if t.get("medien_playlist") == oid]          # seit 0.74
+                benutzt += [x["name"] for x in einst()["einspieler"] if x.get("playlist") == oid]
+                benutzt += [o["name"] for o in ordner if o.get("ersatz") == oid and o["id"] != oid]
+                if benutzt:
+                    raise M.Meldung("gal_benutzt", layouts=", ".join(benutzt))
+                ordner = [o for o in ordner if o["id"] != oid]
+            else:
+                raise M.Meldung("gal_ordner")
+            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"galerie": {"ordner": ordner}}))
         if a == "verknuepfen" and d.get("quelle"):
             abgleich["galerie"].setdefault(oid, {})["jetzt"] = True
             abgleich_jetzt.set()
@@ -725,12 +727,13 @@ class MedienRouten:
         return mt_katalog()
 
     def post_medien_loeschen(self, p, d):
-        alle = einst()["medien"]
-        weg = next((m for m in alle if m["id"] == d.get("id")), None)
-        if not weg:
-            raise M.Meldung("med_unbekannt")
-        rest = [m for m in alle if m["id"] != weg["id"]]
-        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"medien": rest}))
+        with mt_sperre:                              # Audit D1
+            alle = einst()["medien"]
+            weg = next((m for m in alle if m["id"] == d.get("id")), None)
+            if not weg:
+                raise M.Meldung("med_unbekannt")
+            rest = [m for m in alle if m["id"] != weg["id"]]
+            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"medien": rest}))
         if not any(m["datei"] == weg["datei"] for m in rest):
             try:
                 os.remove(os.path.join(MEDIEN, weg["datei"]))
@@ -776,6 +779,7 @@ ROUTEN = [
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
 from api_speicherorte import abgleich, abgleich_jetzt, abgleich_status   # noqa: E402
 from api_playlists import pl_folien, pl_zeitleiste   # noqa: E402
-from kern import BILDER, ORTE, einspieler_neu, einst, einst_aussen, zustand   # noqa: E402
+from kern import einst_sperre as mt_sperre   # noqa: E402  seit 0.92.1 dieselbe Sperre wie alle Einstellungen (Audit D1)
+from kern import einst_sperre, BILDER, ORTE, einspieler_neu, einst, einst_aussen, zustand   # noqa: E402
 from kette import fernseher_reste_entfernen   # noqa: E402
 from tvseite import datei_mit_range   # noqa: E402

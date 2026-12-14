@@ -221,7 +221,8 @@ def einspielen(d, mit_strikes=True):
                     if k.get("geheim") and not k.get("wert"):
                         k["wert"] = Q.MASKE
             Q.demaskieren(neu["quellen"], einst()["quellen"])
-        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), neu))
+        with einst_sperre:                              # Audit D1
+            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), neu))
         try:                                       # seit 0.82: gelöschte Kanäle aus den Gruppen
             GR.kanal_weg({t["id"] for t in einst()["fernseher"]})
         except DB.FEHLER as f:
@@ -306,5 +307,5 @@ ROUTEN = [
 from api_medien import MEDIEN, PDF_ORDNER   # noqa: E402
 import konten as KO   # noqa: E402
 import verwaltung as VW   # noqa: E402
-from kern import BILDER, CONTAINER, ORTE, PultServer, PROTOKOLL, TODO, VERSION, VERSIONEN, bn_behalten, bn_geheim, einst, neu_liste, pult_behalten, qn, streams, zustand   # noqa: E402
+from kern import einst_sperre, BILDER, CONTAINER, ORTE, PultServer, PROTOKOLL, TODO, VERSION, VERSIONEN, bn_behalten, bn_geheim, einst, neu_liste, pult_behalten, qn, streams, zustand   # noqa: E402
 from kette import render_schreiben   # noqa: E402

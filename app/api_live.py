@@ -130,13 +130,14 @@ class LiveRouten:
     def post_kategorien_loeschen(self, p, d):
         # eigene Kategorie löschen, ihre Streams in eine andere (seit 0.37)
         kid, ziel = str(d.get("id", "")), str(d.get("ziel") or "neu")
-        ks = einst()["kategorien"]
-        k = next((x for x in ks if x["id"] == kid), None)
-        if not k or ziel == kid or not any(x["id"] == ziel for x in ks):
-            raise M.Meldung("e_kat_unbekannt")
-        if k["eingebaut"]:
-            raise M.Meldung("e_kat_eingebaut")
-        zustand["einstellungen"] = E.speichern(dict(einst(), kategorien=[x for x in ks if x["id"] != kid]))
+        with einst_sperre:                              # Audit D1
+            ks = einst()["kategorien"]
+            k = next((x for x in ks if x["id"] == kid), None)
+            if not k or ziel == kid or not any(x["id"] == ziel for x in ks):
+                raise M.Meldung("e_kat_unbekannt")
+            if k["eingebaut"]:
+                raise M.Meldung("e_kat_eingebaut")
+            zustand["einstellungen"] = E.speichern(dict(einst(), kategorien=[x for x in ks if x["id"] != kid]))
         n = streams.einsortieren({kid: ziel})
         neu_liste.set()
         return {"einstellungen": einst_aussen(), "verschoben": n}
@@ -204,5 +205,5 @@ ROUTEN = [
 
 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
-from kern import einst, einst_aussen, fernseher, neu_liste, streams, zustand   # noqa: E402
+from kern import einst_sperre, einst, einst_aussen, fernseher, neu_liste, streams, zustand   # noqa: E402
 from tvseite import mjpeg_anfrage   # noqa: E402

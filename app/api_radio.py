@@ -78,9 +78,10 @@ class RadioRouten:
 
     def post_radio_sender(self, p, d):
         url = radio.adresse_pruefen(d.get("url", ""))
-        e = einst()
-        sender = e["radio"]["sender"] + [{"id": radio.neue_id(), "name": str(d.get("name") or "").strip()[:60] or url[:60], "url": url}]
-        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(e, {"radio": {"sender": sender}}))
+        with einst_sperre:                              # Audit D1
+            e = einst()
+            sender = e["radio"]["sender"] + [{"id": radio.neue_id(), "name": str(d.get("name") or "").strip()[:60] or url[:60], "url": url}]
+            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(e, {"radio": {"sender": sender}}))
         return {"sender": sender[-1], "einstellungen": einst_aussen()}
 
     def post_radio_playlist(self, p, d):
@@ -95,11 +96,12 @@ class RadioRouten:
                 return nu[0], nu[1], ex
         with ThreadPoolExecutor(max_workers=4) as pool:
             ergebnis = list(pool.map(pruefen, eintraege))
-        e = einst()
-        vorhanden = {x["url"] for x in e["radio"]["sender"]}
-        neu = [{"id": radio.neue_id(), "name": (n or u)[:60], "url": u} for n, u, f in ergebnis if not f and u not in vorhanden]
-        if neu:
-            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(e, {"radio": {"sender": e["radio"]["sender"] + neu}}))
+        with einst_sperre:                              # Audit D1 (die Prüfung oben läuft ohne Sperre)
+            e = einst()
+            vorhanden = {x["url"] for x in e["radio"]["sender"]}
+            neu = [{"id": radio.neue_id(), "name": (n or u)[:60], "url": u} for n, u, f in ergebnis if not f and u not in vorhanden]
+            if neu:
+                zustand["einstellungen"] = E.speichern(E.zusammenfuehren(e, {"radio": {"sender": e["radio"]["sender"] + neu}}))
         return {"neu": [x["name"] for x in neu], "fehler": [f"{n or u}: {f}" for n, u, f in ergebnis if f],
                 "fehler_m": [dict(M.als_dict(f), name=n or u) for n, u, f in ergebnis if f],
                 "doppelt": sum(1 for n, u, f in ergebnis if not f and u in vorhanden), "einstellungen": einst_aussen()}
@@ -115,17 +117,20 @@ class RadioRouten:
             if str(d.get("url", "")).strip() and str(d["url"]).strip() != alt["url"]:
                 url = radio.adresse_pruefen(d["url"])
             name = str(d.get("name") or "").strip()[:60] or alt["name"]
-            sender = [dict(x, name=name, url=url) if x["id"] == alt["id"] else x for x in e["radio"]["sender"]]
-            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(e, {"radio": {"sender": sender}}))
+            with einst_sperre:                          # Audit D1: frisch lesen – die Adressprüfung oben läuft ohne Sperre
+                e = einst()
+                sender = [dict(x, name=name, url=url) if x["id"] == alt["id"] else x for x in e["radio"]["sender"]]
+                zustand["einstellungen"] = E.speichern(E.zusammenfuehren(e, {"radio": {"sender": sender}}))
             return {"einstellungen": einst_aussen()}
 
     def post_radio_sender_x_entfernen(self, p, d):
         m = re.fullmatch(r"/api/radio/sender/([a-z0-9]{4,12})/entfernen", p)
         if m:
-            e = einst()
-            sender = [x for x in e["radio"]["sender"] if x["id"] != m.group(1)]
-            tvs = [dict(t, radio_sender="" if t["radio_sender"] == m.group(1) else t["radio_sender"]) for t in e["fernseher"]]
-            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(e, {"radio": {"sender": sender}, "fernseher": tvs}))
+            with einst_sperre:                          # Audit D1
+                e = einst()
+                sender = [x for x in e["radio"]["sender"] if x["id"] != m.group(1)]
+                tvs = [dict(t, radio_sender="" if t["radio_sender"] == m.group(1) else t["radio_sender"]) for t in e["fernseher"]]
+                zustand["einstellungen"] = E.speichern(E.zusammenfuehren(e, {"radio": {"sender": sender}, "fernseher": tvs}))
             return {"einstellungen": einst_aussen()}
 
 
@@ -141,4 +146,4 @@ ROUTEN = [
 
 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
-from kern import einst, einst_aussen, fernseher, zustand   # noqa: E402
+from kern import einst_sperre, einst, einst_aussen, fernseher, zustand   # noqa: E402

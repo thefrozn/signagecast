@@ -72,6 +72,7 @@ met = W.MetWetter()
 zeit_neu = threading.Event()
 wetter_neu = threading.Event()
 sperre = threading.Lock()
+einst_sperre = threading.RLock()         # seit 0.92.1: lesen → ändern → speichern der Einstellungen, nie zwei zugleich (Audit D1)
 neu_liste = threading.Event()
 einspieler_neu = threading.Event()
 

@@ -110,7 +110,8 @@ def kompakt_setzen(d):
     if "streammodus" in d:
         if not isinstance(d["streammodus"], bool):
             raise M.Meldung("kompakt_stream")
-        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"streammodus": d["streammodus"]}))
+        with einst_sperre:                              # Audit D1
+            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"streammodus": d["streammodus"]}))
         anfrage = stream_marke_abgleichen() or anfrage
     if anfrage:
         update_anfragen("kompakt")
@@ -622,7 +623,7 @@ from api_einstellungen import melder   # noqa: E402
 from api_kanaele import schalten_stand   # noqa: E402
 from api_medien import EINSPIELER, MEDIEN, PDF_ORDNER   # noqa: E402
 from api_sicherung import SICHERUNGEN   # noqa: E402
-from kern import BILDER, CONTAINER, HLS_PORT, NETZ, ORTE, PROJEKT, PROTOKOLL, START, TODO, VERSION, einst, fernseher, layout_fuer, layout_vorrang, met, qn, streams, zustand   # noqa: E402
+from kern import einst_sperre, BILDER, CONTAINER, HLS_PORT, NETZ, ORTE, PROJEKT, PROTOKOLL, START, TODO, VERSION, einst, fernseher, layout_fuer, layout_vorrang, met, qn, streams, zustand   # noqa: E402
 from api_live import YT_FEHLER   # noqa: E402
 from api_speicherorte import abgleich_status   # noqa: E402
 from kette import AUSGABE, ausgabe_massnahme, bildrate_niedrig, doppelt_hoch, encoder_fuer, kette_laeuft, leistung_test, zuschauer   # noqa: E402

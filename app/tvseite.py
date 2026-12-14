@@ -294,7 +294,8 @@ def ha_schleife():
             zustand["ha_fehler"] = str(ex)[:300]
             zustand["ha_fehler_code"] = (getattr(ex, "code", "") or "unbekannt", getattr(ex, "detail", "") or str(ex)[:200])
             if erster and alt_ohne_quelle and einst()["anzeige"]["wetter_quelle"] == "ha":
-                zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"anzeige": {"wetter_quelle": "met"}}))
+                with einst_sperre:                              # Audit D1
+                    zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"anzeige": {"wetter_quelle": "met"}}))
                 wetter_neu.set()
         erster = False
         time.sleep(15)
@@ -376,4 +377,4 @@ from api_kanaele import alarm_fuer, durchsage_fuer, meldung_fuer   # noqa: E402
 from api_layouts import ENTWUERFE, fotograf, webbild_auftrag   # noqa: E402
 from api_medien import GALERIE, PDF_ORDNER, galerie_im_layout, mt_ok   # noqa: E402
 from api_playlists import pl_medien, pl_ordner, pl_stand   # noqa: E402
-from kern import NETZ, VERSION, einst, fernseher, ha, layout_fuer, met, qn, sperre, streams, wetter_neu, zeit_neu, zustand   # noqa: E402
+from kern import einst_sperre, NETZ, VERSION, einst, fernseher, ha, layout_fuer, met, qn, sperre, streams, wetter_neu, zeit_neu, zustand   # noqa: E402

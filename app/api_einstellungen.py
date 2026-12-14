@@ -278,9 +278,10 @@ class EinstellungenRouten:
         pult_behalten(d)
         if p == "/api/einstellungen" and isinstance(d.get("sicherung"), dict) and d["sicherung"].get("passwort") == Q.MASKE:
             d["sicherung"]["passwort"] = einst()["sicherung"]["passwort"]
-        alt = {k: einst()[k] for k in ("layouts", "fernseher", "einspieler", "quellen")}
-        alt_layouts = alt["layouts"]
-        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), d))
+        with einst_sperre:                              # Audit D1
+            alt = {k: einst()[k] for k in ("layouts", "fernseher", "einspieler", "quellen")}
+            alt_layouts = alt["layouts"]
+            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), d))
         if "pult" in d:                              # seit 0.83: Anzeige-Art des Aufrufs gilt sofort auf den Bildschirmen
             ds_melden()
         if "fernseher" in d:                         # seit 0.82: gelöschte Kanäle aus den Gruppen nehmen – eine später
@@ -341,7 +342,8 @@ class EinstellungenRouten:
         # neuen Schlüssel erzeugen – nur in dieser Antwort im Klartext
         import secrets
         token = secrets.token_urlsafe(24)
-        zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"webhook": {"token": token, "aktiv": True}}))
+        with einst_sperre:                              # Audit D1
+            zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), {"webhook": {"token": token, "aktiv": True}}))
         return {"token": token, "port": WEBHOOK_PORT, "einstellungen": einst_aussen()}
 
     def post_fernnetz(self, p, d):
@@ -502,7 +504,7 @@ ROUTEN = [
 from api_kanaele import ds_melden, durchsage_senden, durchsagen_aktiv   # noqa: E402
 from api_layouts import fotograf   # noqa: E402
 from api_system import eigene_ip, geaenderte_dinge, stream_marke_abgleichen, update_anfragen, update_status, updates_moeglich, verwaltung_wer   # noqa: E402
-from kern import FERN, HLS_PORT, KI, NETZ, PROJEKT, PROTOKOLL, PultServer, VERSION, VERSIONEN, bn_behalten, einspieler_neu, einst, einst_aussen, fern, fern_sicher, ha, neu_liste, pult_behalten, qn, streams, tailscale_anmelden, tailscale_hier, wetter_neu, zeit_neu, zustand   # noqa: E402
+from kern import einst_sperre, FERN, HLS_PORT, KI, NETZ, PROJEKT, PROTOKOLL, PultServer, VERSION, VERSIONEN, bn_behalten, einspieler_neu, einst, einst_aussen, fern, fern_sicher, ha, neu_liste, pult_behalten, qn, streams, tailscale_anmelden, tailscale_hier, wetter_neu, zeit_neu, zustand   # noqa: E402
 from kette import dup_hoch, dup_stand, ff_fortschritt, kette_laeuft, kette_neu_starten, kette_pids, render_schreiben   # noqa: E402
 from webhook import WEBHOOK_PORT   # noqa: E402
 import verwaltung as VW   # noqa: E402
