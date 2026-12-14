@@ -397,12 +397,13 @@ class Offline:
         log("Offline-Kopie gelöscht (in der Verwaltung ausgeschaltet)")
 
     def abgleichen(self, grenze_mb):
+        erg = None
         try:
-            self._abgleichen(grenze_mb)
+            erg = self._abgleichen(grenze_mb)
         except (OSError, PermissionError, ValueError, KeyError, TypeError) as f:
             log("Offline-Kopie: Abgleich abgebrochen:", repr(f)[:200])
         finally:
-            if not self.stand:                      # unvollständig: in 5 min noch einmal
+            if not self.stand or erg is False:      # unvollständig (seit 2.6 auch: alte Kopie gilt noch): in 5 min noch einmal
                 self.naechster = time.time() + 300
             self.laeuft = False
 
@@ -415,32 +416,46 @@ class Offline:
         behalten, weg = offline_auswahl(alle, min(grenze_mb << 20, self.platz()))
         neu = {d["p"]: d for d in behalten}
         gebraucht = {d["h"] for d in behalten}
-        with self.sperre:
-            self.dateien, self.version, self.ausgelassen, self.veraltet = neu, str(liste.get("version") or ""), len(weg), False
-            self.da &= gebraucht
-            self.stand = ""
-        self.schreiben("index.json", json.dumps({"stand": str(liste.get("stand") or ""), "version": self.version, "ausgelassen": len(weg),
-                                                 "dateien": behalten}).encode())
-        for wurzel, _, namen in os.walk(self.pfad("d")):       # was die neue Liste nicht mehr nennt, macht zuerst Platz
-            for n in namen:
-                if n not in gebraucht or n.endswith(".neu"):
-                    try:
-                        os.unlink(os.path.join(wurzel, n))
-                    except OSError:
-                        pass
-        fehler = 0
+        stand = str(liste.get("stand") or "")
+
+        def umstellen():                                 # neue Liste gilt; was sie nicht mehr nennt, kommt weg
+            with self.sperre:
+                self.dateien, self.version, self.ausgelassen, self.veraltet = neu, str(liste.get("version") or ""), len(weg), False
+                self.da &= gebraucht
+                self.stand = ""
+            self.schreiben("index.json", json.dumps({"stand": stand, "version": self.version, "ausgelassen": len(weg),
+                                                     "dateien": behalten}).encode())
+            for wurzel, _, namen in os.walk(self.pfad("d")):
+                for n in namen:
+                    if n not in gebraucht or n.endswith(".neu"):
+                        try:
+                            os.unlink(os.path.join(wurzel, n))
+                        except OSError:
+                            pass
+
+        fehlend = []
         for d in behalten:
-            if d["h"] in self.da:
-                continue
-            ziel = self.datei(d["h"])
             try:
-                if os.path.getsize(ziel) == d["g"]:
+                if d["h"] in self.da or os.path.getsize(self.datei(d["h"])) == d["g"]:
                     with self.sperre:
                         self.da.add(d["h"])
                     continue
             except OSError:
                 pass
-            if self.holen(d, ziel):
+            fehlend.append(d)
+        try:
+            s = os.statvfs(self.wurzel)
+            frei = s.f_bavail * s.f_frsize
+        except OSError:
+            frei = 0
+        # seit 2.6 (Audit D3): erst laden, dann umstellen – fällt der Server dazwischen aus, bleibt die alte, vollständige
+        # Kopie. Nur wenn der Platz dafür nicht reicht, wie bisher zuerst Platz machen.
+        zuerst_platz = sum(d["g"] for d in fehlend) + OFFLINE_RESERVE > frei
+        if zuerst_platz:
+            umstellen()
+        fehler = 0
+        for d in fehlend:
+            if self.holen(d, self.datei(d["h"])):
                 with self.sperre:
                     self.da.add(d["h"])
             else:
@@ -448,11 +463,15 @@ class Offline:
                 if fehler >= 5:
                     break
         self.abgleich_zeit = time.time()
-        if not fehler:
-            with self.sperre:
-                self.stand = str(liste.get("stand") or "")
-            lauf("sync")
-            log(f"Offline-Kopie abgeglichen: {len(behalten)} Dateien" + (f", {len(weg)} passen nicht in die Grenze" if weg else ""))
+        if fehler:
+            return False
+        if not zuerst_platz:
+            umstellen()
+        with self.sperre:
+            self.stand = stand
+        lauf("sync")
+        log(f"Offline-Kopie abgeglichen: {len(behalten)} Dateien" + (f", {len(weg)} passen nicht in die Grenze" if weg else ""))
+        return True
 
     def oben(self, adresse, kopf=None, zeit=20):
         """GET an den Server mit dem Anzeige-Zugang dieses Geräts (derselbe Schlüssel wie im Link des Direktmodus)."""

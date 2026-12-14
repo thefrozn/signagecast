@@ -487,5 +487,56 @@ class Grundlagen(unittest.TestCase):
             self.assertTrue(callable(getattr(A, n)), n)
 
 
+class OfflineAbgleichBehaeltAlteKopie(unittest.TestCase):
+    """Audit D3: Der Abgleich löschte die alte Kopie und erklärte sie für unvollständig, bevor die neue geladen war –
+    fiel der Server dazwischen aus, zeigte der Pi „Server nicht erreichbar“ statt der Kopie. Jetzt: erst laden, dann
+    umstellen und aufräumen (nur wenn der Platz nicht reicht, wie bisher zuerst Platz machen)."""
+    def setUp(self):
+        import json as J
+        self.t = tempfile.TemporaryDirectory()
+        self.inhalt = {n: (n * 50).encode() for n in ("alt", "bleibt", "neu")}
+        self.e = {n: {"p": f"/medien/{n}.jpg", "h": hashlib.sha256(b).hexdigest(), "g": len(b), "r": 1} for n, b in self.inhalt.items()}
+        o = A.Offline(spieler())
+        o.wurzel, o.grund = self.t.name, ""
+        for n in ("alt", "bleibt"):
+            os.makedirs(os.path.dirname(o.datei(self.e[n]["h"])), exist_ok=True)
+            open(o.datei(self.e[n]["h"]), "wb").write(self.inhalt[n])
+        open(o.pfad("index.json"), "w").write(J.dumps({"stand": "s1", "version": "v", "dateien": [self.e["alt"], self.e["bleibt"]]}))
+        o.index_laden()
+        self.assertEqual(o.stand, "s1")
+        liste = {"stand": "s2", "version": "v", "dateien": [self.e["bleibt"], self.e["neu"]]}
+        o.p.server.rueck["anfrage"] = (200, J.dumps(liste).encode())
+        self.o = o
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def test_server_weg_alte_kopie_bleibt(self):
+        o = self.o
+        o.holen = lambda d, ziel: False                          # Server fällt während des Ladens aus
+        o.abgleichen(1000)
+        self.assertEqual(o.stand, "s1")
+        self.assertGreater(o.naechster, time.time() + 200)        # wie bisher: erst in 5 min wieder versuchen
+        self.assertIn("/medien/alt.jpg", o.dateien)
+        self.assertTrue(os.path.exists(o.datei(self.e["alt"]["h"])))
+        o2 = A.Offline(spieler()); o2.wurzel, o2.grund = o.wurzel, ""
+        o2.index_laden()                                          # auch nach einem Neustart: die alte, vollständige Kopie
+        self.assertEqual(o2.stand, "s1")
+
+    def test_erfolg_stellt_um_und_raeumt_auf(self):
+        o = self.o
+        def holen(d, ziel):
+            os.makedirs(os.path.dirname(ziel), exist_ok=True)
+            open(ziel, "wb").write(self.inhalt["neu"])
+            return True
+        o.holen = holen
+        o._abgleichen(1000)
+        self.assertEqual(o.stand, "s2")
+        self.assertNotIn("/medien/alt.jpg", o.dateien)
+        self.assertFalse(os.path.exists(o.datei(self.e["alt"]["h"])))
+        o.http = object()
+        self.assertTrue(o.bericht()["vollstaendig"])
+
+
 if __name__ == "__main__":
     unittest.main()
