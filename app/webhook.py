@@ -153,8 +153,8 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
             try:
                 text = daten.get("text") or (q.get("text") or [""])[0] or (einst()["alarm"]["vorlagen"] or [""])[0]
                 a = alarm_ausloesen(text, [tv] if tv else [], "Webhook", "webhook")
-            except M.Meldung:
-                return self.antwort(400, {"ok": False, "fehler": "text fehlt"})
+            except M.Meldung as f:                # „text fehlt“ wie bisher, sonst z. B. unbekannter Kanal (Audit B1)
+                return self.antwort(400, {"ok": False, "fehler": "text fehlt" if f.code == "al_text" else "kanal unbekannt"})
             return self.antwort(200, {"ok": True, "id": a["id"]})
         text = str(daten.get("text", (q.get("text") or [""])[0]))[:300].strip()
         if not text:

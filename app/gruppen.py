@@ -147,7 +147,12 @@ def ziele(d, alle_kanaele):
     if not isinstance(gr, list) or not isinstance(tvs, list):
         raise Fehler("gr_unbekannt")
     if not gr:
-        return None if not tvs else [k for k in alle_kanaele if k in {str(x) for x in tvs}]
+        if not tvs:
+            return None
+        aus = [k for k in alle_kanaele if k in {str(x) for x in tvs}]
+        if not aus:                                   # nur gelöschte Kanäle – nie „alle“ daraus machen (Audit B1)
+            raise Fehler("kanal_weg")
+        return aus
     bekannt = {g["id"] for g in liste()}
     if any(not isinstance(x, str) or x not in bekannt for x in gr):
         raise Fehler("gr_unbekannt")

@@ -627,6 +627,7 @@ Object.assign(TEXTE, {
       pdf_art: "Not a PDF file", pdf_werkzeug: "pdftoppm missing (package poppler-utils) – please update SignageCast",
       pdf_zeit: "Converting takes longer than {s} s – please use a smaller PDF", pdf_kaputt: "PDF not readable: {d}",
       al_text: "Text for the emergency screen missing",
+      kanal_weg: "The chosen channel no longer exists",
       sch_entitaet: "No entity for switching is set for this channel",
       sch_keine_ip: "The address of this server is unknown (Docker: set SC_HOST_IP)", sch_nichts: "Nothing is set for this TV after switching on",
       e_ha_daten: "Data for the HA service must be a JSON object (at most 1000 characters)",

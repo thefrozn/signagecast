@@ -290,5 +290,33 @@ class S9BildschirmfotoMitSandbox(unittest.TestCase):
         self.assertIn("--no-sandbox", self.befehl(False))
 
 
+class B1NotfallNieVersehentlichAnAlle(unittest.TestCase):
+    """B1: Ein Notfall-Vollbild mit einer unbekannten (gelöschten) Kanalkennung ergab eine leere Liste – und leer heißt
+    „alle Kanäle“. Jetzt: genannte Kanäle, von denen keiner existiert → Meldung, kein Notfall."""
+    def setUp(self):
+        import api_kanaele as AK, gruppen as GR
+        self.AK, self.GR = AK, GR
+        self.alt = (AK.einst, AK.JD.schreiben, AK.ds_melden, dict(AK.alarm))
+        AK.einst = lambda: {"fernseher": [{"id": "flur"}, {"id": "kantine"}]}
+        AK.JD.schreiben = lambda *a, **k: None
+        AK.ds_melden = lambda: None
+
+    def tearDown(self):
+        AK = self.AK
+        AK.einst, AK.JD.schreiben, AK.ds_melden = self.alt[:3]
+        AK.alarm.clear(); AK.alarm.update(self.alt[3])
+
+    def test_unbekannter_kanal(self):
+        with self.assertRaises(self.AK.M.Meldung):
+            self.AK.alarm_ausloesen("Feuer", ["geloescht"], "test")
+        self.assertEqual(self.AK.alarm_ausloesen("Feuer", ["geloescht", "flur"], "test")["tvs"], ["flur"])
+        self.assertEqual(self.AK.alarm_ausloesen("Feuer", [], "test")["tvs"], [])          # leer = alle, wie bisher
+
+    def test_ziele_ohne_gruppen(self):
+        with self.assertRaises(self.GR.Fehler):
+            self.GR.ziele({"fernseher": ["geloescht"]}, ["flur", "kantine"])
+        self.assertIsNone(self.GR.ziele({}, ["flur", "kantine"]))
+
+
 if __name__ == "__main__":
     unittest.main()

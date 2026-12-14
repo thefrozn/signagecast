@@ -236,6 +236,7 @@ DE = {
     "pdf_zeit": "Umwandeln dauert länger als {s} s – bitte ein kleineres PDF nehmen",
     "pdf_kaputt": "PDF nicht lesbar: {d}",
     "al_text": "Text für das Notfall-Vollbild fehlt",
+    "kanal_weg": "Den gewählten Kanal gibt es nicht (mehr)",
     "sch_entitaet": "Für diesen Kanal ist keine Entität zum Schalten eingetragen",
     "sch_keine_ip": "Die Adresse dieses Servers ist unbekannt (Docker: SC_HOST_IP setzen)",
     "sch_nichts": "Für diesen Kanal ist nach dem Einschalten nichts eingestellt",

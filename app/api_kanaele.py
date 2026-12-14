@@ -159,6 +159,8 @@ def alarm_ausloesen(text, tvs, von, quelle="pult"):
     if not text:
         raise M.Meldung("al_text")
     alle = {t["id"] for t in einst()["fernseher"]}
+    if tvs and not set(tvs) & alle:                  # nur gelöschte Kanäle: nie „alle“ daraus machen (Audit B1)
+        raise M.Meldung("kanal_weg")
     a = {"id": secrets.token_hex(6), "text": text, "tvs": [x for x in (tvs or []) if x in alle], "von": str(von)[:40],
          "seit": int(time.time()), "zeit": time.strftime("%H:%M")}
     JD.schreiben(ALARM, a, ensure_ascii=False)
