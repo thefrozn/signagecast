@@ -73,6 +73,27 @@ class S6KamerasNurDesEigenenKanals(unittest.TestCase):
             PL.geraet_fuer_anzeige, ZG.einst = alt[0], alt[1]
             PL.kameras_erlaubt.clear(); PL.kameras_erlaubt.update(alt[2])
 
+    def test_kein_fremdes_layout_im_direktmodus(self):
+        """Review S6: ?layout=<Layout eines anderen Kanals> brachte dessen Kameras in die Liste des Geräts."""
+        import webhook as W, player as PL, fernwartung as FW
+        gesehen = []
+        class H:
+            path = "/daten.json?layout=fremd&tv=x&entwurf=y&kette=1"
+            client_address = ("192.0.2.5", 1)
+            def weiterleiten(self, port, ziel, **k):
+                gesehen.append(ziel)
+        alt = (PL.browser_ip, FW.zustand)
+        PL.browser_ip, FW.zustand = (lambda g, ip: None), (lambda gid: None)
+        try:
+            W.WebhookBearbeiter.anzeige(H(), {"id": "g1"}, {"id": "tv"})
+        finally:
+            PL.browser_ip, FW.zustand = alt
+            PL.direkt_abruf.pop("g1", None)
+        self.assertEqual(len(gesehen), 1)
+        self.assertNotIn("layout=", gesehen[0])
+        self.assertNotIn("entwurf=", gesehen[0])
+        self.assertIn("tv=tv", gesehen[0])
+
     def test_daten_json_liefert_die_liste(self):
         z = lesen("app", "webhook.py")
         self.assertIn("camera\\.", z)
