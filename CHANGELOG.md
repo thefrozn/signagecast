@@ -26,7 +26,9 @@ the only visible change is the one in the first point.
     Bilder aus Quellen nie als Seite; Host-Prüfung auf 8080; Pult-Bremse global; Render-Chromium mit Sandbox;
     Boot-Partition neuer Pi-Images nur für root.
 - Tested: 1243 tests (1219 before; new: one test per finding, each red before its fix). Render chain with sandbox on
-  the LXC test server (YouTube 1080p in the stream). Measurement and release test: see below.
+  the LXC test server (YouTube 1080p in the stream). Release test all OK (updates LXC/Docker, browser, Pi emulator
+  with agent 2.5 → 2.6, compact image, ISO, PC player, README); not slower: stream 86.8 % CPU (87.6 % before), direct
+  68.3 % (68.8 %), 0 frames lost.
 
 ## v0.92.0 (2026-12-13)
 
