@@ -426,7 +426,8 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
         try:
             if kameras is not None:               # Kamera-Adressen (nur im Container lesbar) auf diesen Zugang umschreiben
                 roh = r.read().replace(f"http://127.0.0.1:{HLS_PORT}/cam_".encode(), b"/hlscam/cam_")
-                PL.kameras_erlaubt[kameras] = set(x.decode() for x in re.findall(rb"/hlscam/(cam_[a-z0-9_]{2,16})/", roh))
+                PL.kameras_erlaubt[kameras] = set(x.decode() for x in re.findall(        # Kamera-Stream, Kamerabild, MJPEG (S6)
+                    rb"/hlscam/(cam_[a-z0-9_]{2,16})/|\"(camera\.[a-z0-9_]+)\"|/(qvideo/[a-z0-9_]{2,16})", roh) for x in x if x)
                 if fernwartung and roh.rstrip().endswith(b"}"):   # nur auf diesem Pi: Hinweis „Fernwartung aktiv“ (seit 0.33)
                     roh = roh.rstrip()[:-1] + b', "fernwartung": true}'
                 self.send_response(r.status); self.send_header("Content-Type", r.getheader("Content-Type") or "application/json")

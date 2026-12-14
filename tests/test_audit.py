@@ -48,5 +48,36 @@ class S3NegativeLaenge(unittest.TestCase):
         self.assertEqual(Schein.rfile.tell(), 0)
 
 
+class S6KamerasNurDesEigenenKanals(unittest.TestCase):
+    """S6: Ein Anzeige-Schlüssel (Browser-Gerät im Direktmodus) bekam /kamera/… und /qvideo/… auch für Kameras anderer
+    Kanäle – beschränkt war nur /hlscam/. Jetzt gilt für alle drei: nur, was in der letzten daten.json des Kanals stand."""
+    def test_fremde_kamera_abgelehnt(self):
+        import zugang as ZG, player as PL
+        class H:
+            headers = {"Cookie": "sc_anzeige=" + "a" * 32}
+            client_address = ("192.0.2.5", 1)
+            path = "/"
+        alt = (PL.geraet_fuer_anzeige, ZG.einst, dict(PL.kameras_erlaubt))
+        PL.geraet_fuer_anzeige = lambda k: {"id": "g1", "tv": "tv"}
+        ZG.einst = lambda: {"fernseher": [{"id": "tv"}]}
+        PL.kameras_erlaubt.clear()
+        PL.kameras_erlaubt["tv"] = {"cam_aa", "camera.flur", "qvideo/tuer"}
+        try:
+            for pfad in ("/kamera/camera.buero.jpg", "/qvideo/garten", "/hlscam/cam_bb/index.m3u8"):
+                with self.subTest(pfad=pfad), self.assertRaises(ZG.Abgelehnt):
+                    ZG.pruefen(H(), "anzeige", pfad)
+            for pfad in ("/kamera/camera.flur.jpg", "/qvideo/tuer", "/hlscam/cam_aa/index.m3u8"):
+                with self.subTest(pfad=pfad):
+                    self.assertEqual(ZG.pruefen(H(), "anzeige", pfad)[1]["id"], "tv")
+        finally:
+            PL.geraet_fuer_anzeige, ZG.einst = alt[0], alt[1]
+            PL.kameras_erlaubt.clear(); PL.kameras_erlaubt.update(alt[2])
+
+    def test_daten_json_liefert_die_liste(self):
+        z = lesen("app", "webhook.py")
+        self.assertIn("camera\\.", z)
+        self.assertIn("(qvideo/[a-z0-9_]", z)
+
+
 if __name__ == "__main__":
     unittest.main()

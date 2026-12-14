@@ -157,9 +157,10 @@ def pruefen(handler, weg, pfad="", roh=b""):
         t = next((t for t in einst()["fernseher"] if t["id"] == g["tv"]), None) if g else None
         if not t:
             raise Abgelehnt(403 if not g else 404, {"ok": False}, pause=0 if g else 1)
-        m = re.fullmatch(r"/hlscam/(cam_[a-z0-9_]{2,16})/([A-Za-z0-9_.\-]{1,80})", pfad)
-        if m:                                             # Kamera-Stream: nur Kameras aus der letzten daten.json dieses Kanals
-            if m.group(1) not in PL.kameras_erlaubt.get(t["id"], set()):
+        m = (re.fullmatch(r"/hlscam/(cam_[a-z0-9_]{2,16})/[A-Za-z0-9_.\-]{1,80}", pfad)
+             or re.fullmatch(r"/kamera/(camera\.[a-z0-9_]+)\.jpg", pfad) or re.fullmatch(r"/(qvideo/[a-z0-9_]{2,16})", pfad))
+        if m:                                             # Kameras: nur die aus der letzten daten.json dieses Kanals (seit 0.92.1
+            if m.group(1) not in PL.kameras_erlaubt.get(t["id"], set()):   # auch Kamerabild und MJPEG – Audit S6)
                 raise Abgelehnt(404, {"ok": False})
             return g, t
         m = re.fullmatch(r"/radio/([a-z][a-z0-9]{0,11})/.*", pfad)
