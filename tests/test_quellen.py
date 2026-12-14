@@ -359,6 +359,9 @@ class GeheimeKopfzeilenNurZumEigenenHost(unittest.TestCase):
         self.assertNotIn("Authorization", neu.headers)
         gleich = Q._Weiterleitung().redirect_request(anf, None, 302, "Found", {}, "https://api.example.org/c")
         self.assertIn("Authorization", gleich.headers)
+        for ziel in ("http://api.example.org/c", "https://api.example.org:8443/c"):   # Review: Klartext, anderer Dienst
+            with self.subTest(ziel=ziel):
+                self.assertNotIn("Authorization", Q._Weiterleitung().redirect_request(anf, None, 302, "Found", {}, ziel).headers)
 
     def test_bild_eines_fremden_hosts_ohne_kopfzeilen(self):
         gesehen = []
@@ -368,10 +371,12 @@ class GeheimeKopfzeilenNurZumEigenenHost(unittest.TestCase):
             qs = Q.Quellen(lambda: {})
             qs.bild_aus_url(self.Q_, "https://cdn.example.net/bild.png")
             qs.bild_aus_url(self.Q_, "https://api.example.org/bild.png")
+            qs.bild_aus_url(self.Q_, "http://api.example.org/bild2.png")
         finally:
             Q.holen = alt
         self.assertEqual(gesehen[0][1], [])
         self.assertEqual(gesehen[1][1], self.Q_["kopf"])
+        self.assertEqual(gesehen[2][1], [])                     # gleicher Name, aber http: kein Schlüssel im Klartext
 
 
 if __name__ == "__main__":

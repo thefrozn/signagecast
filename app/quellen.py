@@ -473,8 +473,14 @@ def _ziel_pruefen(url):
             raise Fehler("nicht_erreichbar", d=f"{host} (127.0.0.1/localhost)")
 
 
-def _host(url):
-    return (urllib.parse.urlsplit(url).hostname or "").lower()
+def _herkunft(url):
+    """Schema, Name und Port – Schlüssel einer Quelle gehen nur an genau diese Herkunft (S4, nie per http im Klartext)."""
+    p = urllib.parse.urlsplit(url)
+    try:
+        port = p.port or {"http": 80, "https": 443}.get(p.scheme)
+    except ValueError:
+        port = None
+    return p.scheme, (p.hostname or "").lower(), port
 
 
 class _Weiterleitung(urllib.request.HTTPRedirectHandler):
@@ -483,7 +489,7 @@ class _Weiterleitung(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         _ziel_pruefen(newurl)
         neu = super().redirect_request(req, fp, code, msg, headers, newurl)
-        if neu is not None and _host(newurl) != _host(req.full_url):
+        if neu is not None and _herkunft(newurl) != _herkunft(req.full_url):
             for k in [k for k in neu.headers if k.lower() not in ("user-agent", "accept")]:
                 del neu.headers[k]
         return neu
@@ -964,7 +970,7 @@ class Quellen:
         if b and time.time() - b["zeit"] < q["intervall_s"]:
             return b
         try:
-            kopf = q.get("kopf", []) if _host(url) == _host(q.get("url", "")) else []     # Schlüssel nie an fremde Hosts (S4)
+            kopf = q.get("kopf", []) if _herkunft(url) == _herkunft(q.get("url", "")) else []     # Schlüssel nur an die eigene Herkunft (S4)
             roh, art = holen(dict(q, art="bild", methode="GET", inhalt="", kopf=kopf), url=url, max_bytes=MAX_BILD)
             if not art.startswith("image/"):
                 return None
