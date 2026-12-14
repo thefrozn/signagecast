@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.92.1 (2026-12-14)
+
+Security patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block A). No new functions;
+the only visible change is the one in the first point.
+
+- **A channel's Home Assistant fields** (switch via HA, source, open page, own HA service) can only be changed by an
+  account with *Manage* now. With *Content* they show as view only – before, *Content* could make SignageCast call any
+  Home Assistant service. On/off and “test after switching on” stay, they use the saved values.
+- **Data sources never query the server itself** (127.0.0.1/localhost, also after a redirect) – before, an account with
+  *Content* could reach the internal admin API through a data source. Header lines of a source (keys) only go to its
+  own origin (scheme, host, port), no longer to picture addresses or redirects elsewhere or over plain http.
+- **TV page and admin escape more values**: text values such as a Home Assistant state on the TV page, the result of
+  a performance test and the model of a waiting device in the admin, the device name on the pairing page.
+- **Browser devices see only the cameras of their own channel** (camera picture and MJPEG, like the camera stream).
+- **Pictures from data sources** (e.g. SVG) never run as a page with script when opened directly.
+- The data service (127.0.0.1:8080) accepts its admin API only under its own name (no DNS rebinding); a negative
+  `Content-Length` no longer reads until the connection ends; “check web page” only takes http/https addresses;
+  the pult login is also braked across all addresses (30 logins a minute).
+- The Chromium of the render chain and of “web page as screenshot” runs **with sandbox** where it works (LXC with nesting, VM, ISO) and as before where it
+  does not (Docker, LXC without nesting).
+- New Pi images: the boot partition (device key, Tailscale state) is readable by root only. Player agent 2.6.
+  - *Deutsch:* Sicherheits-Patch aus dem Audit (Block A): HA-Felder eines Kanals nur noch mit „Verwalten“; Datenquellen
+    nie an den Server selbst, Schlüssel nur an den eigenen Host; mehr Werte maskiert; Browser-Geräte nur eigene Kameras;
+    Bilder aus Quellen nie als Seite; Host-Prüfung auf 8080; Pult-Bremse global; Render-Chromium mit Sandbox;
+    Boot-Partition neuer Pi-Images nur für root.
+- Tested: 1243 tests (1219 before; new: one test per finding, each red before its fix). Render chain with sandbox on
+  the LXC test server (YouTube 1080p in the stream). Measurement and release test: see below.
+
 ## v0.92.0 (2026-12-13)
 
 - **New license: PolyForm Internal Use License 1.0.0 plus a permission for personal use** – SignageCast stays
