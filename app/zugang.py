@@ -101,8 +101,8 @@ def pruefen(handler, weg, pfad="", roh=b""):
         if h.get("X-SignageCast"):                        # nie über die Verwaltung (19090/Cockpit) eingespielt
             raise Abgelehnt(403, {"ok": False})
         return True
-    if weg == "verwaltung":
-        if h.get("X-SignageCast") != "1":
+    if weg == "verwaltung":                               # Host nur unter eigenem Namen – nie per DNS-Rebinding (Audit S12)
+        if h.get("X-SignageCast") != "1" or not re.fullmatch(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?", h.get("Host") or "localhost"):
             raise Abgelehnt(403, {"ok": False})
         return True
     if weg == "webhook":

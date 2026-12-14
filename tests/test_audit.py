@@ -155,5 +155,22 @@ class S11BildAusQuelleNieAlsSeite(unittest.TestCase):
         self.assertIn('"Content-Security-Policy"', v[i:i + 900])
 
 
+class S12DatendienstNurUnterEigenemNamen(unittest.TestCase):
+    """S12: 8080 prüfte den Host-Kopf nicht. Eine Seite, die die Render-Kette einbettet (Baustein Webseite), könnte per
+    DNS-Rebinding ihren Namen auf 127.0.0.1 umbiegen und dann mit X-SignageCast die Verwaltungs-API rufen."""
+    def test_fremder_host_abgelehnt(self):
+        import zugang as ZG
+        class _Anfrage:
+            def __init__(self, kopf):
+                self.command, self.path, self.headers, self.client_address = "GET", "/", kopf, ("127.0.0.1", 1)
+        for host in ("127.0.0.1:8080", "localhost:8080", "127.0.0.1", "[::1]:8080", None):
+            kopf = {"X-SignageCast": "1"} | ({"Host": host} if host else {})
+            with self.subTest(host=host):
+                self.assertTrue(ZG.pruefen(_Anfrage(kopf=kopf), "verwaltung"))
+        for host in ("boese.example:8080", "127.0.0.1.boese.example", "x"):
+            with self.subTest(host=host), self.assertRaises(ZG.Abgelehnt):
+                ZG.pruefen(_Anfrage(kopf={"X-SignageCast": "1", "Host": host}), "verwaltung")
+
+
 if __name__ == "__main__":
     unittest.main()
