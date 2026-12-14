@@ -172,5 +172,15 @@ class S12DatendienstNurUnterEigenemNamen(unittest.TestCase):
                 ZG.pruefen(_Anfrage(kopf={"X-SignageCast": "1", "Host": host}), "verwaltung")
 
 
+class S13NameBeimKoppelnMaskiert(unittest.TestCase):
+    """S13: Der Gerätename aus der Verwaltung landete auf der Kopplungsseite des Fernsehers unmaskiert per innerHTML."""
+    def test_name_maskiert(self):
+        h = lesen("www", "koppeln.html")
+        self.assertIn("T.angenommen(esc(d.name))", h)
+        self.assertRegex(h, r"function esc\(")
+        for neu in ("??", "=>", "?."):                          # Seite für alte Fernseher-Browser: nur ES5
+            self.assertNotIn(neu, h.split("<script>")[1])
+
+
 if __name__ == "__main__":
     unittest.main()

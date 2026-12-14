@@ -69,6 +69,7 @@ var T = TEXTE[(navigator.language || "").slice(0, 2) === "de" ? "de" : "en"];
 var kennung = "", timer = null;
 
 function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]; }); }   // Audit S13
 function zeige(code, text, klein, klasse) {
   if (code !== null) $("code").textContent = code;
   $("text").innerHTML = text;
@@ -106,7 +107,7 @@ function nachfragen() {
     if (r.status === 404) { zeige(null, T.annehmen, T.abgelehnt); return spaeter(anfragen, 2000); }
     if (r.status !== 200) return spaeter(nachfragen, 10000);
     return r.json().then(function (d) {
-      zeige(null, T.angenommen(d.name), "", "gut");
+      zeige(null, T.angenommen(esc(d.name)), "", "gut");
       setTimeout(function () { location.replace(d.pfad); }, 1200);
     });
   }).catch(function () { $("klein").textContent = T.weg; spaeter(nachfragen, 10000); });
