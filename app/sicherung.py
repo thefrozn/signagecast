@@ -5,6 +5,7 @@
 import io, json, os, re, time, zipfile
 
 from meldung import Meldung
+import jsondatei as JD
 
 try:
     import pyzipper
@@ -107,10 +108,10 @@ def ablegen(ordner, roh, auto, geheim, behalten=None):
     os.makedirs(ordner, mode=0o700, exist_ok=True)
     name = f"{'auto' if auto else 'manuell'}-{time.strftime('%Y-%m-%d_%H%M')}{'-geheim' if geheim else ''}.zip"
     pfad = os.path.join(ordner, name)
-    fd = os.open(pfad + ".neu", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "wb") as f:
-        f.write(roh)
-    os.replace(pfad + ".neu", pfad)
+    JD.roh_schreiben(pfad, roh, 0o600)                    # seit 0.92.1 mit fsync – übersteht Stromausfall (Audit D4)
+    for n in os.listdir(ordner):                          # Reste älterer Fassungen (.neu, ohne fsync geschrieben)
+        if n.endswith(".zip.neu"):
+            os.remove(os.path.join(ordner, n))
     if auto and behalten:
         for alt in [x["name"] for x in liste(ordner) if x["auto"]][behalten:]:
             os.remove(os.path.join(ordner, alt))

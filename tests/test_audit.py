@@ -350,5 +350,25 @@ class D1EinstellungenUnterEinerSperre(unittest.TestCase):
         self.assertIs(api_medien.mt_sperre, kern.einst_sperre)
 
 
+class D4SicherungUebersteheStromausfall(unittest.TestCase):
+    """D4: Die Sicherung wurde ohne fsync geschrieben und die ältere sofort gelöscht – nach einem Stromausfall evtl.
+    keine brauchbare Sicherung; Reste „.neu“ blieben für immer liegen."""
+    def test_fsync_und_keine_reste(self):
+        import sicherung as S
+        aufrufe = []
+        alt = S.os.fsync
+        S.os.fsync = lambda fd: (aufrufe.append(fd), alt(fd))[1]
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                open(os.path.join(d, "auto-2026-01-01_0300.zip.neu"), "wb").write(b"rest")
+                name = S.ablegen(d, b"PK-inhalt", True, False, 3)
+                self.assertEqual(open(os.path.join(d, name), "rb").read(), b"PK-inhalt")
+                self.assertEqual(oct(os.stat(os.path.join(d, name)).st_mode & 0o777), "0o600")
+                self.assertEqual(sorted(os.listdir(d)), [name])
+        finally:
+            S.os.fsync = alt
+        self.assertTrue(aufrufe)
+
+
 if __name__ == "__main__":
     unittest.main()
