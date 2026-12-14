@@ -419,5 +419,36 @@ class D8InstallerLaesstDienstNichtGestoppt(unittest.TestCase):
             self.assertEqual(open(os.path.join(d, "log")).read().split("\n")[:2], ["stop signagecast", "start signagecast"])
 
 
+class B4OrtsabfrageFehlschlagNichtFuerImmer(unittest.TestCase):
+    """B4: Scheiterte die Ortsabfrage einmal (kein Netz, 429), blieb das leere Ergebnis gemerkt – die automatische
+    Zeitzone blieb UTC bis zum Neustart. Jetzt: Erfolg für immer merken, Fehlschlag nur 10 min."""
+    def test_fehlschlag_nur_zehn_minuten(self):
+        import radio
+        aufrufe, netz = [], {"da": False}
+        def osm(pfad):
+            aufrufe.append(pfad)
+            if not netz["da"]:
+                raise OSError("kein Netz")
+            return {"address": {"city": "Ulm", "country_code": "de"}}
+        alt = (radio._osm, radio.time.time, dict(radio._ort_cache))
+        jetzt = [1_000_000.0]
+        radio._osm, radio.time.time = osm, lambda: jetzt[0]
+        radio._ort_cache.clear()
+        try:
+            self.assertEqual(radio.ort_beschreiben(48.4, 10.0)["laendercode"], "")
+            n = len(aufrufe)
+            radio.ort_beschreiben(48.4, 10.0)
+            self.assertEqual(len(aufrufe), n)                      # innerhalb von 10 min: nicht erneut fragen
+            netz["da"], jetzt[0] = True, jetzt[0] + 601
+            self.assertEqual(radio.ort_beschreiben(48.4, 10.0)["laendercode"], "DE")
+            n = len(aufrufe)
+            jetzt[0] += 10 ** 7
+            radio.ort_beschreiben(48.4, 10.0)
+            self.assertEqual(len(aufrufe), n)                      # Erfolg bleibt gemerkt
+        finally:
+            radio._osm, radio.time.time = alt[0], alt[1]
+            radio._ort_cache.clear(); radio._ort_cache.update(alt[2])
+
+
 if __name__ == "__main__":
     unittest.main()

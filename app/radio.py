@@ -43,13 +43,15 @@ def ort_suchen(text, sprache="de"):
 def ort_beschreiben(breite, laenge):
     """Ort, Landkreis, Bundesland (deutsch und englisch) und Land zum Standort – für die Sendervorschläge."""
     schluessel = (round(breite, 2), round(laenge, 2))
-    if schluessel in _ort_cache:
-        return _ort_cache[schluessel]
+    if schluessel in _ort_cache and _ort_cache[schluessel][1] > time.time():
+        return _ort_cache[schluessel][0]
     erg = {"orte": [], "land": "", "laendercode": ""}
+    ok = False
     for sprache in ("de", "en"):
         try:
             a = _osm("/reverse?" + urllib.parse.urlencode({"lat": breite, "lon": laenge, "format": "jsonv2",
                                                            "zoom": 10, "accept-language": sprache})).get("address", {})
+            ok = True
         except Exception:
             continue
         for k in ("city", "town", "village", "county", "state_district"):
@@ -60,7 +62,7 @@ def ort_beschreiben(breite, laenge):
         erg["laendercode"] = (a.get("country_code") or erg["laendercode"]).upper()
     erg["laender"] = list(dict.fromkeys(erg.get("laender", [])))
     erg["orte"] = list(dict.fromkeys(erg["orte"]))
-    _ort_cache[schluessel] = erg
+    _ort_cache[schluessel] = (erg, float("inf") if ok else time.time() + 600)   # Fehlschlag nur 10 min (Audit B4)
     return erg
 
 
