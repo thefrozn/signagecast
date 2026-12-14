@@ -209,7 +209,7 @@ async function playerSeite(inhalt, einrichten) {
         ${fwBox("plSFw")}
         ${formWahl("plSForm")}
         <div class="zeile"><button class="knopf" id="plSammel" ${bereit ? "" : "disabled"}>${esc(T.pl.sammelImage)}</button></div>
-        <p id="plWartend" class="leise">${wartendText()}</p>
+        <p id="plWartend" class="leise">${esc(wartendText())}</p>
         <div class="zeile"><label>${esc(T.pl.code)}</label><input type="text" id="plCode" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="${esc(T.pl.codePlatz)}"></div>
         <div class="zeile"><label>${esc(T.pl.name)}</label><input type="text" id="plKName" maxlength="40" placeholder="${esc(T.pl.namePlatz)}"></div>
         <div class="zeile"><label>${esc(T.pl.tv)}</label><select id="plKTv">${tvOpt(E.fernseher[0] ? E.fernseher[0].id : "")}</select></div>

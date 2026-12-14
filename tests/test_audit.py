@@ -79,5 +79,18 @@ class S6KamerasNurDesEigenenKanals(unittest.TestCase):
         self.assertIn("(qvideo/[a-z0-9_]", z)
 
 
+class S7FremdeWerteInDerVerwaltung(unittest.TestCase):
+    """S7: Werte, die ohne Anmeldung ankommen (/test/ergebnis eines Leistungstests, Modell einer Kopplungsanfrage),
+    landeten unmaskiert per innerHTML in der Verwaltung (HTML-Einschleusung)."""
+    def test_leistungstest_werte_maskiert(self):
+        js = lesen("cockpit", "signagecast", "system.js")
+        for wert in ("g.mbit", "g.verloren", "g.dekodiert", "g.stocken"):
+            with self.subTest(wert=wert):
+                self.assertNotRegex(js, r"\$\{" + re.escape(wert))
+
+    def test_wartende_geraete_maskiert(self):
+        self.assertIn("${esc(wartendText())}", lesen("cockpit", "signagecast", "geraete.js"))
+
+
 if __name__ == "__main__":
     unittest.main()

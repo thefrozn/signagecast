@@ -31,7 +31,7 @@ async function leistungSeite(inhalt) {
     $("#ltGeraete").innerHTML = l.length ? `<ul class="todo">${l.map((g) => {
       const tv = (E.fernseher.find((t) => t.id === g.tv) || {}).name || g.tv;
       const ok = (g.verloren || 0) <= (g.dekodiert || 0) * 0.02 && !g.stocken;
-      return `<li class="${ok ? "gut" : "warn"}">${esc(g.zeit)} · <b>${esc(tv)}</b> · ${g.mbit ?? "–"} Mbit/s · ${g.verloren}/${g.dekodiert} · ${g.stocken}×<br>
+      return `<li class="${ok ? "gut" : "warn"}">${esc(g.zeit)} · <b>${esc(tv)}</b> · ${esc(g.mbit ?? "–")} Mbit/s · ${esc(g.verloren)}/${esc(g.dekodiert)} · ${esc(g.stocken)}×<br>
         <span class="leise">${esc(g.geraet)}</span></li>`; }).join("")}</ul>` : `<p class="leise">${esc(T.lt.keine)}</p>`;
   };
   zeigen(info.letzte); geraete(info.geraete);
