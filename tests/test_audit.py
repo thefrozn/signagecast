@@ -370,5 +370,32 @@ class D4SicherungUebersteheStromausfall(unittest.TestCase):
         self.assertTrue(aufrufe)
 
 
+class D5CommitFehlgeschlagen(unittest.TestCase):
+    """D5: Scheiterte COMMIT (z. B. Platte voll), blieb die Transaktion offen – jede weitere scheiterte bis zum Neustart
+    („cannot start a transaction within a transaction“)."""
+    def test_naechste_transaktion_geht(self):
+        import sqlite3, datenbank as DB
+        echt = sqlite3.connect(":memory:", isolation_level=None, check_same_thread=False)
+        echt.execute("CREATE TABLE t (x)")
+        class Verb:
+            voll = True
+            def execute(self, sql, *a):
+                if sql == "COMMIT" and Verb.voll:
+                    Verb.voll = False
+                    raise sqlite3.OperationalError("database or disk is full")
+                return echt.execute(sql, *a)
+        alt = DB.verbindung
+        DB.verbindung = lambda: Verb()
+        try:
+            with self.assertRaises(sqlite3.OperationalError):
+                with DB.transaktion() as c:
+                    c.execute("INSERT INTO t VALUES (1)")
+            with DB.transaktion() as c:
+                c.execute("INSERT INTO t VALUES (2)")
+        finally:
+            DB.verbindung = alt
+        self.assertEqual(echt.execute("SELECT x FROM t").fetchall(), [(2,)])
+
+
 if __name__ == "__main__":
     unittest.main()

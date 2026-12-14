@@ -151,7 +151,14 @@ def transaktion():
         except BaseException:
             con.execute("ROLLBACK")
             raise
-        con.execute("COMMIT")
+        try:
+            con.execute("COMMIT")
+        except BaseException:                      # z. B. Platte voll: nie offen lassen, sonst scheitert jede weitere (D5)
+            try:
+                con.execute("ROLLBACK")
+            except sqlite3.Error:
+                pass
+            raise
 
 
 def _lesen(sql, werte=()):
