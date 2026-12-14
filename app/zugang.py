@@ -19,6 +19,7 @@ import hmac, re, time, urllib.parse
 webhook_versuche = {}                             # IP -> [Zeitpunkte] (höchstens 20 Anfragen je Minute)
 tv_koppel_versuche = {}                           # seit 0.70: IP -> [Zeitpunkte] der Kopplungsseite (Nachfragen alle 3 s)
 verwaltung_versuche = {}                          # seit 0.75: IP -> [Zeitpunkte] der Anmeldung an der eigenen Verwaltung
+pult_fehler = []                                  # seit 0.92.1: falsche Pult-Passwörter, alle Adressen zusammen (Audit S14)
 KI_FEHLVERSUCHE = {}                              # IP -> [Zeitpunkte] falscher Schlüssel/Code (höchstens 10 je Minute)
 # Recht je Pult-Aktion: (Pfad, Methode oder None = jede) -> (Recht, Fehlercode in der Antwort?)
 PULT_RECHTE = {("/pult/alarm", None): ("alarm", False), ("/pult/meldung", "POST"): ("meldung", True),
@@ -50,6 +51,13 @@ def ki_fehlversuch(ip):
     time.sleep(1)
 
 
+def pult_fehlversuch():
+    """Falsches Pult-Passwort: merken (für die Bremse über alle Adressen) und bremsen."""
+    jetzt = time.time()
+    pult_fehler[:] = [t for t in pult_fehler if jetzt - t < 60][-60:] + [jetzt]
+    time.sleep(1)
+
+
 def ki_gesperrt(ip):
     return len([t for t in KI_FEHLVERSUCHE.get(ip, []) if time.time() - t < 60]) >= 10
 
@@ -77,7 +85,7 @@ def bremse(handler, art, pfad=""):
         # angemeldete Pult-Sitzungen fragen regelmäßig nach (Liste, Notfall, Stand) und teilen sich evtl. eine Adresse –
         # für sie 120 (seit 0.38), sonst 20
         grenze = 120 if pfad.startswith("/pult/") and pfad != "/pult/anmelden" and pult_zugang(handler) else 20
-        if len(liste) >= grenze:
+        if len(liste) >= grenze or pfad == "/pult/anmelden" and len([t for t in pult_fehler if jetzt - t < 60]) >= 30:
             raise Abgelehnt(429, {"ok": False, "fehler": "zu viele Anfragen"})
     elif art == "verwaltung":                     # Anmeldung an der eigenen Verwaltung (Port 19090, seit 0.75)
         liste = [t for t in verwaltung_versuche.get(ip, []) if jetzt - t < 60]

@@ -182,5 +182,35 @@ class S13NameBeimKoppelnMaskiert(unittest.TestCase):
             self.assertNotIn(neu, h.split("<script>")[1])
 
 
+class S14PultAnmeldungAuchGlobalGebremst(unittest.TestCase):
+    """S14: Die Pult-Anmeldung (nur Passwort, ab 6 Zeichen) war nur je Adresse gebremst – mit vielen Adressen im Heimnetz
+    (IPv6) unbegrenzt zu raten. Jetzt zusätzlich: ab 30 falschen Passwörtern je Minute, egal von wo, 429."""
+    def test_global_gebremst(self):
+        import zugang as ZG
+        class H:
+            def __init__(self, ip):
+                self.client_address, self.headers = (ip, 1), {}
+        alt_schlaf, alt_liste = ZG.time.sleep, list(ZG.pult_fehler)
+        ZG.time.sleep = lambda s: None
+        ZG.pult_fehler.clear(); ZG.webhook_versuche.clear()
+        try:
+            for i in range(29):
+                ZG.pult_fehlversuch()
+            ZG.bremse(H("fd00::1"), "webhook", "/pult/anmelden")
+            ZG.pult_fehlversuch()
+            with self.assertRaises(ZG.Abgelehnt) as f:
+                ZG.bremse(H("fd00::2"), "webhook", "/pult/anmelden")
+            self.assertEqual(f.exception.code, 429)
+            ZG.bremse(H("fd00::3"), "webhook", "/meldung")              # andere Wege nicht betroffen
+        finally:
+            ZG.time.sleep = alt_schlaf
+            ZG.pult_fehler[:] = alt_liste; ZG.webhook_versuche.clear()
+
+    def test_anmeldung_zaehlt(self):
+        w = lesen("app", "webhook.py")
+        i = w.index('pfad == "/pult/anmelden" and self.command == "POST"')
+        self.assertIn("ZG.pult_fehlversuch()", w[i:i + 600])
+
+
 if __name__ == "__main__":
     unittest.main()
