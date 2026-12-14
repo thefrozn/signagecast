@@ -397,5 +397,27 @@ class D5CommitFehlgeschlagen(unittest.TestCase):
         self.assertEqual(echt.execute("SELECT x FROM t").fetchall(), [(2,)])
 
 
+class D8InstallerLaesstDienstNichtGestoppt(unittest.TestCase):
+    """D8: Brach ein manuelles installieren.sh nach dem Anhalten des Dienstes ab (set -e), blieb SignageCast gestoppt.
+    Jetzt startet ein trap ihn bei jedem Abbruch wieder (aktualisieren.sh hält ihn für das Zurück ohnehin selbst an)."""
+    def test_trap_nach_dem_anhalten(self):
+        sh = lesen("installieren.sh")
+        i = sh.index("systemctl stop signagecast 2>/dev/null || true")
+        self.assertRegex(sh[i:i + 600], r"trap '[^']*systemctl start signagecast[^']*' EXIT")
+
+    def test_abbruch_startet_wieder(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as d:
+            open(os.path.join(d, "systemctl"), "w").write(f"#!/bin/sh\necho \"$*\" >> {d}/log\n")
+            os.chmod(os.path.join(d, "systemctl"), 0o755)
+            sh = lesen("installieren.sh")
+            i = sh.index("systemctl stop signagecast 2>/dev/null || true")
+            zeile = re.search(r"trap '[^']*' EXIT", sh[i:i + 600]).group(0)
+            r = subprocess.run(["sh", "-c", f"set -eu\nsystemctl stop signagecast 2>/dev/null || true\n{zeile}\nfalse\n"],
+                               env=dict(os.environ, PATH=d + ":" + os.environ["PATH"]))
+            self.assertNotEqual(r.returncode, 0)
+            self.assertEqual(open(os.path.join(d, "log")).read().split("\n")[:2], ["stop signagecast", "start signagecast"])
+
+
 if __name__ == "__main__":
     unittest.main()

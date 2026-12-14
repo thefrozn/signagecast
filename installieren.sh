@@ -124,6 +124,7 @@ install -m 600 "$QUELLE/werkzeug/stand.py" /var/lib/signagecast-aktualisierung/s
 if [ -z "$CHROOT" ] && [ -f /opt/signagecast/VERSION ] && [ -f /etc/signagecast/einstellungen.json ]; then
   echo "== Stand vor dem Update"
   systemctl stop signagecast 2>/dev/null || true
+  trap '[ $? = 0 ] || systemctl start signagecast 2>/dev/null || true' EXIT   # Abbruch: Dienst nie gestoppt lassen (Audit D8)
   if ! python3 -I "$QUELLE/werkzeug/stand.py" anlegen "${SC_STAENDE:-/var/lib/signagecast-aktualisierung/staende}" \
        "$(cat /opt/signagecast/VERSION)" --programm /opt/signagecast --liste-nach /var/lib/signagecast/staende.json; then
     echo "Stand vor dem Update ließ sich nicht sichern – Update abgebrochen, die bisherige Version läuft weiter"
