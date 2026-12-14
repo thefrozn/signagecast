@@ -129,5 +129,31 @@ class S10WebseitePruefenNurHttp(unittest.TestCase):
             AL.urllib.request.urlopen = alt
 
 
+class S11BildAusQuelleNieAlsSeite(unittest.TestCase):
+    """S11: Ein SVG aus einer Bildquelle (oder einer Bild-Adresse in JSON) lief direkt geöffnet als Seite mit Skript –
+    unter 19090 (/tvseite/qbild/…) mit der Herkunft der Verwaltung, unter 8080 mit der des Datendienstes. Im <img>
+    läuft nie ein Skript; die Antwort trägt jetzt CSP sandbox, die Vorschau reicht sie durch."""
+    def test_qbild_mit_sandbox(self):
+        import http_basis
+        class H:
+            gesendet = []
+            def send_response(self, c): pass
+            def send_header(self, k, v): self.gesendet.append((k, v))
+            def end_headers(self): pass
+            class wfile:
+                @staticmethod
+                def write(b): pass
+        h = H()
+        http_basis.Bearbeiter.bild(h, {"bild": b"<svg/>", "typ": "image/svg+xml"})
+        self.assertIn(("Content-Type", "image/svg+xml"), h.gesendet)
+        self.assertTrue(any(k == "Content-Security-Policy" and v.startswith("sandbox") for k, v in h.gesendet))
+        self.assertEqual(lesen("app", "http_basis.py").count('self.antwort(200, b["bild"], b["typ"])'), 0)
+
+    def test_vorschau_reicht_csp_durch(self):
+        v = lesen("app", "verwaltung.py")
+        i = v.index("def tvseite")
+        self.assertIn('"Content-Security-Policy"', v[i:i + 900])
+
+
 if __name__ == "__main__":
     unittest.main()

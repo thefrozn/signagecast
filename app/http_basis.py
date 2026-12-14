@@ -92,6 +92,17 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
         self.end_headers()
         self.wfile.write(b)
 
+    def bild(self, b):
+        """Bild aus einer Datenquelle: im <img> wie bisher, direkt geöffnet nie als Seite mit Skript (SVG, Audit S11)."""
+        self.send_response(200)
+        self.send_header("Content-Type", b["typ"])
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(b["bild"])))
+        self.end_headers()
+        self.wfile.write(b["bild"])
+
     def unveraenderlich(self, pfad, typ):
         """Datei, deren Name ihre Prüfsumme ist (Galerie): darf der Browser lange behalten – spart Netz zu den Pis."""
         try:
@@ -188,7 +199,7 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
             if not m.group(2) or code != 200:
                 return self.antwort(code, d)
             b = qn.foto(m.group(1), m.group(2))          # Bild des Autors, nur im Arbeitsspeicher
-            return self.antwort(200, b["bild"], b["typ"]) if b else self.antwort(404, {"ok": False})
+            return self.bild(b) if b else self.antwort(404, {"ok": False})
         m = re.fullmatch(r"/qbild/([a-z0-9_]{2,16})", p.path)
         if m:                                     # Bild aus einer Datenquelle (für die TV-Seite)
             q = next((x for x in einst()["quellen"] if x["id"] == m.group(1) and x["art"] != "google"), None)
@@ -198,7 +209,7 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
                 b = qn.daten(q["id"])
             elif q and pfad and qn.daten(q["id"]) is not None:
                 b = qn.bild_aus_url(q, Q.wert_bei(qn.daten(q["id"]), pfad))
-            return self.antwort(200, b["bild"], b["typ"]) if b else self.antwort(404, {"ok": False})
+            return self.bild(b) if b else self.antwort(404, {"ok": False})
         m = re.fullmatch(r"/durchsage/([0-9a-f]{12}|gong)\.wav", p.path)     # Ton der Durchsagen für die TV-Seite
         if m and AR.audio(m.group(1)):            # seit 0.83: Ton eines Aufrufs – nur im Speicher, nie als Datei
             return self.antwort(200, AR.audio(m.group(1)), "audio/wav")

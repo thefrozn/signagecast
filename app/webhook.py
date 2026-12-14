@@ -435,7 +435,8 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
                 self.end_headers(); self.wfile.write(roh)
                 return
             self.send_response(r.status)
-            for k in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Cache-Control", "Last-Modified", "ETag"):
+            for k in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Cache-Control", "Last-Modified", "ETag",
+                      "Content-Security-Policy"):                        # Bilder aus Quellen: sandbox (Audit S11)
                 if r.getheader(k):
                     self.send_header(k, r.getheader(k))
             ort = r.getheader("Location") or ""

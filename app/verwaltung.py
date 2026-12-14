@@ -271,7 +271,9 @@ class Bearbeiter(BaseHTTPRequestHandler):
             return self.senden(401, "abgemeldet")
         try:
             with urllib.request.urlopen(urllib.request.Request(DIENST + self.path[len("/tvseite"):]), timeout=60) as r:
-                self.senden(r.status, r.read(), r.headers.get("Content-Type") or "application/octet-stream", tv=True)
+                csp = r.headers.get("Content-Security-Policy")     # Bilder aus Quellen: sandbox durchreichen (Audit S11)
+                self.senden(r.status, r.read(), r.headers.get("Content-Type") or "application/octet-stream", tv=True,
+                            kopf={"Content-Security-Policy": csp} if csp else None)
         except urllib.error.HTTPError as e:
             self.senden(e.code, e.read(), e.headers.get("Content-Type") or "text/plain; charset=utf-8", tv=True)
         except Exception as e:
