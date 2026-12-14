@@ -46,7 +46,7 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
             if m == "DELETE":
                 return self.antwort(405 if pfad == "/mcp" and KI.vorhanden() else 404, {"ok": False})
             if m == "POST":
-                n = int(self.headers.get("Content-Length") or 0)
+                n = max(0, int(self.headers.get("Content-Length") or 0))   # -1 hieße read(-1): liest bis Verbindungsende (Audit S3)
                 if pfad in ("/mcp", "/mcp/koppeln"):
                     return self.mcp(pfad, n, ZG.pruefen(self, "ki_koppeln" if pfad == "/mcp/koppeln" else "ki"))
                 if pfad == "/wiedergabe" and ZG.anzeige_cookie(self):    # seit 0.84: Bericht eines Browser-Geräts (Direktmodus)

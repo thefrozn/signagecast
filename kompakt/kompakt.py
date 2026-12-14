@@ -966,7 +966,7 @@ class Hotspot:
                 self.senden(self.seite())
 
             def do_POST(self):
-                n = min(int(self.headers.get("Content-Length") or 0), 4096)
+                n = max(0, min(int(self.headers.get("Content-Length") or 0), 4096))   # -1 hieße read(-1) (Audit S3)
                 f = urllib.parse.parse_qs(self.rfile.read(n).decode(errors="replace"))
                 ssid = (f.get("ssid_frei") or [""])[0].strip() or (f.get("ssid") or [""])[0].strip()
                 pw = (f.get("passwort") or [""])[0]

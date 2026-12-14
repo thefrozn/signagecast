@@ -81,7 +81,7 @@ class Hotspot:
                 self.senden(hs.seite())
 
             def do_POST(self):
-                n = min(int(self.headers.get("Content-Length") or 0), 4096)
+                n = max(0, min(int(self.headers.get("Content-Length") or 0), 4096))   # -1 hieße read(-1) (Audit S3)
                 f = urllib.parse.parse_qs(self.rfile.read(n).decode(errors="replace"))
                 if (f.get("aktion") or [""])[0] == "fernwartung":      # seit 1.3: am Pi selbst erlauben oder verbieten
                     hs.p.k["fernwartung"] = (f.get("fernwartung") or [""])[0] == "1"

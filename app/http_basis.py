@@ -116,7 +116,7 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
         self.wfile.write(roh)
 
     def koerper(self, maxlen=12_000_000):
-        n = int(self.headers.get("Content-Length", "0") or 0)
+        n = max(0, int(self.headers.get("Content-Length", "0") or 0))   # -1 hieße read(-1): liest bis Verbindungsende (Audit S3)
         if n > maxlen:
             raise E.Fehler("zu groß")
         return json.loads(self.rfile.read(n) or b"{}") if n else {}

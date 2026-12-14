@@ -205,7 +205,7 @@ class Bearbeiter(BaseHTTPRequestHandler):
             self.wfile.write(inhalt)
 
     def inhalt(self, grenze=32 * 1024 * 1024):
-        n = int(self.headers.get("Content-Length") or 0)
+        n = max(0, int(self.headers.get("Content-Length") or 0))   # -1 hieße read(-1): liest bis Verbindungsende (Audit S3)
         if n > grenze:
             raise ValueError("zu groß")
         return self.rfile.read(n) if n else b""

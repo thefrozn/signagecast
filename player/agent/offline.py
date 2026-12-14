@@ -600,7 +600,7 @@ def offline_bearbeiter(o):
         def do_POST(self):                          # seit 2.3: nur die Wiedergabeberichte der eigenen Seite
             if (self.headers.get("Host") or "").split(":")[0] not in ("127.0.0.1", "localhost") or self.path != "/wiedergabe":
                 return self.senden(404, b'{"ok": false}')
-            n = int(self.headers.get("Content-Length") or 0)
+            n = max(0, int(self.headers.get("Content-Length") or 0))   # -1 hieße read(-1) (Audit S3)
             if n > 400_000:
                 self.close_connection = True
                 return self.senden(413, b'{"ok": false}')

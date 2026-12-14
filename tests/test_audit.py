@@ -23,5 +23,30 @@ class S2TextAusHomeAssistant(unittest.TestCase):
         self.assertIn("esc(", kein_wert)
 
 
+class S3NegativeLaenge(unittest.TestCase):
+    """S3: Content-Length: -1 umging jede Größengrenze, read(-1) las bis zum Verbindungsende – Speicher voll, ohne
+    Anmeldung (/anmelden, /tv/koppeln, /player/…). Jede Stelle, die die Länge liest, nimmt höchstens 0 als Untergrenze."""
+    def test_laenge_nie_negativ(self):
+        stellen = []
+        for ordner in ("app", "kompakt", os.path.join("player", "agent")):    # auch Hotspot-Einrichtung und lokaler Dienst
+          for name in sorted(os.listdir(os.path.join(BASIS, ordner))):
+            if name.endswith(".py"):
+                for nr, z in enumerate(lesen(ordner, name).splitlines(), 1):
+                    if re.search(r"int\(self\.headers\.get\(\"Content-Length\"", z):
+                        stellen.append((name, nr, z.strip()))
+        self.assertGreaterEqual(len(stellen), 6)
+        for name, nr, z in stellen:
+            with self.subTest(datei=f"{name}:{nr}"):
+                self.assertRegex(z, r"max\(0, (min\()?int\(self\.headers\.get\(\"Content-Length\"")
+
+    def test_koerper_liest_nicht_alles(self):
+        import io, http_basis as HB
+        class Schein:
+            headers = {"Content-Length": "-1"}
+            rfile = io.BytesIO(b'{"a": 1}' + b" " * 100)
+        self.assertEqual(HB.Bearbeiter.koerper(Schein()), {})
+        self.assertEqual(Schein.rfile.tell(), 0)
+
+
 if __name__ == "__main__":
     unittest.main()
