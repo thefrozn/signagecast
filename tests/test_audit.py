@@ -268,5 +268,36 @@ class S5HomeAssistantNurVerwalten(unittest.TestCase):
         self.assertRegex(v, r'rolle != "verwalten" and pfad == "/api/einstellungen" and not R\.ha_frei\(')
 
 
+class S9BildschirmfotoMitSandbox(unittest.TestCase):
+    """S9 (Review): Auch „Webseite als Bildschirmfoto“ startete Chromium immer mit --no-sandbox – mit fremden Seiten.
+    Jetzt dieselbe Probe wie in der Render-Kette, einmal je Lauf des Datendienstes."""
+    def befehl(self, probe_ok):
+        import webbild as WB
+        gesehen = []
+        def lauf(befehl, **k):
+            gesehen.append(befehl)
+            class R:
+                returncode, stderr = 0, b""
+                stdout = b"<p>sb</p>" if probe_ok else b""
+            if "--screenshot=" in " ".join(befehl):
+                ziel = next(x for x in befehl if x.startswith("--screenshot=")).split("=", 1)[1]
+                open(ziel, "wb").write(b"x" * 200)
+            return R()
+        alt = (WB.subprocess.run, WB._SANDBOX)
+        WB.subprocess.run, WB._SANDBOX = lauf, None
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                WB.aufnehmen("https://example.org", 800, 600, 1, os.path.join(d, "a.png"))
+                WB.aufnehmen("https://example.org", 800, 600, 1, os.path.join(d, "b.png"))
+        finally:
+            WB.subprocess.run, WB._SANDBOX = alt
+        self.assertEqual(len(gesehen), 3)                       # Probe nur einmal
+        return gesehen[-1]
+
+    def test_sandbox_wenn_moeglich(self):
+        self.assertNotIn("--no-sandbox", self.befehl(True))
+        self.assertIn("--no-sandbox", self.befehl(False))
+
+
 if __name__ == "__main__":
     unittest.main()

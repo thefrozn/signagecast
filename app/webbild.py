@@ -11,13 +11,33 @@ def schluessel(url, breite, hoehe, faktor):
     return hashlib.sha256(f"{url}|{breite}x{hoehe}@{faktor}".encode()).hexdigest()[:16]
 
 
+_SANDBOX = None                         # [] oder ["--no-sandbox"] – einmal geprobt (Audit S9)
+
+
+def _sandbox():
+    """Chromium mit Sandbox, wo sie geht (LXC mit nesting, VM, ISO); nur wenn ein Probestart scheitert (Docker, LXC ohne
+    nesting) wie bisher ohne – wie die Render-Kette (tv-render.sh)."""
+    global _SANDBOX
+    if _SANDBOX is None:
+        profil = tempfile.mkdtemp(prefix="sc-sbprobe-")
+        try:
+            r = subprocess.run(["chromium", "--headless=new", "--disable-gpu", f"--user-data-dir={profil}", "--dump-dom",
+                                "data:text/html,<p>sb</p>"], capture_output=True, timeout=30, env=dict(os.environ, HOME=profil))
+            _SANDBOX = [] if b"<p>sb</p>" in r.stdout else ["--no-sandbox"]
+        except (OSError, subprocess.TimeoutExpired):
+            _SANDBOX = ["--no-sandbox"]
+        finally:
+            shutil.rmtree(profil, ignore_errors=True)
+    return _SANDBOX
+
+
 def aufnehmen(url, breite, hoehe, faktor, ziel, sprache="de", zeit_s=45, dom=False):
     """Ein Foto der Seite in der Größe breite x hoehe (CSS-Pixel) nach ziel (PNG). Wirft RuntimeError bei Fehlern.
     dom=True (seit 0.60): im selben Lauf auch das DOM nach dem Zeichnen zurückgeben (für die Lesbarkeits-Hinweise)."""
     profil = tempfile.mkdtemp(prefix="sc-webbild-")
     tmp = ziel + ".neu.png"
     try:
-        befehl = ["nice", "-n", "10", "chromium", "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
+        befehl = ["nice", "-n", "10", "chromium", "--headless=new", *_sandbox(), "--disable-gpu", "--hide-scrollbars",
                   "--mute-audio", "--no-first-run", "--disable-extensions", "--disable-features=Translate,MediaRouter",
                   f"--lang={sprache}", f"--user-data-dir={profil}", f"--window-size={breite},{hoehe}",
                   f"--force-device-scale-factor={faktor}", "--virtual-time-budget=15000", f"--screenshot={tmp}"] + (["--dump-dom"] if dom else []) + [url]
