@@ -346,5 +346,33 @@ class NichtAnDenServerSelbst(unittest.TestCase):
             Q._Weiterleitung().redirect_request(anf, None, 302, "Found", {}, "http://127.0.0.1:8080/api/konten")
 
 
+class GeheimeKopfzeilenNurZumEigenenHost(unittest.TestCase):
+    """Sprint 7 (S4): Kopfzeilen einer Quelle (z. B. Authorization) gingen bei Bild-Adressen eines anderen Hosts und bei
+    Weiterleitungen auf einen anderen Host mit."""
+    Q_ = {"id": "aa", "url": "https://api.example.org/x", "kopf": [{"name": "Authorization", "wert": "Bearer geheim"}],
+          "methode": "GET", "art": "json", "intervall_s": 60}
+
+    def test_weiterleitung_auf_fremden_host_ohne_kopfzeilen(self):
+        import urllib.request
+        anf = urllib.request.Request("https://api.example.org/a", headers={"Authorization": "Bearer geheim", "User-Agent": Q.UA})
+        neu = Q._Weiterleitung().redirect_request(anf, None, 302, "Found", {}, "https://cdn.example.net/b")
+        self.assertNotIn("Authorization", neu.headers)
+        gleich = Q._Weiterleitung().redirect_request(anf, None, 302, "Found", {}, "https://api.example.org/c")
+        self.assertIn("Authorization", gleich.headers)
+
+    def test_bild_eines_fremden_hosts_ohne_kopfzeilen(self):
+        gesehen = []
+        alt = Q.holen
+        Q.holen = lambda q, url=None, max_bytes=None: (gesehen.append((url, q["kopf"])), (b"x", "image/png"))[1]
+        try:
+            qs = Q.Quellen(lambda: {})
+            qs.bild_aus_url(self.Q_, "https://cdn.example.net/bild.png")
+            qs.bild_aus_url(self.Q_, "https://api.example.org/bild.png")
+        finally:
+            Q.holen = alt
+        self.assertEqual(gesehen[0][1], [])
+        self.assertEqual(gesehen[1][1], self.Q_["kopf"])
+
+
 if __name__ == "__main__":
     unittest.main()

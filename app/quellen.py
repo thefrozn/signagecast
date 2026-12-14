@@ -473,11 +473,20 @@ def _ziel_pruefen(url):
             raise Fehler("nicht_erreichbar", d=f"{host} (127.0.0.1/localhost)")
 
 
+def _host(url):
+    return (urllib.parse.urlsplit(url).hostname or "").lower()
+
+
 class _Weiterleitung(urllib.request.HTTPRedirectHandler):
-    """Weiterleitungen wie urllib, aber nie auf den Server selbst (S1)."""
+    """Weiterleitungen wie urllib, aber nie auf den Server selbst (S1) und die Kopfzeilen der Quelle (Schlüssel) nur
+    zum selben Host (S4)."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         _ziel_pruefen(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        neu = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if neu is not None and _host(newurl) != _host(req.full_url):
+            for k in [k for k in neu.headers if k.lower() not in ("user-agent", "accept")]:
+                del neu.headers[k]
+        return neu
 
 
 _OEFFNER = urllib.request.build_opener(_Weiterleitung)
@@ -955,7 +964,8 @@ class Quellen:
         if b and time.time() - b["zeit"] < q["intervall_s"]:
             return b
         try:
-            roh, art = holen(dict(q, art="bild", methode="GET", inhalt=""), url=url, max_bytes=MAX_BILD)
+            kopf = q.get("kopf", []) if _host(url) == _host(q.get("url", "")) else []     # Schlüssel nie an fremde Hosts (S4)
+            roh, art = holen(dict(q, art="bild", methode="GET", inhalt="", kopf=kopf), url=url, max_bytes=MAX_BILD)
             if not art.startswith("image/"):
                 return None
             b = {"bild": roh, "typ": art.split(";")[0], "zeit": time.time()}
