@@ -318,5 +318,33 @@ class Datenquellen057(unittest.TestCase):
             self.assertIn(f"function {f}(", js)
 
 
+class NichtAnDenServerSelbst(unittest.TestCase):
+    """Sprint 7 (S1): Eine Datenquelle durfte 127.0.0.1 abfragen – mit dem Kopf X-SignageCast: 1 erreichte sie die
+    Verwaltungs-API des Datendiensts (8080). So machte sich ein Konto „Inhalte“ zum Verwalter. Loopback ist gesperrt,
+    auch über eine Weiterleitung."""
+    def test_loopback_gesperrt(self):
+        import http.server, threading
+        class A(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers()
+                self.wfile.write(b'{"geheim": 1}')
+            def log_message(self, *a):
+                pass
+        srv = http.server.HTTPServer(("127.0.0.1", 0), A)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            for host in ("127.0.0.1", "localhost"):
+                with self.subTest(host=host), self.assertRaises(Q.Fehler):
+                    Q.holen({"url": f"http://{host}:{srv.server_address[1]}/api/konten", "kopf": [], "methode": "GET", "art": "json"})
+        finally:
+            srv.shutdown()
+
+    def test_weiterleitung_auf_loopback_gesperrt(self):
+        import urllib.request
+        anf = urllib.request.Request("https://example.org/a", headers={"Authorization": "x"})
+        with self.assertRaises(Q.Fehler):
+            Q._Weiterleitung().redirect_request(anf, None, 302, "Found", {}, "http://127.0.0.1:8080/api/konten")
+
+
 if __name__ == "__main__":
     unittest.main()

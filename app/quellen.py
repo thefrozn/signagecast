@@ -2,7 +2,7 @@
 # Die TV-Seite bekommt nie die Abfrage selbst (Adresse, Kopfzeilen, Schlüssel), sondern nur die fertigen Werte der
 # Bausteine im aktuellen Layout. Abruf nur http/https, Antwort höchstens 1 MB (Bilder 5 MB), Zeitlimit 10 s; bei
 # Fehlern wird der Abstand bis zum nächsten Versuch verdoppelt (höchstens 1 h). Nur Python-Standardbibliothek.
-import base64, datetime, email.utils, json, os, re, shlex, threading, time, urllib.error, urllib.parse, urllib.request, zoneinfo
+import base64, datetime, email.utils, ipaddress, json, os, re, shlex, socket, threading, time, urllib.error, urllib.parse, urllib.request, zoneinfo
 import jsondatei as JD
 import xml.etree.ElementTree as ET
 import csvimport as CSV
@@ -457,18 +457,45 @@ def ical_zerlegen(text, tage=120):
     return {"kalender": kalname, "termine": termine[:300]}
 
 
+def _ziel_pruefen(url):
+    """Seit 0.92.1 (Audit S1): nie den Server selbst abfragen – über 127.0.0.1 erreichte eine Quelle mit dem Kopf
+    X-SignageCast die Verwaltungs-API. shortcut: prüft die Namensauflösung vor dem Abruf (DNS-Rebinding zwischen
+    Prüfung und Abruf bleibt möglich), erweitern, falls Quellen je mit fremden Namen auf Loopback zielen."""
+    host = urllib.parse.urlsplit(url).hostname or ""
+    try:
+        adressen = {a[4][0] for a in socket.getaddrinfo(host, None)}
+    except OSError:
+        return                                   # nicht auflösbar: urlopen meldet „nicht erreichbar“
+    for a in adressen:
+        ip = ipaddress.ip_address(a.split("%")[0])
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if ip.is_loopback or ip.is_unspecified:
+            raise Fehler("nicht_erreichbar", d=f"{host} (127.0.0.1/localhost)")
+
+
+class _Weiterleitung(urllib.request.HTTPRedirectHandler):
+    """Weiterleitungen wie urllib, aber nie auf den Server selbst (S1)."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _ziel_pruefen(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_OEFFNER = urllib.request.build_opener(_Weiterleitung)
+
+
 def holen(q, url=None, max_bytes=None):
     """Eine Abfrage ausführen: (Rohdaten, Content-Type)."""
     url = url or q["url"]
     if not re.match(r"https?://", url):
         raise Fehler("nur_http")
+    _ziel_pruefen(url)
     kopf = {"User-Agent": UA, "Accept": "*/*"}
     kopf.update({k["name"]: k["wert"] for k in q.get("kopf", [])})
     daten = q["inhalt"].encode() if q.get("methode") == "POST" else None
     anf = urllib.request.Request(url, data=daten, headers=kopf, method=q.get("methode", "GET"))
     grenze = max_bytes or (MAX_BILD if q.get("art") == "bild" else MAX_BYTES)
     try:
-        with urllib.request.urlopen(anf, timeout=10) as r:
+        with _OEFFNER.open(anf, timeout=10) as r:
             roh = r.read(grenze + 1)
             art = r.headers.get("Content-Type", "")
     except urllib.error.HTTPError as ex:
