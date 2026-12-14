@@ -61,13 +61,20 @@ aufraeumen() {
 trap 'aufraeumen; exit 0' INT TERM
 trap aufraeumen EXIT
 
+# seit 0.92.1 (Audit S9): Sandbox, wo sie geht (LXC mit nesting, VM, ISO) – die Seite zeigt fremde Webseiten.
+# Nur wenn ein Probestart ohne sie scheitert (Docker, LXC ohne nesting), wie bisher ohne.
+SANDBOX=""
+SBPROBE=$(mktemp -d)
+timeout 30 chromium --headless=new --disable-gpu --user-data-dir="$SBPROBE" --dump-dom "data:text/html,<p>sb</p>" 2>/dev/null \
+  | grep -q "<p>sb</p>" || SANDBOX=--no-sandbox
+rm -rf "$SBPROBE"
 setsid Xvfb $DISP -screen 0 ${W}x${H}x24 -nolisten tcp -nocursor & XV=$!
 echo "$XV" > "$PIDS"
 sleep 1
 # Erweiterung h264-fluessig: meldet YouTube H.264 bis 1080p als flüssig (ohne Hardware-Dekodierung sagt Chromium
 # sonst "nicht flüssig" und YouTube liefert nur 144p). DevTools nur lokal: daraus liest die Wache die Qualität.
 PULSE_SINK=$SINK LANG=de_DE.UTF-8 LANGUAGE=de DISPLAY=$DISP setsid chromium --lang=de-DE --accept-lang=de-DE,de,en \
-  --kiosk --no-sandbox --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
+  --kiosk $SANDBOX --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
   --disable-features=Translate,TranslateUI,MediaRouter,DisableLoadExtensionCommandLineSwitch --disable-translate \
   --check-for-update-interval=31536000 --autoplay-policy=no-user-gesture-required --force-device-scale-factor=$FAKTOR \
   --disable-background-networking --disable-component-update --disable-sync --disable-default-apps \

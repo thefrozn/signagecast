@@ -101,5 +101,17 @@ class S8BootPartitionNurRoot(unittest.TestCase):
         self.assertRegex(sh, r"sed -i [^\n]*/boot/firmware[^\n]*fmask=0077,dmask=0077[^\n]*etc/fstab")
 
 
+class S9RenderChromiumMitSandbox(unittest.TestCase):
+    """S9: Das Chromium der Render-Kette lief immer mit --no-sandbox und zeigt fremde Webseiten – eine Lücke im Renderer
+    wäre Code als Benutzer signagecast (alle Daten, Konten, Geräteschlüssel). Jetzt mit Sandbox, wo sie geht (LXC mit
+    nesting, VM, ISO); --no-sandbox nur, wenn ein Probestart ohne sie scheitert (Docker, LXC ohne nesting)."""
+    def test_no_sandbox_nur_als_rueckfall(self):
+        sh = lesen("render", "tv-render.sh")
+        start = sh[sh.index("setsid chromium"):sh.index("& CR=$!")]
+        self.assertNotIn("--no-sandbox", start)
+        self.assertIn("$SANDBOX", start)
+        self.assertRegex(sh, r"SANDBOX=--no-sandbox")
+
+
 if __name__ == "__main__":
     unittest.main()
