@@ -34,7 +34,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const zahl = (w, nachkomma) => {
   const n = Number(w);
-  if (w === null || w === undefined || w === "" || isNaN(n)) return w ?? "–";
+  if (w === null || w === undefined || w === "" || isNaN(n)) return esc(w ?? "–");   // Text (z. B. HA-Zustand) landet per innerHTML – seit 0.92.1 maskiert (Audit S2)
   return n.toLocaleString(T.locale, { minimumFractionDigits: nachkomma, maximumFractionDigits: nachkomma });
 };
 const stellen = (einheit, wert) => (!einheit || einheit === "W" || einheit === "%" ? 0 : Math.abs(Number(wert)) >= 100 ? 0 : 1);
