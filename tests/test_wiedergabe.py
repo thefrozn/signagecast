@@ -111,6 +111,21 @@ class Aufnehmen(Grund):
         self.assertIn('g.get("tv") or "", g["id"], wg["an"], wg["tage"],', w)             # Player: aus der signierten Anfrage
 
 
+class SofortNurBeiErfolg(Grund):
+    """Audit D6: „sofort“ bestätigte auch, wenn die Datenbank nicht schrieb (z. B. Platte voll) – das Gerät löschte
+    seine Kopie, die Einträge lagen nur noch im Arbeitsspeicher. Jetzt: wie gebremst (None) – das Gerät behält alles."""
+    def test_schreibfehler_nicht_bestaetigt(self):
+        alt = DB.wiedergabe_schreiben
+        DB.wiedergabe_schreiben = lambda zeilen: (_ for _ in ()).throw(DB.Fehler("voll"))
+        try:
+            self.assertIsNone(WG.aufnehmen([eintrag(), eintrag()], "empfang", "0123abcd", sofort=True))
+        finally:
+            DB.wiedergabe_schreiben = alt
+        self.assertEqual(WG._puffer, [])                       # nicht doppelt: das Gerät schickt sie später noch einmal
+        self.assertEqual(WG.aufnehmen([eintrag(), eintrag()], "empfang", "0123abcd", sofort=True), 2)   # nicht gebremst
+        self.assertEqual(WG._puffer, [])
+
+
 class Review084(Grund):
     """Funde der unabhängigen Prüfung vor dem Release 0.84 – je ein Test, der vorher fehlschlug."""
 

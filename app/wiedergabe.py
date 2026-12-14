@@ -90,6 +90,15 @@ def aufnehmen(eintraege, kanal, geraet, an=True, tage=90, kanaele=None, sofort=F
         _puffer.extend(neu)
     if sofort and neu:
         schreiben()
+        if DB.aktiv():                              # nicht geschrieben (z. B. Platte voll): nicht bestätigen, sonst löscht
+            ids = {id(z) for z in neu}              # das Gerät seine Kopie – wie gebremst, es schickt sie später (Audit D6)
+            with _schreib_sperre, _sperre:          # nie zwischen Lesen und Löschen eines anderen schreiben()
+                rest = [z for z in _puffer if id(z) not in ids]
+                if len(rest) < len(_puffer):
+                    _puffer[:] = rest
+                    m, n = _minute.get(schluessel, (minute, 0))
+                    _minute[schluessel] = (m, max(0, n - len(neu)))
+                    return None
     return len(neu)
 
 
