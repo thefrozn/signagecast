@@ -122,6 +122,8 @@ def vorschau_bild(tv_id, layout_id="", hinweise=False):
 
 def einbettbar(url):
     """Erlaubt die Seite das Einbetten (X-Frame-Options / CSP frame-ancestors)? Es wird nichts umgangen."""
+    if not re.match(r"https?://", url):                  # nie file:// & Co. (Audit S10) – der Baustein nimmt nur http(s)
+        return {"einbettbar": None, "grund": "http/https"}
     try:
         anf = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 SignageCast"})
         with urllib.request.urlopen(anf, timeout=10) as r:

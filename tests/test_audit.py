@@ -113,5 +113,21 @@ class S9RenderChromiumMitSandbox(unittest.TestCase):
         self.assertRegex(sh, r"SANDBOX=--no-sandbox")
 
 
+class S10WebseitePruefenNurHttp(unittest.TestCase):
+    """S10: „Webseite prüfen“ (Baustein Webseite) gab jede Adresse an urllib – auch file:///… (liest Dateien des Servers)."""
+    def test_file_abgelehnt(self):
+        import api_layouts as AL
+        alt = AL.urllib.request.urlopen
+        aufgerufen = []
+        AL.urllib.request.urlopen = lambda *a, **k: aufgerufen.append(a) or (_ for _ in ()).throw(OSError("aus"))
+        try:
+            for url in ("file:///etc/passwd", "ftp://x/y", "data:text/html,x"):
+                with self.subTest(url=url):
+                    self.assertIsNone(AL.einbettbar(url)["einbettbar"])
+            self.assertEqual(aufgerufen, [])
+        finally:
+            AL.urllib.request.urlopen = alt
+
+
 if __name__ == "__main__":
     unittest.main()
