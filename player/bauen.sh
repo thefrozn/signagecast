@@ -105,6 +105,10 @@ mv "$A/resolv.conf.orig" "$A/root/etc/resolv.conf" 2>/dev/null || true
 
 echo "== Boot-Partition"
 B=$A/root/boot/firmware
+# seit 0.92.1 (Audit S8): nur root liest die Boot-Partition – dort liegen Geräteschlüssel, Hotspot-Passwort und
+# Tailscale-Zustand; der Benutzer signage fährt Chromium mit fremden Seiten (Agent und Firmware laufen als root)
+sed -i -E 's#^(\S+\s+/boot/firmware\s+vfat\s+)defaults#\1defaults,fmask=0077,dmask=0077#' "$A/root/etc/fstab"
+grep -q 'boot/firmware.*fmask=0077,dmask=0077' "$A/root/etc/fstab" || { echo "fstab: Boot-Partition nicht gefunden"; exit 1; }
 sed -i '1 s/$/ quiet loglevel=3 logo.nologo vt.global_cursor_default=0 consoleblank=0/' "$B/cmdline.txt"
 printf '\n[all]\n# SignageCast Player\ndisable_splash=1\n' >> "$B/config.txt"
 MARKE=SCPH-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')

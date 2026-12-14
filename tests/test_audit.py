@@ -92,5 +92,14 @@ class S7FremdeWerteInDerVerwaltung(unittest.TestCase):
         self.assertIn("${esc(wartendText())}", lesen("cockpit", "signagecast", "geraete.js"))
 
 
+class S8BootPartitionNurRoot(unittest.TestCase):
+    """S8: Die Boot-Partition des Pi-Images (FAT, umask 022) war für jeden Benutzer lesbar – mit Geräteschlüssel,
+    Hotspot-Passwort und Tailscale-Zustand; der Benutzer signage fährt Chromium mit fremden Seiten. Nur root liest sie
+    (wie beim PC-Player)."""
+    def test_fstab_nur_root(self):
+        sh = lesen("player", "bauen.sh")
+        self.assertRegex(sh, r"sed -i [^\n]*/boot/firmware[^\n]*fmask=0077,dmask=0077[^\n]*etc/fstab")
+
+
 if __name__ == "__main__":
     unittest.main()
