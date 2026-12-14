@@ -450,5 +450,47 @@ class B4OrtsabfrageFehlschlagNichtFuerImmer(unittest.TestCase):
             radio._ort_cache.clear(); radio._ort_cache.update(alt[2])
 
 
+class B5SchleifenSterbenNichtStill(unittest.TestCase):
+    """B5: Eine Ausnahme beendete die Schleife der Datenquellen bzw. das stündliche Aufräumen still – alle Datenquellen
+    froren ein. Jetzt: Fehler ins Protokoll, nächste Runde."""
+    class Halt(BaseException):
+        pass
+
+    def test_datenquellen(self):
+        import quellen as Q
+        runden = []
+        def einst():
+            runden.append(1)
+            if len(runden) == 1:
+                raise ValueError("kaputt")
+            raise self.Halt()
+        qs = Q.Quellen(einst)
+        alt = Q.time.sleep
+        Q.time.sleep = lambda s: None
+        try:
+            with self.assertRaises(self.Halt):
+                qs.schleife()
+        finally:
+            Q.time.sleep = alt
+        self.assertEqual(len(runden), 2)
+
+    def test_aufraeumen(self):
+        import api_medien as AM
+        runden = []
+        def aufraeumen(*a):
+            runden.append(1)
+            if len(runden) == 1:
+                raise OSError("kaputt")
+            raise self.Halt()
+        alt = (AM.PDF.aufraeumen, AM.time.sleep)
+        AM.PDF.aufraeumen, AM.time.sleep = aufraeumen, (lambda s: None)
+        try:
+            with self.assertRaises(self.Halt):
+                AM.pdf_schleife()
+        finally:
+            AM.PDF.aufraeumen, AM.time.sleep = alt
+        self.assertEqual(len(runden), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

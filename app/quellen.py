@@ -892,58 +892,65 @@ class Quellen:
 
     def schleife(self):
         while True:
-            quellen = {q["id"]: q for q in self.einst().get("quellen", [])}
-            jetzt = time.time()
-            for qid in list(self.stand):
-                if qid not in quellen:
-                    self.vergessen(qid)
-                    self.stand.pop(qid, None)
-            for qid, q in quellen.items():
-                # Freigaben ändern nichts am Abruf (sonst kostete jedes Freigeben einen Abruf bei Google)
-                sig = json.dumps({k: v for k, v in q.items() if k != "freigabe"}, sort_keys=True)
-                s = self.stand.setdefault(qid, {"daten": None, "abruf": None, "fehler": None, "dauer_ms": None,
-                                                "naechster": 0, "versuche": 0, "signatur": sig})
-                if s["signatur"] != sig:          # geändert -> sofort neu holen, alte Daten verwerfen
-                    s.update(signatur=sig, naechster=0, versuche=0, daten=None, fehler=None)
-                    self.vergessen(qid)
-                if q["art"] == "google":
-                    # höchstens ein Abruf je Abstand und nie länger als einen Abstand im Arbeitsspeicher; geholt wird nur,
-                    # solange ein Bildschirm sie zeigt (auch im Karussell nicht öfter)
-                    s["google"] = True
-                    if not q["aktiv"] or not (self.einst().get("google") or {}).get("schluessel"):
-                        if s.get("daten") is not None:
-                            self.vergessen(qid)
-                        continue
-                    if s.get("daten") is not None and jetzt - (s.get("abruf") or 0) >= q["intervall_s"]:
+            try:
+                self._runde()
+            except Exception as f:                  # nie still sterben – sonst frieren alle Datenquellen ein (Audit B5)
+                print("Datenquellen:", repr(f)[:300], flush=True)
+                time.sleep(5)
+
+    def _runde(self):
+        quellen = {q["id"]: q for q in self.einst().get("quellen", [])}
+        jetzt = time.time()
+        for qid in list(self.stand):
+            if qid not in quellen:
+                self.vergessen(qid)
+                self.stand.pop(qid, None)
+        for qid, q in quellen.items():
+            # Freigaben ändern nichts am Abruf (sonst kostete jedes Freigeben einen Abruf bei Google)
+            sig = json.dumps({k: v for k, v in q.items() if k != "freigabe"}, sort_keys=True)
+            s = self.stand.setdefault(qid, {"daten": None, "abruf": None, "fehler": None, "dauer_ms": None,
+                                            "naechster": 0, "versuche": 0, "signatur": sig})
+            if s["signatur"] != sig:          # geändert -> sofort neu holen, alte Daten verwerfen
+                s.update(signatur=sig, naechster=0, versuche=0, daten=None, fehler=None)
+                self.vergessen(qid)
+            if q["art"] == "google":
+                # höchstens ein Abruf je Abstand und nie länger als einen Abstand im Arbeitsspeicher; geholt wird nur,
+                # solange ein Bildschirm sie zeigt (auch im Karussell nicht öfter)
+                s["google"] = True
+                if not q["aktiv"] or not (self.einst().get("google") or {}).get("schluessel"):
+                    if s.get("daten") is not None:
                         self.vergessen(qid)
-                    if jetzt - self.gezeigt.get(qid, 0) > GEZEIGT_S:
-                        continue
-                if not q["aktiv"] or q["art"] == "video" or jetzt < s["naechster"]:
                     continue
-                try:
-                    daten, ms = self.abrufen(q)
-                    if q["art"] == "google":
-                        self.vergessen(qid)          # neue Bewertungen: alte Autorenbilder weg
-                    s.update(daten=daten, abruf=time.time(), fehler=None, fehler_m=None, dauer_ms=ms, versuche=0,
-                             naechster=time.time() + q["intervall_s"])
-                    if self.verlauf and q["art"] != "google":       # Google-Werte nie auf Platte (auch kein Verlauf)
-                        for vq, vp in self.verlauf_pfade():
-                            if vq == qid:
-                                self.verlauf.merken(qid, vp, wert_bei(daten, vp))
-                except Exception as ex:
-                    if q["art"] == "google":
-                        self.vergessen(qid)          # ohne frische Antwort nichts zeigen (keine Offline-Kopie)
-                    s["versuche"] += 1
-                    s.update(fehler=str(ex)[:300], fehler_m=meldung.als_dict(ex), naechster=time.time() + min(max(q["intervall_s"], 3600),
-                                                                              q["intervall_s"] * 2 ** min(s["versuche"], 6)))
-            if self.verlauf and time.time() - getattr(self, "_aufgeraeumt", 0) > 3600:
-                self._aufgeraeumt = time.time()
-                self.verlauf.aufraeumen({f"{q}:{p}" for q, p in self.verlauf_pfade()})
-            if time.time() - getattr(self, "_dateien_geprueft", 0) > 3600:
-                self._dateien_geprueft = time.time()
-                dateien_aufraeumen({q["datei"]["hash"] for q in quellen.values() if q.get("datei")})
-            self.neu.wait(1)
-            self.neu.clear()
+                if s.get("daten") is not None and jetzt - (s.get("abruf") or 0) >= q["intervall_s"]:
+                    self.vergessen(qid)
+                if jetzt - self.gezeigt.get(qid, 0) > GEZEIGT_S:
+                    continue
+            if not q["aktiv"] or q["art"] == "video" or jetzt < s["naechster"]:
+                continue
+            try:
+                daten, ms = self.abrufen(q)
+                if q["art"] == "google":
+                    self.vergessen(qid)          # neue Bewertungen: alte Autorenbilder weg
+                s.update(daten=daten, abruf=time.time(), fehler=None, fehler_m=None, dauer_ms=ms, versuche=0,
+                         naechster=time.time() + q["intervall_s"])
+                if self.verlauf and q["art"] != "google":       # Google-Werte nie auf Platte (auch kein Verlauf)
+                    for vq, vp in self.verlauf_pfade():
+                        if vq == qid:
+                            self.verlauf.merken(qid, vp, wert_bei(daten, vp))
+            except Exception as ex:
+                if q["art"] == "google":
+                    self.vergessen(qid)          # ohne frische Antwort nichts zeigen (keine Offline-Kopie)
+                s["versuche"] += 1
+                s.update(fehler=str(ex)[:300], fehler_m=meldung.als_dict(ex), naechster=time.time() + min(max(q["intervall_s"], 3600),
+                                                                          q["intervall_s"] * 2 ** min(s["versuche"], 6)))
+        if self.verlauf and time.time() - getattr(self, "_aufgeraeumt", 0) > 3600:
+            self._aufgeraeumt = time.time()
+            self.verlauf.aufraeumen({f"{q}:{p}" for q, p in self.verlauf_pfade()})
+        if time.time() - getattr(self, "_dateien_geprueft", 0) > 3600:
+            self._dateien_geprueft = time.time()
+            dateien_aufraeumen({q["datei"]["hash"] for q in quellen.values() if q.get("datei")})
+        self.neu.wait(1)
+        self.neu.clear()
 
     def status(self):
         aus = {}

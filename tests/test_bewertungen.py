@@ -195,7 +195,7 @@ class Datenquelle(unittest.TestCase):
         warten = qn.neu.wait
         qn.neu.wait = mock.Mock(side_effect=StopIteration)
         try:
-            qn.schleife()
+            qn._runde()                     # seit 0.92.2 eine Runde für sich – schleife() fängt Fehler ab (Audit B5)
         except StopIteration:
             pass
         finally:

@@ -190,9 +190,12 @@ PDF_ORDNER = os.path.join(DATEN, "pdf")
 def pdf_schleife():
     """Stündlich: umgewandelte PDFs entfernen, die kein Layout mehr nutzt, und Reste gelöschter Fernseher."""
     while True:
-        PDF.aufraeumen(PDF_ORDNER, {x["optionen"]["datei"] for l in einst()["layouts"] for x in l["elemente"] if x["typ"] == "pdf"}
-                       | set(einst()["mediathek"]["dateien"]))     # seit 0.72: PDFs aus der Mediathek bleiben
-        fernseher_reste_entfernen({t["id"] for t in einst()["fernseher"]})   # Kette lief beim Löschen noch
+        try:                                     # nie still sterben (Audit B5)
+            PDF.aufraeumen(PDF_ORDNER, {x["optionen"]["datei"] for l in einst()["layouts"] for x in l["elemente"] if x["typ"] == "pdf"}
+                           | set(einst()["mediathek"]["dateien"]))     # seit 0.72: PDFs aus der Mediathek bleiben
+            fernseher_reste_entfernen({t["id"] for t in einst()["fernseher"]})   # Kette lief beim Löschen noch
+        except Exception as f:
+            print("Aufräumen:", repr(f)[:300], flush=True)
         try:
             GALERIE.aufraeumen({o["id"] for o in einst()["galerie"]["ordner"]})   # seit 0.45
         except Exception as f:
