@@ -538,5 +538,23 @@ class OfflineAbgleichBehaeltAlteKopie(unittest.TestCase):
         self.assertTrue(o.bericht()["vollstaendig"])
 
 
+class KonfigNachStromausfall(unittest.TestCase):
+    """Audit D7: signagecast.json liegt auf FAT – dort ist Umbenennen nicht atomar. Fiel beim Ersetzen der Strom aus,
+    war die Datei leer oder weg und der Pi „nicht eingerichtet“, obwohl signagecast.json.neu vollständig war."""
+    def test_rueckfall_auf_neu(self):
+        import json as J
+        gut = {"art": "signagecast-player", "id": "g1", "schluessel": "ab" * 16}
+        with tempfile.TemporaryDirectory() as d:
+            pfad = os.path.join(d, "signagecast.json")
+            with ersetzt(KONFIG=pfad):
+                open(pfad + ".neu", "w").write(J.dumps(gut))
+                self.assertEqual(A.konfig_laden(), gut)                 # Hauptdatei fehlt
+                open(pfad, "w").write("")
+                self.assertEqual(A.konfig_laden(), gut)                 # Hauptdatei leer
+                alt = dict(gut, id="g0")
+                open(pfad, "w").write(J.dumps(alt))
+                self.assertEqual(A.konfig_laden(), alt)                 # gültige Hauptdatei geht vor
+
+
 if __name__ == "__main__":
     unittest.main()

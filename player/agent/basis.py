@@ -89,14 +89,18 @@ def lesen(pfad, ersatz=""):
 
 # ---------- Konfiguration auf der Boot-Partition ----------
 def konfig_laden():
-    """Die Datei ist im Image ein Platzhalter fester Länge; die Verwaltung schreibt JSON hinein (Rest: Leerzeichen)."""
-    try:
-        k = json.loads(lesen(KONFIG) or "{}")
-    except ValueError:
-        return None
-    if not isinstance(k, dict) or k.get("art") != "signagecast-player":
-        return None
-    return k if (k.get("id") and k.get("schluessel")) or (k.get("kopplung") and k.get("server")) else None
+    """Die Datei ist im Image ein Platzhalter fester Länge; die Verwaltung schreibt JSON hinein (Rest: Leerzeichen).
+    Seit 2.6 (Audit D7): ist sie nach einem Stromausfall beim Ersetzen leer oder weg (FAT benennt nicht atomar um),
+    gilt die vollständige Kopie daneben (.neu, von schreiben_sicher)."""
+    for pfad in (KONFIG, KONFIG + ".neu"):
+        try:
+            k = json.loads(lesen(pfad) or "{}")
+        except ValueError:
+            continue
+        if isinstance(k, dict) and k.get("art") == "signagecast-player" and \
+                ((k.get("id") and k.get("schluessel")) or (k.get("kopplung") and k.get("server"))):
+            return k
+    return None
 
 
 def dh_ableiten(geheim, fremd, a_pub, b_pub):
