@@ -826,10 +826,22 @@ class D2PlaylistsNachDemEinspielen(unittest.TestCase):
 
     def test_eintraege_einspielen(self):
         g = self.galerie()
-        g.einspielen({"pl1": [self.eintrag(self.H2), self.eintrag("1111111111111111")], "neu": [self.eintrag(self.H1)]})
+        g.einspielen({"pl1": [self.eintrag(self.H2), self.eintrag("1111111111111111")], "neu": [self.eintrag(self.H1)]}, tempfile.mkdtemp())
         self.assertEqual([e["id"] for e in g.daten["pl1"]], [self.H2])      # ohne Datei: nicht
         self.assertEqual([e["id"] for e in g.daten["neu"]], [self.H1])
         self.assertIn("alt", g.daten)                                         # unbekannt: bleibt (Schonfrist)
+
+    def test_pdf_und_video_bleiben(self):
+        """Review: PDF (Seiten im Ordner dateien/<id>/, datei None) und Video (in medien/) fielen beim Einspielen raus."""
+        g = self.galerie()
+        medien = tempfile.mkdtemp()
+        os.makedirs(os.path.join(g.dateien, "2222222222222222"))
+        open(os.path.join(medien, "3333333333333333.mp4"), "wb").close()
+        pdf = dict(self.eintrag("2222222222222222"), art="pdf", datei=None)
+        video = dict(self.eintrag("3333333333333333"), art="video", datei="3333333333333333.mp4")
+        weg = dict(self.eintrag("4444444444444444"), art="video", datei="4444444444444444.mp4")
+        g.einspielen({"pl1": [self.eintrag(self.H1), pdf, video, weg]}, medien)
+        self.assertEqual([e["id"] for e in g.daten["pl1"]], [self.H1, "2222222222222222", "3333333333333333"])
 
     def test_aus_der_datenbank(self):
         import datenbank as DB
@@ -851,7 +863,7 @@ class D2PlaylistsNachDemEinspielen(unittest.TestCase):
              mock.patch.object(AS.DB, "gruppen_schreiben"), mock.patch.object(AS, "einspielen"), \
              mock.patch.object(AS.GALERIE, "einspielen") as g:
             AS.sicherung_zip_einspielen(roh)
-        g.assert_called_once_with({"pl1": []})
+        g.assert_called_once_with({"pl1": []}, AS.MEDIEN)
 
 
 class D1bMcpSchreibtNichtUeberNeueres(unittest.TestCase):

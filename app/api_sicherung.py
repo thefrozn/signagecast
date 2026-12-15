@@ -141,7 +141,7 @@ def sicherung_zip_einspielen(roh, passwort=None, mit_strikes=True):
         VERSIONEN.einspielen(json.dumps({"layouts": teile["layouts"], "geloescht": teile["geloescht"]}).encode())
         if teile["konten"]:
             zugaenge_einspielen(json.dumps({"konten": teile["konten"]}).encode())
-        GALERIE.einspielen(teile.get("eintraege"))  # seit 0.92.2 (Audit D2): Einträge der Playlists
+        GALERIE.einspielen(teile.get("eintraege"), MEDIEN)  # seit 0.92.2 (Audit D2): Einträge der Playlists
         try:                                       # seit 0.82: Kanalgruppen (ältere Sicherungen: keine), geprüft
             DB.gruppen_schreiben(GR.bereinigen(teile.get("gruppen")))
         except DB.FEHLER as f:

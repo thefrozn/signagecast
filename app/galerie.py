@@ -368,15 +368,23 @@ class Galerie:
         for n in (f"{h}.jpg", f"{h}.png", f"{h}.k.jpg", f"{h}.hd.jpg", h):
             _weg(os.path.join(self.dateien, n))
 
-    def einspielen(self, d):
+    def einspielen(self, d, medien):
         """Einträge aus einer Sicherung (Audit D2): je Playlist ersetzt, nur Einträge, deren Datei hier liegt (die ZIP
-        enthält keine Fotos der Galerie); Playlists, die die Sicherung nicht kennt, bleiben (Schonfrist)."""
+        enthält keine Fotos der Galerie) – Bild in dateien/, PDF als Ordner dateien/<id>/, Video in medien/;
+        Playlists, die die Sicherung nicht kennt, bleiben (Schonfrist)."""
+        def da(e):
+            if not (isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{16}", str(e.get("id")))):
+                return False
+            if e.get("art") == "pdf":
+                return os.path.isdir(os.path.join(self.dateien, e["id"]))
+            n = e.get("datei")
+            if not (isinstance(n, str) and os.path.basename(n) == n and not n.startswith(".")):
+                return False
+            return os.path.exists(os.path.join(medien if e.get("art") == "video" else self.dateien, n))
         with self.sperre:
             for oid, liste in (d if isinstance(d, dict) else {}).items():
                 if ORDNER_ID.fullmatch(str(oid)) and isinstance(liste, list):
-                    self.daten[oid] = [e for e in liste if isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{16}", str(e.get("id")))
-                                       and isinstance(e.get("datei"), str) and os.path.basename(e["datei"]) == e["datei"]
-                                       and not e["datei"].startswith(".") and os.path.exists(os.path.join(self.dateien, e["datei"]))]
+                    self.daten[oid] = [e for e in liste if da(e)]
             self._speichern()
 
     def loeschen(self, oid, ids):
