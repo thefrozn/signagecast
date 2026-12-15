@@ -46,6 +46,13 @@ class Hochladen:
         self.ordner = ordner
         self.offen = {}                   # kennung -> {"pfad", "naechste", "groesse", "zeit", "max"}
         self.platz = platz                # seit 0.45: platz(bytes) prüft den freien Speicher (Meldung, wenn er nicht reicht)
+        try:                              # Reste abgebrochener Uploads vor einem Neustart (Audit B14) – ein laufender schreibt
+            for n in os.listdir(ordner):      # laufend, ist also jünger als eine Stunde
+                p = os.path.join(ordner, n)
+                if n.startswith(".upload-") and time.time() - os.path.getmtime(p) > 3600:
+                    os.remove(p)
+        except OSError:
+            pass
 
     def teil(self, kennung, nr, daten, gesamt=0, max_bytes=MAX_DATEI):
         """Ein Stück annehmen. gesamt (seit 0.45) = angekündigte Größe der ganzen Datei: passt sie nicht, wird schon das

@@ -684,5 +684,21 @@ class B13MpvAntwortenOhneAbnehmer(unittest.TestCase):
         self.assertEqual(a.antworten, {})
 
 
+class B14UploadResteNachNeustart(unittest.TestCase):
+    """B14: Abgebrochene Uploads (.upload-*, bis 1 GB) kannte nach einem Neustart niemand mehr – sie blieben für immer.
+    Jetzt räumt der Start Reste weg, die älter als eine Stunde sind (ein laufender Upload schreibt laufend)."""
+    def test_alte_reste_weg(self):
+        import time
+        import medien as MED
+        d = tempfile.mkdtemp()
+        alt, neu, fremd = (os.path.join(d, n) for n in (".upload-aaaaaaaaaaaaaaaa", ".upload-bbbbbbbbbbbbbbbb", "0123456789abcdef.mp4"))
+        for p in (alt, neu, fremd):
+            open(p, "wb").close()
+        os.utime(alt, (time.time() - 7200,) * 2)
+        os.utime(fremd, (time.time() - 7200,) * 2)
+        MED.Hochladen(d)
+        self.assertEqual(sorted(os.listdir(d)), sorted(os.path.basename(p) for p in (neu, fremd)))
+
+
 if __name__ == "__main__":
     unittest.main()
