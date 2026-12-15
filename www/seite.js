@@ -46,8 +46,8 @@ const SCV = (() => { try { return window.parent !== window && window.parent.SC_V
 const PARAM = new URLSearchParams(SCV ? SCV.param : location.search);
 const A = (u) => (SCV && u && !/^(https?:|data:|blob:)/.test(u) ? SCV.adr(u.startsWith("/") ? u : "/" + u) : u);
 // Zeitlimit für Abfragen (Audit B7): eine halboffene Verbindung hinge sonst ewig. Abbrechen nach der fertigen Antwort
-// bewirkt nichts; AbortSignal.timeout fehlt älteren Fernsehern.
-const frist = (ms) => { const ab = new AbortController(); setTimeout(() => ab.abort(), ms); return ab.signal; };
+// bewirkt nichts; AbortSignal.timeout fehlt älteren Fernsehern, AbortController vor Chromium 66 (dann ohne Zeitlimit wie bisher).
+const frist = (ms) => { if (typeof AbortController !== "function") return undefined; const ab = new AbortController(); setTimeout(() => ab.abort(), ms); return ab.signal; };
 const TV = PARAM.get("tv") || "tv";
 // Vorschau eines bestimmten Layouts (seit 0.39, z. B. für die MCP-Schnittstelle): ?layout=<kennung> – nur Anzeige
 const VORSCHAU_LAYOUT = PARAM.get("layout") || "";

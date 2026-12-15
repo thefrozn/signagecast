@@ -563,6 +563,11 @@ class B7TvSeiteAbfragenMitZeitlimit(unittest.TestCase):
                 self.assertIn("signal:", js[i:i + 450])
         self.assertNotIn("AbortSignal.timeout(", js)
 
+    def test_ohne_abortcontroller(self):
+        """Review: Chromium < 66 (z. B. Tizen 4) kennt keinen AbortController – frist() darf dort nicht werfen."""
+        z = next(z for z in lesen("www", "seite.js").splitlines() if z.startswith("const frist = "))
+        self.assertRegex(z, r'typeof AbortController !== "function"\) return undefined;.*new AbortController\(\)')
+
     def test_laden_nur_einmal_zugleich(self):
         rumpf = re.search(r"\nasync function laden\(\) \{\n(.*?)\n\}\n", lesen("www", "seite.js"), re.S).group(1)
         self.assertRegex(rumpf.splitlines()[0], r"if \(laedt\) return")
