@@ -237,6 +237,7 @@ DE = {
     "pdf_kaputt": "PDF nicht lesbar: {d}",
     "al_text": "Text für das Notfall-Vollbild fehlt",
     "kanal_weg": "Den gewählten Kanal gibt es nicht (mehr)",
+    "einst_geaendert": "Die Einstellungen wurden inzwischen geändert – bitte neu laden und noch einmal versuchen",
     "sch_entitaet": "Für diesen Kanal ist keine Entität zum Schalten eingetragen",
     "sch_keine_ip": "Die Adresse dieses Servers ist unbekannt (Docker: SC_HOST_IP setzen)",
     "sch_nichts": "Für diesen Kanal ist nach dem Einschalten nichts eingestellt",

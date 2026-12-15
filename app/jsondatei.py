@@ -4,7 +4,7 @@
 # Mehrere Threads, die dieselbe Datei schreiben, warten aufeinander (sonst überschrieben sie sich die .tmp-Datei).
 # Vorbereitung für einen späteren Umstieg auf SQLite: wer speichert, geht nur noch über schreiben()/roh_schreiben().
 # Der Player (player/agent/) läuft auf einem anderen Gerät und hat dafür seine eigene, gleich arbeitende Funktion.
-import json, os, shutil, threading
+import hashlib, json, os, shutil, threading
 
 _sperren = {}
 _sperre = threading.Lock()
@@ -64,3 +64,9 @@ def _ordner_sync(ordner):
         pass
     finally:
         os.close(fd)
+
+
+def abdruck(obj):
+    """Kurzer Abdruck eines JSON-Werts – gleich für gleichen Inhalt, egal in welcher Reihenfolge (seit 0.92.2: MCP weist so
+    nach, welchen Stand der Einstellungen es gelesen hat, Audit D1b)."""
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:16]

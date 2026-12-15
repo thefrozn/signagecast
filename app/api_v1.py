@@ -219,7 +219,7 @@ def ausfuehren(werkzeug, a, token):
     """Das MCP-Werkzeug selbst (dieselbe Funktion), mit „API <Name>“ als Urheber im Protokoll."""
     MCP._lokal.wer, MCP._lokal.nur_lesen = "API " + token["name"], token["recht"] != "aendern"
     try:
-        return MCP.WERKZEUGE[werkzeug][0](a)
+        return MCP.mit_neuversuch(MCP.WERKZEUGE[werkzeug][0], a)     # seit 0.92.2 (Audit D1b)
     finally:
         MCP._lokal.wer, MCP._lokal.nur_lesen = MCP.WER, False
 

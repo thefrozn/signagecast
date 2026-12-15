@@ -1,6 +1,6 @@
 # Tests aus dem Audit (Sprint 7, 0.92.x): je Fund ein Test, der vor der Behebung rot war. Fund-Nummern wie in
 # docs/AUDIT-2026-12.md. Statische Prüfungen für die TV-Seite und die Verwaltung (kein JavaScript-Interpreter im Test).
-import os, re, sys, tempfile, unittest
+import json, os, re, sys, tempfile, unittest
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(BASIS, "app"))
@@ -852,6 +852,79 @@ class D2PlaylistsNachDemEinspielen(unittest.TestCase):
              mock.patch.object(AS.GALERIE, "einspielen") as g:
             AS.sicherung_zip_einspielen(roh)
         g.assert_called_once_with({"pl1": []})
+
+
+class D1bMcpSchreibtNichtUeberNeueres(unittest.TestCase):
+    """D1b: MCP-Werkzeuge lesen die Einstellungen, ändern eine Liste und schreiben sie zurück – was die Verwaltung
+    dazwischen speicherte, war still weg. Jetzt schickt MCP den Abdruck des Gelesenen mit (Kopfzeile
+    X-SignageCast-Stand); passt er nicht mehr, lehnt der Dienst ab und das Werkzeug läuft bis zu dreimal neu, danach
+    „inzwischen geändert“. Die Verwaltung schickt keinen Abdruck – für sie bleibt alles gleich.
+    Nutzer-Entscheidung 2026-12-15: Versionsprüfung bauen."""
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from dienst_ganz import D        # noqa: F401
+        import http_basis as HB, jsondatei as JD, kern, mcp
+        cls.HB, cls.JD, cls.K, cls.MCP = HB, JD, kern, mcp
+
+    def bearbeiter(self, kopf):
+        class Kopf(dict):
+            def get(self, k, standard=None):
+                return super().get(k, standard)
+        h = self.HB.Bearbeiter.__new__(self.HB.Bearbeiter)
+        h.headers, h.protokoll_detail = Kopf(kopf), None
+        h.antwort = lambda code, daten, typ=None: daten
+        return h
+
+    def test_dienst_prueft_den_abdruck(self):
+        from meldung import Meldung
+        sprache = self.K.einst()["sprache"]
+        with self.assertRaises(Meldung) as m:
+            self.bearbeiter({"X-SignageCast-Stand": "veraltet"}).post_einstellungen("/api/einstellungen", {"sprache": sprache})
+        self.assertEqual(m.exception.code, "einst_geaendert")
+        frisch = self.JD.abdruck(json.loads(json.dumps(self.K.einst_aussen())))
+        self.bearbeiter({"X-SignageCast-Stand": frisch}).post_einstellungen("/api/einstellungen", {"sprache": sprache})
+        self.bearbeiter({}).post_einstellungen("/api/einstellungen", {"sprache": sprache})      # Verwaltung: ohne
+
+    def test_mcp_schickt_den_abdruck_des_gelesenen(self):
+        from unittest import mock
+        e = {"fernseher": [], "layouts": [{"id": "a", "name": "Ä"}]}
+        gesendet = []
+        class Antwort:
+            headers = {"Content-Type": "application/json"}
+            def __init__(self, roh):
+                self.roh = roh
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+            def read(self):
+                return self.roh
+        def urlopen(r, timeout=None):
+            gesendet.append((r.get_method(), r.get_header("X-signagecast-stand")))
+            return Antwort(json.dumps({"einstellungen": e} if r.get_method() == "GET" else {"ok": True}).encode())
+        self.MCP._lokal.stand = None                  # wie aufrufen() vor jedem Werkzeug (andere Tests lasen im selben Thread)
+        with mock.patch.object(self.MCP.urllib.request, "urlopen", urlopen):
+            self.MCP.einst()
+            self.MCP.post("/api/einstellungen", {"layouts": []})
+            self.MCP.post("/api/einstellungen", {"layouts": []})              # ohne neues Lesen: ohne Abdruck
+        self.assertEqual(gesendet, [("GET", None), ("POST", self.JD.abdruck(e)), ("POST", None)])
+
+    def test_werkzeug_laeuft_neu(self):
+        from unittest import mock
+        versuche = []
+        def werkzeug(args):
+            versuche.append(1)
+            if len(versuche) < 3:
+                raise self.MCP.Fehler("inzwischen geändert", "einst_geaendert")
+            return "fertig"
+        def immer(args):
+            raise self.MCP.Fehler("inzwischen geändert", "einst_geaendert")
+        with mock.patch.dict(self.MCP.WERKZEUGE, {"d1b": (werkzeug, "", {}, True), "d1b_immer": (immer, "", {}, True)}):
+            self.assertEqual(self.MCP.aufrufen("d1b", {}), {"content": [{"type": "text", "text": "fertig"}]})
+            self.assertTrue(self.MCP.aufrufen("d1b_immer", {})["isError"])
+        self.assertEqual(len(versuche), 3)
+        self.assertIn("MCP.mit_neuversuch(MCP.WERKZEUGE[werkzeug][0], a)", lesen("app", "api_v1.py"))   # API v1 ebenso
 
 
 if __name__ == "__main__":

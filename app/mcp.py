@@ -15,6 +15,7 @@
 # wartende Geräte auflisten (ohne Code) und mit dem Code vom Bildschirm annehmen. Jede Änderung steht im Änderungsprotokoll („MCP <Benutzer>“); Layouts bekommen vorher eine Version.
 # Nur Python-Standardbibliothek.
 import base64, json, os, re, sys, threading, time, urllib.error, urllib.parse, urllib.request
+import jsondatei as JD
 
 PROTOKOLL_VERSIONEN = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
 DIENST = f"http://127.0.0.1:{os.environ.get('SC_PORT', '8080')}"
@@ -36,12 +37,17 @@ ANLEITUNG = (
 
 
 class Fehler(Exception):
-    pass
+    def __init__(self, text="", code=""):
+        super().__init__(text)
+        self.code = code                  # Kennung der Meldung des Datendienstes (z. B. einst_geaendert), sonst ""
 
 
 # ---------- Zugriff auf den Datendienst ----------
 def anfrage(methode, pfad, daten=None, roh=False):
     kopf = {"X-SignageCast": "1", "X-SignageCast-Benutzer": getattr(_lokal, "wer", WER)}
+    stand = getattr(_lokal, "stand", None) if methode == "POST" and pfad == "/api/einstellungen" else None
+    if stand:                             # Abdruck des Gelesenen: der Dienst lehnt ab, wenn inzwischen anders (Audit D1b)
+        kopf["X-SignageCast-Stand"] = stand
     inhalt = None
     if daten is not None:
         inhalt = json.dumps(daten).encode()
@@ -59,7 +65,7 @@ def anfrage(methode, pfad, daten=None, roh=False):
         return b, typ
     d = json.loads(b or b"{}")
     if isinstance(d, dict) and d.get("ok") is False:
-        raise Fehler(d.get("fehler") or d.get("code") or "Fehler")
+        raise Fehler(d.get("fehler") or d.get("code") or "Fehler", d.get("code") or "")
     return d
 
 
@@ -68,11 +74,18 @@ def get(pfad, **q):
 
 
 def post(pfad, daten):
-    return anfrage("POST", pfad, daten)
+    try:
+        return anfrage("POST", pfad, daten)
+    finally:
+        if pfad == "/api/einstellungen":
+            _lokal.stand = None           # das nächste Schreiben gehört zum nächsten Lesen
 
 
 def einst():
-    return get("/api/einstellungen")["einstellungen"]
+    e = get("/api/einstellungen")["einstellungen"]
+    if getattr(_lokal, "stand", None) is None:     # das erste Lesen seit dem letzten Schreiben zählt (Audit D1b)
+        _lokal.stand = JD.abdruck(e)
+    return e
 
 
 def fernseher_ids(e, tvs):
@@ -1389,6 +1402,18 @@ def werkzeug_liste():
             for n, (_, b, sch, aendert) in WERKZEUGE.items() if not (aendert and nur_lesen())]
 
 
+def mit_neuversuch(f, args):
+    """Werkzeug ausführen (MCP und API v1); hat die Verwaltung die Einstellungen inzwischen geändert, von vorn mit frisch
+    Gelesenem – höchstens dreimal, dann die Meldung (Audit D1b)."""
+    for versuch in range(3):
+        _lokal.stand = None
+        try:
+            return f(args)
+        except Fehler as x:
+            if x.code != "einst_geaendert" or versuch == 2:
+                raise
+
+
 def aufrufen(name, args):
     if name not in WERKZEUGE:
         return {"content": [{"type": "text", "text": f"unbekanntes Werkzeug {name}"}], "isError": True}
@@ -1397,7 +1422,7 @@ def aufrufen(name, args):
     if any((args or {}).get(k) for k in NUR_API.get(name, ())):     # seit 0.83: keine Namen über MCP
         return {"content": [{"type": "text", "text": "Names are not accepted here (privacy) – use a number."}], "isError": True}
     try:
-        erg = WERKZEUGE[name][0](args or {})
+        erg = mit_neuversuch(WERKZEUGE[name][0], args or {})
     except Fehler as f:
         return {"content": [{"type": "text", "text": str(f)}], "isError": True}
     except (KeyError, TypeError, ValueError) as f:

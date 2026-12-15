@@ -12,6 +12,7 @@ import datenbank as DB
 import kizugang as KZ
 import kompakt as KOMPAKT
 import gruppen as GR
+import jsondatei as JD
 import konten as KO
 import layouts as L
 import meldung as M
@@ -278,7 +279,11 @@ class EinstellungenRouten:
         pult_behalten(d)
         if p == "/api/einstellungen" and isinstance(d.get("sicherung"), dict) and d["sicherung"].get("passwort") == Q.MASKE:
             d["sicherung"]["passwort"] = einst()["sicherung"]["passwort"]
+        stand = self.headers.get("X-SignageCast-Stand") if p == "/api/einstellungen" else None
         with einst_sperre:                              # Audit D1
+            # MCP schickt den Abdruck dessen, was es gelesen hat (Audit D1b): inzwischen anders → nichts überschreiben
+            if stand and stand != JD.abdruck(json.loads(json.dumps(einst_aussen()))):
+                raise M.Meldung("einst_geaendert")
             alt = {k: einst()[k] for k in ("layouts", "fernseher", "einspieler", "quellen")}
             alt_layouts = alt["layouts"]
             zustand["einstellungen"] = E.speichern(E.zusammenfuehren(einst(), d))
