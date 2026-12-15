@@ -4,7 +4,7 @@
 # Mehrere Threads, die dieselbe Datei schreiben, warten aufeinander (sonst überschrieben sie sich die .tmp-Datei).
 # Vorbereitung für einen späteren Umstieg auf SQLite: wer speichert, geht nur noch über schreiben()/roh_schreiben().
 # Der Player (player/agent/) läuft auf einem anderen Gerät und hat dafür seine eigene, gleich arbeitende Funktion.
-import json, os, threading
+import json, os, shutil, threading
 
 _sperren = {}
 _sperre = threading.Lock()
@@ -16,7 +16,9 @@ def _sperre_fuer(pfad):
 
 
 def roh_schreiben(pfad, inhalt, rechte=None):
-    """inhalt (str oder bytes) atomar nach pfad. rechte z. B. 0o600 (sonst wie open(): 0o666 abzüglich umask)."""
+    """inhalt (str oder bytes) atomar nach pfad. rechte z. B. 0o600 (sonst wie open(): 0o666 abzüglich umask).
+    Große Inhalte ohne Umweg über den Arbeitsspeicher (seit 0.92.2, Audit B6): eine offene Datei (wird kopiert) oder eine
+    Funktion, die selbst in die übergebene Datei schreibt."""
     tmp = pfad + ".tmp"
     with _sperre_fuer(pfad):
         try:
@@ -25,8 +27,14 @@ def roh_schreiben(pfad, inhalt, rechte=None):
             pass
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666 if rechte is None else rechte)
         try:
-            with os.fdopen(fd, "wb" if isinstance(inhalt, bytes) else "w", encoding=None if isinstance(inhalt, bytes) else "utf-8") as f:
-                f.write(inhalt)
+            text = isinstance(inhalt, str)
+            with os.fdopen(fd, "w" if text else "wb", encoding="utf-8" if text else None) as f:
+                if callable(inhalt):
+                    inhalt(f)
+                elif hasattr(inhalt, "read"):
+                    shutil.copyfileobj(inhalt, f)
+                else:
+                    f.write(inhalt)
                 f.flush()
                 os.fsync(f.fileno())
             os.replace(tmp, pfad)

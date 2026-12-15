@@ -2,7 +2,7 @@
 # Betrieb das Passwort der Verwaltung). Mit Zugangsdaten/Passwörtern nur verschlüsselt: AES-256 (WinZip-AES, über
 # python3-pyzipper – das Passwort geht nie über eine Befehlszeile) und ein starkes Passwort ist Pflicht.
 # Lesbar auch mit 7-Zip/WinRAR (nicht mit den Bordmitteln von Windows/macOS).
-import io, json, os, re, time, zipfile
+import collections.abc, io, json, os, re, time, zipfile
 
 from meldung import Meldung
 import jsondatei as JD
@@ -29,9 +29,10 @@ def passwort_pruefen(pw):
         raise Meldung("sich_pw_schwach")
 
 
-def erstellen(dateien, passwort=None):
-    """dateien: {pfad im ZIP: bytes} -> ZIP (bytes); mit Passwort AES-256."""
-    puffer = io.BytesIO()
+def erstellen(dateien, passwort=None, ziel=None):
+    """dateien: {pfad im ZIP: bytes oder Pfad einer Datei auf der Platte} -> ZIP (bytes); mit Passwort AES-256.
+    Mit ziel (offene Datei) wird direkt dorthin geschrieben – Dateien fließen dann stückweise (Audit B6)."""
+    puffer = io.BytesIO() if ziel is None else ziel
     if passwort:
         if pyzipper is None:
             raise Meldung("sich_kein_aes")
@@ -42,37 +43,57 @@ def erstellen(dateien, passwort=None):
         z = zipfile.ZipFile(puffer, "w", compression=zipfile.ZIP_DEFLATED)
     with z:
         for name, inhalt in dateien.items():
-            z.writestr(name, inhalt)
-    return puffer.getvalue()
+            if isinstance(inhalt, bytes):
+                z.writestr(name, inhalt)
+            else:
+                z.write(inhalt, name)
+    return puffer.getvalue() if ziel is None else None
+
+
+class Inhalt(collections.abc.Mapping):
+    """Die Dateien einer gelesenen Sicherung: erst beim Zugriff ausgepackt, groß stückweise über oeffnen() (Audit B6)."""
+    def __init__(self, z, namen):
+        self._z, self._namen = z, namen
+
+    def __getitem__(self, name):
+        with self.oeffnen(name) as f:
+            return f.read()
+
+    def oeffnen(self, name):
+        if name not in self._namen:
+            raise KeyError(name)
+        try:
+            return self._z.open(name)
+        except RuntimeError:
+            raise Meldung("sich_pw_falsch")
+
+    def __iter__(self):
+        return iter(self._namen)
+
+    def __len__(self):
+        return len(self._namen)
 
 
 def lesen(roh, passwort=None):
-    """ZIP -> {pfad: bytes}. Verschlüsselt ohne/mit falschem Passwort -> Meldung."""
+    """ZIP -> {pfad: bytes} (als Inhalt, ausgepackt erst beim Zugriff). Verschlüsselt ohne/mit falschem Passwort -> Meldung."""
     if len(roh) > MAX_ZIP:
         raise Meldung("sich_zu_gross")
     try:
         z = (pyzipper.AESZipFile if pyzipper else zipfile.ZipFile)(io.BytesIO(roh))
     except zipfile.BadZipFile:
         raise Meldung("sich_ungueltig")
-    with z:
-        infos = z.infolist()
-        if any(i.flag_bits & 1 for i in infos):
-            if pyzipper is None:
-                raise Meldung("sich_kein_aes")
-            if not passwort:
-                raise Meldung("sich_pw_fehlt")
-            z.setpassword(passwort.encode())
-        aus, gesamt = {}, 0
-        for i in infos:
-            if i.is_dir() or i.filename.startswith("/") or ".." in i.filename.split("/"):
-                continue
-            try:
-                aus[i.filename] = z.read(i.filename)
-            except RuntimeError:
-                raise Meldung("sich_pw_falsch")
-            gesamt += len(aus[i.filename])
-            if gesamt > MAX_ZIP * 2:
-                raise Meldung("sich_zu_gross")
+    infos = z.infolist()
+    if any(i.flag_bits & 1 for i in infos):
+        if pyzipper is None:
+            raise Meldung("sich_kein_aes")
+        if not passwort:
+            raise Meldung("sich_pw_fehlt")
+        z.setpassword(passwort.encode())
+    namen = [i.filename for i in infos if not (i.is_dir() or i.filename.startswith("/") or ".." in i.filename.split("/"))]
+    # zipfile liefert nie mehr als die angegebene Größe (sonst Fehler) – die Summe begrenzt also auch ZIP-Bomben
+    if sum(i.file_size for i in infos if i.filename in namen) > MAX_ZIP * 2:
+        raise Meldung("sich_zu_gross")
+    aus = Inhalt(z, set(namen))
     if "manifest.json" not in aus:
         raise Meldung("sich_ungueltig")
     m = json.loads(aus["manifest.json"])

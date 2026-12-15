@@ -492,5 +492,63 @@ class B5SchleifenSterbenNichtStill(unittest.TestCase):
         self.assertEqual(len(runden), 2)
 
 
+class B6SicherungNichtImArbeitsspeicher(unittest.TestCase):
+    """B6: Die Sicherung hielt alle Dateien im Arbeitsspeicher (beim Erstellen bis zu dreimal, nachts automatisch), das
+    Einspielen alle ausgepackt; die Einstellungen wurden vor den Dateien ersetzt (Abbruch: Verweise auf fehlende Dateien).
+    Jetzt: Dateien fließen direkt zwischen Platte und ZIP, die Einstellungen kommen zuletzt."""
+    GROSS = 16 * 2 ** 20
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from dienst_ganz import D        # noqa: F401  (lädt den Dienst samt Querverweisen)
+        import api_sicherung, kern, sicherung
+        cls.AS, cls.K, cls.S = api_sicherung, kern, sicherung
+
+    def spitze(self, f):
+        import tracemalloc
+        tracemalloc.start()
+        try:
+            f()
+            return tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+
+    def bild(self):
+        os.makedirs(self.K.BILDER, exist_ok=True)
+        pfad = os.path.join(self.K.BILDER, "b6b6b6b6b6b6b6b6.jpg")
+        with open(pfad, "wb") as f:
+            f.write(os.urandom(self.GROSS))
+        self.addCleanup(os.remove, pfad)
+        return pfad
+
+    def test_erstellen(self):
+        self.bild()
+        ordner = tempfile.mkdtemp()
+        name = []
+        spitze = self.spitze(lambda: name.append(self.AS.sicherung_ablegen(ordner, False, None, auto=False)))
+        self.assertLess(spitze, self.GROSS // 4)
+        with open(os.path.join(ordner, name[0]), "rb") as f:
+            self.assertIn("bilder/b6b6b6b6b6b6b6b6.jpg", self.S.lesen(f.read()))
+
+    def test_einspielen(self):
+        pfad = self.bild()
+        roh = self.AS.sicherung_zip(False)
+        os.remove(pfad)
+        spitze = self.spitze(lambda: self.AS.sicherung_zip_einspielen(roh, mit_strikes=False))
+        self.assertLess(spitze, self.GROSS // 4)
+        self.assertEqual(os.path.getsize(pfad), self.GROSS)
+
+    def test_einstellungen_zuletzt(self):
+        from unittest import mock
+        roh = self.S.erstellen({"manifest.json": b'{"art": "signagecast-sicherung-zip"}',
+                                "sicherung.json": b'{"art": "signagecast-sicherung"}', "bilder/b6b6b6b6b6b6b6b6.jpg": b"x"})
+        with mock.patch.object(self.AS, "einspielen") as e, \
+             mock.patch.object(self.AS.JD, "roh_schreiben", side_effect=OSError("Platte voll")):
+            with self.assertRaises(OSError):
+                self.AS.sicherung_zip_einspielen(roh)
+        e.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -45,9 +45,10 @@ def sicherung(mit_geheimnissen=False):
                 **({"player": PL.daten} if mit_geheimnissen and PL.daten["geraete"] else {}))
 
 
-def sicherung_zip(mit_geheimnissen, passwort=None):
+def sicherung_zip(mit_geheimnissen, passwort=None, ziel=None):
     """Komplette Sicherung als ZIP: sicherung.json (wie bisher) + Bilder + Verlauf (+ Zugänge der Verwaltung, seit
-    0.76 auf allen Installationsarten). Mit Zugangsdaten nur mit starkem Passwort (AES-256)."""
+    0.76 auf allen Installationsarten). Mit Zugangsdaten nur mit starkem Passwort (AES-256). Mit ziel (offene Datei)
+    direkt dorthin, nach einer Prüfung des Platzes (ungepackte Größe – Bilder und Videos lassen sich kaum packen)."""
     if mit_geheimnissen and not passwort:
         raise M.Meldung("sich_geheim_ohne_pw")
     if passwort:
@@ -56,15 +57,15 @@ def sicherung_zip(mit_geheimnissen, passwort=None):
     try:
         for n in os.listdir(BILDER):
             if S.BILD.fullmatch(n):
-                dateien[f"bilder/{n}"] = open(os.path.join(BILDER, n), "rb").read()
+                dateien[f"bilder/{n}"] = os.path.join(BILDER, n)        # Pfade: fließen stückweise ins ZIP (Audit B6)
     except OSError:
         pass
     for n in {x["optionen"]["datei"] for l in einst()["layouts"] for x in l["elemente"] if x["typ"] == "pdf" and x["optionen"]["datei"]}:
         for i in range(1, PDF.seiten(PDF_ORDNER, n) + 1):             # Seiten der PDFs in Layouts (seit 0.21)
-            dateien[f"pdf/{n}/{i}.jpg"] = open(os.path.join(PDF_ORDNER, n, f"{i}.jpg"), "rb").read()
+            dateien[f"pdf/{n}/{i}.jpg"] = os.path.join(PDF_ORDNER, n, f"{i}.jpg")
     for q in einst()["quellen"]:                 # hochgeladene Dateien der Datenquellen (seit 0.26)
         if q.get("datei") and os.path.exists(os.path.join(Q.DATEIEN, q["datei"]["hash"])):
-            dateien[f"quelldateien/{q['datei']['hash']}"] = open(os.path.join(Q.DATEIEN, q["datei"]["hash"]), "rb").read()
+            dateien[f"quelldateien/{q['datei']['hash']}"] = os.path.join(Q.DATEIEN, q["datei"]["hash"])
     if qn.verlauf:
         with qn.verlauf.sperre:
             dateien["verlauf.json"] = json.dumps(qn.verlauf.reihen).encode()
@@ -82,7 +83,7 @@ def sicherung_zip(mit_geheimnissen, passwort=None):
             ausgelassen.append(m["name"])
             continue
         summe += g
-        dateien[f"medien/{m['datei']}"] = open(p, "rb").read()
+        dateien[f"medien/{m['datei']}"] = p
     if mit_geheimnissen:                         # seit 0.76 überall (bis 0.75 nur Docker): Zugänge, nur als Hash
         roh = open(KO.PFAD, "rb").read() if not DB.aktiv() and os.path.exists(KO.PFAD) else KO.als_bytes()
         if roh:
@@ -93,30 +94,35 @@ def sicherung_zip(mit_geheimnissen, passwort=None):
                                            "mit_geheimnissen": bool(mit_geheimnissen), "verschluesselt": bool(passwort),
                                            "medien_ausgelassen": ausgelassen,
                                            "dateien": sorted(dateien)}, indent=1).encode()
-    return S.erstellen(dateien, passwort)
+    if ziel is not None:                         # seit 0.45: nicht in die Reserve schreiben (Fehler wird gemeldet)
+        SP.pruefen(DATEN, sum(len(x) if isinstance(x, bytes) else os.path.getsize(x) for x in dateien.values()))
+    return S.erstellen(dateien, passwort, ziel)
+
+
+def sicherung_ablegen(ordner, geheim, passwort, auto, behalten=None):
+    """Sicherung direkt in eine Datei im Ordner, ohne sie ganz im Arbeitsspeicher zu halten (Audit B6) – Name zurück."""
+    return S.ablegen(ordner, lambda f: sicherung_zip(geheim, passwort, f), auto, geheim, behalten)
 
 
 def sicherung_zip_einspielen(roh, passwort=None, mit_strikes=True):
     dateien = S.lesen(roh, passwort)
     d = json.loads(dateien["sicherung.json"])
-    einspielen(d, mit_strikes=mit_strikes)
-    os.makedirs(BILDER, exist_ok=True)
-    for name, inhalt in dateien.items():
-        if name.startswith("bilder/") and S.BILD.fullmatch(name[7:]):
-            JD.roh_schreiben(os.path.join(BILDER, name[7:]), inhalt)     # nie an Ort und Stelle (Stand vor dem Update)
-    os.makedirs(MEDIEN, exist_ok=True)
-    for name, inhalt in dateien.items():
-        if name.startswith("medien/") and re.fullmatch(r"[0-9a-f]{16}\.(jpg|png|mp4|webm)", name[7:]):
-            JD.roh_schreiben(os.path.join(MEDIEN, name[7:]), inhalt)
-    for name, inhalt in dateien.items():
+
+    def auspacken(name, pfad):                     # stückweise, nie an Ort und Stelle (Stand vor dem Update)
+        os.makedirs(os.path.dirname(pfad), exist_ok=True)
+        with dateien.oeffnen(name) as f:
+            JD.roh_schreiben(pfad, f)
+    for name in dateien:                           # Dateien vor den Einstellungen (Audit B6)
         m = re.fullmatch(r"pdf/([0-9a-f]{16})/(\d{1,3})\.jpg", name)
-        if m:
-            os.makedirs(os.path.join(PDF_ORDNER, m.group(1)), exist_ok=True)
-            JD.roh_schreiben(os.path.join(PDF_ORDNER, m.group(1), m.group(2) + ".jpg"), inhalt)
-    for name, inhalt in dateien.items():
-        if name.startswith("quelldateien/") and Q.DATEI_NAME.fullmatch(name[13:]):
-            os.makedirs(Q.DATEIEN, exist_ok=True)
-            JD.roh_schreiben(os.path.join(Q.DATEIEN, name[13:]), inhalt)
+        if name.startswith("bilder/") and S.BILD.fullmatch(name[7:]):
+            auspacken(name, os.path.join(BILDER, name[7:]))
+        elif name.startswith("medien/") and re.fullmatch(r"[0-9a-f]{16}\.(jpg|png|mp4|webm)", name[7:]):
+            auspacken(name, os.path.join(MEDIEN, name[7:]))
+        elif m:
+            auspacken(name, os.path.join(PDF_ORDNER, m.group(1), m.group(2) + ".jpg"))
+        elif name.startswith("quelldateien/") and Q.DATEI_NAME.fullmatch(name[13:]):
+            auspacken(name, os.path.join(Q.DATEIEN, name[13:]))
+    einspielen(d, mit_strikes=mit_strikes)        # vor Gruppen und Zugängen: die räumen gegen die neuen Kanäle auf
     if "verlauf.json" in dateien and qn.verlauf:
         reihen = json.loads(dateien["verlauf.json"])
         with qn.verlauf.sperre:
@@ -182,10 +188,9 @@ def sicherung_schleife():
             erledigt = heute
             try:
                 geheim = si["mit_geheimnissen"]
-                roh = sicherung_zip(geheim, si["passwort"] if geheim else None)
-                SP.pruefen(DATEN, len(roh))      # seit 0.45: nicht in die Reserve schreiben (Fehler wird gemeldet)
-                zustand["sicherung_auto"] = {"zeit": time.strftime("%Y-%m-%d %H:%M"),
-                                             "name": S.ablegen(SICHERUNGEN, roh, True, geheim, si["behalten"]), "fehler_m": None}
+                zustand["sicherung_auto"] = {"zeit": time.strftime("%Y-%m-%d %H:%M"), "fehler_m": None,
+                                             "name": sicherung_ablegen(SICHERUNGEN, geheim, si["passwort"] if geheim else None,
+                                                                       True, si["behalten"])}
                 if si["ziel"]["ort"]:                # seit 0.48: Kopie in einen Speicherort
                     try:
                         sicherung_ins_ziel(zustand["sicherung_auto"]["name"], si)
@@ -267,9 +272,7 @@ class SicherungRouten:
 
     def post_sicherung_erstellen(self, p, d):
         geheim = bool(d.get("mit_geheimnissen"))
-        roh = sicherung_zip(geheim, str(d.get("passwort") or "") or None)
-        SP.pruefen(DATEN, len(roh))
-        return {"name": S.ablegen(SICHERUNGEN, roh, False, geheim)}
+        return {"name": sicherung_ablegen(SICHERUNGEN, geheim, str(d.get("passwort") or "") or None, False)}
 
     def post_sicherung_loeschen(self, p, d):
         name = str(d.get("name", ""))
