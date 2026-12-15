@@ -722,5 +722,34 @@ class B15VorschauPrueftWirksamesLayout(unittest.TestCase):
         self.assertEqual(info["layout"], "pult")
 
 
+class B16NaechtlicheSucheUmMitternacht(unittest.TestCase):
+    """B16: Die nächtliche Stream-Suche um genau 00:00 lief nie – nach 23:59 kam 00:00, „23:59“ < „00:00“ ist falsch,
+    danach galt „00:00“ als schon vorbei."""
+    class Halt(BaseException):
+        pass
+
+    def test_mitternacht(self):
+        import types
+        from unittest import mock
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from dienst_ganz import D        # noqa: F401
+        import api_live as AL
+        uhr = iter(["23:59", "23:59", "00:00", "00:00", "00:01"])
+        def schlafen(s):
+            pass
+        def strftime(f, *a):
+            try:
+                return next(uhr)
+            except StopIteration:
+                raise self.Halt()
+        gesucht = []
+        with mock.patch.object(AL, "time", types.SimpleNamespace(sleep=schlafen, strftime=strftime)), \
+             mock.patch.object(AL, "einst", return_value={"suche": {"aktiv": True, "uhrzeit": "00:00"}}), \
+             mock.patch.object(AL.streams, "suchen", lambda art: gesucht.append(art)):
+            with self.assertRaises(self.Halt):
+                AL.suche_schleife()
+        self.assertEqual(gesucht, ["nacht"])
+
+
 if __name__ == "__main__":
     unittest.main()

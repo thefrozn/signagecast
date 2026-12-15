@@ -37,13 +37,15 @@ def suche_schleife():
         time.sleep(30)
         e = einst()["suche"]
         jetzt = time.strftime("%H:%M")
+        if jetzt < letzte:                        # Mitternacht: ab dem Tagesanfang, sonst lief 00:00 nie (Audit B16)
+            letzte = ""
         if e["aktiv"] and letzte < e["uhrzeit"] <= jetzt:
             try:
                 streams.suchen("nacht")
                 neu_liste.set()
             except Exception as ex:
                 streams.status["suche"] = {"zeit": time.strftime("%Y-%m-%d %H:%M"), "fehler": str(ex)[:300]}
-        letzte = jetzt if jetzt >= letzte else "00:00"     # Mitternacht
+        letzte = jetzt
 
 
 def video_pruefen(q):
