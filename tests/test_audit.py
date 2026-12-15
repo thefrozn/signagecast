@@ -774,5 +774,17 @@ class B18KameraNeustartNurEinmal(unittest.TestCase):
         self.assertRegex(z, r"clearTimeout\(b\.neuVersuch\);\s*b\.neuVersuch = setTimeout")
 
 
+class B19GeraeteseiteBeiServerfehler(unittest.TestCase):
+    """B19: Scheiterte die Abfrage der Geräte (Serverfehler), blieb der Zeitpunkt der letzten Antwort alt – die Seite
+    fragte jede Sekunde neu. Jetzt zählt der letzte Versuch (der Zeitpunkt für „vor X s“ bleibt der der Antwort)."""
+    def test_versuch_zaehlt(self):
+        js = lesen("cockpit", "signagecast", "geraete.js")
+        rumpf = js[js.index("const beobachten = () => {"):]
+        rumpf = rumpf[:rumpf.index("\n  };\n")]
+        pruef = next(z for z in rumpf.splitlines() if "Date.now() -" in z and "return;" in z)
+        self.assertIn("versucht", pruef)
+        self.assertLess(rumpf.index("versucht = Date.now()"), rumpf.index("await holenP()"))
+
+
 if __name__ == "__main__":
     unittest.main()

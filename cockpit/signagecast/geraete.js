@@ -593,16 +593,16 @@ async function playerSeite(inhalt, einrichten) {
   };
   // alle 10 s auffrischen – nicht, solange jemand in einer Karte tippt oder ein Formular offen ist
   // seit 0.43: jede Sekunde „vor X s“ und die Fernverwaltung nachführen; abfragen alle 10 s, solange etwas unterwegs ist alle 3 s
-  let holt = false;
+  let holt = false, versucht = 0;           // letzter Versuch – auch ein gescheiterter (sonst jede Sekunde, Audit B19)
   const beobachten = () => {
     clearInterval(timer);
     timer = setInterval(async () => {
       if (aktiv !== seite || holt) return;
       fvTicken();
       const unterwegs = P.geraete.some((g) => (g.verlauf || []).some(fvOffenE));
-      if (Date.now() - P._geholt < (laedt() ? 2000 : unterwegs || (P.wartend || []).length ? 3000 : 10000)) return;
+      if (Date.now() - Math.max(P._geholt || 0, versucht) < (laedt() ? 2000 : unterwegs || (P.wartend || []).length ? 3000 : 10000)) return;
       const alt = laedt();
-      holt = true;
+      holt = true; versucht = Date.now();
       try { P = await holenP(); } finally { holt = false; }
       if (einrichten && (alt || laedt())) {
         $("#plBasis").innerHTML = basisText(false);
