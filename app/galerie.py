@@ -415,15 +415,17 @@ class Galerie:
                     e["name"] = re.sub(r"[\x00-\x1f]", "", str(name))[:80] or h
             self._speichern()
 
-    def aufraeumen(self, ordner_ids, alter_s=3600, schonfrist_s=0):
+    def aufraeumen(self, ordner_ids, alter_s=3600, schonfrist_s=0, sofort=()):
         """Inhalte gelöschter Ordner und Dateien ohne Eintrag entfernen (Reste abgebrochener Umwandlungen erst nach alter_s).
         Ordner ohne Playlist erst nach schonfrist_s – das stündliche Aufräumen gibt SCHONFRIST_S (Audit D2: nach dem
-        Einspielen einer Sicherung, die sie nicht kennt, nicht gleich endgültig weg); in der Verwaltung gelöscht: sofort."""
+        Einspielen einer Sicherung, die sie nicht kennt, nicht gleich endgültig weg); in der Verwaltung gelöscht (sofort):
+        gleich, ohne die anderen verwaisten mitzunehmen."""
         with self.sperre:
             jetzt = time.time()
             for k in [k for k in self.verwaist if k in ordner_ids or k not in self.daten]:
                 del self.verwaist[k]
-            weg = [k for k in self.daten if k not in ordner_ids and jetzt - self.verwaist.setdefault(k, jetzt) >= schonfrist_s]
+            weg = [k for k in self.daten if k not in ordner_ids
+                   and (k in sofort or jetzt - self.verwaist.setdefault(k, jetzt) >= schonfrist_s)]
             for oid in weg:
                 del self.daten[oid]
                 self.verwaist.pop(oid, None)

@@ -829,6 +829,15 @@ class D2PlaylistsNachDemEinspielen(unittest.TestCase):
         g.aufraeumen({"pl1"}, alter_s=0)                              # wie api_medien beim Löschen
         self.assertNotIn("alt", g.daten)
 
+    def test_loeschen_trifft_nur_die_eine(self):
+        """Review: Löschen einer Playlist in der Verwaltung entfernte auch alle verwaisten sofort (ohne Schonfrist)."""
+        import galerie as G
+        g = self.galerie()
+        g.daten["x"] = []
+        g.aufraeumen({"pl1"}, alter_s=0, schonfrist_s=G.SCHONFRIST_S, sofort={"x"})
+        self.assertEqual(sorted(g.daten), ["alt", "pl1"])
+        self.assertIn("schonfrist_s=GAL.SCHONFRIST_S, sofort={oid})", lesen("app", "api_medien.py"))
+
     def test_eintraege_einspielen(self):
         g = self.galerie()
         g.einspielen({"pl1": [self.eintrag(self.H2), self.eintrag("1111111111111111")], "neu": [self.eintrag(self.H1)]}, tempfile.mkdtemp())

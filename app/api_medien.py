@@ -657,7 +657,7 @@ class MedienRouten:
             abgleich["galerie"].setdefault(oid, {})["jetzt"] = True
             abgleich_jetzt.set()
         if a == "loeschen":
-            GALERIE.aufraeumen({o["id"] for o in ordner}, alter_s=0)
+            GALERIE.aufraeumen({o["id"] for o in ordner}, alter_s=0, schonfrist_s=GAL.SCHONFRIST_S, sofort={oid})
             SP.neu_zaehlen()
         self.protokoll_detail = {"text": next((o["name"] for o in ordner if o["id"] == oid), oid)[:60]}
         return {"id": oid, "galerie": galerie_stand(), "einstellungen": einst_aussen()}
