@@ -953,5 +953,32 @@ class D1bMcpSchreibtNichtUeberNeueres(unittest.TestCase):
         self.assertIn("MCP.mit_neuversuch(MCP.WERKZEUGE[werkzeug][0], a)", lesen("app", "api_v1.py"))   # API v1 ebenso
 
 
+class B6ReviewSicherungRobust(unittest.TestCase):
+    """Review B6: Dateien werden erst beim Packen gelesen – eine inzwischen gelöschte brach die ganze Sicherung ab; Reste
+    abgebrochener Sicherungen (.zip.tmp, bis einige 100 MB) blieben für immer."""
+    def test_geloeschte_datei_fehlt_nur(self):
+        import io
+        import sicherung as S
+        d = tempfile.mkdtemp()
+        da = os.path.join(d, "da.jpg")
+        open(da, "wb").write(b"x")
+        f = io.BytesIO()
+        S.erstellen({"manifest.json": b'{"art": "signagecast-sicherung-zip"}', "bilder/da.jpg": da,
+                     "bilder/weg.jpg": os.path.join(d, "weg.jpg")}, None, f)
+        self.assertEqual(sorted(S.lesen(f.getvalue())), ["bilder/da.jpg", "manifest.json"])
+
+    def test_alte_tmp_reste_weg(self):
+        import time
+        import sicherung as S
+        d = tempfile.mkdtemp()
+        alt, neu = os.path.join(d, "auto-2026-01-01_0300.zip.tmp"), os.path.join(d, "auto-2026-01-02_0300.zip.tmp")
+        for p in (alt, neu):
+            open(p, "wb").close()
+        os.utime(alt, (time.time() - 2 * 86400,) * 2)
+        S.ablegen(d, b"PK", False, False)
+        self.assertFalse(os.path.exists(alt))
+        self.assertTrue(os.path.exists(neu))                 # könnte gerade laufen
+
+
 if __name__ == "__main__":
     unittest.main()

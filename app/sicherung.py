@@ -46,7 +46,10 @@ def erstellen(dateien, passwort=None, ziel=None):
             if isinstance(inhalt, bytes):
                 z.writestr(name, inhalt)
             else:
-                z.write(inhalt, name)
+                try:
+                    z.write(inhalt, name)
+                except FileNotFoundError:     # beim Packen inzwischen gelöscht (Medium, Quelldatei) – fehlt eben
+                    pass
     return puffer.getvalue() if ziel is None else None
 
 
@@ -130,9 +133,13 @@ def ablegen(ordner, roh, auto, geheim, behalten=None):
     name = f"{'auto' if auto else 'manuell'}-{time.strftime('%Y-%m-%d_%H%M')}{'-geheim' if geheim else ''}.zip"
     pfad = os.path.join(ordner, name)
     JD.roh_schreiben(pfad, roh, 0o600)                    # seit 0.92.1 mit fsync – übersteht Stromausfall (Audit D4)
-    for n in os.listdir(ordner):                          # Reste älterer Fassungen (.neu, ohne fsync geschrieben)
-        if n.endswith(".zip.neu"):
-            os.remove(os.path.join(ordner, n))
+    for n in os.listdir(ordner):                          # Reste älterer Fassungen (.neu, ohne fsync geschrieben) und
+        p = os.path.join(ordner, n)                       # abgebrochener Sicherungen (.tmp, älter als ein Tag – nie eine laufende)
+        try:
+            if n.endswith(".zip.neu") or (n.endswith(".zip.tmp") and time.time() - os.path.getmtime(p) > 86400):
+                os.remove(p)
+        except OSError:
+            pass
     if auto and behalten:
         for alt in [x["name"] for x in liste(ordner) if x["auto"]][behalten:]:
             os.remove(os.path.join(ordner, alt))
