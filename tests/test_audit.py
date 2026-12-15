@@ -929,12 +929,16 @@ class D1bMcpSchreibtNichtUeberNeueres(unittest.TestCase):
         def urlopen(r, timeout=None):
             gesendet.append((r.get_method(), r.get_header("X-signagecast-stand")))
             return Antwort(json.dumps({"einstellungen": e} if r.get_method() == "GET" else {"ok": True}).encode())
-        self.MCP._lokal.stand = None                  # wie aufrufen() vor jedem Werkzeug (andere Tests lasen im selben Thread)
-        with mock.patch.object(self.MCP.urllib.request, "urlopen", urlopen):
+        def werkzeug(args):
             self.MCP.einst()
             self.MCP.post("/api/einstellungen", {"layouts": []})
             self.MCP.post("/api/einstellungen", {"layouts": []})              # ohne neues Lesen: ohne Abdruck
-        self.assertEqual(gesendet, [("GET", None), ("POST", self.JD.abdruck(e)), ("POST", None)])
+        with mock.patch.object(self.MCP.urllib.request, "urlopen", urlopen):
+            self.MCP.mit_neuversuch(werkzeug, {})
+            # außerhalb eines Werkzeugs (Skripte, die mcp direkt nutzen – Release-Test): nie ein Abdruck, wie bisher
+            self.MCP.einst()
+            self.MCP.post("/api/einstellungen", {"layouts": []})
+        self.assertEqual(gesendet, [("GET", None), ("POST", self.JD.abdruck(e)), ("POST", None), ("GET", None), ("POST", None)])
 
     def test_werkzeug_laeuft_neu(self):
         from unittest import mock

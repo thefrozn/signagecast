@@ -83,7 +83,9 @@ def post(pfad, daten):
 
 def einst():
     e = get("/api/einstellungen")["einstellungen"]
-    if getattr(_lokal, "stand", None) is None:     # das erste Lesen seit dem letzten Schreiben zählt (Audit D1b)
+    # nur in einem Werkzeug (mit_neuversuch): das erste Lesen seit dem letzten Schreiben zählt (Audit D1b) – Skripte, die
+    # mcp direkt nutzen, schicken nie einen Abdruck (sonst bliebe einer im Thread liegen)
+    if getattr(_lokal, "im_werkzeug", False) and getattr(_lokal, "stand", None) is None:
         _lokal.stand = JD.abdruck(e)
     return e
 
@@ -1406,12 +1408,14 @@ def mit_neuversuch(f, args):
     """Werkzeug ausführen (MCP und API v1); hat die Verwaltung die Einstellungen inzwischen geändert, von vorn mit frisch
     Gelesenem – höchstens dreimal, dann die Meldung (Audit D1b)."""
     for versuch in range(3):
-        _lokal.stand = None
+        _lokal.stand, _lokal.im_werkzeug = None, True
         try:
             return f(args)
         except Fehler as x:
             if x.code != "einst_geaendert" or versuch == 2:
                 raise
+        finally:
+            _lokal.stand, _lokal.im_werkzeug = None, False
 
 
 def aufrufen(name, args):
