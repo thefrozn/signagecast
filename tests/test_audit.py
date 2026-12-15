@@ -569,5 +569,14 @@ class B7TvSeiteAbfragenMitZeitlimit(unittest.TestCase):
         self.assertIn("finally { laedt = false; }", rumpf)
 
 
+class B8LayoutwechselBeendetDieKette(unittest.TestCase):
+    """B8: stoppen() (Layoutwechsel) rief einspielerEnde() – lief gerade eine Playlist als Einspieler, startete das das
+    nächste Glied statt zu enden; „einspieler-ende“ kam nie, das Radio blieb stumm. Jetzt wird die Kette vorher geleert."""
+    def test_kette_leeren(self):
+        rumpf = re.search(r"\n  stoppen\(\) \{[^\n]*\n(.*?)\n  \}\n", lesen("www", "player.js"), re.S).group(1)
+        zeile = next(z for z in rumpf.splitlines() if "einspielerEnde()" in z)
+        self.assertRegex(zeile, r"kette = null.*einspielerEnde\(\)")
+
+
 if __name__ == "__main__":
     unittest.main()

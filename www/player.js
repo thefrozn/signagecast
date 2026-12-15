@@ -218,7 +218,7 @@ class LivePlayer {
 
   stoppen() {                               // Layout wird neu gebaut
     clearInterval(this.uhr);
-    if (this.einspieler) this.einspielerEnde();
+    if (this.einspieler) { this.einspieler.kette = null; this.einspielerEnde(); }   // ganz enden, nicht nächstes Glied (Audit B8)
     window.removeEventListener("message", this.empfang);
     if (this.frame) { this.frame.remove(); this.frame = null; }
   }
