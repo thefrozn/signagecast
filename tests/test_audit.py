@@ -550,5 +550,24 @@ class B6SicherungNichtImArbeitsspeicher(unittest.TestCase):
         e.assert_not_called()
 
 
+class B7TvSeiteAbfragenMitZeitlimit(unittest.TestCase):
+    """B7: Die TV-Seite fragte ohne Zeitlimit – nach einer halboffenen Verbindung kamen keine Aufrufe, Galerie-Bilder oder
+    Bewertungen mehr bis zum Neuladen nach 6 h; laden() lief ohne Sperre, eine alte Antwort konnte eine neuere
+    überschreiben. Jede Abfrage hat jetzt ein Zeitlimit (AbortController – AbortSignal.timeout fehlt älteren Fernsehern)."""
+    def test_jede_abfrage_mit_zeitlimit(self):
+        js = lesen("www", "seite.js")
+        stellen = [m.start() for m in re.finditer(r"\bfetch\(", js)]
+        self.assertGreaterEqual(len(stellen), 2)
+        for i in stellen:
+            with self.subTest(zeile=js.count("\n", 0, i) + 1):
+                self.assertIn("signal:", js[i:i + 450])
+        self.assertNotIn("AbortSignal.timeout(", js)
+
+    def test_laden_nur_einmal_zugleich(self):
+        rumpf = re.search(r"\nasync function laden\(\) \{\n(.*?)\n\}\n", lesen("www", "seite.js"), re.S).group(1)
+        self.assertRegex(rumpf.splitlines()[0], r"if \(laedt\) return")
+        self.assertIn("finally { laedt = false; }", rumpf)
+
+
 if __name__ == "__main__":
     unittest.main()

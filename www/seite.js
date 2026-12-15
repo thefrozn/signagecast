@@ -45,6 +45,9 @@ const stellen = (einheit, wert) => (!einheit || einheit === "W" || einheit === "
 const SCV = (() => { try { return window.parent !== window && window.parent.SC_VORSCHAU || null; } catch (_) { return null; } })();
 const PARAM = new URLSearchParams(SCV ? SCV.param : location.search);
 const A = (u) => (SCV && u && !/^(https?:|data:|blob:)/.test(u) ? SCV.adr(u.startsWith("/") ? u : "/" + u) : u);
+// Zeitlimit für Abfragen (Audit B7): eine halboffene Verbindung hinge sonst ewig. Abbrechen nach der fertigen Antwort
+// bewirkt nichts; AbortSignal.timeout fehlt älteren Fernsehern.
+const frist = (ms) => { const ab = new AbortController(); setTimeout(() => ab.abort(), ms); return ab.signal; };
 const TV = PARAM.get("tv") || "tv";
 // Vorschau eines bestimmten Layouts (seit 0.39, z. B. für die MCP-Schnittstelle): ?layout=<kennung> – nur Anzeige
 const VORSCHAU_LAYOUT = PARAM.get("layout") || "";
@@ -801,7 +804,7 @@ function galerieHolen(oid) {
   const st = ((daten && daten.galerie) || {})[oid];
   if (st && st !== g.stand && !g.laedt) {
     g.laedt = true;
-    fetch(A(`galerie/ordner/${encodeURIComponent(oid)}.json`), { cache: "no-store" })
+    fetch(A(`galerie/ordner/${encodeURIComponent(oid)}.json`), { cache: "no-store", signal: frist(30000) })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (!j || !j.ok) return;
@@ -1008,15 +1011,17 @@ setInterval(() => {
 // requestAnimationFrame – kommt es, zeichnet Chromium wirklich; der nächste Abruf meldet das mit bild=1. Fehlt es 90 s,
 // startet der Agent den Browser neu, auch ohne Server (Kaltstart 2026-12-10: weißes Bild, JavaScript lief weiter oder
 // nicht). Der Server ignoriert den Wert. Kein Dauer-requestAnimationFrame: das hielte die Bildpipeline wach.
-let gezeichnet = false;
+let gezeichnet = false, laedt = false;
 async function laden() {
+  if (laedt) return;                            // nur ein Abruf zugleich – sonst überschreibt eine alte Antwort eine neue
+  laedt = true;
   const bild = gezeichnet;
   gezeichnet = false;
   requestAnimationFrame(() => { gezeichnet = true; });
   try {
     const r = await fetch(A("/daten.json?tv=" + encodeURIComponent(TV) + (VORSCHAU_LAYOUT ? "&layout=" + encodeURIComponent(VORSCHAU_LAYOUT) : "")
                             + (ENTWURF ? "&entwurf=" + encodeURIComponent(ENTWURF) : "") + (KETTE ? "&kette=1" : "") + (bild ? "&bild=1" : "")),
-                          { cache: "no-store" });
+                          { cache: "no-store", signal: frist(20000) });
     // seit 0.70: per Code gekoppelter Fernseher-Browser, Gerät in der Verwaltung gelöscht → zurück zur Seite mit dem Code
     const koppel = /(?:^|;\s*)sc_koppel=(samsung|tv)/.exec(document.cookie);
     if (r.status === 403 && koppel) { location.replace("/" + koppel[1]); return; }
@@ -1042,7 +1047,7 @@ async function laden() {
     alarmZeigen(d.alarm);
     fernwartungZeigen(d.fernwartung);
     offlineZeigen(d.player_offline);
-  } catch (_) { /* nächster Versuch */ }
+  } catch (_) { /* nächster Versuch */ } finally { laedt = false; }
 }
 
 // Offline-Kopie (seit 0.51): Der Player erreicht den Server nicht und zeigt den letzten Stand – oben rechts steht solange
@@ -1151,7 +1156,7 @@ function bewertungenHolen(b) {
   // Arbeitsspeicher, Google fragt er trotzdem höchstens einmal je Abstand
   if (b.bwLaedt || (b.bw && b.bw.quelle === q && Date.now() - b.bwZeit < (bewertungDa(b) ? 60000 : 10000))) return;
   b.bwLaedt = true;
-  fetch(A("/bewertungen/" + encodeURIComponent(q) + ".json?tv=" + encodeURIComponent(TV)), { cache: "no-store" })
+  fetch(A("/bewertungen/" + encodeURIComponent(q) + ".json?tv=" + encodeURIComponent(TV)), { cache: "no-store", signal: frist(30000) })
     .then((r) => (r.ok ? r.json() : { da: false })).catch(() => ({ da: false }))
     .then((x) => {
       b.bw = Object.assign(x && typeof x === "object" ? x : { da: false }, { quelle: q });
@@ -1239,7 +1244,8 @@ laden(); setInterval(laden, 15000);
   let stand = "";
   for (;;) {
     try {
-      const r = await (await fetch("/durchsage.json?tv=" + encodeURIComponent(TV) + "&stand=" + encodeURIComponent(stand), { cache: "no-store" })).json();
+      const r = await (await fetch("/durchsage.json?tv=" + encodeURIComponent(TV) + "&stand=" + encodeURIComponent(stand),
+                                       { cache: "no-store", signal: frist(35000) })).json();   // Server antwortet nach spätestens 20 s
       if (r.ok) { durchsage(r.durchsage); alarmZeigen(r.alarm); aufrufZeigen(r.aufruf); stand = r.stand || ""; }
       if (!r.stand) await new Promise((w) => setTimeout(w, 2000));     // älterer Datendienst ohne Long-Polling
     } catch (_) { stand = ""; await new Promise((w) => setTimeout(w, 2000)); }
