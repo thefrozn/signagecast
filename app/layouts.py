@@ -563,9 +563,12 @@ def tageszeit(sonnenhoehe_jetzt, sonnenhoehe_spaeter):
     return "morgen" if sonnenhoehe_spaeter > sonnenhoehe_jetzt else "abend"
 
 
+ZEITPLAN_MAX = 12                         # Einträge je Kanal (auch die Sammelaktion, Audit B17)
+
+
 def pruefe_zeitplan(z, layout_ids):
     aus = []
-    for r in (z or [])[:12]:
+    for r in (z or [])[:ZEITPLAN_MAX]:
         von, bis, ziel = str(r.get("von", "")), str(r.get("bis", "")), str(r.get("layout", ""))
         if not UHRZEIT.fullmatch(von) or not UHRZEIT.fullmatch(bis):
             raise Meldung("z_uhrzeit")

@@ -11,6 +11,7 @@ import copy
 
 import gruppen as GR
 import konten as KO
+import layouts as L
 import meldung as M
 
 # Sammelaktionen: Art -> Felder des Kanals, die sie setzen darf (nur die mitgeschickten werden gesetzt)
@@ -37,7 +38,7 @@ def wert_pruefen(w, e):
     zeit = lambda x: isinstance(x, str) and len(x) == 5 and x[2] == ":"                # noqa: E731
     pruef = {
         "layout": lambda x: text(x, layouts),
-        "zeitplan": lambda x: isinstance(x, list) and len(x) <= 50 and all(
+        "zeitplan": lambda x: isinstance(x, list) and len(x) <= L.ZEITPLAN_MAX and all(   # sonst still gekürzt (B17)
             isinstance(z, dict) and text(z.get("layout"), layouts | {"schwarz"}) and zeit(z.get("von")) and zeit(z.get("bis")) for z in x),
         "video_quelle": lambda x: text(x, {"youtube", "medien", "gemischt"}),
         "medien_playlist": lambda x: text(x, {o["id"] for o in e["galerie"]["ordner"]} | {""}),

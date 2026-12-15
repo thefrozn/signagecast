@@ -751,5 +751,20 @@ class B16NaechtlicheSucheUmMitternacht(unittest.TestCase):
         self.assertEqual(gesucht, ["nacht"])
 
 
+class B17SammelaktionZeitplanNichtStillGekuerzt(unittest.TestCase):
+    """B17: Die Sammelaktion „Zeitplan“ nahm bis 50 Einträge an, gespeichert wurden still 12. Jetzt dieselbe Grenze,
+    darüber eine Meldung."""
+    def test_grenze(self):
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from dienst_ganz import D        # noqa: F401
+        import api_gruppen as AG, layouts as L
+        from meldung import Meldung
+        e = {"layouts": [{"id": "a"}], "galerie": {"ordner": []}, "radio": {"sender": []}}
+        eintrag = {"layout": "a", "von": "08:00", "bis": "09:00"}
+        AG.wert_pruefen({"zeitplan": [eintrag] * L.ZEITPLAN_MAX}, e)
+        with self.assertRaises(Meldung):
+            AG.wert_pruefen({"zeitplan": [eintrag] * (L.ZEITPLAN_MAX + 1)}, e)
+
+
 if __name__ == "__main__":
     unittest.main()
