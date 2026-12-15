@@ -235,7 +235,6 @@ function hinweiseZeichnen() {
 // Dateien im Browser-Cache). Alle 2 min die Version des Dienstes prüfen; ändert sie sich, Hinweis mit „Neu laden“ – kein
 // automatisches Neuladen, damit Eingaben nicht verloren gehen. Der Knopf holt die Dateien am Cache vorbei und lädt neu.
 let VERSION_START = null;
-const VERWALTUNG_DATEIEN = ["tv.css", "anbieter.js", "gemeinsam.js", "gruppen.js", "wiedergabe.js", "layout.js", "csvimport.js", "quellen.js", "speicherorte.js", "live.js", "tv.js", "index.html"];
 function versionPruefen() {
   holen("/api/status").then((s) => {
     if (!s || !s.version) return;
@@ -244,7 +243,10 @@ function versionPruefen() {
     const n = el(`<div class="hinweis" id="versionHinweis"><button class="knopf haupt">${esc(T.neuLaden)}</button>${esc(T.versionAktualisiert(s.version))}</div>`);
     n.querySelector("button").onclick = async (e) => {
       e.target.disabled = true;
-      await Promise.allSettled(VERWALTUNG_DATEIEN.map((f) => fetch(f, { cache: "reload", credentials: "same-origin" })));
+      // alle eigenen Dateien der Seite (Audit B9: eine feste Liste vergaß Texte und spätere Teile), nicht Cockpits
+      const dateien = [...document.scripts, ...document.querySelectorAll('link[rel="stylesheet"]')]
+        .map((x) => x.getAttribute("src") || x.getAttribute("href")).filter((u) => u && !u.startsWith("../"));
+      await Promise.allSettled([...dateien, "index.html"].map((f) => fetch(f, { cache: "reload", credentials: "same-origin" })));
       location.reload();
     };
     $("#hinweise").prepend(n);

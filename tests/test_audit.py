@@ -578,5 +578,17 @@ class B8LayoutwechselBeendetDieKette(unittest.TestCase):
         self.assertRegex(zeile, r"kette = null.*einspielerEnde\(\)")
 
 
+class B9NeuLadenHoltAlleDateien(unittest.TestCase):
+    """B9: „Neu laden“ nach einem Update holte nur eine feste Liste von Dateien am Cache vorbei – Texte und spätere Teile
+    fehlten (neuer Code mit alten Texten → TypeError). Jetzt kommt die Liste aus der Seite selbst."""
+    def test_liste_aus_der_seite(self):
+        js = lesen("cockpit", "signagecast", "gemeinsam.js")
+        self.assertNotRegex(js, r"VERWALTUNG_DATEIEN = \[\s*\"")
+        rumpf = js[js.index("function versionPruefen"):]
+        rumpf = rumpf[:rumpf.index("\n}\n")]
+        self.assertIn("document.scripts", rumpf)
+        self.assertIn('link[rel=\"stylesheet\"]', rumpf)
+
+
 if __name__ == "__main__":
     unittest.main()
