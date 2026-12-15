@@ -197,7 +197,7 @@ def pdf_schleife():
         except Exception as f:
             print("Aufräumen:", repr(f)[:300], flush=True)
         try:
-            GALERIE.aufraeumen({o["id"] for o in einst()["galerie"]["ordner"]})   # seit 0.45
+            GALERIE.aufraeumen({o["id"] for o in einst()["galerie"]["ordner"]}, schonfrist_s=GAL.SCHONFRIST_S)   # seit 0.45, D2
         except Exception as f:
             print("Galerie aufräumen:", repr(f), flush=True)
         time.sleep(3600)

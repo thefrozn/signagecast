@@ -501,13 +501,17 @@ def aus_sicherung(roh):
                     geloescht[lid] = g
             for lid, daten in lies("SELECT layout_id, daten FROM layout_version ORDER BY layout_id, nr"):
                 layouts.setdefault(lid, []).append(_laden(daten))
+            eintraege = {}                         # Einträge der Playlists (seit 0.92.2, Audit D2)
+            for oid, daten in lies("SELECT playlist, daten FROM playlist_eintrag ORDER BY playlist, pos"):
+                eintraege.setdefault(oid, []).append(_laden(daten))
             return {"protokoll": [_laden(z[0]) for z in lies("SELECT daten FROM protokoll ORDER BY nr")],
                     "layouts": layouts, "geloescht": geloescht,
                     "konten": [_laden(z[0]) for z in lies("SELECT daten FROM konto ORDER BY pos")],
                     "ki": [_laden(z[0]) for z in lies("SELECT daten FROM ki_zugang ORDER BY pos")],
                     "mediathek": {h: _laden(d) for h, d in lies("SELECT h, daten FROM mediathek_datei ORDER BY h")},
                     "playlists": [_laden(z[0]) for z in lies("SELECT daten FROM playlist ORDER BY pos")],
-                    "gruppen": [_laden(z[0]) for z in lies("SELECT daten FROM kanalgruppe ORDER BY pos")]}
+                    "gruppen": [_laden(z[0]) for z in lies("SELECT daten FROM kanalgruppe ORDER BY pos")],
+                    "eintraege": eintraege}
         except sqlite3.Error as f:
             raise Fehler(f"Sicherung: Datenbank unlesbar ({f})") from None
         finally:

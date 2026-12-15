@@ -141,6 +141,7 @@ def sicherung_zip_einspielen(roh, passwort=None, mit_strikes=True):
         VERSIONEN.einspielen(json.dumps({"layouts": teile["layouts"], "geloescht": teile["geloescht"]}).encode())
         if teile["konten"]:
             zugaenge_einspielen(json.dumps({"konten": teile["konten"]}).encode())
+        GALERIE.einspielen(teile.get("eintraege"))  # seit 0.92.2 (Audit D2): Einträge der Playlists
         try:                                       # seit 0.82: Kanalgruppen (ältere Sicherungen: keine), geprüft
             DB.gruppen_schreiben(GR.bereinigen(teile.get("gruppen")))
         except DB.FEHLER as f:
@@ -307,7 +308,7 @@ ROUTEN = [
 
 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
-from api_medien import MEDIEN, PDF_ORDNER   # noqa: E402
+from api_medien import GALERIE, MEDIEN, PDF_ORDNER   # noqa: E402
 import konten as KO   # noqa: E402
 import verwaltung as VW   # noqa: E402
 from kern import einst_sperre, BILDER, CONTAINER, ORTE, PultServer, PROTOKOLL, TODO, VERSION, VERSIONEN, bn_behalten, bn_geheim, einst, neu_liste, pult_behalten, qn, streams, zustand   # noqa: E402

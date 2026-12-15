@@ -23,6 +23,7 @@ import pdf as PDF
 import playlist as PLY
 
 ORDNER_ID = re.compile(r"[a-z0-9]{2,12}")
+SCHONFRIST_S = 7 * 86400                      # verwaiste Playlists (z. B. nach dem Einspielen einer Sicherung, Audit D2)
 NAME = re.compile(r"[0-9a-f]{16}")
 MAX_BILD = 50 * 1024 * 1024
 MAX_PDF = 100 * 1024 * 1024
@@ -139,6 +140,7 @@ class Galerie:
         self.index = os.path.join(wurzel, "eintraege.json")
         self.sperre = threading.RLock()
         self.umwandeln = threading.Lock()      # immer nur eine Umwandlung gleichzeitig (CPU der Fernseher geht vor)
+        self.verwaist = {}                     # Ordner ohne Playlist -> seit (nur im Speicher: nach Neustart neu gezählt)
         self.laden()
 
     def laden(self):
@@ -366,6 +368,17 @@ class Galerie:
         for n in (f"{h}.jpg", f"{h}.png", f"{h}.k.jpg", f"{h}.hd.jpg", h):
             _weg(os.path.join(self.dateien, n))
 
+    def einspielen(self, d):
+        """Einträge aus einer Sicherung (Audit D2): je Playlist ersetzt, nur Einträge, deren Datei hier liegt (die ZIP
+        enthält keine Fotos der Galerie); Playlists, die die Sicherung nicht kennt, bleiben (Schonfrist)."""
+        with self.sperre:
+            for oid, liste in (d if isinstance(d, dict) else {}).items():
+                if ORDNER_ID.fullmatch(str(oid)) and isinstance(liste, list):
+                    self.daten[oid] = [e for e in liste if isinstance(e, dict) and re.fullmatch(r"[0-9a-f]{16}", str(e.get("id")))
+                                       and isinstance(e.get("datei"), str) and os.path.basename(e["datei"]) == e["datei"]
+                                       and not e["datei"].startswith(".") and os.path.exists(os.path.join(self.dateien, e["datei"]))]
+            self._speichern()
+
     def loeschen(self, oid, ids):
         """Einträge aus dem Ordner nehmen; Dateien, die kein Ordner mehr nutzt, gleich löschen. -> Anzahl."""
         ids = set(ids)
@@ -394,12 +407,18 @@ class Galerie:
                     e["name"] = re.sub(r"[\x00-\x1f]", "", str(name))[:80] or h
             self._speichern()
 
-    def aufraeumen(self, ordner_ids, alter_s=3600):
-        """Inhalte gelöschter Ordner und Dateien ohne Eintrag entfernen (Reste abgebrochener Umwandlungen erst nach alter_s)."""
+    def aufraeumen(self, ordner_ids, alter_s=3600, schonfrist_s=0):
+        """Inhalte gelöschter Ordner und Dateien ohne Eintrag entfernen (Reste abgebrochener Umwandlungen erst nach alter_s).
+        Ordner ohne Playlist erst nach schonfrist_s – das stündliche Aufräumen gibt SCHONFRIST_S (Audit D2: nach dem
+        Einspielen einer Sicherung, die sie nicht kennt, nicht gleich endgültig weg); in der Verwaltung gelöscht: sofort."""
         with self.sperre:
-            weg = [k for k in self.daten if k not in ordner_ids]
+            jetzt = time.time()
+            for k in [k for k in self.verwaist if k in ordner_ids or k not in self.daten]:
+                del self.verwaist[k]
+            weg = [k for k in self.daten if k not in ordner_ids and jetzt - self.verwaist.setdefault(k, jetzt) >= schonfrist_s]
             for oid in weg:
                 del self.daten[oid]
+                self.verwaist.pop(oid, None)
             if weg:
                 self._speichern()
         try:

@@ -786,5 +786,73 @@ class B19GeraeteseiteBeiServerfehler(unittest.TestCase):
         self.assertLess(rumpf.index("versucht = Date.now()"), rumpf.index("await holenP()"))
 
 
+class D2PlaylistsNachDemEinspielen(unittest.TestCase):
+    """D2: Nach dem Einspielen einer Sicherung löschte das stündliche Aufräumen Playlists und Fotos, die die Sicherung
+    nicht kannte, endgültig; die Einträge der Playlists kamen aus der Sicherungs-Datenbank gar nicht zurück.
+    Jetzt: Verwaiste bleiben 7 Tage (Löschen in der Verwaltung weiter sofort), Einträge kommen zurück, soweit die
+    Datei da ist. Nutzer-Entscheidung 2026-12-15: Schonfrist + Einträge."""
+    H1, H2 = "0123456789abcdef", "fedcba9876543210"
+
+    def galerie(self):
+        import galerie as G
+        g = G.Galerie(tempfile.mkdtemp())
+        os.makedirs(g.dateien)
+        for h in (self.H1, self.H2):
+            open(os.path.join(g.dateien, h + ".jpg"), "wb").close()
+        g.daten = {"pl1": [self.eintrag(self.H1)], "alt": [self.eintrag(self.H2)]}
+        return g
+
+    def eintrag(self, h):
+        return {"id": h, "name": "x", "art": "bild", "datei": h + ".jpg", "seiten": 1, "zeit": 1, "bytes": 1}
+
+    def test_schonfrist(self):
+        import time
+        from unittest import mock
+        import galerie as G
+        self.assertIn("schonfrist_s=GAL.SCHONFRIST_S", lesen("app", "api_medien.py"))   # das stündliche Aufräumen
+        g = self.galerie()
+        g.aufraeumen({"pl1"}, schonfrist_s=G.SCHONFRIST_S)
+        self.assertIn("alt", g.daten)
+        self.assertTrue(os.path.exists(os.path.join(g.dateien, self.H2 + ".jpg")))
+        with mock.patch("time.time", return_value=time.time() + 8 * 86400):
+            g.aufraeumen({"pl1"}, schonfrist_s=G.SCHONFRIST_S)
+        self.assertNotIn("alt", g.daten)
+        self.assertFalse(os.path.exists(os.path.join(g.dateien, self.H2 + ".jpg")))
+
+    def test_loeschen_in_der_verwaltung_sofort(self):
+        g = self.galerie()
+        g.aufraeumen({"pl1"}, alter_s=0)                              # wie api_medien beim Löschen
+        self.assertNotIn("alt", g.daten)
+
+    def test_eintraege_einspielen(self):
+        g = self.galerie()
+        g.einspielen({"pl1": [self.eintrag(self.H2), self.eintrag("1111111111111111")], "neu": [self.eintrag(self.H1)]})
+        self.assertEqual([e["id"] for e in g.daten["pl1"]], [self.H2])      # ohne Datei: nicht
+        self.assertEqual([e["id"] for e in g.daten["neu"]], [self.H1])
+        self.assertIn("alt", g.daten)                                         # unbekannt: bleibt (Schonfrist)
+
+    def test_aus_der_datenbank(self):
+        import datenbank as DB
+        DB.oeffnen(os.path.join(tempfile.mkdtemp(), "signagecast.db"))
+        self.addCleanup(DB.oeffnen, None)
+        DB.eintraege_schreiben({"pl1": [self.eintrag(self.H1)]})
+        self.assertEqual(DB.aus_sicherung(DB.sicherung_bytes(False))["eintraege"], {"pl1": [self.eintrag(self.H1)]})
+
+    def test_einspielen_ruft_galerie(self):
+        from unittest import mock
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from dienst_ganz import D        # noqa: F401
+        import api_sicherung as AS, sicherung as S
+        roh = S.erstellen({"manifest.json": b'{"art": "signagecast-sicherung-zip"}', "sicherung.json": b'{"art": "signagecast-sicherung"}',
+                           "signagecast.db": b"x"})
+        teile = {"protokoll": [], "layouts": {}, "geloescht": {}, "konten": [], "gruppen": [], "eintraege": {"pl1": []}}
+        with mock.patch.object(AS.DB, "aus_sicherung", return_value=teile), \
+             mock.patch.object(AS.PROTOKOLL, "einspielen"), mock.patch.object(AS.VERSIONEN, "einspielen"), \
+             mock.patch.object(AS.DB, "gruppen_schreiben"), mock.patch.object(AS, "einspielen"), \
+             mock.patch.object(AS.GALERIE, "einspielen") as g:
+            AS.sicherung_zip_einspielen(roh)
+        g.assert_called_once_with({"pl1": []})
+
+
 if __name__ == "__main__":
     unittest.main()
