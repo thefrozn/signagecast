@@ -700,5 +700,27 @@ class B14UploadResteNachNeustart(unittest.TestCase):
         self.assertEqual(sorted(os.listdir(d)), sorted(os.path.basename(p) for p in (neu, fremd)))
 
 
+class B15VorschauPrueftWirksamesLayout(unittest.TestCase):
+    """B15: Vorschau/MCP preview mit Hinweisen nahm Geometrie und Bausteine vom Grundlayout, fotografiert wird aber das
+    wirksame (Pult-Vorrang, Zeitplan, Karussell) – Hinweise passten nicht zum Bild. Jetzt layout_fuer()."""
+    def test_vorrang(self):
+        import time
+        from unittest import mock
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from dienst_ganz import D        # noqa: F401
+        import api_layouts as AL, kern
+        t = {"id": "b15tv", "layout": "grund"}
+        e = {"fernseher": [t], "sprache": "de",
+             "layouts": [{"id": "grund", "elemente": []}, {"id": "pult", "elemente": [{"id": "x1", "typ": "text"}]}]}
+        def aufnehmen(url, b, h, s, ziel, sprache, dom=False):
+            open(ziel, "wb").write(b"png")
+            return ""
+        with mock.patch.object(AL, "einst", return_value=e), mock.patch.object(AL, "fernseher", return_value=t), \
+             mock.patch.object(AL.WB, "aufnehmen", aufnehmen), \
+             mock.patch.dict(kern.layout_vorrang, {"b15tv": {"layout": "pult", "bis": time.time() + 600}}):
+            _, info = AL.vorschau_bild("b15tv", "", True)
+        self.assertEqual(info["layout"], "pult")
+
+
 if __name__ == "__main__":
     unittest.main()

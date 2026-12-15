@@ -105,8 +105,11 @@ def vorschau_bild(tv_id, layout_id="", hinweise=False):
             gemessen = json.loads(html.unescape(m.group(1))) if m else None
         except ValueError:
             gemessen = None
-        lid = layout_id or t["layout"]
-        lay = next((l for l in einst()["layouts"] if l["id"] == lid), {"elemente": []})
+        if layout_id:
+            lay = next((l for l in einst()["layouts"] if l["id"] == layout_id), {"elemente": []})
+        else:                                     # das wirksame, wie fotografiert (Vorrang, Zeitplan …; Audit B15)
+            lay = dict({"elemente": []}, **layout_fuer(t, einst()["layouts"]))
+        lid = lay.get("id", layout_id)
         geo = L.hinweise_geometrie(lay)
         alle = {}
         for quelle in (gemessen or {}, geo):
