@@ -50,6 +50,8 @@ def datenbank_start():
 def main():
     os.makedirs(DATEN, exist_ok=True)
     datenbank_start()
+    # integrity_check im Hintergrund – bei großer Wiedergabe-Tabelle sonst Minuten ohne daten.json (Audit B11)
+    threading.Thread(target=DB.integritaet_pruefen, daemon=True, name="db-pruefung").start()
     render_schreiben(einst())
     zeitzone_setzen()
     # seit 0.86 (aus: alle Geräte im Direktmodus) – nur auf dem Kompakt-Image; eine von dort eingespielte Sicherung ändert

@@ -142,8 +142,7 @@ def beim_start(daten):
     except DB.FEHLER as f:
         DB.zustand["integritaet"] = str(f)[:300] or type(f).__name__
         return False
-    DB.integritaet_pruefen()
-    if DB.aktiv():
+    if DB.aktiv():                                 # integrity_check: nach dem Start im Hintergrund (dienst.py, Audit B11)
         merkdatei_pruefen()
         rueckweg_sichern(pfade(daten))
         return False

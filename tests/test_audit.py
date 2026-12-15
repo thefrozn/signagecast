@@ -618,5 +618,34 @@ class B10IcalUnbekannteZoneUeberSommerzeit(unittest.TestCase):
                 self.assertEqual({x.astimezone().strftime("%H:%M") for x in juli}, {"09:00"})
 
 
+class B11IntegritaetNichtVorDemStart(unittest.TestCase):
+    """B11: integrity_check lief beim Start vor allen Servern und hielt die Sperre der Datenbank – gemessen 11,7 s bei
+    5 Mio. Zeilen Wiedergabe (CT 101; ein Pi mehrfach länger): so lange keine daten.json. Das Ergebnis zeigt nur
+    „Zu erledigen“. Jetzt: nach dem Start im Hintergrund, mit eigener Verbindung."""
+    def test_nicht_beim_start(self):
+        from unittest import mock
+        import datenbank as DB, umzug as U
+        d = tempfile.mkdtemp()
+        DB.oeffnen(os.path.join(d, "signagecast.db"))
+        self.addCleanup(DB.oeffnen, None)
+        with mock.patch.object(DB, "integritaet_pruefen") as p:
+            U.beim_start(d)
+        p.assert_not_called()
+        self.assertRegex(lesen("app", "dienst.py"), r"Thread\(target=DB\.integritaet_pruefen")
+
+    def test_ohne_die_sperre(self):
+        import threading
+        import datenbank as DB
+        d = tempfile.mkdtemp()
+        DB.oeffnen(os.path.join(d, "signagecast.db"))
+        self.addCleanup(DB.oeffnen, None)
+        erg = []
+        with DB._sperre:
+            t = threading.Thread(target=lambda: erg.append(DB.integritaet_pruefen()), daemon=True)
+            t.start()
+            t.join(5)
+        self.assertEqual(erg, [""])
+
+
 if __name__ == "__main__":
     unittest.main()

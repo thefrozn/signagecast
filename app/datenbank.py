@@ -19,7 +19,7 @@
 # an, synchronous=NORMAL (in WAL sicher gegen Absturz des Programms), busy_timeout für den zweiten Prozess (Verwaltung
 # 19090). Eine Verbindung je Prozess, Zugriffe unter einer Sperre. Schema mit Versionsnummer (PRAGMA user_version) und
 # schrittweisen Migrationen (MIGRATIONEN) – spätere Releases hängen Schritte an, nie ändern.
-# Beim Start: integrity_check; scheitert sie, steht das unter zustand["integritaet"] (Übersicht › Zu erledigen).
+# Nach dem Start (im Hintergrund): integrity_check; scheitert sie, steht das unter zustand["integritaet"] (Übersicht › Zu erledigen).
 # Übernahme der JSON-Dateien: uebernehmen() in EINER Transaktion; erst danach gilt aktiv() (Marke in meta).
 import contextlib, json, os, sqlite3, tempfile, threading, time
 
@@ -167,10 +167,17 @@ def _lesen(sql, werte=()):
 
 
 def integritaet_pruefen():
-    """integrity_check und Fremdschlüssel; Ergebnis in zustand["integritaet"] ("" = in Ordnung)."""
+    """integrity_check und Fremdschlüssel; Ergebnis in zustand["integritaet"] ("" = in Ordnung). Mit eigener Verbindung
+    ohne die Sperre – dauert bei großer Wiedergabe-Tabelle (5 Mio. Zeilen: 12 s auf CT 101), läuft im Hintergrund (B11)."""
     try:
-        r = [z[0] for z in _lesen("PRAGMA integrity_check")]
-        fk = _lesen("PRAGMA foreign_key_check")
+        if _v["con"] is None:
+            verbindung()                           # meldet z. B. ein neueres Schema
+        con = sqlite3.connect(pfad(), timeout=10)
+        try:
+            r = [z[0] for z in con.execute("PRAGMA integrity_check").fetchall()]
+            fk = con.execute("PRAGMA foreign_key_check").fetchall()
+        finally:
+            con.close()
         text = "" if r == ["ok"] and not fk else "; ".join(r[:3] + [f"Fremdschlüssel: {len(fk)}"] * bool(fk))[:300]
     except (sqlite3.Error, Fehler, OSError) as f:
         text = str(f)[:300] or type(f).__name__
