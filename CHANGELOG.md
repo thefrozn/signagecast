@@ -1,5 +1,46 @@
 # Changelog
 
+## v0.92.2 (2026-12-15)
+
+Stability patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block B). No new functions.
+
+- **Settings are never lost by two writers at once**: every change of the settings is read, changed and saved under one
+  lock (admin, MCP, finished video conversion, radio check …). An AI assistant (MCP) or the API v1 no longer overwrites
+  what was saved in the admin in between: it sends a fingerprint of what it read, the service refuses if that is no
+  longer current, and the tool runs again (up to three times) – only then it reports “settings were changed in the meantime”.
+- **Backups**: created and restored without holding all files in memory (before: up to three times, a 16 MB picture
+  took 64 MB to restore); written with fsync; the settings are restored after the files. Playlists that a restored
+  backup does not know are kept 7 days instead of being deleted with their photos within the hour, and the entries
+  of the playlists come back from the backup database where their file is still there. A file deleted while a backup
+  is packed is left out instead of failing the backup; leftovers of interrupted backups are removed after a day.
+- **Database**: a failed COMMIT never leaves the transaction open; the integrity check runs in the background after
+  the start (measured 11.7 s for 5 million play log rows on a fast server – the TVs got no data in that time).
+  “Play now” (pult) is only confirmed when the play log was really written.
+- **Emergency and webhook with a deleted channel** no longer go to all channels – they are refused.
+- **TV page**: requests have a time limit (where the browser knows AbortController), no older answer overwrites a
+  newer one; a layout change during a playlist insert no longer leaves the radio muted; the old player of a layout
+  no longer stays in memory; a camera restarts only once after several errors.
+- **Admin**: “Reload” after an update fetches all files of the admin (before: only some, then a TypeError); the devices
+  page no longer asks every second when the server fails; the group action “schedule” refuses more than 12 entries
+  instead of cutting them silently; the preview checks readability on the layout really shown.
+- **Background jobs**: the data sources loop and the hourly cleanup never die silently; a failed location lookup is
+  remembered for 10 minutes, not until the restart (time zone stayed UTC); the nightly stream search also runs at
+  exactly 00:00; iCal repetitions with an unknown time zone (Outlook) keep their time after the clock change;
+  leftovers of interrupted uploads are removed at the start.
+- **Install**: an aborted installer never leaves the service stopped.
+- **Raspberry Pi player (agent 2.7)**: a crashed agent is not reloaded again and again; the offline copy first loads
+  the new files, then deletes the old ones (and keeps the old copy if space is short); the configuration survives a
+  power cut while it is written; answers of mpv nobody waits for no longer pile up.
+- **Compact image on WLAN only**: after a router restart the Pi waits 120 s before it opens its hotspot and tries the
+  saved WLAN again every 5 minutes without guests (the hotspot keeps its password). *Not tested on a real Pi* – the
+  emulator has no WLAN; only the decision is covered by tests.
+  - *Deutsch:* Stabilitäts-Patch aus dem Audit (Block B): Einstellungen unter einer Sperre, MCP/API v1 überschreiben
+    nichts inzwischen Geändertes; Sicherung ohne alles im Speicher, mit fsync, Playlists 7 Tage Schonfrist und
+    Einträge aus der Sicherung; Datenbank-Prüfung im Hintergrund; Notfall/Webhook mit gelöschtem Kanal abgelehnt;
+    TV-Seite mit Zeitlimit; Agent 2.7 (Update-Schleife, Offline-Kopie, Stromausfall, mpv); Kompakt-Pi im WLAN nach
+    Router-Neustart (auf echtem Pi ungetestet).
+- Tested: 1295 tests (1243 before; new: one test per finding, each red before its fix).
+
 ## v0.92.1 (2026-12-14)
 
 Security patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block A). No new functions;

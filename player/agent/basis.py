@@ -1,7 +1,7 @@
 # SignageCast Player – Grundlagen: Konstanten, Texte, Konfiguration, Hilfen für Befehle und Dateien, Systemwerte, Netz/WLAN, CEC.
 import hashlib, hmac, json, os, re, socket, subprocess, time
 
-VERSION = "2.6"                                   # 2.1 (0.78.1): Module, auf dem Gerät agent.pyz; 2.2 (0.81): Playlist-Einspieler offline; 2.3 (0.84): Wiedergabeberichte; 2.4 (0.89): Google-Bewertungen nie aufheben; 2.5 (0.90.1): Wächter „Seite zeichnet nicht“ auch ohne Server; 2.6 (0.92.1): Audit – negative Content-Length (Hotspot, Offline)
+VERSION = "2.7"                                   # 2.1 (0.78.1): Module, auf dem Gerät agent.pyz; 2.2 (0.81): Playlist-Einspieler offline; 2.3 (0.84): Wiedergabeberichte; 2.4 (0.89): Google-Bewertungen nie aufheben; 2.5 (0.90.1): Wächter „Seite zeichnet nicht“ auch ohne Server; 2.6 (0.92.1): Audit – negative Content-Length (Hotspot, Offline); 2.7 (0.92.2): Audit – Update-Schleife, Offline-Abgleich, Konfiguration nach Stromausfall, mpv-Antworten
 PC = os.path.exists("/etc/signagecast-pc")       # PC-Player (seit 1.5)
 BOOT = os.environ.get("SC_BOOT", "/boot/firmware")
 KONFIG = os.environ.get("SC_KONFIG", BOOT + "/signagecast.json")
@@ -90,7 +90,7 @@ def lesen(pfad, ersatz=""):
 # ---------- Konfiguration auf der Boot-Partition ----------
 def konfig_laden():
     """Die Datei ist im Image ein Platzhalter fester Länge; die Verwaltung schreibt JSON hinein (Rest: Leerzeichen).
-    Seit 2.6 (Audit D7): ist sie nach einem Stromausfall beim Ersetzen leer oder weg (FAT benennt nicht atomar um),
+    Seit 2.7 (Audit D7): ist sie nach einem Stromausfall beim Ersetzen leer oder weg (FAT benennt nicht atomar um),
     gilt die vollständige Kopie daneben (.neu, von schreiben_sicher)."""
     for pfad in (KONFIG, KONFIG + ".neu"):
         try:
