@@ -766,5 +766,13 @@ class B17SammelaktionZeitplanNichtStillGekuerzt(unittest.TestCase):
             AG.wert_pruefen({"zeitplan": [eintrag] * (L.ZEITPLAN_MAX + 1)}, e)
 
 
+class B18KameraNeustartNurEinmal(unittest.TestCase):
+    """B18: Mehrere Fehler hintereinander (HLS, Video) legten je einen Neustart-Timer an und überschrieben den vorigen –
+    kameraStoppen() löschte nur den letzten, die anderen liefen weiter. Jetzt wird der alte vorher gelöscht."""
+    def test_alter_timer_weg(self):
+        z = next(z for z in lesen("www", "seite.js").splitlines() if z.strip().startswith("const neu = () =>") and "neuVersuch" in z)
+        self.assertRegex(z, r"clearTimeout\(b\.neuVersuch\);\s*b\.neuVersuch = setTimeout")
+
+
 if __name__ == "__main__":
     unittest.main()

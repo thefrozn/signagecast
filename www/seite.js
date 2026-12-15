@@ -701,7 +701,8 @@ function kameraStarten(b, a) {
   kameraStoppen(b);
   b.kamUrl = a.url;
   b.stopp = () => kameraStoppen(b);
-  const neu = () => { b.neuVersuch = setTimeout(() => { const u = b.kamUrl; kameraStoppen(b); if (u) kameraStarten(b, a); }, 10000); };
+  // bei mehreren Fehlern hintereinander nur ein Neustart-Timer – sonst lief ein überschriebener weiter (Audit B18)
+  const neu = () => { clearTimeout(b.neuVersuch); b.neuVersuch = setTimeout(() => { const u = b.kamUrl; kameraStoppen(b); if (u) kameraStarten(b, a); }, 10000); };
   if (a.art === "mjpeg") {
     const img = document.createElement("img");
     img.onerror = neu;
