@@ -660,5 +660,29 @@ class B12LivePlayerBleibtNichtHaengen(unittest.TestCase):
             self.assertIn(f'window.removeEventListener("{name}", {f})', rumpf)
 
 
+class B13MpvAntwortenOhneAbnehmer(unittest.TestCase):
+    """B13: Auch Befehle ohne Warten bekamen eine request_id – mpvs Antworten darauf holte niemand ab, sie sammelten sich
+    (~29 000 am Tag bei kaputtem Stream). Jetzt ohne request_id (mpv antwortet dann mit 0), solche Antworten bleiben nicht."""
+    def test_keine_sammlung(self):
+        import json, socket, threading
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from agent_hilfe import lade
+        lade()
+        from agent import anzeige
+        a = anzeige.Anzeige.__new__(anzeige.Anzeige)
+        ich, mpv = socket.socketpair()
+        a.sock, a.sperre, a.nr, a.antworten, a.puffer, a.ende_grund = ich, threading.Lock(), 0, {}, b"", ""
+        for _ in range(3):
+            a.befehl("osd-overlay", 1, "none", "", warten=False)
+        gesendet = [json.loads(z) for z in mpv.recv(65536).decode().splitlines()]
+        self.assertEqual(len(gesendet), 3)
+        self.assertTrue(all("request_id" not in g for g in gesendet))
+        mpv.sendall(b'{"request_id": 0, "error": "success"}\n' * 3)
+        mpv.close()
+        a._lesen()
+        ich.close()
+        self.assertEqual(a.antworten, {})
+
+
 if __name__ == "__main__":
     unittest.main()

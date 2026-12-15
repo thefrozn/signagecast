@@ -103,7 +103,7 @@ class Anzeige:
                     m = json.loads(zeile)
                 except ValueError:
                     continue
-                if "request_id" in m:
+                if m.get("request_id"):                 # 0: Befehl ohne Warten – niemand holt die Antwort (Audit B13)
                     self.antworten[m["request_id"]] = m
                 elif m.get("event") == "end-file" and m.get("reason") == "error":
                     self.ende_grund = str(m.get("file_error", "Fehler"))
@@ -114,8 +114,8 @@ class Anzeige:
         with self.sperre:
             self.nr += 1
             nr = self.nr
-            try:
-                self.sock.sendall(json.dumps({"command": list(args), "request_id": nr}).encode() + b"\n")
+            try:                                    # ohne Warten keine request_id – die Antwort sammelte sich sonst (B13)
+                self.sock.sendall(json.dumps(dict({"command": list(args)}, **({"request_id": nr} if warten else {}))).encode() + b"\n")
             except OSError:
                 return None
         if not warten:
