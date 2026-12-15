@@ -63,8 +63,10 @@ class LivePlayer {
     window.addEventListener("message", this.empfang);
     this.uhr = setInterval(() => this.tick(), 1000);
     // Durchsage (seit 0.19): Tierton solange leiser
-    window.addEventListener("durchsage-start", () => { this.durchsage = true; this.tonSetzen(); });
-    window.addEventListener("durchsage-ende", () => { this.durchsage = false; this.tonSetzen(); });
+    this.dsStart = () => { this.durchsage = true; this.tonSetzen(); };
+    this.dsEnde = () => { this.durchsage = false; this.tonSetzen(); };
+    window.addEventListener("durchsage-start", this.dsStart);
+    window.addEventListener("durchsage-ende", this.dsEnde);
   }
 
   setze(d) {
@@ -220,6 +222,8 @@ class LivePlayer {
     clearInterval(this.uhr);
     if (this.einspieler) { this.einspieler.kette = null; this.einspielerEnde(); }   // ganz enden, nicht nächstes Glied (Audit B8)
     window.removeEventListener("message", this.empfang);
+    window.removeEventListener("durchsage-start", this.dsStart);   // sonst bleibt der alte Player im Speicher (Audit B12)
+    window.removeEventListener("durchsage-ende", this.dsEnde);
     if (this.frame) { this.frame.remove(); this.frame = null; }
   }
 

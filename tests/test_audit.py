@@ -647,5 +647,18 @@ class B11IntegritaetNichtVorDemStart(unittest.TestCase):
         self.assertEqual(erg, [""])
 
 
+class B12LivePlayerBleibtNichtHaengen(unittest.TestCase):
+    """B12: Die Durchsage-Listener am window hielten jeden alten LivePlayer samt Bausteinen fest (~72 in 6 h) und riefen
+    bei jeder Durchsage noch tonSetzen() der alten. stoppen() nimmt jetzt jeden Listener wieder ab, den der Player setzt."""
+    def test_alle_listener_ab(self):
+        js = lesen("www", "player.js")
+        klasse = js[js.index("class LivePlayer"):]
+        rumpf = re.search(r"\n  stoppen\(\) \{[^\n]*\n(.*?)\n  \}\n", klasse, re.S).group(1)
+        dazu = re.findall(r"window\.addEventListener\(\"([\w-]+)\", ([\w.]+)\)", klasse)
+        self.assertEqual(sorted(n for n, _ in dazu), ["durchsage-ende", "durchsage-start", "message"])
+        for name, f in dazu:
+            self.assertIn(f'window.removeEventListener("{name}", {f})', rumpf)
+
+
 if __name__ == "__main__":
     unittest.main()
