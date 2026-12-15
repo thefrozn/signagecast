@@ -733,5 +733,74 @@ class Skripte(unittest.TestCase):
         self.assertTrue({"chromium", "bash", "MediaMTX"} <= namen, namen)
 
 
+class WlanNachRouterNeustart(unittest.TestCase):
+    """Audit B3: Ein Kompakt-Pi nur per WLAN schaltete nach einem Router-Neustart sofort den Hotspot ein (die 120 s zählten
+    nur ab dem Start) und versuchte das WLAN nie wieder – der Server war für alle Geräte weg. Jetzt wie beim Player:
+    120 s ohne Netz, dann Hotspot; im Hotspot alle 300 s ohne Gäste das bekannte WLAN versuchen.
+    Nur die Entscheidung ist getestet – WLAN gibt es im Emulator nicht (auf echtem Pi ungetestet)."""
+    class Hs:
+        def __init__(self):
+            self.an, self.gaeste_da, self.log = False, False, []
+
+        def starten(self):
+            self.an = True
+            self.log.append("an")
+
+        def stoppen(self):
+            self.an = False
+            self.log.append("aus")
+
+        def gaeste(self):
+            return self.gaeste_da
+
+    def schritt(self, hs, z, jetzt, ips, wlan_bekannt=True, verbunden=False):
+        befehle = []
+        def lauf(*b, **k):
+            befehle.append(b)
+            aus = "802-11-wireless:Heim\n802-11-wireless:sc-hotspot\n" if wlan_bekannt else "802-11-wireless:sc-hotspot\n"
+            return subprocess.CompletedProcess(b, 0, aus if "show" in b else "", "")
+        with mock.patch.object(KW, "adressen", side_effect=lambda: ["192.168.1.5"] if verbunden and hs.log[-1:] == ["aus"] else ips), \
+             mock.patch.object(KW, "lauf", lauf), mock.patch.object(KW.time, "sleep", lambda s: None):
+            KW.netz_pruefen(hs, z, jetzt)
+        return befehle
+
+    def test_router_neustart_erst_nach_120_s(self):
+        hs, z = self.Hs(), {"offline_seit": 0, "hotspot_seit": 0}
+        self.schritt(hs, z, 1000, ["192.168.1.5"])            # lange online
+        self.schritt(hs, z, 1005, [])                         # Router weg
+        self.assertFalse(hs.an)
+        self.schritt(hs, z, 1100, [])
+        self.assertFalse(hs.an)
+        self.schritt(hs, z, 1130, [])
+        self.assertTrue(hs.an)
+
+    def test_im_hotspot_wlan_wieder_versuchen(self):
+        hs, z = self.Hs(), {"offline_seit": 0, "hotspot_seit": 0}
+        self.schritt(hs, z, 200, [])
+        self.assertTrue(hs.an)
+        self.schritt(hs, z, 400, [])                          # noch keine 300 s
+        self.assertEqual(hs.log, ["an"])
+        b = self.schritt(hs, z, 600, [], verbunden=True)       # Router wieder da
+        self.assertEqual(hs.log, ["an", "aus"])
+        self.assertIn(("nmcli", "device", "connect", "wlan0"), [x[:4] for x in b])
+        self.schritt(hs, z, 700, ["192.168.1.5"])
+        self.assertFalse(hs.an)
+
+    def test_wlan_weiter_weg_hotspot_wieder_an(self):
+        hs, z = self.Hs(), {"offline_seit": 0, "hotspot_seit": 0}
+        self.schritt(hs, z, 200, [])
+        self.schritt(hs, z, 600, [])
+        self.assertEqual(hs.log, ["an", "aus", "an"])
+
+    def test_nicht_mit_gaesten_oder_ohne_bekanntes_wlan(self):
+        hs, z = self.Hs(), {"offline_seit": 0, "hotspot_seit": 0}
+        self.schritt(hs, z, 200, [])
+        hs.gaeste_da = True
+        self.schritt(hs, z, 600, [])
+        hs.gaeste_da = False
+        self.schritt(hs, z, 900, [], wlan_bekannt=False)
+        self.assertEqual(hs.log, ["an"])
+
+
 if __name__ == "__main__":
     unittest.main()

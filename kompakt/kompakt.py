@@ -992,6 +992,9 @@ class Hotspot:
             self.fehler = ""
             log("WLAN eingerichtet:", ssid)
 
+    def gaeste(self):
+        return bool(lauf("iw", "dev", "wlan0", "station", "dump", pruefen=False).stdout.strip())
+
     def stoppen(self):
         if not self.an:
             return
@@ -1003,6 +1006,37 @@ class Hotspot:
             self.server = None
         self.an = False
         log("Hotspot aus")
+
+
+def wlan_bekannt():
+    """Ein gespeichertes WLAN (außer dem eigenen Hotspot)?"""
+    r = lauf("nmcli", "-t", "-f", "TYPE,NAME", "connection", "show", pruefen=False).stdout
+    return any(z.startswith("802-11-wireless:") and z != "802-11-wireless:sc-hotspot" for z in r.splitlines())
+
+
+def netz_pruefen(hs, z, jetzt):
+    """Netz weg: nach 120 s Hotspot – auch später (Router-Neustart), nicht sofort; im Hotspot alle 300 s ohne Gäste das
+    bekannte WLAN versuchen, sonst Hotspot wieder an (Audit B3, wie beim Player). z: offline_seit, hotspot_seit.
+    shortcut: nur die Entscheidung ist getestet, nicht mit echtem WLAN (Emulator ohne WLAN) – auf einem echten Pi prüfen."""
+    if adressen():
+        z["offline_seit"] = jetzt
+        if hs.an and not hs.gaeste():
+            hs.stoppen()
+        return
+    if not hs.an:
+        if jetzt - z["offline_seit"] > 120:
+            hs.starten()
+            z["hotspot_seit"] = jetzt
+        return
+    if jetzt - z["hotspot_seit"] > 300 and not hs.gaeste() and wlan_bekannt():
+        hs.stoppen()
+        lauf("nmcli", "device", "connect", "wlan0", zeit=60, pruefen=False)   # auch nach aufgegebenem Autoconnect
+        for _ in range(30):
+            if adressen():
+                return
+            time.sleep(2)
+        hs.starten()
+        z["hotspot_seit"] = jetzt
 
 
 def startbildschirm(sy, hs):
@@ -1030,7 +1064,8 @@ def waechter():
             time.sleep(3600)
     sy = System()
     hs = Hotspot()
-    beginn, zuletzt_bild, shadow_t, uhr_t, profil_t = time.time(), "", 0.0, 0.0, 0.0
+    zuletzt_bild, shadow_t, uhr_t, profil_t = "", 0.0, 0.0, 0.0
+    netz = {"offline_seit": time.time(), "hotspot_seit": 0.0}
     while True:
         try:
             # Passwort-Datei liegt im RAM: jede Änderung (passwd, Cockpit) auf die Datenpartition sichern
@@ -1049,11 +1084,7 @@ def waechter():
             if sy.lesen("profil-offen") and time.time() - profil_t > 30:
                 profil_t = time.time()
                 profil_einspielen(sy)
-            ips = adressen()
-            if not ips and time.time() - beginn > 120:
-                hs.starten()
-            elif ips and hs.an and not lauf("iw", "dev", "wlan0", "station", "dump", pruefen=False).stdout.strip():
-                hs.stoppen()
+            netz_pruefen(hs, netz, time.time())
             bild = startbildschirm(sy, hs)        # läuft am HDMI schon der Kanal (cage), ist die Konsole verdeckt
             if bild != zuletzt_bild:
                 konsole(bild)
