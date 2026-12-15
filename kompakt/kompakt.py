@@ -919,7 +919,7 @@ class Hotspot:
         lauf("nmcli", "radio", "wifi", "on", pruefen=False)
         r = lauf("nmcli", "-t", "-f", "SSID", "device", "wifi", "list", "--rescan", "yes", zeit=40, pruefen=False).stdout
         self.netze = sorted({z.replace("\\:", ":") for z in r.splitlines() if z})[:30]
-        self.pw = "".join(secrets.choice(PW_ZEICHEN) for _ in range(10))
+        self.pw = self.pw or "".join(secrets.choice(PW_ZEICHEN) for _ in range(10))   # bleibt bis zum Neustart (WLAN-Versuche, B3)
         lauf("nmcli", "connection", "delete", "sc-hotspot", pruefen=False)
         r = lauf("nmcli", "connection", "add", "save", "no", "type", "wifi", "ifname", "wlan0", "con-name", "sc-hotspot",
                  "autoconnect", "no", "ssid", self.ssid, "802-11-wireless.mode", "ap", "802-11-wireless.band", "bg",

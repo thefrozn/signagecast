@@ -792,6 +792,19 @@ class WlanNachRouterNeustart(unittest.TestCase):
         self.schritt(hs, z, 600, [])
         self.assertEqual(hs.log, ["an", "aus", "an"])
 
+    def test_hotspot_behaelt_sein_passwort(self):
+        """Review: jeder Neustart des Hotspots (alle 5 min beim WLAN-Versuch) würfelte ein neues Passwort – das am HDMI
+        abgelesene galt nach dem nächsten Versuch nicht mehr."""
+        hs = KW.Hotspot.__new__(KW.Hotspot)
+        hs.an, hs.server, hs.pw, hs.netze, hs.fehler, hs.ssid = False, None, "", [], "", "SignageCast-test"
+        fehl = subprocess.CompletedProcess([], 1, "", "nein")
+        with mock.patch.object(KW, "lauf", return_value=fehl), mock.patch.object(KW.Hotspot, "wlan_da", return_value=True):
+            hs.starten()
+            erstes = hs.pw
+            hs.starten()
+        self.assertTrue(erstes)
+        self.assertEqual(hs.pw, erstes)
+
     def test_nicht_mit_gaesten_oder_ohne_bekanntes_wlan(self):
         hs, z = self.Hs(), {"offline_seit": 0, "hotspot_seit": 0}
         self.schritt(hs, z, 200, [])
