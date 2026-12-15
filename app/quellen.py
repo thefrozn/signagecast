@@ -323,7 +323,12 @@ def _wiederholungen(start, regel, bis_fenster):
             pass
     ist_datum = not isinstance(start, datetime.datetime)
     t0 = start if ist_datum else start.date()
+    # ohne bekannte Zone (fester Versatz aus _ical_zeit, nicht UTC): Ortszeit an jedem Tag neu – sonst nach der
+    # Zeitumstellung 1 h daneben (Audit B10)
+    ortszeit = not ist_datum and type(start.tzinfo) is datetime.timezone and start.tzinfo != datetime.timezone.utc
     def mit_zeit(d):
+        if ortszeit:
+            return datetime.datetime.combine(d, start.time()).astimezone()
         return d if ist_datum else datetime.datetime.combine(d, start.timetz())
     def nach_bis(x):
         if bis is None:

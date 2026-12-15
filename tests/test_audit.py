@@ -590,5 +590,33 @@ class B9NeuLadenHoltAlleDateien(unittest.TestCase):
         self.assertIn('link[rel=\"stylesheet\"]', rumpf)
 
 
+class B10IcalUnbekannteZoneUeberSommerzeit(unittest.TestCase):
+    """B10: Ein Termin mit unbekannter TZID (Outlook: „W. Europe Standard Time“) oder ohne Zone bekam den festen Versatz
+    seines ersten Tages – Wiederholungen nach der Zeitumstellung standen 1 h daneben (EXDATE passten nicht mehr).
+    Jetzt gilt die Ortszeit an jedem Tag neu."""
+    def setUp(self):
+        import time
+        alt = os.environ.get("TZ")
+        os.environ["TZ"] = "Europe/Berlin"
+        time.tzset()
+        def zurueck():
+            if alt is None:
+                os.environ.pop("TZ", None)
+            else:
+                os.environ["TZ"] = alt
+            time.tzset()
+        self.addCleanup(zurueck)
+
+    def test_sommer_gleiche_uhrzeit(self):
+        import datetime
+        import quellen as Q
+        for param in ({"TZID": "W. Europe Standard Time"}, {}):
+            with self.subTest(param=param):
+                start = Q._ical_zeit("20270115T090000", param)[0]
+                juli = [x for x in Q._wiederholungen(start, "FREQ=WEEKLY", datetime.date(2027, 8, 1)) if x.month == 7]
+                self.assertTrue(juli)
+                self.assertEqual({x.astimezone().strftime("%H:%M") for x in juli}, {"09:00"})
+
+
 if __name__ == "__main__":
     unittest.main()
