@@ -28,7 +28,7 @@ class Fernnetz:
 
     def starten(self):
         if not shutil.which("tailscaled") or not shutil.which("tailscale"):
-            self.fehler = "fehlt"                 # Image vor 0.41 – neues Image nötig
+            self.fehler = "fehlt"                 # ohne tailscale (Image vor 0.41, selbst gebaut) – sonst Absturz in Popen
             return
         os.makedirs(self.ORDNER, mode=0o700, exist_ok=True)
         if not os.path.exists(self.zustand) and os.path.exists(self.dauerhaft):
