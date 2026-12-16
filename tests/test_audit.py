@@ -1156,6 +1156,12 @@ class P9NurBeiAenderungNeuZeichnen(unittest.TestCase):
         rumpf = self.js[i:self.js.index("\n}\n", i)]
         self.assertLess(rumpf.index("if (z._marke === marke) return;"), rumpf.index("z.innerHTML"))
 
+    def test_sprache_in_der_marke(self):
+        """Review: Wochentage und Zahlen hängen an der Sprache – ein Sprachwechsel baut das Layout nicht neu."""
+        self.assertRegex(self.fall("vorhersage"), r"const marke = .*T\.locale")
+        i = self.js.index("function diagrammZeichnen(z, punkte) {")
+        self.assertRegex(self.js[i:self.js.index("\n}\n", i)], r"const marke = .*T\.locale")
+
 
 class P10IsoOhneDokuBilder(unittest.TestCase):
     """P10: Das Installations-ISO packte das ganze Repo – mit 77 MB Bildern der Doku (Screenshots, Tour, Vorlagen, Logo),

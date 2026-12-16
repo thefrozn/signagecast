@@ -448,7 +448,7 @@ function fuellen() {
         const tage = (daten.vorhersage || []).slice(0, o.tage);
         // seit 0.58 größer: Höhe und Breite besser genutzt; passt es nicht, wird die Schrift schrittweise kleiner
         // nur bei geändertem Inhalt oder Maß neu zeichnen und einpassen (Audit P9)
-        const marke = JSON.stringify(tage) + "|" + d.clientWidth + "x" + d.clientHeight;
+        const marke = JSON.stringify(tage) + "|" + d.clientWidth + "x" + d.clientHeight + "|" + T.locale;
         if (d._marke === marke) break;
         d._marke = marke;
         let gr = Math.min(d.clientHeight * 0.11, d.clientWidth / Math.max(1, tage.length) * 0.22);
@@ -736,7 +736,7 @@ function kameraStarten(b, a) {
 function diagrammZeichnen(z, punkte) {
   const w = z.clientWidth, h = z.clientHeight;
   if (!w || !h) return;
-  const marke = w + "x" + h + "|" + JSON.stringify(punkte || []);   // unverändert: nicht neu zeichnen (Audit P9)
+  const marke = w + "x" + h + "|" + T.locale + "|" + JSON.stringify(punkte || []);   // unverändert: nicht neu zeichnen (Audit P9)
   if (z._marke === marke) return;
   z._marke = marke;
   if (!punkte || punkte.length < 2) { z.innerHTML = ""; return; }
