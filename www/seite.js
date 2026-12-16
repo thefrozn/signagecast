@@ -67,7 +67,7 @@ const WG = (() => {
   let liste = [];
   try { liste = JSON.parse(localStorage.getItem(SCHLUESSEL) || "[]"); } catch (_) { /* ohne Speicher: nur bis zum Neuladen */ }
   const merken = () => { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(liste.slice(-MAX))); } catch (_) { /* egal */ } };
-  // gebündelt (Audit P8): offline wächst die Liste bis 5000 Einträge (~0,5 MB) – nicht nach jeder Folie ganz schreiben
+  // gebündelt (Audit P8): offline wächst die Liste bis 5000 Einträge (~0,5 MB) – dann nicht nach jeder Folie ganz schreiben
   let merkUhr = 0;
   const spaeter = () => { if (!merkUhr) merkUhr = setTimeout(() => { merkUhr = 0; merken(); }, 5000); };
   if (aktiv) addEventListener("pagehide", merken);   // Neuladen/Verlassen: nichts aus den letzten Sekunden verlieren
@@ -83,7 +83,7 @@ const WG = (() => {
     liste.push({ d: x.d, n: x.n, a: x.a, k: TV, s: Math.floor(x.s / 1000), t: Math.round(t * 10) / 10,
                  v: voll !== undefined ? !!voll : x.soll ? t >= x.soll - 1.5 : false });
     if (liste.length > MAX) liste = liste.slice(-MAX);
-    spaeter();
+    if (liste.length > 200) spaeter(); else merken();   // online klein (jede Minute versendet): sofort – kill kennt kein pagehide
   }
   function start(stelle, d, n, a, soll) {
     ende(stelle);

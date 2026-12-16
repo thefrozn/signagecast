@@ -1131,8 +1131,7 @@ class P8WiedergabeberichtGebuendeltSpeichern(unittest.TestCase):
     def test_gebuendelt(self):
         js = lesen("www", "seite.js")
         rumpf = re.search(r"\n  function ende\(stelle, voll\) \{\n(.*?)\n  \}\n", js, re.S).group(1)
-        self.assertNotRegex(rumpf, r"\bmerken\(\)")
-        self.assertIn("spaeter();", rumpf)
+        self.assertIn("if (liste.length > 200) spaeter(); else merken();", rumpf)   # Review: online sofort (kill ohne pagehide)
         self.assertRegex(js, r"const spaeter = \(\) => \{ if \(!merkUhr\) merkUhr = setTimeout\(\(\) => \{ merkUhr = 0; merken\(\); \}, 5000\); \};")
         self.assertIn('if (aktiv) addEventListener("pagehide", merken);', js)   # Vorschau/Entwurf schreiben nie zurück
 
