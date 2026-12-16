@@ -22,7 +22,10 @@ Performance patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-20
     bei Live-Videos, NTP nur bei geänderter Zeit/Standort, Playlist-Folien einmal berechnen, TV-Seite zeichnet nur
     Geändertes, Wiedergabebericht auch auf alten Browsern; HDMI-Cache im RAM; ISO 77 MB kleiner; Agent 2.8 (nmcli
     höchstens alle 15 s).
-- Tested: 1313 tests (1295 before; new: one test per finding, each red before its fix).
+- Tested: 1313 tests (1295 before; new: one test per finding, each red before its fix). Release test v0.92.2 → 0.92.3:
+  all OK (updates LXC/Docker, browser, Pi emulator with agent 2.7 → 2.8, compact image, ISO, PC player, README); not
+  slower: stream 85.6 % CPU / 882 MB (86.1 % / 869 MB before), direct 67.7 % / 592 MB (68.0 % / 591 MB), 0 frames
+  lost, no stutter.
 
 ## v0.92.2 (2026-12-15)
 
