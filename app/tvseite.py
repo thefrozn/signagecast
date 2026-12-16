@@ -20,7 +20,9 @@ def holen():
     wetter = e["anzeige"]["wetter"]
     gebraucht = L.entitaeten(e["layouts"], wetter)
     werte = {}
-    for st in ha.get("/api/states"):
+    if not gebraucht:                    # Audit P1: nichts gebraucht → nur Erreichbarkeit statt aller Zustände (1–3 MB)
+        ha.get("/api/")
+    for st in (ha.get("/api/states") if gebraucht else ()):
         if st["entity_id"] in gebraucht:
             a = st.get("attributes", {})
             werte[st["entity_id"]] = {"state": st.get("state"), "einheit": a.get("unit_of_measurement", ""),

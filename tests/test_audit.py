@@ -984,5 +984,39 @@ class B6ReviewSicherungRobust(unittest.TestCase):
         self.assertTrue(os.path.exists(neu))                 # könnte gerade laufen
 
 
+class P1HaNurWennGebraucht(unittest.TestCase):
+    """P1: Mit HA-Adresse holte der Server alle 15 s die komplette /api/states (bei großem HA 1–3 MB), auch wenn kein
+    Baustein, keine Bedingung und kein HA-Wetter eine Entität braucht. Dann jetzt nur die Erreichbarkeit (/api/)."""
+    def setUp(self):
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from dienst_ganz import D        # noqa: F401
+        import tvseite as TS
+        self.TS = TS
+
+    def holen(self, e):
+        from unittest import mock
+        gefragt = []
+        def get(pfad):
+            gefragt.append(pfad)
+            return [{"entity_id": "sensor.t", "state": "21", "attributes": {}}] if pfad == "/api/states" else {"message": "API running."}
+        with mock.patch.object(self.TS, "einst", return_value=e), mock.patch.object(self.TS.ha, "get", get):
+            erg = self.TS.holen()
+        return gefragt, erg
+
+    def e(self, elemente, wetter=""):
+        return {"anzeige": {"wetter": wetter, "wetter_quelle": "eigen"}, "layouts": [{"id": "l", "elemente": elemente}]}
+
+    def test_ohne_entitaet_nur_erreichbarkeit(self):
+        gefragt, erg = self.holen(self.e([]))
+        self.assertEqual(gefragt, ["/api/"])
+        self.assertEqual(erg["werte"], {})
+
+    def test_mit_entitaet_wie_bisher(self):
+        el = {"id": "a", "typ": "wert", "optionen": {"entity": "sensor.t"}, "bedingung": None}
+        gefragt, erg = self.holen(self.e([el]))
+        self.assertEqual(gefragt, ["/api/states"])
+        self.assertEqual(erg["werte"]["sensor.t"]["state"], "21")
+
+
 if __name__ == "__main__":
     unittest.main()
