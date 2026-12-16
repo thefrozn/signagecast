@@ -273,7 +273,7 @@ class Review084(Grund):
     def test_seite_sendet_einzeln_und_voll_nur_am_ende(self):
         s = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "www", "seite.js"), encoding="utf-8").read()
         self.assertIn("if (!liste.length || sendet) return;", s)
-        self.assertIn("setTimeout(() => ab.abort(), 30000)", s)
+        self.assertIn("signal: frist(30000)", s)                             # 30 s Zeitlimit, auch ohne AbortController (Sprint 7)
         self.assertIn("x.soll ? t >= x.soll - 1.5 : false", s)                  # unterbrochen ohne Solldauer: nicht vollständig
         self.assertIn('/\\/pdf\\//.test(a.f.u)', s)                              # nur PDF-Seiten setzen fort
         self.assertIn("k: TV,", s)

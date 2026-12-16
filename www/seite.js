@@ -93,12 +93,12 @@ const WG = (() => {
   async function senden() {
     if (!liste.length || sendet) return;           // nur ein Versand zugleich (sonst Doppelte und Verlust)
     sendet = true;
-    const teil = liste.slice(0, 200), ab = new AbortController(), uhr = setTimeout(() => ab.abort(), 30000);
+    const teil = liste.slice(0, 200);
     try {
       const r = await fetch("/wiedergabe", { method: "POST", headers: { "Content-Type": "application/json" },
-                                             body: JSON.stringify({ kanal: TV, eintraege: teil }), signal: ab.signal });
+                                             body: JSON.stringify({ kanal: TV, eintraege: teil }), signal: frist(30000) });
       if (r.ok) { liste = liste.slice(teil.length); merken(); }   // 429 (gebremst) oder Fehler: alles bleibt für später
-    } catch (_) { /* später noch einmal – nichts geht verloren */ } finally { clearTimeout(uhr); sendet = false; }
+    } catch (_) { /* später noch einmal – nichts geht verloren */ } finally { sendet = false; }
   }
   if (aktiv) { setInterval(senden, 60000); setTimeout(senden, 15000); }
   const laenger = (stelle, s) => { const x = laufend.get(stelle); if (x && x.soll) x.soll += s; };   // nächste PDF-Seite

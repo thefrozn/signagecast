@@ -568,6 +568,14 @@ class B7TvSeiteAbfragenMitZeitlimit(unittest.TestCase):
         z = next(z for z in lesen("www", "seite.js").splitlines() if z.startswith("const frist = "))
         self.assertRegex(z, r'typeof AbortController !== "function"\) return undefined;.*new AbortController\(\)')
 
+    def test_abortcontroller_nur_in_frist(self):
+        """Offen aus Block B: senden() (Wiedergabebericht) legte selbst einen AbortController an – auf Chromium < 66 warf
+        das, und es gingen nie Berichte hinaus. Jetzt nur über frist(). Nutzer-Entscheidung 2026-12-16: alten Test
+        (test_wiedergabe, wörtlicher Text des Zeitlimits) auf frist(30000) anpassen."""
+        js = lesen("www", "seite.js")
+        self.assertEqual(js.count("new AbortController()"), 1)
+        self.assertIn("new AbortController()", next(z for z in js.splitlines() if z.startswith("const frist = ")))
+
     def test_laden_nur_einmal_zugleich(self):
         rumpf = re.search(r"\nasync function laden\(\) \{\n(.*?)\n\}\n", lesen("www", "seite.js"), re.S).group(1)
         self.assertRegex(rumpf.splitlines()[0], r"if \(laedt\) return")
