@@ -66,10 +66,7 @@ class QuellenRouten:
         return csv_analysieren(d)
 
     def post_quellen_curl(self, p, d):
-        try:
-            return Q.aus_curl(d.get("befehl", ""))
-        except Q.Fehler:
-            raise                             # Meldung mit Kennung bleibt erhalten
+        return Q.aus_curl(d.get("befehl", ""))      # Q.Fehler trägt die Kennung der Meldung selbst
 
     def post_quellen_test(self, p, d):
         try:
