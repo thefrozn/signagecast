@@ -111,6 +111,14 @@ class TexteSchluessel(unittest.TestCase):
                         fehlen.add(f"{datei}: T.{a}.{b} ({sprache})")
         self.assertEqual(sorted(fehlen), [])
 
+    def test_jeder_text_wird_gelesen(self):
+        """Audit V2: Ein Text oberster Ebene, dessen Name in keinem anderen Teil der Verwaltung vorkommt, ist tot.
+        (Unterobjekte werden auch per T.x[code] gelesen – die prüft dieser Test nicht.)"""
+        rest = "\n".join(open(os.path.join(ORDNER, d), encoding="utf-8").read() for d in DATEIEN if d not in TEXT_DATEIEN)
+        for datei in TEXT_DATEIEN:
+            tot = sorted(k for k in texte(datei)[0] if not re.search(r"\b" + re.escape(k) + r"\b", rest))
+            self.assertEqual(tot, [], f"{datei}: ungenutzte Texte")
+
     def test_geraete_und_playlists_getrennt(self):
         de = texte("texte-de.js")[0]
         self.assertIn("sa", de["pl"])                    # Gerätetexte (Samsung „per Code“)
