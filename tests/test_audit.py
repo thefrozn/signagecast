@@ -1117,5 +1117,17 @@ class P7FolienEinmal(unittest.TestCase):
             self.assertEqual(a["stand"], AP.pl_stand("pl1"))     # derselbe Stand wie bisher
 
 
+class P8WiedergabeberichtGebuendeltSpeichern(unittest.TestCase):
+    """P8: Der Wiedergabebericht schrieb nach jeder Folie die ganze Liste in den localStorage – offline bis 5000 Einträge
+    (~0,5 MB) je Folie. Jetzt gebündelt (höchstens alle 5 s) und beim Verlassen der Seite (Neuladen) sofort."""
+    def test_gebuendelt(self):
+        js = lesen("www", "seite.js")
+        rumpf = re.search(r"\n  function ende\(stelle, voll\) \{\n(.*?)\n  \}\n", js, re.S).group(1)
+        self.assertNotRegex(rumpf, r"\bmerken\(\)")
+        self.assertIn("spaeter();", rumpf)
+        self.assertRegex(js, r"const spaeter = \(\) => \{ if \(!merkUhr\) merkUhr = setTimeout\(\(\) => \{ merkUhr = 0; merken\(\); \}, 5000\); \};")
+        self.assertIn('if (aktiv) addEventListener("pagehide", merken);', js)   # Vorschau/Entwurf schreiben nie zurück
+
+
 if __name__ == "__main__":
     unittest.main()

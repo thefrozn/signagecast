@@ -66,6 +66,10 @@ const WG = (() => {
   let liste = [];
   try { liste = JSON.parse(localStorage.getItem(SCHLUESSEL) || "[]"); } catch (_) { /* ohne Speicher: nur bis zum Neuladen */ }
   const merken = () => { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(liste.slice(-MAX))); } catch (_) { /* egal */ } };
+  // gebündelt (Audit P8): offline wächst die Liste bis 5000 Einträge (~0,5 MB) – nicht nach jeder Folie ganz schreiben
+  let merkUhr = 0;
+  const spaeter = () => { if (!merkUhr) merkUhr = setTimeout(() => { merkUhr = 0; merken(); }, 5000); };
+  if (aktiv) addEventListener("pagehide", merken);   // Neuladen/Verlassen: nichts aus den letzten Sekunden verlieren
   const laufend = new Map();                   // Stelle (Baustein/Videofenster) -> {d, n, a, s, soll}
   const datei = (u) => ((/([0-9a-f]{16})/.exec(u || "") || [])[1] || null);
   function ende(stelle, voll) {
@@ -78,7 +82,7 @@ const WG = (() => {
     liste.push({ d: x.d, n: x.n, a: x.a, k: TV, s: Math.floor(x.s / 1000), t: Math.round(t * 10) / 10,
                  v: voll !== undefined ? !!voll : x.soll ? t >= x.soll - 1.5 : false });
     if (liste.length > MAX) liste = liste.slice(-MAX);
-    merken();
+    spaeter();
   }
   function start(stelle, d, n, a, soll) {
     ende(stelle);
