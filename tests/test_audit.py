@@ -1018,5 +1018,33 @@ class P1HaNurWennGebraucht(unittest.TestCase):
         self.assertEqual(erg["werte"]["sensor.t"]["state"], "21")
 
 
+class P3YoutubeNurBeiBedarf(unittest.TestCase):
+    """P3: Die YouTube-Prüfung lief alle 5 min auch ohne Fernseher mit Live-Videos (Abrufe, 429-Gefahr). Jetzt nur mit
+    derselben Bedingung wie die Internet-Wache (NETZ.bedarf); die Liste wird trotzdem gebaut (ohne YouTube)."""
+    def setUp(self):
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from dienst_ganz import D        # noqa: F401
+        import api_live as AL
+        self.AL = AL
+
+    def lauf(self, bedarf):
+        from unittest import mock
+        class Halt(Exception):
+            pass
+        st = mock.Mock()
+        warte = mock.Mock(side_effect=Halt)
+        with mock.patch.object(self.AL, "streams", st), mock.patch.object(self.AL.NETZ, "bedarf", lambda: bedarf), \
+                mock.patch.object(self.AL.neu_liste, "wait", warte):
+            with self.assertRaises(Halt):
+                self.AL.streams_schleife()
+        return st.aktualisieren.call_args
+
+    def test_ohne_bedarf_keine_pruefung(self):
+        self.assertEqual(self.lauf(False).kwargs, {"pruefen": False})
+
+    def test_mit_bedarf_wie_bisher(self):
+        self.assertEqual(self.lauf(True).kwargs, {"pruefen": True})
+
+
 if __name__ == "__main__":
     unittest.main()

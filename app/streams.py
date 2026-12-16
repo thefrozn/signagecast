@@ -787,10 +787,10 @@ class Streams:
         return len(erg)
 
     # ---------- Rotationsliste (alle 5 min) ----------
-    def aktualisieren(self):
+    def aktualisieren(self, pruefen=True):
         e = self.e()
         jetzt = time.time()
-        geprueft = self._pruefen(self._pruefplan(self.alle(), e, lies(CACHE, {"quellen": {}}).get("quellen", {}), jetzt)[:MAX_PRUEFUNGEN])
+        geprueft = self._pruefen(self._pruefplan(self.alle(), e, lies(CACHE, {"quellen": {}}).get("quellen", {}), jetzt)[:MAX_PRUEFUNGEN]) if pruefen else 0
         self.liste_bauen()
         self.status.update(zeit=time.strftime("%Y-%m-%d %H:%M"), geprueft=geprueft, anzahl=len(self.liste),
                            pause_bis=lies(CACHE, {}).get("pause_bis", 0))

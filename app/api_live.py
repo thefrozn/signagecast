@@ -11,7 +11,7 @@ import streams as ST
 def streams_schleife():
     while True:
         try:
-            streams.aktualisieren()
+            streams.aktualisieren(pruefen=NETZ.bedarf())   # Audit P3: YouTube nur fragen, wenn ein Fernseher Live-Videos zeigt
         except Exception as ex:
             streams.status["fehler"] = str(ex)[:300]
         neu_liste.wait(300)
@@ -207,5 +207,5 @@ ROUTEN = [
 
 
 # Namen aus den anderen Teilen des Datendienstes – erst hier, damit sich die Teile gegenseitig nutzen können
-from kern import einst_sperre, einst, einst_aussen, fernseher, neu_liste, streams, zustand   # noqa: E402
+from kern import NETZ, einst_sperre, einst, einst_aussen, fernseher, neu_liste, streams, zustand   # noqa: E402
 from tvseite import mjpeg_anfrage   # noqa: E402
