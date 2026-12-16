@@ -376,7 +376,7 @@ class KanaeleRouten:
     def post_meldung(self, p, d):
         # Laufschrift (seit 0.39, wie am Pult) – leer = alle Fernseher; seit 0.82 auch an Gruppen
         alle = [t["id"] for t in einst()["fernseher"]]
-        tvs = GR.ziele(d, alle) if d.get("gruppen") else [str(x) for x in (d.get("fernseher") or alle)]
+        tvs = GR.ziele(d, alle) or alle
         if d.get("aus"):
             meldung_beenden(tvs)
             self.protokoll_detail = {"text": tv_namen(tvs), "aktion": "meldung_aus"}
@@ -401,7 +401,7 @@ class KanaeleRouten:
     def post_durchsage(self, p, d):
         # Durchsage (seit 0.39, wie am Pult; Text nicht ins Protokoll); seit 0.82 auch an Gruppen
         alle = [t["id"] for t in einst()["fernseher"]]
-        tvs = GR.ziele(d, alle) if d.get("gruppen") else [t for t in alle if not d.get("fernseher") or t in d["fernseher"]]
+        tvs = GR.ziele(d, alle) or alle
         pu = einst()["pult"]
         did = durchsage_senden(d.get("text", ""), tvs, bool(d.get("vorlesen")) and pu["vorlesen"], pu["gong"],
                                max(10, min(3600, int(d.get("dauer_s") or pu["dauer_s"]))), verwaltung_wer(self))

@@ -231,6 +231,28 @@ class Ziele(Grund):
             AK.durchsage_senden, AK.meldung_setzen, AK.alarm_ausloesen = alt
         self.assertEqual(gesehen, {"durchsage": ["warte1", "warte2"], "meldung": ["warte1", "warte2"], "alarm": ["warte1", "warte2"]})
 
+    def test_ziele_ohne_gruppen_ueberall_gleich(self):
+        """Audit V4/B1: Durchsage, Laufschrift und Notfall rechnen ihr Ziel gleich – leer = alle, nur gelöschte Kanäle
+        = Meldung „kanal_weg“, Reihenfolge der Kanäle."""
+        gesehen = []
+        import api_kanaele as AK
+        alt = (AK.durchsage_senden, AK.meldung_setzen, AK.alarm_ausloesen)
+        AK.durchsage_senden = lambda text, tvs, *a: gesehen.append(list(tvs)) or "id"
+        AK.meldung_setzen = lambda tvs, *a: gesehen.append(list(tvs))
+        AK.alarm_ausloesen = lambda text, tvs, *a: gesehen.append(list(tvs) or list(KANAELE))
+        try:
+            h = bearbeiter()
+            for f in (h.post_durchsage, h.post_meldung, h.post_alarm):
+                f("", {"text": "Hallo", "fernseher": ["warte2", "weg", "flur"]})
+                f("", {"text": "Hallo"})
+                with self.assertRaises(Meldung) as e:
+                    f("", {"text": "Hallo", "fernseher": ["weg"]})
+                self.assertEqual(e.exception.code, "kanal_weg", f.__name__)
+        finally:
+            AK.durchsage_senden, AK.meldung_setzen, AK.alarm_ausloesen = alt
+        bekannt = [k for k in KANAELE if k in ("warte2", "flur")]
+        self.assertEqual(gesehen, [bekannt, list(KANAELE)] * 3)
+
 
 class Rechte(Grund):
     """Zugang mit „Inhalte“, beschränkt auf eine Gruppe (Prüfung wie in der Verwaltung 19090)."""
