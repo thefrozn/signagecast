@@ -39,7 +39,10 @@ Stability patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026
     Einträge aus der Sicherung; Datenbank-Prüfung im Hintergrund; Notfall/Webhook mit gelöschtem Kanal abgelehnt;
     TV-Seite mit Zeitlimit; Agent 2.7 (Update-Schleife, Offline-Kopie, Stromausfall, mpv); Kompakt-Pi im WLAN nach
     Router-Neustart (auf echtem Pi ungetestet).
-- Tested: 1295 tests (1243 before; new: one test per finding, each red before its fix).
+- Tested: 1295 tests (1243 before; new: one test per finding, each red before its fix). Release test as a follow-up
+  check after publishing (v0.92.1 → v0.92.2): all OK (updates LXC/Docker, browser, Pi emulator with agent 2.6 → 2.7,
+  compact image, ISO, PC player, README); not slower: stream 92.0 % CPU / 874 MB (92.5 % / 880 MB before), direct
+  72.1 % / 599 MB (73.9 % / 596 MB), 0 frames lost, no stutter.
 
 ## v0.92.1 (2026-12-14)
 
