@@ -1071,9 +1071,17 @@ class P4NetzNichtAlle3s(unittest.TestCase):
         import inspect
         q = inspect.getsource(self.A.Player.schritt)
         self.assertIn("art = self.netz_art(jetzt)", q)
-        self.assertNotIn("netz()[0]", q)
+        self.assertEqual(q.count("netz()[0]"), 1)       # nur frisch vor dem Hotspot-Start (Review), nicht je Schritt
         i = q.index("wlan_verbinden(0, 60)")
         self.assertIn("self.netz_zeit = 0", q[i:i + 300])
+
+    def test_vor_dem_hotspot_frisch_gefragt(self):
+        """Review: ein bis zu 15 s alter Wert „keins“ startete den Hotspot auch, wenn das WLAN nach einem kurzen
+        Router-Neustart schon wieder stand – vor dem Start wird jetzt frisch gefragt."""
+        import inspect
+        q = inspect.getsource(self.A.Player.schritt)
+        z = next(z for z in q.splitlines() if z.strip().startswith('elif art == "keins"'))
+        self.assertTrue(z.rstrip().endswith('and netz()[0] == "keins":'), z)
 
 
 class P5NtpNurBeiPassenderEinstellung(unittest.TestCase):

@@ -355,7 +355,8 @@ class Player:
             self.offline_seit = jetzt
             if self.hotspot.aktiv:
                 self.hotspot.stoppen()
-        elif art == "keins" and not self.hotspot.aktiv and jetzt - self.offline_seit > (30 if not self.k.get("wlan") else 120):
+        # vor dem Start des Hotspots frisch fragen: art ist bis 15 s alt (Review P4)
+        elif art == "keins" and not self.hotspot.aktiv and jetzt - self.offline_seit > (30 if not self.k.get("wlan") else 120) and netz()[0] == "keins":
             self.hotspot.starten()
             self.hotspot_seit = jetzt
             if not direkt:
