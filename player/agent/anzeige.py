@@ -246,9 +246,8 @@ pcm.sc_lautstaerke {{ type softvol; slave.pcm "{art}:CARD={karte},DEV={dev}"; co
 
     @staticmethod
     def seatd_sicherstellen():
-        """seatd muss laufen (vergibt den Bildschirm an cage). Fehlt sein Socket, wird seatd mit richtigem Pfad neu gestartet
-        (unter /run, auch mit Schreibschutz). Entstanden für Images bis 0.35 (/usr/bin/seatd statt /usr/sbin); heute die
-        Selbstheilung, wenn seatd nicht läuft – kein toter Code (Audit V3)."""
+        """seatd muss laufen (vergibt den Bildschirm an cage). Images bis 0.35 haben einen Drop-in mit /usr/bin/seatd – Debian
+        liefert /usr/sbin/seatd, der Dienst startet dann nie. Reparatur zur Laufzeit unter /run (auch mit Schreibschutz)."""
         if os.path.exists("/run/seatd.sock") or not shutil.which("seatd"):
             return
         d = "/run/systemd/system/seatd.service.d"
