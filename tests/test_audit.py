@@ -1099,5 +1099,23 @@ class P5NtpNurBeiPassenderEinstellung(unittest.TestCase):
         self.assertTrue(self.gespeichert({"standort": dict(self.K.einst()["standort"])}))
 
 
+class P7FolienEinmal(unittest.TestCase):
+    """P7: Die Antwort für eine Playlist berechnete die Folien zweimal (einmal für den Stand, einmal für die Liste) – bei
+    automatischen Playlists samt Katalog und Zeitregeln. Jetzt einmal; Stand und Liste passen so auch sicher zusammen."""
+    def test_einmal_berechnet(self):
+        from unittest import mock
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from dienst_ganz import D        # noqa: F401
+        import api_playlists as AP
+        folien = [{"u": "/a.jpg", "n": "a", "d": 10, "v": 1}]
+        f = mock.Mock(return_value=folien)
+        with mock.patch.object(AP, "pl_folien", f), mock.patch.object(AP, "pl_ordner", lambda oid: {"art": "hand"}):
+            a = AP.pl_antwort("pl1", None)
+        self.assertEqual(f.call_count, 1)
+        self.assertEqual(a["folien"], folien)
+        with mock.patch.object(AP, "pl_folien", lambda oid, ok=None: folien), mock.patch.object(AP, "pl_ordner", lambda oid: {"art": "hand"}):
+            self.assertEqual(a["stand"], AP.pl_stand("pl1"))     # derselbe Stand wie bisher
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -53,17 +53,18 @@ def pl_zeitleiste(oid, tage=14, schritt_min=30):
     return {"schritt_min": schritt_min, "tage": aus, "eintraege": len(posten), "ersatz": o.get("ersatz", "")}
 
 
-def pl_stand(oid, ok=None):
+def pl_stand(oid, ok=None, folien=None):
     """Fingerabdruck der aktuellen Folien – die TV-Seite lädt die Liste nur neu, wenn er sich ändert."""
     o = pl_ordner(oid) or {}
-    roh = json.dumps([o.get("art"), o.get("reihenfolge")] + [(f["u"], f["n"], f.get("d"), f.get("v")) for f in pl_folien(oid, ok)])
+    folien = pl_folien(oid, ok) if folien is None else folien
+    roh = json.dumps([o.get("art"), o.get("reihenfolge")] + [(f["u"], f["n"], f.get("d"), f.get("v")) for f in folien])
     return hashlib.sha1(roh.encode()).hexdigest()[:10]
 
 
 def pl_antwort(oid, ok):
     """Antwort von /galerie/ordner/<id>.json für die TV-Seite."""
-    o = pl_ordner(oid) or {}
-    return dict({"ok": True, "stand": pl_stand(oid, ok), "folien": pl_folien(oid, ok)},
+    o, folien = pl_ordner(oid) or {}, pl_folien(oid, ok)      # einmal berechnen (Audit P7)
+    return dict({"ok": True, "stand": pl_stand(oid, ok, folien), "folien": folien},
                 **({"zufall": True} if o.get("art") == "auto" and o.get("reihenfolge") == "zufall" else {}))
 
 
