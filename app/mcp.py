@@ -968,6 +968,8 @@ def w_play_clip_now(a):
 
 TON = {"off": "aus", "radio": "radio", "cams": "tiere"}
 TON_EN = {v: k for k, v in TON.items()}
+QUELLE = {"live": "youtube", "own": "medien", "mixed": "gemischt"}
+QUELLE_EN = {v: k for k, v in QUELLE.items()}
 
 
 def w_list_radio(a):
@@ -995,7 +997,7 @@ def w_set_tv_video(a):
     """Seit 0.74: Videofenster eines Kanals – Quelle und eigene Medien (alle markierten Dateien oder eine Playlist)."""
     def f(t, e):
         if "source" in a:
-            quelle = {"live": "youtube", "own": "medien", "mixed": "gemischt"}.get(a["source"])
+            quelle = QUELLE.get(a["source"])
             if not quelle:
                 raise Fehler("source: live, own or mixed")
             t["video_quelle"] = quelle
@@ -1006,7 +1008,7 @@ def w_set_tv_video(a):
                 raise Fehler("media_playlist: id from list_gallery (empty = all files marked for the video window)")
             t["medien_playlist"] = a["media_playlist"]
     t = tv_aendern(a["tv"], f)
-    return {"tv": t["id"], "source": {"youtube": "live", "medien": "own", "gemischt": "mixed"}.get(t.get("video_quelle")),
+    return {"tv": t["id"], "source": QUELLE_EN.get(t.get("video_quelle")),
             "every": t.get("medien_alle"), "media_playlist": t.get("medien_playlist", "")}
 
 
@@ -1066,9 +1068,9 @@ def w_apply_to_channel_group(a):
         d["zeitplan"] = [{"von": z["von"], "bis": z["bis"], "layout": z["layout"]} for z in a.get("schedule") or []]
     elif art == "video":
         if "source" in a:
-            d["video_quelle"] = {"live": "youtube", "own": "medien", "mixed": "gemischt"}.get(a["source"]) or ""
-            if not d["video_quelle"]:
+            if a["source"] not in QUELLE:
                 raise Fehler("source: live, own or mixed")
+            d["video_quelle"] = QUELLE[a["source"]]
         if "every" in a:
             d["medien_alle"] = int(a["every"])
         if "media_playlist" in a:

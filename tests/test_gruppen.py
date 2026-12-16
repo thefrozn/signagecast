@@ -500,6 +500,27 @@ class ApiUndMcp(Grund):
         r = MCP.WERKZEUGE["apply_to_channel_group"][0]({"group": g["id"], "action": "layout", "layout": "ruhig"})
         self.assertEqual((r["count"], self.kanal("warte2")["layout"], self.kanal("flur")["layout"]), (2, "ruhig", self.alt_e["layouts"][0]["id"]))
 
+    def test_mcp_sammelaktion_video_ton_zuordnung(self):
+        """Audit V1: Englische Werte des MCP werden auf die Server-Werte abgebildet, Falsches meldet MCP selbst."""
+        g = self.gruppe("Wartezimmer", ["warte1", "warte2"])
+        gesendet = []
+        alt = MCP.post
+        MCP.post = lambda pfad, daten: gesendet.append(dict(daten)) or {"kanaele": [], "anzahl": 0}
+        try:
+            for q, w in (("live", "youtube"), ("own", "medien"), ("mixed", "gemischt")):
+                MCP.WERKZEUGE["apply_to_channel_group"][0]({"group": g["id"], "action": "video", "source": q, "every": 3})
+            MCP.WERKZEUGE["apply_to_channel_group"][0]({"group": g["id"], "action": "sound", "sound": "off", "volume": 40})
+            for falsch in ({"action": "video", "source": "tv"}, {"action": "sound", "sound": "laut"}):
+                with self.assertRaises(MCP.Fehler):
+                    MCP.WERKZEUGE["apply_to_channel_group"][0](dict(falsch, group=g["id"]))
+        finally:
+            MCP.post = alt
+        self.assertEqual([(d["art"], d.get("video_quelle"), d.get("medien_alle"), d.get("ton"), d.get("lautstaerke")) for d in gesendet],
+                         [("video", "youtube", 3, None, None), ("video", "medien", 3, None, None), ("video", "gemischt", 3, None, None),
+                          ("ton", None, None, "aus", 40)])
+        r = MCP.WERKZEUGE["set_tv_video"][0]({"tv": "warte1", "source": "mixed"})
+        self.assertEqual((r["source"], self.kanal("warte1")["video_quelle"]), ("mixed", "gemischt"))
+
 
 if __name__ == "__main__":
     unittest.main()
