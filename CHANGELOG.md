@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.92.4 (2026-12-16)
+
+Simplification patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block D). No new functions.
+
+- **Announcement and ticker**: the target is computed like the emergency message. Choosing only a deleted channel now
+  says "The chosen channel does not exist (any more)" instead of "Text and at least one channel required".
+- **Administration**: 33 unused texts removed (German and English); a new test keeps every text in use.
+- **MCP**: the mapping live/own/mixed exists once instead of three times (same answers and error texts).
+- **Sources**: a try/except without effect removed.
+- The Raspberry Pi agent stays 2.8 (unchanged, no update for the devices).
+  - *Deutsch:* Vereinfachungs-Patch aus dem Audit (Block D): Durchsage und Laufschrift rechnen ihr Ziel wie das
+    Notfall-Vollbild (gelöschter Kanal → klare Meldung), 33 ungenutzte Texte der Verwaltung entfernt, MCP-Zuordnung
+    einmal statt dreimal, wirkungsloses try/except entfernt. Agent bleibt 2.8.
+
 ## v0.92.3 (2026-12-16)
 
 Performance patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block C). No new functions.
