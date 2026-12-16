@@ -1,5 +1,29 @@
 # Changelog
 
+## v0.92.3 (2026-12-16)
+
+Performance patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block C). No new functions.
+
+- **Home Assistant**: when no element, condition or weather uses an HA entity, the server only checks that HA answers
+  instead of fetching all states every 15 s (1–3 MB on a big HA).
+- **Live videos**: YouTube is only asked while a channel shows live videos (fewer requests, less risk of a 429 pause).
+- **Saving settings** wakes the time measurement (4 NTP requests) only when time or location changed.
+- **Playlists**: the slides of a playlist are computed once per request (before: twice).
+- **TV page**: forecast, calendar and diagram are only redrawn when their content, size or language changed (before:
+  every 15 s); the play report is written to the browser storage at once while it is small and batched (every 5 s
+  and when the page is left) only with a big offline backlog; sending play reports no longer fails on browsers
+  without AbortController (Chromium < 66), it keeps its 30 s time limit.
+- **HDMI picture (compact image, server ISO)**: the browser cache is kept in RAM (up to 64 MB, as before) instead of on
+  the SD card or disk. *Not measured on a real Pi.*
+- **Installation ISO**: 77 MB smaller – it no longer contains the pictures of the documentation (never installed).
+- **Raspberry Pi player (agent 2.8)**: asks for the network type (nmcli) at most every 15 s instead of every 3 s, and
+  fresh right before it would open its hotspot.
+  - *Deutsch:* Performance-Patch aus dem Audit (Block C): HA nur bei gebrauchten Entitäten ganz abfragen, YouTube nur
+    bei Live-Videos, NTP nur bei geänderter Zeit/Standort, Playlist-Folien einmal berechnen, TV-Seite zeichnet nur
+    Geändertes, Wiedergabebericht auch auf alten Browsern; HDMI-Cache im RAM; ISO 77 MB kleiner; Agent 2.8 (nmcli
+    höchstens alle 15 s).
+- Tested: 1313 tests (1295 before; new: one test per finding, each red before its fix).
+
 ## v0.92.2 (2026-12-15)
 
 Stability patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block B). No new functions.
