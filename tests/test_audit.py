@@ -1129,5 +1129,33 @@ class P8WiedergabeberichtGebuendeltSpeichern(unittest.TestCase):
         self.assertIn('if (aktiv) addEventListener("pagehide", merken);', js)   # Vorschau/Entwurf schreiben nie zurück
 
 
+class P9NurBeiAenderungNeuZeichnen(unittest.TestCase):
+    """P9: Vorhersage (mit bis zu 12 Mal Einpassen), Kalender und Diagramm wurden bei jedem Takt (15 s) neu ins DOM
+    geschrieben, auch ohne Änderung. Jetzt nur, wenn sich Inhalt oder Größe ändern – wie schon bei „Liste“ und den
+    Google-Bewertungen."""
+    def setUp(self):
+        self.js = lesen("www", "seite.js")
+
+    def fall(self, name):
+        i = self.js.index(f'      case "{name}": {{')
+        return self.js[i:self.js.index("\n      case ", i + 10)]
+
+    def test_vorhersage_mit_marke_vor_dem_einpassen(self):
+        f = self.fall("vorhersage")
+        self.assertRegex(f, r"const marke = JSON\.stringify\(tage\) \+ .*d\.clientWidth.*d\.clientHeight")
+        self.assertLess(f.index("if (d._marke === marke) break;"), f.index("zeichnenV();"))
+
+    def test_kalender_schreibt_nur_geaendertes(self):
+        f = self.fall("kalender")
+        self.assertNotIn("d.innerHTML =", f)
+        self.assertEqual(f.count("html(d, "), 2)
+        self.assertIn("const html = (d, h) => { if (d._html !== h) { d.innerHTML = h; d._html = h; } };", self.js)
+
+    def test_diagramm_mit_marke(self):
+        i = self.js.index("function diagrammZeichnen(z, punkte) {")
+        rumpf = self.js[i:self.js.index("\n}\n", i)]
+        self.assertLess(rumpf.index("if (z._marke === marke) return;"), rumpf.index("z.innerHTML"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -47,6 +47,7 @@ const PARAM = new URLSearchParams(SCV ? SCV.param : location.search);
 const A = (u) => (SCV && u && !/^(https?:|data:|blob:)/.test(u) ? SCV.adr(u.startsWith("/") ? u : "/" + u) : u);
 // Zeitlimit für Abfragen (Audit B7): eine halboffene Verbindung hinge sonst ewig. Abbrechen nach der fertigen Antwort
 // bewirkt nichts; AbortSignal.timeout fehlt älteren Fernsehern, AbortController vor Chromium 66 (dann ohne Zeitlimit wie bisher).
+const html = (d, h) => { if (d._html !== h) { d.innerHTML = h; d._html = h; } };   // nur Geändertes ins DOM (Audit P9)
 const frist = (ms) => { if (typeof AbortController !== "function") return undefined; const ab = new AbortController(); setTimeout(() => ab.abort(), ms); return ab.signal; };
 const TV = PARAM.get("tv") || "tv";
 // Vorschau eines bestimmten Layouts (seit 0.39, z. B. für die MCP-Schnittstelle): ?layout=<kennung> – nur Anzeige
@@ -446,6 +447,10 @@ function fuellen() {
       case "vorhersage": {
         const tage = (daten.vorhersage || []).slice(0, o.tage);
         // seit 0.58 größer: Höhe und Breite besser genutzt; passt es nicht, wird die Schrift schrittweise kleiner
+        // nur bei geändertem Inhalt oder Maß neu zeichnen und einpassen (Audit P9)
+        const marke = JSON.stringify(tage) + "|" + d.clientWidth + "x" + d.clientHeight;
+        if (d._marke === marke) break;
+        d._marke = marke;
         let gr = Math.min(d.clientHeight * 0.11, d.clientWidth / Math.max(1, tage.length) * 0.22);
         const zeichnenV = () => {
           d.innerHTML = tage.map((v) => {
@@ -491,19 +496,19 @@ function fuellen() {
           // Beschriftung so klein, dass sie in ihren Platz passt (sonst laufen z. B. zweimal „Morgen“ ineinander)
           const lang = Math.max(1, ...sym.map((s) => (s.wann || "").length));
           const wg = Math.max(8, Math.min(gr * 0.28, (d.clientWidth / n) * 0.9 / (lang * 0.55)));
-          d.innerHTML = `<div class="symbole" style="gap:${Math.round(gr * 0.2)}px">${sym.map((s) => `<div class="symbol" title="${esc(s.titel)}"><span class="mdi ${esc(s.icon)}" style="font-size:${gr}px${s.farbe ? ";color:" + s.farbe : ""}"></span>` +
-            (o.wann ? `<span class="wann" style="font-size:${wg}px">${esc(s.wann)}</span>` : "") + "</div>").join("")}</div>`;
+          html(d, `<div class="symbole" style="gap:${Math.round(gr * 0.2)}px">${sym.map((s) => `<div class="symbol" title="${esc(s.titel)}"><span class="mdi ${esc(s.icon)}" style="font-size:${gr}px${s.farbe ? ";color:" + s.farbe : ""}"></span>` +
+            (o.wann ? `<span class="wann" style="font-size:${wg}px">${esc(s.wann)}</span>` : "") + "</div>").join("")}</div>`);
           break;
         }
         const zeilen = termine.length + (o.titel ? 1 : 0) || 1;
         d.style.fontSize = Math.min(d.clientHeight / zeilen * 0.5, 34) + "px";
-        d.innerHTML = (o.titel ? `<div class="titel">${esc(o.titel)}</div>` : "") + (termine.length ? termine.map((t) => {
+        html(d, (o.titel ? `<div class="titel">${esc(o.titel)}</div>` : "") + (termine.length ? termine.map((t) => {
           const s = new Date(t.start); const tag = new Date(s); tag.setHours(0, 0, 0, 0);
           const diff = Math.round((tag - heute) / 86400000);
           const wann = diff === 0 ? T.heute : diff === 1 ? T.morgen : s.toLocaleDateString(T.locale, { weekday: "short", day: "2-digit", month: "2-digit" });
           const zeit = t.ganztag ? "" : " " + s.toLocaleTimeString(T.locale, { hour: "2-digit", minute: "2-digit" });
           return `<div class="zeile"><span class="wann">${esc(wann + zeit)}</span>${esc(t.titel)}</div>`;
-        }).join("") : `<div class="zeile">${esc(T.keineTermine)}</div>`);
+        }).join("") : `<div class="zeile">${esc(T.keineTermine)}</div>`));
         break;
       }
       case "kamera": {
@@ -731,6 +736,9 @@ function kameraStarten(b, a) {
 function diagrammZeichnen(z, punkte) {
   const w = z.clientWidth, h = z.clientHeight;
   if (!w || !h) return;
+  const marke = w + "x" + h + "|" + JSON.stringify(punkte || []);   // unverändert: nicht neu zeichnen (Audit P9)
+  if (z._marke === marke) return;
+  z._marke = marke;
   if (!punkte || punkte.length < 2) { z.innerHTML = ""; return; }
   const ts = punkte.map((p) => p[0]), vs = punkte.map((p) => p[1]);
   let lo = Math.min(...vs), hi = Math.max(...vs);
