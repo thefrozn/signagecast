@@ -1191,5 +1191,18 @@ class P10IsoOhneDokuBilder(unittest.TestCase):
         self.assertNotIn('"$QUELLE/docs', inst)        # der Installer braucht die Doku nicht
 
 
+class P2HdmiCacheImRam(unittest.TestCase):
+    """P2: Chromium des HDMI-Bilds (Kompakt-Image, Server-ISO) schrieb bis 64 MB Cache auf die SD-Karte/Platte
+    (Verschleiß). Jetzt in /run/signagecast-hdmi (tmpfs, RuntimeDirectory des Dienstes), Größe wie bisher 64 MB.
+    Nutzer-Entscheidung 2026-12-16: „Cache in den RAM, 64 MB“ (bis zu 64 MB RAM mehr; auf echtem Pi ungetestet)."""
+    def test_cache_im_laufzeitordner(self):
+        sys.path.insert(0, os.path.join(BASIS, "render"))
+        import hdmi as H
+        b = H.befehl("http://127.0.0.1:8890/tv/x", "de")
+        self.assertIn(f"--disk-cache-dir={H.LAUF}/chromium-cache", b)
+        self.assertIn("--disk-cache-size=67108864", b)
+        self.assertIn("RuntimeDirectory=signagecast-hdmi", lesen("render", "signagecast-hdmi.service"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -38,7 +38,8 @@ def befehl(url, sprache):
             "--check-for-update-interval=31536000", "--autoplay-policy=no-user-gesture-required", "--password-store=basic",
             "--overscroll-history-navigation=0", "--disable-pinch", "--force-device-scale-factor=1", "--disk-cache-size=67108864",
             "--enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiVideoDecoder",
-            f"--user-data-dir={HEIM}/chromium", f"--lang={'en-GB' if sprache == 'en' else 'de-DE'}", url]
+            f"--user-data-dir={HEIM}/chromium", f"--disk-cache-dir={LAUF}/chromium-cache",   # Cache im RAM (Audit P2, SD-Karte)
+            f"--lang={'en-GB' if sprache == 'en' else 'de-DE'}", url]
 
 
 def umgebung():
