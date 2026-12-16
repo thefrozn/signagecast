@@ -44,7 +44,9 @@ curl -fsSL -o "$A/$N" "$QUELLE/$N"
 
 echo "== SignageCast und Startmenü"
 mkdir -p "$A/neu/signagecast" "$A/neu/boot/grub" "$A/neu/isolinux"
-tar -czf "$A/neu/signagecast/signagecast.tar.gz" -C "$REPO" --exclude=.git --exclude=__pycache__ --exclude=./out --exclude=./tests .
+# ohne die Bilder der Doku (77 MB, Audit P10): der Installer kopiert nur app, www, render, werkzeug, player, kompakt, cockpit
+tar -czf "$A/neu/signagecast/signagecast.tar.gz" -C "$REPO" --exclude=.git --exclude=__pycache__ --exclude=./out --exclude=./tests \
+  --exclude=./docs/img --exclude=./docs/tour --exclude=./docs/vorlagen --exclude=./docs/logo .
 cp "$HIER/preseed.cfg" "$HIER/vorlagen" "$HIER/spaet.sh" "$HIER/vorher.sh" "$A/neu/signagecast/"
 ARGS="auto=true priority=critical preseed/file=/cdrom/signagecast/preseed.cfg"
 DE="locale=de_DE.UTF-8 keyboard-configuration/xkb-keymap=de"

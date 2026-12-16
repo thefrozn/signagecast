@@ -1157,5 +1157,18 @@ class P9NurBeiAenderungNeuZeichnen(unittest.TestCase):
         self.assertLess(rumpf.index("if (z._marke === marke) return;"), rumpf.index("z.innerHTML"))
 
 
+class P10IsoOhneDokuBilder(unittest.TestCase):
+    """P10: Das Installations-ISO packte das ganze Repo – mit 77 MB Bildern der Doku (Screenshots, Tour, Vorlagen, Logo),
+    die der Installer nie kopiert (installieren.sh nimmt nur app, www, render, werkzeug, player, kompakt, cockpit).
+    Die Textdoku samt Lizenzhinweisen bleibt auf dem Medium."""
+    def test_bilder_ausgeschlossen_lizenzen_nicht(self):
+        z = next(z for z in lesen("iso", "bauen.sh").replace("\\\n", " ").splitlines() if "signagecast.tar.gz" in z and z.startswith("tar "))
+        for o in ("docs/img", "docs/tour", "docs/vorlagen", "docs/logo"):
+            self.assertIn(f"--exclude=./{o} ", z)
+        self.assertNotIn("--exclude=./docs ", z)
+        inst = lesen("installieren.sh")
+        self.assertNotIn('"$QUELLE/docs', inst)        # der Installer braucht die Doku nicht
+
+
 if __name__ == "__main__":
     unittest.main()
