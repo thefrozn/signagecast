@@ -1046,5 +1046,35 @@ class P3YoutubeNurBeiBedarf(unittest.TestCase):
         self.assertEqual(self.lauf(True).kwargs, {"pruefen": True})
 
 
+class P4NetzNichtAlle3s(unittest.TestCase):
+    """P4: Der Player startete jeden Schritt (3 s) nmcli (1–2 Prozesse mit D-Bus), um die Netzart zu kennen. Jetzt
+    höchstens alle 15 s; nach dem WLAN-Versuch aus dem Hotspot sofort neu (sonst startete ein alter Wert „keins“ den
+    Hotspot gleich wieder, obwohl das WLAN schon steht)."""
+    def setUp(self):
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        from agent_hilfe import lade, ersetzt
+        self.A, self.ersetzt = lade(), ersetzt
+
+    def test_hoechstens_alle_15_s(self):
+        import types
+        p = types.SimpleNamespace(netz_zeit=0, netz_art_alt="keins")
+        art = types.MethodType(self.A.Player.netz_art, p)
+        aufrufe = []
+        with self.ersetzt(netz=lambda: aufrufe.append(1) or ("wlan", "", None, "")):
+            for t in (100, 103, 106, 114):
+                self.assertEqual(art(t), "wlan")
+            self.assertEqual(len(aufrufe), 1)
+            art(115)
+            self.assertEqual(len(aufrufe), 2)
+
+    def test_schritt_nutzt_es_und_fragt_nach_dem_wlan_versuch_neu(self):
+        import inspect
+        q = inspect.getsource(self.A.Player.schritt)
+        self.assertIn("art = self.netz_art(jetzt)", q)
+        self.assertNotIn("netz()[0]", q)
+        i = q.index("wlan_verbinden(0, 60)")
+        self.assertIn("self.netz_zeit = 0", q[i:i + 300])
+
+
 if __name__ == "__main__":
     unittest.main()

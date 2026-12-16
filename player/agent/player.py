@@ -33,6 +33,7 @@ class Player:
         self.bildschirm = None              # zuletzt per CEC gesetzt
         self.wlan_rev = k.get("wlan_rev", 0)
         self.offline_seit = time.time()
+        self.netz_zeit, self.netz_art_alt = 0, "keins"
         self.letzte_meldung, self.wlan_laeuft, self.versuche, self.erkennen_bis, self.hotspot_seit = 0, False, 0, 0, 0
         self.kopplung, self.koppel_pause = None, 0     # laufende Kopplung (Image für mehrere Pis)
         self.terminal, self.fw_hinweis_an = None, False    # Fernwartung (seit 1.3)
@@ -314,6 +315,13 @@ class Player:
             sys.exit(0)
 
     # --- Hauptschleife ---
+    def netz_art(self, jetzt):
+        """Netzart (kabel, wlan, hotspot, keins) höchstens alle 15 s neu fragen – nmcli startet 1–2 Prozesse mit D-Bus
+        (Audit P4; bis 2.7 bei jedem Schritt, alle 3 s). Die Grenzen für den Hotspot liegen bei 30–300 s."""
+        if jetzt - self.netz_zeit >= 15:
+            self.netz_art_alt, self.netz_zeit = netz()[0], jetzt
+        return self.netz_art_alt
+
     def schritt(self):
         jetzt = time.time()
         try:
@@ -340,7 +348,7 @@ class Player:
                 self.anzeige.starten(self.anzeige.optionen)
             return
         online = jetzt - self.kontakt < 60
-        art = netz()[0]
+        art = self.netz_art(jetzt)
         # Netz weg: nach 2 min Hotspot (beim Stromausfall bootet der Pi oft schneller als der Router – nicht zu früh);
         # im Hotspot alle 5 min ohne Gäste kurz die bekannten WLANs versuchen
         if art in ("kabel", "wlan") or kabel_steckt():
@@ -361,6 +369,7 @@ class Player:
                 if not wlan_verbinden(0, 60):
                     self.hotspot.starten()
                     self.hotspot_seit = time.time()
+                self.netz_zeit = 0                  # gleich neu fragen: das WLAN steht jetzt vielleicht
             if not direkt:                          # mit Offline-Kopie läuft die Seite weiter, der Hotspot im Hintergrund
                 return
         if not self.k.get("schluessel"):
