@@ -303,7 +303,8 @@ class EinstellungenRouten:
         neu_liste.set()
         einspieler_neu.set()
         fotograf.neu.set()
-        zeit_neu.set()
+        if "zeit" in d or "standort" in d:         # Audit P5: die Zeitmessung fragt NTP (4 Abfragen) – nur bei passender Änderung
+            zeit_neu.set()
         wetter_neu.set()
         qn.neu.set()
         return {"einstellungen": einst_aussen()}

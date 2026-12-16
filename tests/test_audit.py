@@ -1076,5 +1076,28 @@ class P4NetzNichtAlle3s(unittest.TestCase):
         self.assertIn("self.netz_zeit = 0", q[i:i + 300])
 
 
+class P5NtpNurBeiPassenderEinstellung(unittest.TestCase):
+    """P5: Jedes Speichern der Einstellungen weckte die Zeitmessung (NTP, 4 Abfragen an die Zeitquelle). Jetzt nur, wenn
+    sich „zeit“ oder „standort“ ändern (Zeitquelle, Zeitzone, Land für die Zeitquelle). Die übrigen Schleifen weckt
+    das Speichern weiter – sie fragen ohne Änderung nichts im Netz ab."""
+    @classmethod
+    def setUpClass(cls):
+        D1bMcpSchreibtNichtUeberNeueres.setUpClass.__func__(cls)
+
+    bearbeiter = D1bMcpSchreibtNichtUeberNeueres.bearbeiter
+
+    def gespeichert(self, d):
+        self.K.zeit_neu.clear()
+        self.bearbeiter({}).post_einstellungen("/api/einstellungen", d)
+        return self.K.zeit_neu.is_set()
+
+    def test_andere_einstellung_weckt_die_zeit_nicht(self):
+        self.assertFalse(self.gespeichert({"sprache": self.K.einst()["sprache"]}))
+
+    def test_zeit_und_standort_wecken_sie(self):
+        self.assertTrue(self.gespeichert({"zeit": dict(self.K.einst()["zeit"])}))
+        self.assertTrue(self.gespeichert({"standort": dict(self.K.einst()["standort"])}))
+
+
 if __name__ == "__main__":
     unittest.main()
