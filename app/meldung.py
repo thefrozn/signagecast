@@ -158,6 +158,7 @@ DE = {
     "l_pfad": "Pfad zu lang",
     "l_adresse": "Adresse mit http:// oder https://",
     "l_wahl": "erlaubt: {werte}",
+    "l_stimmung_hoch": "Für diese Variante gibt es keine 4K-Aufnahme",
     "l_vergleich": "unbekannter Vergleich",
     "l_kennung": "ungültige Layout-Kennung {id}",
     "l_hintergrund": "Hintergrund: wetter, stil, farbe oder bild",

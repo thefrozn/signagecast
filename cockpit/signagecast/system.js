@@ -52,7 +52,8 @@ let TODO_ZEIGEN = false;
 const TODO_WARN = {
   ha: () => [T.todo.ha, "ha"], bildrate: (w) => [T.todo.bildrate(w.name), "leistung"],
   allgemein: (w) => [T.todo.allgemein(w.grund, String(w.seit || "").slice(11)), "streams"], doppelt: (w) => [T.todo.doppelt(w.name), "leistung"],
-  player: (w) => [T.todo.player(w.name), "player/" + w.key.slice(7)], geraet_wartet: (w) => [T.todo.geraetWartet(w.anzahl, w.modell), "player"], sicherung_fehler: () => [T.todo.sicherungFehler, "sicherung"],
+  player: (w) => [T.todo.player(w.name), "player/" + w.key.slice(7)], stimmung: (w) => [T.todo.stimmung(w.name), "player/" + w.key.slice(9)],
+  geraet_wartet: (w) => [T.todo.geraetWartet(w.anzahl, w.modell), "player"], sicherung_fehler: () => [T.todo.sicherungFehler, "sicherung"],
   bn_fehler: () => [T.todo.bnFehler, "benachrichtigung"], datenbank: (w) => [T.todo.datenbank(w.grund), "speicher"],
   datenbank_umzug: (w) => [T.todo.datenbankUmzug(w.grund), "speicher"], wetter: () => [T.todo.wetter, "allgemein"],
   internet: (w) => [T.todo.internet(w.seit), "uebersicht"], bild: (w) => [T.todo.bild(w.name, w.befund), "leistung"],

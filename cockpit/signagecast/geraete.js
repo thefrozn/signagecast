@@ -277,6 +277,25 @@ async function playerSeite(inhalt, einrichten) {
     listeZeichnen();
   };
   const linkUrl = (g) => (P.server || P.server_auto || `http://${location.hostname}:${P.webhook_port}`) + g.link_pfad;
+  // Hinweise am Gerät; seit 0.93 bei „kann 4K/H.265 vermutlich nicht“ der Knopf „Auf Standard stellen“ (ändert nur nach Klick)
+  const hinweiseHtml = (g) => g.hinweise.map((h) => `<p class="warn">⚠ ${esc(T.pl.h[h] || h)}${/^sti_h265/.test(h)
+    ? ` <button class="knopf" data-sti-standard>${esc(T.pl.stiStandard)}</button>` : ""}</p>`).join("");
+  const stimmungAnbinden = (k, g) => {
+    const b = k.querySelector("[data-sti-standard]");
+    if (b) b.onclick = (e) => aktion(e.target, async () => {
+      const ein = (await holen("/api/einstellungen")).einstellungen, t = ein.fernseher.find((x) => x.id === g.tv) || {};
+      const ids = new Set([t.layout, ...(t.zeitplan || []).map((r) => r.layout), ...((t.karussell || {}).layouts || [])]);
+      const kanal = ein.layouts.some((l) => ids.has(l.id)) ? ids : new Set(ein.layouts.slice(0, 1).map((l) => l.id));   // wie offline.layouts_fuer
+      let n = 0;
+      const layouts = ein.layouts.map((l) => !kanal.has(l.id) ? l : { ...l, elemente: l.elemente.map((x) => {
+        if (x.typ !== "stimmung" || x.optionen.qualitaet !== "hoch") return x;
+        n++;
+        return { ...x, optionen: { ...x.optionen, qualitaet: "standard" } };
+      }) });
+      if (n) await senden("/api/einstellungen", { layouts });
+      P = await holenP(); listeZeichnen();
+    }, T.pl.stiStandardOk);
+  };
   const karteBrowser = (g) => {           // Browser-Gerät (seit 0.36): nur Link, Status aus den Datenabrufen der Seite
     const ort = ORT();
     const zeit = (ts) => ts ? new Date(ts * 1000).toLocaleString(ort, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "–";
@@ -285,7 +304,7 @@ async function playerSeite(inhalt, einrichten) {
       : `<span class="leise">● ${esc(T.pl.nieGesehen)}</span>`;
     return `<div class="karte" data-g="${g.id}"><h2>${esc(g.name)} <small>${status}</small></h2>${geraetNav(g)}
       <div class="g-teil" data-teil="uebersicht"><p class="leise">${esc(g.hdmi ? T.pl.hd.titel : T.pl.br.titel)}</p>
-      ${g.hinweise.map((h) => `<p class="warn">⚠ ${esc(T.pl.h[h] || h)}</p>`).join("")}
+      ${hinweiseHtml(g)}
       ${g.hdmi ? `<p class="leise">${esc(T.pl.hd.karte)}</p>` : `<div class="zeile"><label>${esc(T.pl.br.link)}</label><input type="text" readonly data-link value="${esc(linkUrl(g))}">
         <button class="knopf" data-kopieren>${esc(T.pl.br.kopieren)}</button></div>
       <p class="leise">${esc(T.pl.br.linkText)}</p>`}
@@ -436,7 +455,7 @@ async function playerSeite(inhalt, einrichten) {
     }
     return `<div class="karte" data-g="${g.id}"><h2>${esc(g.name)} <small>${status}</small></h2>${geraetNav(g)}
       <div class="g-teil" data-teil="uebersicht">${g.online ? `<p><b>${esc(T.pl.zustand[b.zustand] || b.zustand || "")}</b>${b.zustand === "stream_fehler" && b.zustand_text ? ` – ${esc(b.zustand_text)}` : ""}</p>` : ""}
-      ${g.hinweise.map((h) => `<p class="warn">⚠ ${esc(T.pl.h[h] || h)}</p>`).join("")}
+      ${hinweiseHtml(g)}
       ${g.wlan_offen && !g.verlauf.some((e) => e.art === "wlan" && !e.fertig) ? `<p class="warn">${esc(T.pl.wlanOffen(g.wlan_offen))}</p>` : ""}
       ${g.fern && b.fern && b.fern.url && !b.fern.ip ? `<div class="zeile"><a class="knopf haupt" href="${esc(b.fern.url)}" target="_blank" rel="noopener">${esc(T.fern.freigeben)}</a></div><p class="leise">${esc(T.fern.freigebenText)}</p>` : ""}
       ${g.fern && b.fern && b.fern.ohne_tag ? `<p class="warn">⚠ ${esc(T.fern.ohneTag)}</p>` : ""}
@@ -555,6 +574,7 @@ async function playerSeite(inhalt, einrichten) {
       const k = ziel.querySelector(`[data-g="${g.id}"]`);
       reiterAnbinden(k, "gzu", (x) => { geraetTeil = x; reiterSetzen(k, g); });
       reiterSetzen(k, g);
+      stimmungAnbinden(k, g);
       if (g.modell === "browser") { browserAnbinden(k, g); continue; }
       const wlanLesen = plNetzAnbinden(k, "w" + g.id), imageLesen = plNetzAnbinden(k, "i" + g.id);
       k.querySelectorAll("[data-befehl]").forEach((b) => { b.onclick = (e) => aktion(e.target, async () => {

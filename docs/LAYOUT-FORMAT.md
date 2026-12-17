@@ -390,13 +390,14 @@ Minimum size 4 × 2 cells.
 | `spalte_info` | text (max 120 characters) | `"{info}"` |
 | `spalte_wert` | text (max 120 characters) | `"{wert}"` |
 
-### `stimmung` – mood (since 0.91): a seamlessly looping video clip – variante kamin (fireplace), lagerfeuer (campfire), feuerschale (fire bowl) or kerzen (candles); funken = sparks rise from the fire and may fly beyond the element (default off); the clip is downloaded once on first use, until then (or without internet) a calm still picture is shown
+### `stimmung` – mood (since 0.91): a seamlessly looping video clip. variante in groups – fire: kamin (fireplace), lagerfeuer (campfire), feuerschale (fire bowl), kerzen (candles), feuerstelle (fire pit), feuerrost (fire grate), feuerring (fire ring); water: bachlauf (brook), regen (rain on a window), brandung (surf), aquarium; nature: wiese (meadow), schneefall (snowfall); sky: wolken (clouds), polarlichter (northern lights). funken = sparks rise from the fire and may fly beyond the element (fire only, default off). qualitaet (since 0.93) = standard (1080p H.264, default, left out of the stored layout) or hoch (4K H.265, not for lagerfeuer and feuerschale – no 4K recording); hoch needs a device that plays 4K/H.265 and more storage, the user decides – SignageCast never switches by itself (device hints sti_h265, sti_herunter, sti_fehler in list_players / GET /api/v1/geraete). The clip is downloaded once on first use, until then (or without internet, or if the device cannot play it) a calm still picture is shown
 
 Minimum size 4 × 3 cells.
 
 | Option | Value | Default |
 |---|---|---|
-| `variante` | one of "kamin", "lagerfeuer", "feuerschale", "kerzen" | `"kamin"` |
+| `variante` | one of "kamin", "lagerfeuer", "feuerschale", "kerzen", "feuerstelle", "feuerrost", "feuerring", "bachlauf", "regen", "brandung", "aquarium", "wiese", "schneefall", "wolken", "polarlichter" | `"kamin"` |
+| `qualitaet` | one of "standard", "hoch" | `"standard"` |
 | `funken` | true or false | `false` |
 
 ## Animations (since 0.90)

@@ -922,12 +922,29 @@ async function layoutSeite(inhalt) {
     }
     if (!e) { ziel.innerHTML = `<p class="leise">${esc(L.keinerGewaehlt)}</p>`; return; }
     const o = e.optionen, b = e.bedingung || {};
+    // Baustein „Stimmung“, Qualität (seit 0.93): „Hoch“ ausgegraut, wo es keine 4K-Aufnahme gibt; Hinweise statt Sperren –
+    // die Wahl bleibt beim Nutzer, „Auf Standard stellen“ ändert nur nach Klick
+    const stimmungQualitaet = (o) => {
+      const hoch = o.qualitaet === "hoch", ohne = STIMMUNG_OHNE_4K.includes(o.variante);
+      if (hoch) stimmungGeraeteLaden(() => { if (GEWAEHLT === e.id) eigenschaftenZeichnen(); });
+      const p = hoch ? stimmungProbleme(lay().id) : { kann: [], herunter: false };
+      return `<h3>${esc(L.opt.qualitaet)}</h3><div class="zeile" role="radiogroup" aria-label="${esc(L.opt.qualitaet)}">
+        <label><input type="radio" name="o_qualitaet" value="standard"${hoch ? "" : " checked"}> ${esc(L.sti.standard)}</label>
+        <label${ohne ? ` class="leise" title="${esc(L.sti.kein4k)}"` : ""}><input type="radio" name="o_qualitaet" value="hoch"${hoch ? " checked" : ""}${ohne ? " disabled" : ""}> ${esc(L.sti.hoch)}</label></div>
+        ${ohne ? `<p class="leise">${esc(L.sti.kein4k)}</p>` : ""}${hoch ? `<p class="leise">${esc(L.sti.hochHinweis)}</p>` : ""}
+        ${p.kann.map((g) => `<p class="warn">⚠ ${esc(g.name)}: ${esc(g.modus === "direkt" ? L.sti.geraet : L.sti.server)}</p>`).join("")}
+        ${p.kann.length ? `<div class="zeile"><button type="button" class="knopf" data-sti-standard>${esc(L.sti.aufStandard)}</button></div>` : ""}
+        ${p.herunter ? `<p class="warn">ⓘ ${esc(L.sti.herunter)}</p>` : ""}`;
+    };
     const hi = (k) => (B.h[k] ? ` <button type="button" class="ihilfe" data-hilfe="${k}" aria-label="${esc(B.hilfe)}" aria-expanded="false" title="${esc(B.hilfe)}">ⓘ</button>` : "");
     const feld = (k) => {
       const w = o[k], lab = esc(e.typ === "galerie" && k === "sekunden" ? L.galSekunden : L.opt[k] || k) + hi(k);
       if (e.typ === "stimmung" && k === "variante") return `<h3>${lab}</h3><input type="hidden" name="o_variante" value="${esc(w)}">
-        <div class="stimmung-kacheln" role="radiogroup" aria-label="${lab}">${STIMMUNG_VARIANTEN.map((v) => `<button type="button" role="radio" class="stimmung-kachel${v === w ? " an" : ""}"
-          data-variante="${v}" aria-checked="${v === w}"><img alt="" data-stimmung-bild="${v}"><span>${esc(L.stimmung[v] || v)}</span></button>`).join("")}</div>`;   // seit 0.91
+        ${Object.entries(STIMMUNG_GRUPPEN).map(([gr, vs]) => `<h4>${esc(L.stimmungGruppe[gr])}</h4>
+        <div class="stimmung-kacheln" role="radiogroup" aria-label="${esc(L.stimmungGruppe[gr])}">${vs.map((v) => `<button type="button" role="radio" class="stimmung-kachel${v === w ? " an" : ""}"
+          data-variante="${v}" aria-checked="${v === w}"><img alt="" data-stimmung-bild="${v}"><span>${esc(L.stimmung[v] || v)}</span></button>`).join("")}</div>`).join("")}
+        ${stimmungQualitaet(o)}`;   // seit 0.91, Gruppen und Qualität seit 0.93
+      if (e.typ === "stimmung" && (k === "qualitaet" || (k === "funken" && !STIMMUNG_GRUPPEN.feuer.includes(o.variante)))) return "";   // Funken nur bei Feuer
       if (k === "ordner") return `<div class="zeile"><label>${lab}</label><select name="o_ordner">${galerieOptionen(w, L.galKeinOrdner)}</select>${oeffnenKnopf("galerie", "o_ordner", "galerie", w)}</div>
         <p class="leise"><a href="#galerie">${esc(L.galOrdnerAnlegen)}</a></p>`;
       if (k === "liste") return `<h3>${lab}</h3><div id="raumListe">${(w || []).map((r, i) => `<div class="zeile" data-i="${i}">
@@ -1039,10 +1056,15 @@ async function layoutSeite(inhalt) {
     const aendern = () => {
       merken();
       for (const k of Object.keys(o)) {
-        if (k === "liste" || k === "bild" || k === "datei" || k === "symbole" || k === "zeilen") continue;
+        if (k === "liste" || k === "bild" || k === "datei" || k === "symbole" || k === "zeilen" || k === "qualitaet") continue;
         const inp = ziel.querySelector(`[name=o_${k}]`); if (!inp) continue;
         o[k] = inp.type === "checkbox" ? inp.checked : inp.type === "number" ? Number(inp.value) : inp.value;
         if (k === "pfad") o[k] = o[k].trim();
+      }
+      if (e.typ === "stimmung") {                     // seit 0.93: Qualität aus den Knöpfen, Funken nur bei Feuer
+        const q = ziel.querySelector("[name=o_qualitaet]:checked");
+        o.qualitaet = q && q.value === "hoch" && !STIMMUNG_OHNE_4K.includes(o.variante) ? "hoch" : "standard";
+        if (!STIMMUNG_GRUPPEN.feuer.includes(o.variante)) o.funken = false;
       }
       if (o.symbole && ziel.querySelector("#symListe")) o.symbole = [...ziel.querySelectorAll("#symListe .zeile")].map((z) => ({ text: z.querySelector("[name=sText]").value,
         icon: z.querySelector("[name=sIcon]").value.trim(), farbe: z.querySelector("[name=sFarbe]").value }));
@@ -1077,8 +1099,11 @@ async function layoutSeite(inhalt) {
     ziel.querySelectorAll(".stimmung-kachel").forEach((k) => {      // seit 0.91: Variante der Stimmung per Kachel
       k.onclick = () => { ziel.querySelector("[name=o_variante]").value = k.dataset.variante;
         ziel.querySelectorAll(".stimmung-kachel").forEach((x) => { x.classList.toggle("an", x === k); x.setAttribute("aria-checked", String(x === k)); });
-        aendern(); };
+        aendern(); eigenschaftenZeichnen(); };      // seit 0.93 neu zeichnen: „Hoch“ und Funken hängen an der Variante
     });
+    ziel.querySelectorAll("[name=o_qualitaet]").forEach((r) => { r.onchange = () => { aendern(); eigenschaftenZeichnen(); }; });
+    const stiStd = ziel.querySelector("[data-sti-standard]");
+    if (stiStd) stiStd.onclick = () => { ziel.querySelector("[name=o_qualitaet][value=standard]").checked = true; aendern(); eigenschaftenZeichnen(); };
     ziel.querySelectorAll("[data-stimmung-bild]").forEach((img) => stimmungBild(img, img.dataset.stimmungBild));
     ziel.querySelectorAll(".neuner button").forEach((k) => {
       k.onclick = () => { ziel.querySelector("[name=ausrichtung]").value = k.dataset.pos;
@@ -1228,14 +1253,37 @@ function vorschauInhalt(e, L) {
     case "webseite": return "🌐 " + (o.url.replace(/^https?:\/\//, "").slice(0, 30) || L.typ.webseite);
     case "pdf": return "📄 " + (o.datei ? "PDF" : L.typ.pdf);
     case "liste": return "☰ " + (o.titel || (o.zeilen || []).map((r) => r.text).filter(Boolean).slice(0, 3).join(", ") || o.quelle || L.typ.liste);
-    case "stimmung": return "🔥 " + (L.stimmung[o.variante] || L.typ.stimmung) + (o.funken ? " ✦" : "");
+    case "stimmung": return (STIMMUNG_SYMBOL[Object.keys(STIMMUNG_GRUPPEN).find((g) => STIMMUNG_GRUPPEN[g].includes(o.variante))] || "🔥") + " "
+      + (L.stimmung[o.variante] || L.typ.stimmung) + (o.qualitaet === "hoch" ? " · 4K" : "") + (o.funken ? " ✦" : "")
+      + (o.qualitaet === "hoch" && LS && LS[LI] && stimmungProbleme(LS[LI].id).kann.length ? " ⚠" : "");   // Warnsymbol (seit 0.93)
     case "galerie": return "🖼 " + ((((E.galerie && E.galerie.ordner) || []).find((x) => x.id === o.ordner) || {}).name || L.typ.galerie);
     default: return L.typ[e.typ] || e.typ;
   }
 }
 
 // Baustein „Stimmung“ (seit 0.91): Standbilder der Varianten kommen von der TV-Seite (www/bilder/stimmung/), einmal geladen
-const STIMMUNG_VARIANTEN = ["kamin", "lagerfeuer", "feuerschale", "kerzen"], STIMMUNG_BILDER = {};
+// Seit 0.93 in Gruppen (wie app/stimmung.py GRUPPEN); lagerfeuer und feuerschale haben keine 4K-Aufnahme
+const STIMMUNG_GRUPPEN = { feuer: ["kamin", "lagerfeuer", "feuerschale", "kerzen", "feuerstelle", "feuerrost", "feuerring"],
+                           wasser: ["bachlauf", "regen", "brandung", "aquarium"], natur: ["wiese", "schneefall"], himmel: ["wolken", "polarlichter"] };
+const STIMMUNG_OHNE_4K = ["lagerfeuer", "feuerschale"], STIMMUNG_BILDER = {};
+const STIMMUNG_SYMBOL = { feuer: "🔥", wasser: "🌊", natur: "🌿", himmel: "☁" };
+let STIMMUNG_GERAETE = null;        // Geräte aus /api/player, einmal je Sitzung des Designers geladen (null = noch nicht)
+function stimmungGeraeteLaden(danach) {
+  if (STIMMUNG_GERAETE) return;
+  STIMMUNG_GERAETE = [];
+  holen("/api/player").then((d) => { STIMMUNG_GERAETE = d.geraete || []; danach(); }).catch(() => {});
+}
+// Geräte der Kanäle, die dieses Layout zeigen (wie app/offline.py layouts_fuer): welche 4K/H.265 vermutlich nicht abspielen
+// (im Stream zählt, was der Browser des Servers meldet) und ob ein Stream unter 4K läuft (der Server rechnet herunter)
+function stimmungProbleme(lid) {
+  const ls = (E && E.layouts) || [];
+  const tv = new Map(((E && E.fernseher) || []).filter((t) => {
+    const ids = new Set([t.layout, ...(t.zeitplan || []).map((r) => r.layout), ...((t.karussell || {}).layouts || [])]);
+    return ls.some((l) => ids.has(l.id)) ? ids.has(lid) : !!ls[0] && ls[0].id === lid;
+  }).map((t) => [t.id, t]));
+  const g = (STIMMUNG_GERAETE || []).filter((x) => tv.has(x.tv));
+  return { kann: g.filter((x) => x.h265 === false), herunter: g.some((x) => x.modus === "stream" && tv.get(x.tv).aufloesung < 2160) };
+}
 function stimmungBild(img, v) {
   if (!STIMMUNG_BILDER[v]) STIMMUNG_BILDER[v] = dienstBinaer.get(`/bilder/stimmung/${v}.jpg`, {}, {})
     .then((d) => URL.createObjectURL(new Blob([d], { type: "image/jpeg" }))).catch(() => { delete STIMMUNG_BILDER[v]; return ""; });

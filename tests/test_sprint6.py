@@ -168,7 +168,7 @@ class Engine(unittest.TestCase):
             self.assertLessEqual(ANI.EFFEKTE[k]["partikel"]["menge"], 150, k)
         js = lesen("www", "seite.js")
         raten = [int(x) for x in re.findall(r"rate: (\d+) \}", js[js.index("const STIMMUNG_FUNKEN"):js.index("function stimmungBauen")])]
-        self.assertEqual(len(raten), 4)
+        self.assertEqual(len(raten), len(STI.FEUER))                                          # jede Feuer-Variante hat Funken (seit 0.93: 7)
         self.assertTrue(all(r * 2.6 < 150 for r in raten))                                     # Rate × längste Lebensdauer
 
     def test_seiten_laden_die_engine(self):

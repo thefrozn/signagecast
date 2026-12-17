@@ -152,7 +152,8 @@ class Bearbeiter(KanaeleRouten, GruppenRouten, WiedergabeRouten, GeraeteRouten, 
         if p.path == "/daten.json":
             qs = urllib.parse.parse_qs(p.query)
             return self.antwort(200, tv_daten((qs.get("tv") or [None])[0], (qs.get("layout") or [None])[0], (qs.get("entwurf") or [None])[0],
-                                              kette=(qs.get("kette") or [""])[0] == "1"))
+                                              kette=(qs.get("kette") or [""])[0] == "1",
+                                              faehig=((qs.get("h265") or [""])[0], (qs.get("sti_fehler") or [""])[0])))
         m = re.fullmatch(r"/kamera/(camera\.[a-z0-9_]+)\.jpg", p.path)
         if m:                                     # für die TV-Seite (nur Kameras aus den Layouts)
             try:

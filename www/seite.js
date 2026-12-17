@@ -113,6 +113,7 @@ function bauen(layout) {
   WG.alleEnden();                               // seit 0.84: neues Layout – was lief, endet hier
   for (const b of bausteine) if (b.stopp) b.stopp();          // Kameras/Webseiten sauber beenden
   if (window.Partikel) Partikel.alleStoppen();               // seit 0.91: Funken und Teilchen des alten Layouts
+  STIMMUNG_FEHLER.clear();                                    // seit 0.93: neues Layout – jeder Clip bekommt eine neue Chance
   f.querySelectorAll(".baustein").forEach((b) => b.remove());
   if (player) { player.stoppen(); player = null; }
   bausteine = [];
@@ -338,21 +339,52 @@ function animStarten(b, typ, fill) {
 const STIMMUNG_FUNKEN = {          // x0…x1, y0…y1 im Videobild (0…1), rate = neue Funken je Sekunde
   kamin: { x0: 0.48, x1: 0.70, y0: 0.25, y1: 0.45, rate: 18 }, lagerfeuer: { x0: 0.45, x1: 0.66, y0: 0.50, y1: 0.65, rate: 24 },
   feuerschale: { x0: 0.30, x1: 0.72, y0: 0.40, y1: 0.60, rate: 22 }, kerzen: { x0: 0.62, x1: 0.70, y0: 0.15, y1: 0.30, rate: 4 },
+  feuerstelle: { x0: 0.40, x1: 0.70, y0: 0.45, y1: 0.60, rate: 24 }, feuerrost: { x0: 0.34, x1: 0.62, y0: 0.30, y1: 0.50, rate: 22 },
+  feuerring: { x0: 0.36, x1: 0.58, y0: 0.35, y1: 0.50, rate: 18 },
 };
 function stimmungBauen(e, d) {
   const v = e.optionen.variante || "kamin", bild = A(`bilder/stimmung/${v}.jpg`);
+  const clip = v + (e.optionen.qualitaet === "hoch" ? "-hoch" : "");
   if (VORSCHAU) { d.innerHTML = `<img alt="" src="${esc(bild)}">`; return; }
   d.innerHTML = `<video muted loop playsinline autoplay preload="auto" poster="${esc(bild)}"></video>`;
   const vid = d.querySelector("video");
   let versuch = 0;
-  const laden = () => { vid.src = A(`stimmung/${v}.mp4`) + (versuch ? `?n=${versuch}` : ""); vid.play().catch(() => {}); };
-  vid.addEventListener("error", () => {          // noch nicht geladen oder kein Netz: Standbild bleibt, in einer Minute neu
+  const laden = () => { vid.src = A(`stimmung/${clip}.mp4`) + (versuch ? `?n=${versuch}` : ""); vid.play().catch(() => {}); };
+  const spaeter = () => {                        // noch nicht geladen oder kein Netz: Standbild bleibt, in einer Minute neu
     if (d.stimmungAus) return;
     clearTimeout(d.stimmungNeu);
     d.stimmungNeu = setTimeout(() => { versuch++; vid.removeAttribute("src"); laden(); }, 60000);
+  };
+  vid.addEventListener("error", () => {
+    if (d.stimmungAus) return;
+    // Liegt die Datei da (erstes Byte kommt), kann dieses Gerät sie nicht abspielen: Standbild statt Schwarz, melden
+    fetch(A(`stimmung/${clip}.mp4`), { headers: { Range: "bytes=0-0" }, cache: "no-store", signal: frist(15000) }).then((r) => {
+      if (d.stimmungAus) return;
+      if (!r.ok) { spaeter(); return; }
+      STIMMUNG_FEHLER.add(clip);
+      vid.pause(); vid.removeAttribute("src"); vid.load();
+      d.innerHTML = `<img alt="" src="${esc(bild)}">`;
+    }, spaeter);
   });
   laden();
 }
+// Seit 0.93: Qualität „Hoch“ spielt <variante>-hoch.mp4 (4K/H.265). Die Seite meldet über daten.json, ob dieser Browser das
+// abspielen kann (h265, Medienfähigkeiten) und welche Clips trotz vorhandener Datei nicht liefen (sti_fehler) – daraus macht
+// die Verwaltung Hinweise. Die Seite schaltet nie selbst auf Standard um: Was nicht läuft, zeigt das Standbild.
+let STIMMUNG_H265 = "";
+const STIMMUNG_FEHLER = new Set();
+(async () => {
+  const typ = 'video/mp4; codecs="hvc1.1.6.L150.90"';         // H.265 Main, Level 5.0 – wie die Clips „Hoch“
+  try {
+    if (navigator.mediaCapabilities && navigator.mediaCapabilities.decodingInfo) {
+      const r = await navigator.mediaCapabilities.decodingInfo({ type: "file", video: { contentType: typ, width: 3840, height: 2160,
+                                                                                        framerate: 30, bitrate: 16000000 } });
+      STIMMUNG_H265 = r.supported && r.smooth ? "1" : "0";
+      return;
+    }
+  } catch (_) { /* alter Browser: canPlayType */ }
+  STIMMUNG_H265 = document.createElement("video").canPlayType(typ) ? "1" : "0";
+})();
 function stimmungFunken(b, an) {
   const z = STIMMUNG_FUNKEN[b.e.optionen.variante] || STIMMUNG_FUNKEN.kamin;
   if (!an || !b.e.optionen.funken || !window.Partikel || !ANIMATION) {
@@ -1031,9 +1063,12 @@ async function laden() {
   const bild = gezeichnet;
   gezeichnet = false;
   requestAnimationFrame(() => { gezeichnet = true; });
+  // seit 0.93: für die Hinweise der Stimmung – kann der Browser 4K/H.265, welche Clips liefen nicht
+  const sti = (STIMMUNG_H265 ? "&h265=" + STIMMUNG_H265 : "")
+              + (STIMMUNG_FEHLER.size ? "&sti_fehler=" + encodeURIComponent([...STIMMUNG_FEHLER].join(",")) : "");
   try {
     const r = await fetch(A("/daten.json?tv=" + encodeURIComponent(TV) + (VORSCHAU_LAYOUT ? "&layout=" + encodeURIComponent(VORSCHAU_LAYOUT) : "")
-                            + (ENTWURF ? "&entwurf=" + encodeURIComponent(ENTWURF) : "") + (KETTE ? "&kette=1" : "") + (bild ? "&bild=1" : "")),
+                            + (ENTWURF ? "&entwurf=" + encodeURIComponent(ENTWURF) : "") + (KETTE ? "&kette=1" : "") + (bild ? "&bild=1" : "") + sti),
                           { cache: "no-store", signal: frist(20000) });
     // seit 0.70: per Code gekoppelter Fernseher-Browser, Gerät in der Verwaltung gelöscht → zurück zur Seite mit dem Code
     const koppel = /(?:^|;\s*)sc_koppel=(samsung|tv)/.exec(document.cookie);

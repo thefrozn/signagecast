@@ -82,6 +82,21 @@ def _pl_offline(oid):
 
 
 def player_hinweise(g):
+    """Hinweise am Gerät: Passt der Fernseher zum Gerät (_hinweise_geraet), dazu seit 0.93 die des Bausteins „Stimmung“."""
+    return _hinweise_geraet(g) + stimmung_hinweise(g)
+
+
+def stimmung_hinweise(g):
+    """Seit 0.93: Hinweise des Bausteins „Stimmung“ (stimmung.hinweise) – im Stream gilt, was der Browser des Servers meldet."""
+    t = next((t for t in einst()["fernseher"] if t["id"] == g["tv"]), None)
+    if not t:
+        return []
+    modus = PL.modus_fuer(g)
+    return STI.hinweise(OFF.layouts_fuer(t, einst()["layouts"]), modus, g["id"] if modus == "direkt" else "kette:" + t["id"],
+                        t["aufloesung"])
+
+
+def _hinweise_geraet(g):
     """Passt der Fernseher zum Pi? Pi 3/Zero 2 W: nur H.264 bis Full HD; Pi 5: H.264 nur per CPU (kein 4K).
     PC und Browser-Gerät (seit 0.36): keine Codec-Hinweise (Intel/AMD dekodieren beides, der Browser ist unbekannt)."""
     t = next((t for t in einst()["fernseher"] if t["id"] == g["tv"]), None)

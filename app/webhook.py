@@ -13,6 +13,7 @@ import fernwartung as FW
 import mcp as MCP
 import meldung as M
 import player as PL
+import stimmung as STI
 
 
 # ---------- Meldung per Webhook (seit 0.16) ----------
@@ -408,6 +409,8 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
         ziel = u.path + ("?" + urllib.parse.urlencode(q) if q else "")
         if u.path == "/daten.json":
             PL.direkt_abruf[g["id"]] = time.time()
+            qs = dict(urllib.parse.parse_qsl(u.query))           # seit 0.93: 4K/H.265-Fähigkeit, nicht abspielbare Clips
+            STI.melden(g["id"], qs.get("h265", ""), qs.get("sti_fehler", ""))
             PL.browser_ip(g, self.client_address[0])
             self.weiterleiten(int(os.environ.get("SC_PORT", "8080")), ziel, kameras=t["id"], fernwartung=bool(FW.zustand(g["id"])))
         else:

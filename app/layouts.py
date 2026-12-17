@@ -3,6 +3,7 @@
 # Werte kommen aus HA-Entitäten oder (seit 0.9) aus eigenen Datenquellen (app/quellen.py: API, RSS, Bild).
 import copy, re
 import animationen as ANI
+import stimmung as STI
 from meldung import Meldung
 
 SPALTEN, ZEILEN = 48, 27
@@ -93,6 +94,16 @@ def _wahl(*werte):
         return w
     p.art = "one of " + ", ".join(f'"{x}"' for x in werte)
     return p
+def _stimmung(o):
+    """Baustein „Stimmung“ (seit 0.93): „Hoch“ nur, wo es eine 4K-Aufnahme gibt – sonst Fehler, nie still auf Standard
+    umstellen. Funken nur bei Feuer. qualitaet „standard“ fehlt im gespeicherten Layout, damit Layouts aus 0.91/0.92 Byte für
+    Byte gleich bleiben (wie „animationen“: ohne Wert kein Schlüssel)."""
+    if o["qualitaet"] == "hoch" and o["variante"] not in STI.HOCH:
+        raise Meldung("l_stimmung_hoch")
+    if o["variante"] not in STI.FEUER:
+        o["funken"] = False
+    if o["qualitaet"] == "standard":
+        del o["qualitaet"]
 def _pdf(w):
     w = str(w or "")
     if w and not re.fullmatch(r"[0-9a-f]{16}", w):
@@ -199,9 +210,11 @@ TYPEN = {
     "liste":      {"titel": (_t(40), ""), "zeilen": (_zeilen, []), "spalten": (_zahl(1, 3), 1), "punkte": (_b, True),
                    "quelle": (_qid, ""), "pfad": (_pfad, "zeilen"), "spalte_text": (_t(120), "{text}"),
                    "spalte_info": (_t(120), "{info}"), "spalte_wert": (_t(120), "{wert}")},
-    # seit 0.91: Stimmung – nahtlos geloopter Clip (Lagerfeuer, Kamin, Feuerschale, Kerzen, siehe stimmung.py); funken =
-    # Teilchen steigen vom Feuer auf und dürfen über den Rand des Bausteins fliegen (www/partikel.js)
-    "stimmung":   {"variante": (_wahl("kamin", "lagerfeuer", "feuerschale", "kerzen"), "kamin"), "funken": (_b, False)},
+    # seit 0.91: Stimmung – nahtlos geloopter Clip (Varianten in Gruppen, siehe stimmung.py); funken = Teilchen steigen vom
+    # Feuer auf und dürfen über den Rand des Bausteins fliegen (www/partikel.js), nur bei Feuer. Seit 0.93 qualitaet
+    # standard|hoch (4K/H.265, nur wo es die Fassung gibt); „standard“ wird nicht gespeichert (siehe pruefe_layout)
+    "stimmung":   {"variante": (_wahl(*STI.VARIANTEN), "kamin"), "qualitaet": (_wahl(*STI.QUALITAETEN), "standard"),
+                   "funken": (_b, False)},
 }
 ENTFERNT = {"abfahrten"}                 # seit 0.26 ausgebaut (kein offener Fahrplan-Dienst für Deutschland)
 # Mindestgröße je Typ (Felder)
@@ -295,6 +308,8 @@ def pruefe_layout(l):
         y = max(0, min(ZEILEN - h, int(e.get("y", 0))))
         opt_in = e.get("optionen", {}) or {}
         optionen = {k: (pf(opt_in[k]) if k in opt_in else copy.deepcopy(std)) for k, (pf, std) in TYPEN[typ].items()}
+        if typ == "stimmung":
+            _stimmung(optionen)
         elemente.append({"id": eid, "typ": typ, "x": x, "y": y, "w": w, "h": h, "sichtbar": bool(e.get("sichtbar", True)),
                          "karte": bool(e.get("karte", typ in ("kachel", "vorhersage", "kalender"))),
                          "ausrichtung": e.get("ausrichtung") if e.get("ausrichtung") in AUSRICHTUNGEN else "links",
@@ -478,9 +493,15 @@ TYP_TEXT = {
     "pdf": "PDF shown page by page",
     "liste": "fixed list with text left, small info line and value right (menu with prices, opening hours, directory); "
     "with quelle the rows come from a data source (CSV: columns text, info, wert – or own placeholders in spalte_*)",
-    "stimmung": "mood (since 0.91): a seamlessly looping video clip – variante kamin (fireplace), lagerfeuer (campfire), "
-    "feuerschale (fire bowl) or kerzen (candles); funken = sparks rise from the fire and may fly beyond the element "
-    "(default off); the clip is downloaded once on first use, until then (or without internet) a calm still picture is shown",
+    "stimmung": "mood (since 0.91): a seamlessly looping video clip. variante in groups – fire: kamin (fireplace), "
+    "lagerfeuer (campfire), feuerschale (fire bowl), kerzen (candles), feuerstelle (fire pit), feuerrost (fire grate), "
+    "feuerring (fire ring); water: bachlauf (brook), regen (rain on a window), brandung (surf), aquarium; nature: wiese "
+    "(meadow), schneefall (snowfall); sky: wolken (clouds), polarlichter (northern lights). funken = sparks rise from the "
+    "fire and may fly beyond the element (fire only, default off). qualitaet (since 0.93) = standard (1080p H.264, default, "
+    "left out of the stored layout) or hoch (4K H.265, not for lagerfeuer and feuerschale – no 4K recording); hoch needs a "
+    "device that plays 4K/H.265 and more storage, the user decides – SignageCast never switches by itself (device hints "
+    "sti_h265, sti_herunter, sti_fehler in list_players / GET /api/v1/geraete). The clip is downloaded once on first use, "
+    "until then (or without internet, or if the device cannot play it) a calm still picture is shown",
     "galerie": "playlist (shown as „Playlist“, since 0.73): pictures, PDF pages and muted videos from Media → Playlists one after another; the playlist can set the duration and the times of each entry, otherwise sekunden applies; the user picks the playlist",
 }
 

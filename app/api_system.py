@@ -319,6 +319,8 @@ def todo_warnungen(e):
         w.append({"key": "allgemein", "grund": a["grund"], "seit": a["seit"]})
     w += [{"key": "doppelt:" + t["id"], "name": t["name"]} for t in doppelt_hoch(e)]
     w += [{"key": "player:" + g["id"], "name": g["name"]} for g in PL.daten["geraete"] if PL.gesehen(g["id"]) and not PL.online(g["id"])]
+    from api_geraete import stimmung_hinweise              # seit 0.93: Clip der Stimmung nicht abspielbar (Gerät zeigt Standbild)
+    w += [{"key": "stimmung:" + g["id"], "name": g["name"]} for g in PL.daten["geraete"] if "sti_fehler" in stimmung_hinweise(g)]
     wartet = PL.wartend()                                  # seit 0.70: Gerät zeigt einen Code und wartet aufs Annehmen
     if wartet:
         w.append({"key": "geraet_wartet", "anzahl": len(wartet), "modell": wartet[-1]["modell"]})

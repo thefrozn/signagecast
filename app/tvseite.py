@@ -174,11 +174,13 @@ def verlauf_ha_schleife():
         time.sleep(300)
 
 
-def tv_daten(tv_id, vorschau_layout=None, entwurf=None, kette=False):
+def tv_daten(tv_id, vorschau_layout=None, entwurf=None, kette=False, faehig=None):
     e = einst()
     t = fernseher(tv_id)
     if not t:
         return {"ok": False, "fehler": "unbekannter Fernseher"}
+    if kette and faehig and not (vorschau_layout or entwurf):   # seit 0.93: was der Browser der Stream-Kette abspielen kann
+        STI.melden("kette:" + t["id"], *faehig)
     v = e["video"]
     # vorschau_layout (seit 0.39): ein bestimmtes Layout zeigen – nur für Vorschaubilder, ändert nichts
     layout = next((l for l in e["layouts"] if l["id"] == vorschau_layout), None) if vorschau_layout else None

@@ -25,6 +25,7 @@ import fernwartung as FW
 import samsungtv as STV
 import speicher as SP
 import offline as OFF
+import stimmung as STI
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AGENT_ORDNER = os.path.join(BASIS, "player", "agent")    # seit 0.78.1 Module; ausgeliefert als eine Datei agent.pyz
@@ -928,6 +929,8 @@ def liste(hinweise):
                         bild=int(bild_zeit) if bild_zeit else None,
                         protokoll=os.path.exists(os.path.join(ORDNER, g["id"] + ".log")), hinweise=hinweise(g),
                         anzeige_modus=g.get("anzeige_modus", "stream"), modus=modus_fuer(g),
+                        # seit 0.93: kann 4K/H.265 laut TV-Seite (None = unbekannt) – im Stream der Browser des Servers
+                        h265=STI.gemeldet(g["id"] if modus_fuer(g) == "direkt" else "kette:" + str(g.get("tv")))["h265"],
                         fernwartung=bool((s.get("bericht") or {}).get("fernwartung")), terminal=FW.zustand(g["id"]),
                         fernwartung_protokoll=FW.protokoll(g["id"], 5), verlauf=[dict(e) for e in verlauf.get(g["id"], [])],
                         zuletzt_vor=int(time.time() - z) if z else None))
