@@ -13,6 +13,10 @@ Simplification patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT
   - *Deutsch:* Vereinfachungs-Patch aus dem Audit (Block D): Durchsage und Laufschrift rechnen ihr Ziel wie das
     Notfall-Vollbild (gelöschter Kanal → klare Meldung), 33 ungenutzte Texte der Verwaltung entfernt, MCP-Zuordnung
     einmal statt dreimal, wirkungsloses try/except entfernt. Agent bleibt 2.8.
+- Tested: 1316 tests (1313 before; new tests for V1, V2, V4, the V4 one red before its fix). Release test v0.92.3 →
+  0.92.4: all OK (updates LXC/Docker, browser, Pi emulator with agent 2.8 unchanged, compact image, ISO, PC player,
+  README; ISO and PC rerun after a GitHub container outage); not slower: stream 101.5 % CPU / 866 MB (99.2 % / 872 MB
+  before, within the noise of single runs), direct 77.9 % / 587 MB (78.8 % / 591 MB), 0 frames lost, no stutter.
 
 ## v0.92.3 (2026-12-16)
 
