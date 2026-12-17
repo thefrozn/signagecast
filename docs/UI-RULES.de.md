@@ -208,7 +208,8 @@ Beispiel Baustein *Stimmung*, Einstellung *Qualität*:
 
 - „Hoch“ ist bei Lagerfeuer und Feuerschale ausgegraut: „Für diese Variante gibt es keine 4K-Aufnahme“ – die Fassung
   existiert nicht.
-- Bei „Hoch“ steht immer, was es braucht (4K mit H.265, ein passendes Gerät, mehr Speicher auf den Playern).
+- Bei „Hoch“ steht immer, was es braucht (4K mit H.265, ein passendes Gerät, mehr Speicher auf den Playern) und wo es
+  nicht läuft (Stream und eigene Player mit Debian-Chromium) – ehrlich statt geschönt.
 - Meldet ein Gerät eines Kanals, dass es 4K/H.265 vermutlich nicht kann, erscheint ein Warnsymbol am Baustein und auf
   der Geräte-Detailseite mit „Auf Standard stellen“. Die Wahl bleibt „Hoch“, bis jemand klickt.
 - Im Stream unter 4K: „Der Server rechnet 4K herunter – mehr Last, kein sichtbarer Gewinn“ – ein Hinweis, keine Sperre.

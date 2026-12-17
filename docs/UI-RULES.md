@@ -198,7 +198,8 @@ Example: element *Mood*, setting *Quality*:
 
 - “High” is greyed out for campfire and fire bowl: “There is no 4K recording for this variant” – that version does not
   exist.
-- With “High” the panel always says what it needs (4K with H.265, a suitable device, more storage on the players).
+- With “High” the panel always says what it needs (4K with H.265, a suitable device, more storage on the players) and
+  where it does not play (stream and own players with Debian Chromium) – honest, not glossed over.
 - If a device of a channel reports that it probably cannot play 4K/H.265, a warning symbol appears on the element and
   on the device detail page with “Set to Standard”. The choice stays “High” until someone clicks.
 - In a stream below 4K: “The server scales 4K down – more load, no visible gain” – a hint, not a lock.

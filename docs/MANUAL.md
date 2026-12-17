@@ -918,7 +918,9 @@ Seit 0.93: **Stimmung mit Wasser, Natur, Himmel und 4K.** Die Kacheln stehen in 
 Feuerschale, Kerzen, neu Feuerstelle, Feuerrost, Feuerring), **Wasser** (Bachlauf, Regen, Brandung, Aquarium), **Natur**
 (Wiese, Schneefall) und **Himmel** (Wolken, Polarlichter). *Funken* gibt es nur bei Feuer. Die neue Einstellung
 **Qualität** steht auf *Standard* (Full HD, H.264, 2–11 MB); *Hoch* zeigt 4K mit H.265 (bis 27 MB je Clip) und braucht
-ein Gerät, das das abspielt (z. B. Raspberry Pi 4/5, PC mit aktueller Grafik), sowie mehr Speicher auf den Playern. Bei
+ein Gerät, das das abspielt (z. B. Fernseher-Browser oder PC mit Chrome/Edge und aktueller Grafik), sowie mehr Speicher
+auf den Playern. Der Stream und die eigenen Player mit Debian-Chromium (PC-Player, Server-ISO) können H.265 nicht abspielen
+und zeigen das Standbild; auf einem echten Raspberry Pi ist 4K ungetestet. Bei
 Lagerfeuer und Feuerschale ist *Hoch* ausgegraut: Für diese Variante gibt es keine 4K-Aufnahme. Die Wahl gilt immer so, wie
 du sie triffst – SignageCast schaltet nie selbst um, es gibt Hinweise: Meldet ein Gerät eines Kanals, dass es 4K/H.265
 vermutlich nicht abspielen kann, steht ein ⚠ am Baustein im Layout-Editor und auf der Detailseite des Geräts, mit dem Knopf

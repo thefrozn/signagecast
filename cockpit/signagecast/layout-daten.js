@@ -77,7 +77,7 @@ const LTEXTE = {
                 schneefall: "Schneefall", wolken: "Wolken", polarlichter: "Polarlichter" },
     stimmungGruppe: { feuer: "Feuer", wasser: "Wasser", natur: "Natur", himmel: "Himmel" },   // seit 0.93
     sti: { standard: "Standard", hoch: "Hoch (4K)", kein4k: "Für diese Variante gibt es keine 4K-Aufnahme",
-           hochHinweis: "4K mit H.265. Braucht ein Gerät, das das abspielt (z. B. Raspberry Pi 4/5, PC mit aktueller Grafik), und mehr Speicher auf den Playern.",
+           hochHinweis: "4K mit H.265. Braucht ein Gerät, das das abspielt (z. B. Fernseher-Browser oder PC mit Chrome/Edge und aktueller Grafik), und mehr Speicher auf den Playern. Der Stream und die eigenen Player mit Debian-Chromium können es nicht – sie zeigen das Standbild.",
            geraet: "Dieses Gerät kann 4K/H.265 vermutlich nicht abspielen – Standard empfohlen",
            server: "Der Server kann 4K/H.265 für den Stream vermutlich nicht abspielen – Standard empfohlen",
            herunter: "Der Server rechnet 4K herunter – mehr Last, kein sichtbarer Gewinn", aufStandard: "Auf Standard stellen" },
@@ -188,7 +188,7 @@ const LTEXTE = {
                 schneefall: "Snowfall", wolken: "Clouds", polarlichter: "Northern lights" },
     stimmungGruppe: { feuer: "Fire", wasser: "Water", natur: "Nature", himmel: "Sky" },   // since 0.93
     sti: { standard: "Standard", hoch: "High (4K)", kein4k: "There is no 4K recording for this variant",
-           hochHinweis: "4K with H.265. Needs a device that plays it (e.g. Raspberry Pi 4/5, PC with current graphics) and more storage on the players.",
+           hochHinweis: "4K with H.265. Needs a device that plays it (e.g. a TV browser or a PC with Chrome/Edge and current graphics) and more storage on the players. The stream and the own players with Debian Chromium cannot play it – they show the still picture.",
            geraet: "This device probably cannot play 4K/H.265 – Standard recommended",
            server: "The server probably cannot play 4K/H.265 for the stream – Standard recommended",
            herunter: "The server scales 4K down – more load, no visible gain", aufStandard: "Set to Standard" },
