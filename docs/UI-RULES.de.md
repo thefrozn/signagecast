@@ -190,3 +190,27 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     Clips lädt der Server beim ersten Gebrauch selbst – keine Einstellung, keine Download-Seite; bis dahin steht das
     Standbild. Die vier Effekte von *Magisch* sind eine **Gruppe** in der vorhandenen Kachelauswahl des Reiters
     *Animation* (nur Verschwinden, unter den häufigen Effekten und in *Alle anzeigen*), kein neuer Reiter und keine neue Art.
+24. **Stimmung: Gruppen und Qualität** (seit 0.93) – die Varianten stehen in **Gruppen** (Feuer, Wasser, Natur, Himmel)
+    in derselben Kachelauswahl; *Qualität* (Standard/Hoch) ist eine Eigenschaft des Bausteins auf seinem Reiter *Inhalt*
+    (Punkt 2). Ob ein Gerät 4K/H.265 abspielen kann, ist ein **Hinweis am Gerät** auf seiner Detailseite (Punkt 2) und
+    als Warnsymbol am Baustein im Layout-Editor; *Auf Standard stellen* ist ein Knopf neben dem Hinweis (Punkt 4). Ein
+    Clip, den ein Gerät nicht abspielen kann, erscheint unter „Zu erledigen“ in der Übersicht. Kein Menüpunkt, keine
+    Kachel, keine neue Einstellung. Es gilt Regel 9.
+
+## 9. Der Nutzer entscheidet, SignageCast gibt Hinweise
+
+Seit 0.93. Wahlmöglichkeiten werden **nicht** wegen fehlender oder vermuteter Hardware gesperrt und **nie heimlich
+umgeschaltet**. Stattdessen steht ein klarer Hinweis dabei: was die Wahl braucht, welches Gerät sie vermutlich nicht
+schafft, was sie kostet – und, wo es hilft, ein Knopf für die empfohlene Wahl, der erst **nach einem Klick** etwas ändert.
+Gesperrt (ausgegraut, mit einem Satz warum) wird nur, was **technisch nicht existiert** oder **unsicher** wäre.
+
+Beispiel Baustein *Stimmung*, Einstellung *Qualität*:
+
+- „Hoch“ ist bei Lagerfeuer und Feuerschale ausgegraut: „Für diese Variante gibt es keine 4K-Aufnahme“ – die Fassung
+  existiert nicht.
+- Bei „Hoch“ steht immer, was es braucht (4K mit H.265, ein passendes Gerät, mehr Speicher auf den Playern).
+- Meldet ein Gerät eines Kanals, dass es 4K/H.265 vermutlich nicht kann, erscheint ein Warnsymbol am Baustein und auf
+  der Geräte-Detailseite mit „Auf Standard stellen“. Die Wahl bleibt „Hoch“, bis jemand klickt.
+- Im Stream unter 4K: „Der Server rechnet 4K herunter – mehr Last, kein sichtbarer Gewinn“ – ein Hinweis, keine Sperre.
+- Kann ein Gerät die Stufe trotzdem nicht abspielen, zeigt es das Standbild (nie ein schwarzes Bild) und meldet das; es
+  spielt nicht stattdessen die andere Stufe.

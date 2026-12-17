@@ -180,3 +180,27 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     itself on first use – no setting, no download page; until then the still picture shows. The four effects of
     *Magical* are a **group** in the existing tile picker of the *Animation* tab (exit only, under the common effects and
     in *Show all*), not a new tab or kind.
+24. **Mood: groups and quality** (since 0.93) – the variants are shown in **groups** (Fire, Water, Nature, Sky) in the
+    same tile picker; *Quality* (Standard/High) is a property of the element on its *Content* tab (point 2). Whether a
+    device can play 4K/H.265 is a **hint on the device** on its detail page (point 2) and a warning symbol on the
+    element in the layout designer; *Set to Standard* is a button next to the hint (point 4). A clip a device cannot
+    play shows up under “To do” in the overview. No menu item, no tile, no new setting. Rule 9 applies.
+
+## 9. The user decides, SignageCast gives hints
+
+Since 0.93. Choices are **not** locked because hardware is missing or suspected to be missing, and they are **never
+switched behind the user's back**. Instead a clear hint stands next to them: what the choice needs, which device
+probably cannot handle it, what it costs – and, where it helps, a button for the recommended choice that changes
+something only **after a click**. Locked (greyed out, with one sentence why) is only what **does not exist technically**
+or would be **unsafe**.
+
+Example: element *Mood*, setting *Quality*:
+
+- “High” is greyed out for campfire and fire bowl: “There is no 4K recording for this variant” – that version does not
+  exist.
+- With “High” the panel always says what it needs (4K with H.265, a suitable device, more storage on the players).
+- If a device of a channel reports that it probably cannot play 4K/H.265, a warning symbol appears on the element and
+  on the device detail page with “Set to Standard”. The choice stays “High” until someone clicks.
+- In a stream below 4K: “The server scales 4K down – more load, no visible gain” – a hint, not a lock.
+- If a device still cannot play the quality, it shows the still picture (never a black picture) and reports it; it does
+  not play the other quality instead.

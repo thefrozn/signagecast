@@ -914,6 +914,19 @@ die Gruppe **Magisch**: *Verzaubern*, *Zu Staub zerfallen*, *Rauchwolke*, *Verbr
 Stück für Stück aus, während Teilchen von der Kante fliegen; alle vier gelten als *aufwendig*. Verlangt das Gerät
 reduzierte Bewegung, gibt es keine Teilchen, nur ein schlichtes Ausblenden.
 
+Seit 0.93: **Stimmung mit Wasser, Natur, Himmel und 4K.** Die Kacheln stehen in Gruppen: **Feuer** (Kamin, Lagerfeuer,
+Feuerschale, Kerzen, neu Feuerstelle, Feuerrost, Feuerring), **Wasser** (Bachlauf, Regen, Brandung, Aquarium), **Natur**
+(Wiese, Schneefall) und **Himmel** (Wolken, Polarlichter). *Funken* gibt es nur bei Feuer. Die neue Einstellung
+**Qualität** steht auf *Standard* (Full HD, H.264, 2–11 MB); *Hoch* zeigt 4K mit H.265 (bis 27 MB je Clip) und braucht
+ein Gerät, das das abspielt (z. B. Raspberry Pi 4/5, PC mit aktueller Grafik), sowie mehr Speicher auf den Playern. Bei
+Lagerfeuer und Feuerschale ist *Hoch* ausgegraut: Für diese Variante gibt es keine 4K-Aufnahme. Die Wahl gilt immer so, wie
+du sie triffst – SignageCast schaltet nie selbst um, es gibt Hinweise: Meldet ein Gerät eines Kanals, dass es 4K/H.265
+vermutlich nicht abspielen kann, steht ein ⚠ am Baustein im Layout-Editor und auf der Detailseite des Geräts, mit dem Knopf
+**Auf Standard stellen**. Im Stream unter 4K rechnet der Server 4K herunter – mehr Last, kein sichtbarer Gewinn. Kann ein
+Gerät einen Clip trotzdem nicht abspielen, zeigt es das Standbild und meldet das unter „Zu erledigen“ in der Übersicht und
+auf seiner Detailseite. Geladen wird nur die gewählte Stufe; sie gehört auch zur Offline-Kopie. Bestehende Layouts bleiben
+unverändert auf *Standard*.
+
 Seit 0.58 im **Layout-Editor**: **+ Baustein** öffnet eine Leiste mit allen Bausteinen nach Gruppen (anklicken = freie
 Stelle, oder auf die Leinwand ziehen). **Mehrere wählen** mit Umschalt+Klick oder einem aufgezogenen Rahmen, dann
 zusammen verschieben, ausrichten, gleich verteilen, duplizieren oder entfernen. **Kurzbefehle:** Strg+Z/Strg+Y
