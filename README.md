@@ -20,9 +20,9 @@
   <a href="README.de.md"><b>Deutsch</b></a>
 </p>
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.92-en.jpg"><img src="docs/img/hauptbild/v0.92-en.webp" alt="A screen on the warmly lit wall of a hotel lounge above a light sofa shows the hotel template with logo, clock, winter forest and a crackling fireplace that animates in and burns away" width="800"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.93-en.jpg"><img src="docs/img/hauptbild/v0.93-en.webp" alt="A TV on the light wall of a living room above a long white sideboard shows clock, date and an evening greeting over a winter forest, next to calm northern lights that float in and turn to dust" width="800"></picture></p>
 
-<p align="center"><sub>New in v0.92: a new license – free for you and your own company, with the fireplace and magical effects of v0.91. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
+<p align="center"><sub>New in v0.93: eleven new moods – water, nature and sky next to the fires – optionally in 4K, and you decide what plays where. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
 
 ## Try it
 

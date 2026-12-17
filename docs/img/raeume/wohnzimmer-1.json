@@ -1,0 +1,48 @@
+{
+  "raum": "wohnzimmer",
+  "foto": "wohnzimmer-1.jpg",
+  "art": "foto",
+  "_art": "Echtes Foto eines hellen Wohnzimmers (Unsplash prIf3TI-U54, Caroline Badran), frontal aufgenommen; der Bildinhalt des Fernsehers wird beim Montieren ganz ersetzt. Auf halbe Größe verkleinert (3120 × 2080), Herstellerschrift an der Klimaanlage übermalt (liegt ohnehin außerhalb aller Ausschnitte) – 2026-12-17",
+  "ecken": [
+    [
+      1472,
+      881
+    ],
+    [
+      2178,
+      884
+    ],
+    [
+      2176,
+      1285
+    ],
+    [
+      1469,
+      1284
+    ]
+  ],
+  "ausschnitte": {
+    "weit": [
+      948,
+      591,
+      2698,
+      1575
+    ],
+    "mittel": [
+      1023,
+      633,
+      2623,
+      1533
+    ],
+    "nah": [
+      1098,
+      675,
+      2548,
+      1490
+    ]
+  },
+  "alt": {
+    "de": "Ein Fernseher an der hellen Wand eines Wohnzimmers über einem langen weißen Sideboard zeigt Uhrzeit, Datum und einen Abendgruß vor Winterwald und daneben ruhige Polarlichter, die hereinschweben und zu Staub zerfallen",
+    "en": "A TV on the light wall of a living room above a long white sideboard shows clock, date and an evening greeting over a winter forest, next to calm northern lights that float in and turn to dust"
+  }
+}

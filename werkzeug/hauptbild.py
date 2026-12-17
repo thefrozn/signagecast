@@ -97,6 +97,9 @@ def zeitplan(effekte):
         zuviel = sum(x for _, x in teile) - ANIM_DAUER_MS[1]
         if zuviel > 0:
             teile[4] = ("da", max(600, teile[4][1] - zuviel))
+            zuviel = sum(x for _, x in teile) - ANIM_DAUER_MS[1]
+        if zuviel > 0:                            # seit 0.93: sehr lange Effekte – auch vorne kürzer stehen
+            teile[2] = ("da", max(600, teile[2][1] - zuviel))
     laenge = sum(x for _, x in teile)
     if laenge < ANIM_DAUER_MS[0]:                  # zu kurz: länger stehen lassen
         teile[4] = ("da", teile[4][1] + ANIM_DAUER_MS[0] - laenge)
@@ -244,6 +247,9 @@ ANIM_JS = r"""((id, P, TAKT) => {
       v.addEventListener("seeked", () => ok(true), { once: true }); v.currentTime = z; setTimeout(() => ok(false), 3000);
     }))).then(() => true);
   };
+  // Seit 0.93: Video im Baustein für die Kontrollfotos vorher/nachher ausblenden – es gehört zur Animation, und nach dem
+  // Sprung vom Ende der Schleife zurück auf 0 zeigt Chromium im Foto oft noch das alte Bild
+  window.__hbVideo = (an) => { for (const v of d.querySelectorAll("video")) v.style.visibility = an ? "" : "hidden"; };
   return true;
 })"""
 
@@ -333,7 +339,7 @@ def einspielen(d, basis, sprache, zone, effekte=None):
     def bild(rel):
         art = "image/png" if rel.endswith(".png") else "image/jpeg"
         return api("/api/bilder", {"daten": f"data:{art};base64," + base64.b64encode(open(os.path.join(basis, rel), "rb").read()).decode()})["bild"]
-    logo = bild(d["logo"])
+    logo = bild(d["logo"]) if d.get("logo") else ""   # seit 0.93 optional (Wohnzimmer: kein Logo)
     hg = bild(d["hintergrund"]) if d.get("hintergrund") else ""
     # eigene Playlist für das Videofenster – nur die Bilder der Beispieldaten, nie Reste anderer Tests
     name = d["playlist"][sprache]
@@ -430,6 +436,15 @@ class Chromium:
         self.profil.cleanup()
 
 
+def kontrollfoto(c):
+    """Foto für den Vergleich vorher/nachher: alles außer dem Video im animierten Baustein (seit 0.93)."""
+    c.s.js("__hbVideo(false)")
+    try:
+        return c.foto()
+    finally:
+        c.s.js("__hbVideo(true)")
+
+
 def bilder_aufnehmen(c, element, effekte, ausgabe):
     """Die Schleife Bild für Bild nach <ausgabe>-bilder/ (PNG, 1920×1080), Standbild nach <ausgabe>. Vorher und nachher
     dasselbe Bild „stehen“: unterscheiden sie sich, hat sich sonst etwas bewegt (Uhr, Daten) – dann neu (höchstens 3×)."""
@@ -446,13 +461,13 @@ def bilder_aufnehmen(c, element, effekte, ausgabe):
         while not 1 <= time.localtime().tm_sec <= 3:      # Uhr der Seite springt erst in knapp einer Minute
             time.sleep(0.2)
         c.s.js(f"__hbBild('da', 0)")
-        vorher, beginn = c.foto(), time.time()
+        vorher, beginn = kontrollfoto(c), time.time()
         for i in range(n):
             phase, t = phase_bei(abschnitte, i * 1000 / ANIM_FPS)
             c.s.js(f"__hbBild({json.dumps(phase)}, {t}, {i * 1000 / ANIM_FPS})")
             c.foto(os.path.join(ordner, f"{i:04d}.png"))
         c.s.js(f"__hbBild('da', 0)")
-        nachher = c.foto()
+        nachher = kontrollfoto(c)
         if nachher == vorher:
             break
         for name, png in (("vorher", vorher), ("nachher", nachher)):   # zum Nachsehen, was sich bewegt hat

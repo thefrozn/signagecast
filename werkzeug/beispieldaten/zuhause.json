@@ -1,0 +1,73 @@
+{
+  "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Wohnzimmer (seit 0.93), Vorlage „Info ohne Video“ ohne Wetter, dazu ein Gruß und groß der Baustein „Stimmung“ (Polarlichter, neu in 0.93). Kein Logo (Zuhause). Frei lizenzierte Bilder (QUELLEN.md). Wird von werkzeug/hauptbild.py aufnehmen auf einer Testinstanz eingespielt.",
+  "vorlage": "info",
+  "standort": {
+    "breite": 67.85,
+    "laenge": 20.22,
+    "name": "Kiruna"
+  },
+  "hintergrund": "bilder/winter-wald.jpg",
+  "medien": [
+    "bilder/winter-bruecke-16x9.jpg"
+  ],
+  "texte": {
+    "de": [],
+    "en": []
+  },
+  "playlist": {
+    "de": "Wohnzimmer",
+    "en": "Living room"
+  },
+  "wetter": false,
+  "elemente": {
+    "uhr": {
+      "x": 1,
+      "y": 2,
+      "w": 15,
+      "h": 6
+    },
+    "datum": {
+      "x": 1,
+      "y": 8,
+      "w": 15,
+      "h": 3
+    },
+    "temp": null,
+    "lage": null,
+    "vh": null,
+    "sender": null
+  },
+  "zusatz": [
+    {
+      "id": "gruss",
+      "typ": "text",
+      "x": 1,
+      "y": 14,
+      "w": 15,
+      "h": 7,
+      "karte": true,
+      "ausrichtung": "mitte",
+      "optionen": {
+        "text": {
+          "de": "Schönen Abend zu Hause!",
+          "en": "Have a cosy evening at home!"
+        },
+        "laufband": false
+      }
+    },
+    {
+      "id": "nordlicht",
+      "typ": "stimmung",
+      "x": 17,
+      "y": 2,
+      "w": 30,
+      "h": 23,
+      "optionen": {
+        "variante": "polarlichter"
+      }
+    }
+  ],
+  "animation_element": "nordlicht",
+  "_lesbarkeit": "README-Regel Abschnitt 8: kleinste Schrift ≥ 1,5 % der Bildhöhe – ohne Wetter (kein 11-px-Quellenhinweis von MET) und ohne Vorhersage, Uhr, Datum (3 Zeilen hoch) und Gruß groß",
+  "_animation": "README-Regel Abschnitt 8: neuer Inhalt des Release (Stimmung „Polarlichter“) bekommt die ausgelosten Effekte"
+}

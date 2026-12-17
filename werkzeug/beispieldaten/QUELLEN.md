@@ -6,6 +6,8 @@ und ihr Logo (`bilder/firma-logo.png`, seit 0.88) sowie das Bistro „Linden“ 
 seinen Google-Bewertungen (`theke.json`, seit 0.89 – alle Namen und Texte erfunden, keine echten Google-Daten).
 Seit 0.91 das „Hotel Fichtenhain“ mit Logo (`bilder/hotel-logo.png`, Tannen und Schrift DejaVu Serif, frei) für die
 Hotel-Vorlage (`hotel.json`); der Kamin auf dem Bildschirm ist der Clip des Bausteins *Stimmung* (`docs/LIZENZEN-STIMMUNG.md`).
+Seit 0.93 „Zuhause“ für das Wohnzimmer (`zuhause.json`, ohne Logo) mit Winterwald als Hintergrund; die Polarlichter auf
+dem Bildschirm sind der Clip des Bausteins *Stimmung* (`docs/LIZENZEN-STIMMUNG.md`).
 
 | Datei | Motiv | Urheber | Lizenz | Quelle |
 |---|---|---|---|---|

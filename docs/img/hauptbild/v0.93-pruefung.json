@@ -1,0 +1,74 @@
+{
+ "de": {
+  "name": "mittel",
+  "bildschirm_anteil": 0.443,
+  "vergroesserung": 1.0,
+  "groesste_schrift_prozent": 8.12,
+  "kleinste_schrift_prozent": 1.62,
+  "verzerrung_prozent": 0.654,
+  "helligkeit": 179.9,
+  "saettigung": 34.1,
+  "kb": 130,
+  "fehler": [],
+  "raum": "wohnzimmer-1.jpg",
+  "tv_rahmen": [
+   446,
+   248,
+   1155,
+   652
+  ],
+  "animation": {
+   "erscheinen": "hineinschweben",
+   "betonung": "transparenz",
+   "verschwinden": "zu_staub"
+  },
+  "animiert": {
+   "kb": 1637,
+   "qualitaet": 82,
+   "bilder": 112,
+   "dauer_ms": 8040,
+   "schleife": true,
+   "helligkeit_min": 180.0,
+   "bewegung": 0.1092,
+   "bewegung_aussen": 0.0,
+   "ruhe_aussen": 0.12,
+   "naht": 0.0
+  }
+ },
+ "en": {
+  "name": "mittel",
+  "bildschirm_anteil": 0.443,
+  "vergroesserung": 1.0,
+  "groesste_schrift_prozent": 8.12,
+  "kleinste_schrift_prozent": 1.8,
+  "verzerrung_prozent": 0.654,
+  "helligkeit": 179.9,
+  "saettigung": 34.1,
+  "kb": 129,
+  "fehler": [],
+  "raum": "wohnzimmer-1.jpg",
+  "tv_rahmen": [
+   446,
+   248,
+   1155,
+   652
+  ],
+  "animation": {
+   "erscheinen": "hineinschweben",
+   "betonung": "transparenz",
+   "verschwinden": "zu_staub"
+  },
+  "animiert": {
+   "kb": 1638,
+   "qualitaet": 82,
+   "bilder": 112,
+   "dauer_ms": 8040,
+   "schleife": true,
+   "helligkeit_min": 180.0,
+   "bewegung": 0.1092,
+   "bewegung_aussen": 0.0,
+   "ruhe_aussen": 0.12,
+   "naht": 0.0
+  }
+ }
+}

@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.93.0 (2026-12-17)
+
+- **Mood: eight new scenes and three more fires** – the element *Mood* now has four groups: **Fire** (fireplace,
+  campfire, fire bowl, candles, plus new *hearth*, *log grate* and *fire ring*), **Water** (*brook*, *rain on the window*,
+  *surf*, *aquarium*), **Nature** (*meadow*, *snowfall*) and **Sky** (*clouds*, *northern lights*). Real footage, no
+  people, no brands, no upscaling: eight clips under the Pexels License, three under the Pixabay Content License; sources
+  and authors in `docs/LIZENZEN-STIMMUNG.md`. The new clips come from the release asset `stimmung-2` (Standard 2–11 MB,
+  together 103 MB), the four old fire clips stay in `stimmung-1` unchanged. Same rules as before: downloaded on first use,
+  checked against size and SHA-256 fixed in the code, still picture until then. *Sparks* only for the fire scenes.
+  - *Deutsch:* Stimmung mit vier Gruppen (Feuer, Wasser, Natur, Himmel): acht neue Szenen und drei weitere Feuer,
+    echte Aufnahmen, Pexels- bzw. Pixabay-Lizenz, Nachladen aus `stimmung-2`; die alten Feuer-Clips bleiben unverändert.
+- **Quality Standard or High** – *High* is a 4K version in H.265 (13 clips up to 27 MB, together 250 MB; not for
+  campfire and fire bowl, there is no 4K footage). Standard stays the default; layouts with Standard stay byte for byte
+  the same. SignageCast **does not switch on its own** (new rule 9 in `docs/UI-RULES.md`: *the user decides, SignageCast
+  gives hints*): the designer and the device card say when a device reported that it cannot play H.265, when the
+  stream server cannot, or when a stream channel runs below 2160p, with a button *Set to Standard* that only acts on
+  click. A device that cannot play the clip shows the still picture and reports it (overview *To do*), never an error.
+  Honest state: H.265 works in TV browsers and on PCs with Chrome/Edge that decode it; **not** in stream mode and not on
+  own Debian players (Debian's Chromium has no H.265). A real Raspberry Pi with *High* is **untested**.
+  - *Deutsch:* Qualität Standard oder Hoch (4K/H.265); kein automatisches Umschalten, sondern Hinweise mit Knopf „Auf
+    Standard stellen“; Geräte ohne H.265 zeigen das Standbild und melden es. Stream und eigene Debian-Player können kein
+    H.265; echter Pi mit „Hoch“ ungetestet.
+- **MCP and API**: one new field `qualitaet` (`standard`/`hoch`) at the element, the player list has `h265`. No new tool
+  names.
+- **Hero image** for the README: a living room (photo Unsplash, Caroline Badran) with northern lights. The hero tool now
+  keeps every loop within 6–8 s (long effects with particles gave 8.1 s) and compares the control shots without the
+  video of the animated element (a paused video in Chromium showed an old picture after a long jump).
+- Measured (1080p, server CT 104, CPU of the whole chain in % of one core, element full screen): empty page stream
+  22.2 % / 685 MB, direct 3.7 % / 469 MB. **Standard** (surf / rain): stream 83.5 % / 843 MB and 66.1 % / 854 MB,
+  direct 56.2 % / 427 MB and 41.3 % / 420 MB, 0 frames lost, no stutter over 50 ms. **High** on this server: no H.265 in
+  Chromium – still picture (stream 22.5 % / 768 MB, direct 4.8 % / 351 MB) and the hint appears as intended.
+- Tested: 1346 tests (1316 before; new: variants, clip check for both assets, quality and hints, device report,
+  offline copy, loop length of the hero tool – red before its fix).
+
 ## v0.92.4 (2026-12-16)
 
 Simplification patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block D). No new functions.
