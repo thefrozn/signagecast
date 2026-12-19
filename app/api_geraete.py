@@ -83,7 +83,10 @@ def _pl_offline(oid):
 
 def player_hinweise(g):
     """Hinweise am Gerät: Passt der Fernseher zum Gerät (_hinweise_geraet), dazu seit 0.93 die des Bausteins „Stimmung“."""
-    return _hinweise_geraet(g) + stimmung_hinweise(g)
+    try:
+        return _hinweise_geraet(g) + stimmung_hinweise(g)
+    except (TypeError, ValueError, AttributeError):   # unsinniger Gerätebericht: ohne Hinweise statt kaputter Geräteliste
+        return []
 
 
 def stimmung_hinweise(g):

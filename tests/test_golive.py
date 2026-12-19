@@ -73,5 +73,18 @@ class UnendlicheZahl(unittest.TestCase):
         self.assertEqual((aus, len(hinweise)), ([], 1))
 
 
+class KaputterGeraetebericht(unittest.TestCase):
+    """Ein Gerät mit unsinnigen Werten im Bericht legt die Geräteliste nicht für alle lahm."""
+
+    def test_hinweise_ohne_absturz(self):
+        import api_geraete as AG, player as PL
+        g = {"id": "ab12cd34", "tv": "tv", "modell": "pi45", "anzeige_modus": "stream"}
+        tv = {"id": "tv", "aufloesung": 1080}
+        for bericht in ({"temperatur": "x"}, {"modell": 123}, {"plattform": "pc", "temperatur": [1]}):
+            with mock.patch.dict(PL.stand, {g["id"]: {"bericht": bericht}}), \
+                 mock.patch.object(AG, "einst", lambda: {"fernseher": [tv], "layouts": []}):
+                self.assertIsInstance(AG.player_hinweise(g), list, bericht)
+
+
 if __name__ == "__main__":
     unittest.main()
