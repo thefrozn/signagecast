@@ -107,5 +107,21 @@ class DirektOhneKette(unittest.TestCase):
         self.assertIn("tv=tv", gesehen[0])
 
 
+class PultNichtZwischenspeichern(unittest.TestCase):
+    """JSON-Antworten auf 8890 (u. a. Pult mit Namen) verbieten das Zwischenspeichern selbst (no-store)."""
+
+    def test_no_store(self):
+        import io, webhook as W
+        class H:
+            kopf = []
+            wfile = io.BytesIO()
+            def send_response(self, c): pass
+            def send_header(self, k, v): self.kopf.append((k, v))
+            def end_headers(self): pass
+        h = H()
+        W.WebhookBearbeiter.antwort(h, 200, {"ok": True})
+        self.assertIn(("Cache-Control", "no-store"), h.kopf)
+
+
 if __name__ == "__main__":
     unittest.main()

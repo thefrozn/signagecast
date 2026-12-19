@@ -115,6 +115,7 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
     def antwort(self, code, obj):
         roh = json.dumps(obj).encode()
         self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(roh)))
+        self.send_header("Cache-Control", "no-store")     # Pult-Antworten enthalten Namen: nie zwischenspeichern
         self.end_headers(); self.wfile.write(roh)
 
     def datei(self, pfad, art):
