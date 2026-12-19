@@ -23,7 +23,7 @@ to do it. Background on ports and encryption: [SECURITY.md](../SECURITY.md).
   never open ports to the internet.
 - [ ] **Calling system:** show **numbers, not names**, where others can read along (waiting rooms) –
   [CALLING.md](CALLING.md#privacy-to-hand-to-your-data-protection-officer). Prefer **direct mode** for screens that show
-  calls. Put the *calling element* (last calls) into the layout: a call made while a screen was offline then still
+  calls. Put the element **“Calling (waiting room)”** (last calls) into the layout: a call made while a screen was offline then still
   shows up in the list when it is back; the full-screen call shows only right at the moment of calling.
 
 ## Updates
@@ -75,7 +75,7 @@ Ports und Verschlüsselung: [SECURITY.md](../SECURITY.md#sicherheit-deutsch).
   TLS – nie Ports ins Internet öffnen.
 - [ ] **Aufrufsystem:** **Nummern statt Namen** anzeigen, wo andere mitlesen (Wartezimmer) –
   [AUFRUF.md](AUFRUF.md#datenschutz-zum-weitergeben-an-den-datenschutzbeauftragten). Bildschirme, die Aufrufe zeigen,
-  möglichst im **Direktmodus**. Den Baustein „Aufruf“ (letzte Aufrufe) ins Layout nehmen: Ein Aufruf, während ein
+  möglichst im **Direktmodus**. Den Baustein „Aufruf (Wartezimmer)“ (letzte Aufrufe) ins Layout nehmen: Ein Aufruf, während ein
   Bildschirm offline war, steht dann nach dem Wiederkommen noch in der Liste; das Vollbild erscheint nur im Moment des
   Aufrufs.
 
