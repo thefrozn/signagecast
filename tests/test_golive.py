@@ -138,5 +138,14 @@ class StimmungNetzfehler(unittest.TestCase):
         self.assertLess(fehler.index("code === 2"), fehler.index("fetch("))
 
 
+class StimmungFehlerVergessen(unittest.TestCase):
+    """Stimmung: läuft ein als nicht abspielbar gemeldeter Clip wieder, wird die Meldung zurückgenommen."""
+
+    def test_playing_nimmt_meldung_zurueck(self):
+        js = seite_js()
+        bau = js[js.index("function stimmungBauen"):js.index("const STIMMUNG_FEHLER")]
+        self.assertIn('vid.addEventListener("playing", () => STIMMUNG_FEHLER.delete(clip));', bau)
+
+
 if __name__ == "__main__":
     unittest.main()

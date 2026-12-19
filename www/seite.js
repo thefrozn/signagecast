@@ -355,6 +355,7 @@ function stimmungBauen(e, d) {
     clearTimeout(d.stimmungNeu);
     d.stimmungNeu = setTimeout(() => { versuch++; vid.removeAttribute("src"); laden(); }, 60000);
   };
+  vid.addEventListener("playing", () => STIMMUNG_FEHLER.delete(clip));   // läuft wieder: Meldung zurücknehmen
   vid.addEventListener("error", () => {
     if (d.stimmungAus) return;
     if (vid.error && vid.error.code === 2) { spaeter(); return; }   // Netzfehler (MEDIA_ERR_NETWORK): später neu, kein Gerätefehler
