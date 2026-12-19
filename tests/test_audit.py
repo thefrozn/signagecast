@@ -1,5 +1,5 @@
 # Tests aus dem Audit (Sprint 7, 0.92.x): je Fund ein Test, der vor der Behebung rot war. Fund-Nummern wie in
-# docs/AUDIT-2026-12.md. Statische Prüfungen für die TV-Seite und die Verwaltung (kein JavaScript-Interpreter im Test).
+# dem Audit 2026-12 (see the security advisories). Statische Prüfungen für die TV-Seite und die Verwaltung (kein JavaScript-Interpreter im Test).
 import json, os, re, sys, tempfile, unittest
 
 BASIS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
