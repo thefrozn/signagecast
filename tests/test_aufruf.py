@@ -221,6 +221,24 @@ class Review083(Grund):
         finally:
             DS.bereit, DS.sprechen_speicher = alt
 
+    def test_ton_mit_namen_weg_nach_erledigt(self):
+        """Go-Live 0.93.1: „Erledigt“ und „Entfernen“ vergessen auch den gesprochenen Aufruf (Ton mit dem Namen) sofort."""
+        alt = (DS.bereit, DS.sprechen_speicher)
+        DS.bereit = lambda s: True
+        DS.sprechen_speicher = lambda *a, **k: b"RIFF-" + TESTNAME.encode()
+        try:
+            p = copy.deepcopy(kern.einst()["pult"]); p["aufruf"].update(vorlesen=True, gong=False)
+            kern.zustand["einstellungen"] = E.speichern(E.zusammenfuehren(kern.einst(), {"pult": p}))
+            for aktion in ("erledigt", "loeschen"):
+                eid = self.pult_post({"aktion": "neu", "nummer": "7", "ziel": "empf", "sofort": True})["eintraege"][0]["id"]
+                self.pult_post({"aktion": "erneut", "id": eid})
+                aids = [a["id"] for a in AR._v["aufrufe"] if a["eintrag"] == eid]
+                self.assertTrue(aids and all(AR.audio(a) for a in aids))
+                self.pult_post({"aktion": aktion, "id": eid})
+                self.assertEqual([a for a in aids if AR.audio(a)], [], aktion)
+        finally:
+            DS.bereit, DS.sprechen_speicher = alt
+
     def test_zeitueberschreitung_ohne_ton_weiter(self):
         alt = (DS.bereit, DS.sprechen_speicher)
         DS.bereit = lambda s: True

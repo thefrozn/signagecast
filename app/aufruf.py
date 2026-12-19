@@ -78,7 +78,7 @@ def schleife():
         mitternacht_pruefen()
         with _sperre:                              # alten Ton wegwerfen
             jetzt = time.time()
-            for k in [k for k, (t, _) in _v["audio"].items() if jetzt - t > AUDIO_S]:
+            for k in [k for k, v in _v["audio"].items() if jetzt - v[0] > AUDIO_S]:
                 _v["audio"].pop(k, None)
         time.sleep(20)
 
@@ -203,7 +203,7 @@ def aufrufen(eid, cfg, alle_kanaele, sprache, ziel=None, erlaubt=None):
         x = _eintrag(eid)                          # inzwischen erledigt oder gelöscht? Dann kein Aufruf
         aid = secrets.token_hex(6)
         if ton:
-            _v["audio"][aid] = (time.time(), ton)
+            _v["audio"][aid] = (time.time(), ton, x["id"])
         x.update(ziel=zid, status="aufgerufen", aufgerufen=time.strftime("%H:%M"), aufrufe=x.get("aufrufe", 0) + 1)
         _v["aufrufe"].insert(0, {"id": aid, "eintrag": x["id"], "ziel": z["name"], "tvs": tvs, "t": time.time(),
                                  "audio": [f"/durchsage/{aid}.wav"] if ton else []})
@@ -212,12 +212,19 @@ def aufrufen(eid, cfg, alle_kanaele, sprache, ziel=None, erlaubt=None):
     return ansicht(x, False)
 
 
+def _vergessen(x):
+    """Eintrag samt Aufrufen und gesprochenem Ton (enthält den Namen) aus dem Speicher nehmen (unter _sperre)."""
+    _v["eintraege"].remove(x)
+    _v["aufrufe"] = [a for a in _v["aufrufe"] if a["eintrag"] != x["id"]]
+    for k in [k for k, v in _v["audio"].items() if v[2] == x["id"]]:
+        _v["audio"].pop(k, None)
+
+
 def erledigt(eid):
     """Erledigt = sofort vergessen (auch der Name) und vom Bildschirm genommen."""
     with _sperre:
         x = _eintrag(eid)
-        _v["eintraege"].remove(x)
-        _v["aufrufe"] = [a for a in _v["aufrufe"] if a["eintrag"] != eid]
+        _vergessen(x)
     _gemeldet()
     return dict(ansicht(x, False), status="erledigt")
 
@@ -225,8 +232,7 @@ def erledigt(eid):
 def loeschen(eid):
     with _sperre:
         x = _eintrag(eid)
-        _v["eintraege"].remove(x)
-        _v["aufrufe"] = [a for a in _v["aufrufe"] if a["eintrag"] != eid]
+        _vergessen(x)
     _gemeldet()
     return {"id": eid, "geloescht": True}
 
