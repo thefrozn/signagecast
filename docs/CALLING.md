@@ -73,8 +73,8 @@ container runtime decides). Like any memory, it may be written to swap by the op
 the server without swap or with encrypted swap.
 
 **For how long?** **Done** or **Remove** deletes an entry at once (also from memory). Otherwise the queue is emptied **at
-midnight at the latest** and **on every restart** of the service. The sound of a call stays in memory for at most 5
-minutes.
+midnight at the latest** and **on every restart** of the service. The sound of a call stays in memory until *Done* or
+*Remove* (since 0.93.1, before up to 5 minutes longer), at most 5 minutes.
 
 **Who sees names?**
 - In the panel only accounts with the right “may use calling” (password, session, home network only; accounts limited to
@@ -93,9 +93,15 @@ anyone in the network can watch the stream – that is what “the number only�
 - Whatever is on screen is visible to people present – the display setting decides whether that is a name.
 - A **screenshot** of a device (admin › Devices › picture) shows what is playing – including a call. It is kept in memory
   only (gone at midnight and after a restart) but until then any admin account (every role, including *Read only*) can
-  view and download it. The admin's preview pictures never show calls.
+  view and download it. Preview pictures of layouts never show calls; the live picture of a stream channel in the admin
+  shows what the stream shows – including a call.
 - Free **announcements** (text field of the panel) are not part of the calling system: their text is not logged, but the
   sound file of an announcement stays in the data folder until it ends. Use the calling system for names.
+
+**For medical practices:** show **numbers instead of names**. A name on the waiting-room screen tells everyone present
+who is waiting for which doctor or room. In **stream mode** the stream of a channel can be watched in the network without
+any sign-in (port 8888) – run the screens in **direct mode** or keep screens and server in a network of their own
+(see [SECURITY.md](../SECURITY.md) and [GO-LIVE.md](GO-LIVE.md)).
 
 **Legal basis, duty to inform and consent** are up to the operator (e.g. a notice in the waiting room about the display).
 SignageCast sends nothing to third parties.

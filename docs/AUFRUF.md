@@ -74,8 +74,8 @@ Container-Umgebung fest). Wie jeder Arbeitsspeicher kann auch dieser vom Betrieb
 geschrieben werden – wer das ausschließen will, betreibt den Server ohne Swap oder mit verschlüsseltem Swap.
 
 **Wie lange?** **Erledigt** oder **Entfernen** löscht einen Eintrag sofort (auch aus dem Speicher). Sonst leert sich die
-Warteschlange **spätestens um Mitternacht** und **bei jedem Neustart** des Dienstes. Der Ton eines Aufrufs bleibt höchstens
-5 Minuten im Speicher.
+Warteschlange **spätestens um Mitternacht** und **bei jedem Neustart** des Dienstes. Der Ton eines Aufrufs bleibt bis
+*Erledigt* oder *Entfernen* im Speicher (seit 0.93.1, vorher bis zu 5 Minuten länger), höchstens 5 Minuten.
 
 **Wer sieht die Namen?**
 - Am Pult nur Zugänge mit dem Recht „Aufrufe bedienen“ (Passwort, Sitzung, nur im Heimnetz; Zugänge für bestimmte
@@ -94,10 +94,15 @@ betreibt, sollte bei Namen bedenken, dass jeder im Netz den Stream ansehen kann 
 - Was am Bildschirm steht, ist für Anwesende sichtbar – die Anzeige-Art bestimmt, ob das ein Name ist.
 - Ein **Bildschirmfoto** eines Geräts (Verwaltung › Geräte › Bild) zeigt, was gerade läuft – also auch einen Aufruf. Es
   liegt nur im Speicher (um Mitternacht und nach einem Neustart weg), kann aber bis dahin von jedem Zugang der Verwaltung
-  (jede Rolle, auch *Nur lesen*) angesehen und heruntergeladen werden. Vorschaubilder der
-  Verwaltung zeigen nie Aufrufe.
+  (jede Rolle, auch *Nur lesen*) angesehen und heruntergeladen werden. Vorschaubilder von Layouts zeigen nie Aufrufe;
+  das Live-Bild eines Stream-Kanals in der Verwaltung zeigt, was der Stream zeigt – also auch einen Aufruf.
 - Freie **Durchsagen** (Textfeld des Pults) sind kein Teil des Aufrufsystems: ihr Text wird zwar nicht protokolliert, die
   Sprachdatei einer Durchsage liegt aber bis zu ihrem Ende im Datenverzeichnis. Für Namen das Aufrufsystem nutzen.
+
+**Für Arztpraxen:** **Nummern statt Namen** anzeigen. Ein Name am Bildschirm im Wartezimmer macht für alle Anwesenden
+sichtbar, wer bei welchem Arzt oder in welchem Raum an der Reihe ist. Im **Stream-Modus** ist der Stream eines Kanals im
+Netz ohne Anmeldung abrufbar (Port 8888) – Bildschirme im **Direktmodus** betreiben oder Bildschirme und Server in ein
+eigenes Netz legen (siehe [SECURITY.md](../SECURITY.md) und [GO-LIVE.md](GO-LIVE.md#deutsch)).
 
 **Rechtsgrundlage, Informationspflicht und Einwilligung** legt der Betreiber fest (z. B. Aushang im Wartezimmer zur
 Anzeige-Art). SignageCast überträgt nichts an Dritte.
