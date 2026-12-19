@@ -543,7 +543,9 @@ def import_liste(roh, name):
     if not isinstance(roh, list):
         return ([], [Meldung("l_imp_animation", b=name, d="?")]) if roh not in (None, {}) else ([], [])
     aus, hinweise_, arten = [], [], set()
-    for a in roh:
+    if len(roh) > len(TYPEN):                          # je Art höchstens eine: der Rest wäre nur ein Hinweis je Eintrag
+        hinweise_.append(Meldung("l_imp_animation", b=name, d=f"+{len(roh) - len(TYPEN)}"))
+    for a in roh[:len(TYPEN)]:
         try:
             n = pruefe_animation(a)
         except (Meldung, ValueError, TypeError) as f:

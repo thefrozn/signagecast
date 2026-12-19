@@ -427,10 +427,12 @@ def import_pruefen(roh, belegte_ids=(), bild_da=lambda n: True, quellen=(), pdf_
         if x["x"] < 0 or x["y"] < 0 or x["x"] + x["w"] > SPALTEN or x["y"] + x["h"] > ZEILEN:
             hinweise.append(Meldung("l_imp_raster", b=name))
         opt_in = x.get("optionen") if isinstance(x.get("optionen"), dict) else {}
-        opt = {}
+        opt, unbekannt = {}, 0
         for k, w in opt_in.items():
             if k not in TYPEN[typ]:
-                hinweise.append(Meldung("l_imp_option", b=name, o=str(k)[:30]))
+                unbekannt += 1
+                if unbekannt <= 5:                     # höchstens 5 Hinweise je Baustein (Speicher)
+                    hinweise.append(Meldung("l_imp_option", b=name, o=str(k)[:30]))
                 continue
             try:
                 opt[k] = TYPEN[typ][k][0](w)

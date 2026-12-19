@@ -42,5 +42,23 @@ class LiveVorschauNurSeite(unittest.TestCase):
             srv.shutdown(); srv.server_close()
 
 
+class ImportBegrenzt(unittest.TestCase):
+    """Fehlertoleranter Import (Vorschau-Entwurf, Prüfen, KI): eine riesige Liste ungültiger Animationen oder Optionen
+    erzeugt nicht je Eintrag einen Hinweis (Speicher), das Ergebnis bleibt dasselbe."""
+
+    def test_animationen_begrenzt(self):
+        import animationen as ANI
+        aus, hinweise = ANI.import_liste([{}] * 50000, "1 (uhr)")
+        self.assertEqual(aus, [])
+        self.assertLessEqual(len(hinweise), len(ANI.TYPEN) + 1)
+
+    def test_optionen_begrenzt(self):
+        import layouts as L
+        opt = {f"x{i}": 1 for i in range(50000)}
+        l, hinweise = L.import_pruefen({"name": "t", "elemente": [{"typ": "uhr", "x": 0, "y": 0, "w": 4, "h": 4, "optionen": opt}]})
+        self.assertLessEqual(len(hinweise), 10)
+        self.assertEqual(len(l["elemente"]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
