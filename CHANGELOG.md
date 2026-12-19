@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.93.1 (2026-12-19)
+
+Bug and security fix release before use in a medical practice. No new functions, no renames, nothing visible changes in
+normal operation. Details on the security fixes: see the security advisories.
+
+- **Calling system**: the live preview of the administration no longer passes on calls and announcements (it never
+  needed them). *Done* and *Remove* now also forget the spoken call at once (it held the name for up to five minutes).
+  Answers to the desk page are marked "do not store".
+- **Stream chain**: no memory dumps after a crash (the chain shows calls; the data service already had this).
+- **Layouts**: importing or previewing a layout with a huge number of invalid animations or options no longer uses a
+  lot of memory; an infinite number in an animation gives an error message instead of a request without answer.
+- **Devices**: a device with a faulty report no longer breaks the device list for everyone; a device in direct mode no
+  longer changes the hints that belong to the stream of its channel.
+- **Mood**: a short network error while loading a clip no longer leaves the still picture and a false warning "cannot
+  play this clip" until the page reloads – it tries again after a minute; the warning goes away as soon as the clip plays.
+- The Raspberry Pi agent stays 2.8 (unchanged, no update for the devices).
+- Release test of 0.93.0 (missing in its entry): v0.92.4 → 0.93.0 all OK (updates LXC/Docker, browser, Pi emulator,
+  compact image, ISO, PC player, README); measurement not worse: stream 76.2 % CPU / 866 MB (before 75.7 % / 870 MB),
+  0 frames lost; direct 54.1 % / 594 MB (before 56.9 % / 590 MB), 0 stutter.
+  - *Deutsch:* Fehler- und Sicherheitskorrekturen vor dem Einsatz in einer Arztpraxis, keine neuen Funktionen:
+    Live-Vorschau ohne Aufrufe/Durchsagen, „Erledigt“ vergisst auch den gesprochenen Aufruf sofort, Pult-Antworten
+    nicht zwischenspeichern, Stream-Kette ohne Speicherabbilder, Layout-Import mit begrenztem Speicher, Geräteliste
+    robust gegen fehlerhafte Berichte, Direkt-Geräte ändern keine Stream-Hinweise, Stimmung nach kurzem Netzfehler
+    neu versuchen. Agent bleibt 2.8. Ergebnis des Release-Tests 0.93.0 nachgetragen.
+- Tested: 1357 tests (1346 before; 11 new, each red before its fix).
+
 ## v0.93.0 (2026-12-17)
 
 - **Mood: eight new scenes and three more fires** – the element *Mood* now has four groups: **Fire** (fireplace,
@@ -36,7 +62,7 @@
 
 ## v0.92.4 (2026-12-16)
 
-Simplification patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block D). No new functions.
+Simplification patch from the December audit (see the security advisories; block D). No new functions.
 
 - **Announcement and ticker**: the target is computed like the emergency message. Choosing only a deleted channel now
   says "The chosen channel does not exist (any more)" instead of "Text and at least one channel required".
@@ -54,7 +80,7 @@ Simplification patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT
 
 ## v0.92.3 (2026-12-16)
 
-Performance patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block C). No new functions.
+Performance patch from the December audit (see the security advisories; block C). No new functions.
 
 - **Home Assistant**: when no element, condition or weather uses an HA entity, the server only checks that HA answers
   instead of fetching all states every 15 s (1–3 MB on a big HA).
@@ -81,7 +107,7 @@ Performance patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-20
 
 ## v0.92.2 (2026-12-15)
 
-Stability patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block B). No new functions.
+Stability patch from the December audit (see the security advisories; block B). No new functions.
 
 - **Settings are never lost by two writers at once**: every change of the settings is read, changed and saved under one
   lock (admin, MCP, finished video conversion, radio check …). An AI assistant (MCP) or the API v1 no longer overwrites
@@ -125,7 +151,7 @@ Stability patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026
 
 ## v0.92.1 (2026-12-14)
 
-Security patch from the December audit ([docs/AUDIT-2026-12.md](docs/AUDIT-2026-12.md), block A). No new functions;
+Security patch from the December audit (see the security advisories; block A). No new functions;
 the only visible change is the one in the first point.
 
 - **A channel's Home Assistant fields** (switch via HA, source, open page, own HA service) can only be changed by an
