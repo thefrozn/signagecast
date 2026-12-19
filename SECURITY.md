@@ -24,11 +24,15 @@ before reporting – the problem may already be fixed.
 |---|---|---|---|
 | 8080 | Data service (TV page, admin API) | **127.0.0.1 only** | admin API: header `X-SignageCast: 1` (sent only by Cockpit and the Docker admin); TV page and its files open |
 | 9090 | Cockpit (admin, LXC/server) | home network | Cockpit sign-in (Linux account) |
-| 19090 | Own admin (`app/verwaltung.py`): Docker/Podman (http) and, since 0.75, LXC/VM/ISO (https, only once an account exists) | home network | named accounts (PBKDF2) with roles and – for *Content* – limits to channels and channel groups (checked here before a request reaches the service; since 0.82 a limited account sees only its own groups), session cookie (HttpOnly, SameSite=Strict, Secure on https); Docker start password in the container log until changed; 20 login attempts per minute and address; since 0.80 the REST API `/api/v1` (https only, off by default, bearer tokens stored as SHA-256, read-only or read-and-write, optional expiry, 120 requests per minute per token, wrong tokens slowed per address; same scope as MCP) |
-| 8890 | Devices, webhook, announcement panel, MCP | home network (remote sites via Tailscale/Headscale) | per path, see below |
-| 8888 | MediaMTX: video stream for the TVs | home network | none (the stream is meant for the screens) |
+| 19090 | Own admin (`app/verwaltung.py`): **Docker/Podman: http, unencrypted**; since 0.75 LXC/VM/ISO: https (only once an account exists) | home network | named accounts (PBKDF2) with roles and – for *Content* – limits to channels and channel groups (checked here before a request reaches the service; since 0.82 a limited account sees only its own groups), session cookie (HttpOnly, SameSite=Strict, Secure on https); Docker start password in the container log until changed; 20 login attempts per minute and address; since 0.80 the REST API `/api/v1` (https only, off by default, bearer tokens stored as SHA-256, read-only or read-and-write, optional expiry, 120 requests per minute per token, wrong tokens slowed per address; same scope as MCP) |
+| 8890 | Devices, webhook, announcement panel, MCP | home network (remote sites via Tailscale/Headscale) | per path, see below. **Unencrypted (http)** for the devices; the panel also answers on https at the same port. What travels in plain text over http: panel password at sign-in and the panel session, the webhook key, keys of AI computers (MCP), the display key of browser devices, device keys during pairing, and everything the screens and the panel show – including calls (numbers, and names if the display shows them) |
+| 8888 | MediaMTX: video stream for the TVs | home network | **none** – anyone who reaches the port sees and hears everything the screens of a channel show, including calls |
 | 9222 + n | Chromium DevTools of the render chain | **127.0.0.1 only** | none |
 | 8891 / 80 | Player (Pi/PC): offline copy / setup hotspot | 127.0.0.1 on the player / only in the player's own setup Wi-Fi | none |
+
+**Recommended network:** put the screens and the server in a network or VLAN of their own, apart from guest Wi-Fi and
+other devices; reach the admin only from your admin network; access from outside only through Tailscale/Headscale or a
+reverse proxy with TLS – never by opening ports to the internet. Checklist for real use: [docs/GO-LIVE.md](docs/GO-LIVE.md).
 
 Port 8890 checks every request in one place (`app/zugang.py`, since 0.72.5) before any endpoint sees it:
 
@@ -220,3 +224,14 @@ oder automatisch).
 19090 (Docker per http, sonst seit 0.75 per https und erst, wenn es einen Zugang gibt) mit eigener Anmeldung, Rollen und für *Inhalte* Beschränkung auf Kanäle und Kanalgruppen (geprüft in 19090, bevor eine Anfrage den Dienst erreicht) – dort seit 0.80 auch die REST-API `/api/v1` (nur https, Standard aus, Tokens nur als SHA-256, 120 Anfragen je Minute und Token, Umfang wie MCP); 8890 für Geräte, Webhook, Durchsage-Pult und MCP – jede Anfrage prüft eine Stelle
 (`app/zugang.py`) je Pfad (Schlüssel, Sitzung mit Rechten, signierte Anfragen); 8888 ist der Videostream für die
 Fernseher. Die Tabellen oben gelten genauso.
+
+**Unverschlüsselt:** 8890 läuft für die Geräte per **http, unverschlüsselt** (das Pult antwortet am selben Port auch per
+https). Im Klartext gehen darüber: Pult-Passwort bei der Anmeldung und die Pult-Sitzung, der Webhook-Schlüssel, Schlüssel
+der KI-Computer (MCP), der Anzeige-Schlüssel der Browser-Geräte, Geräteschlüssel beim Koppeln und alles, was Bildschirme
+und Pult zeigen – auch Aufrufe (Nummern, und Namen, wenn die Anzeige sie zeigt). 19090 ist unter Docker/Podman **http,
+unverschlüsselt**. 8888 hat **keine Anmeldung**: Wer den Port erreicht, sieht und hört alles, was die Bildschirme eines
+Kanals zeigen, auch Aufrufe.
+
+**Empfohlenes Netz:** Bildschirme und Server in ein eigenes Netz oder VLAN, getrennt von Gäste-WLAN und anderen Geräten;
+die Verwaltung nur aus dem Admin-Netz; Zugriff von außen nur über Tailscale/Headscale oder einen Reverse-Proxy mit TLS –
+nie Ports ins Internet öffnen. Checkliste für den Echtbetrieb: [docs/GO-LIVE.md](docs/GO-LIVE.md#deutsch).
