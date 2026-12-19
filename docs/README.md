@@ -7,6 +7,7 @@
 - [First screen](INSTALL.md#first-steps) – open the admin, run the assistant, show the TV page
 - [Raspberry Pi as server](install/RASPBERRY-PI.md) – compact image, server and display on one Pi
 - [Tour](TOUR.md) – the admin in screenshots
+- [Going live](GO-LIVE.md) – checklist before real use (access, network, updates, backup, power)
 
 ## How-to
 - [Manual and FAQ](MANUAL.md)
@@ -32,6 +33,7 @@
 - [Erster Bildschirm](INSTALL.md#first-steps) – Verwaltung öffnen, Assistent, TV-Seite zeigen
 - [Raspberry Pi als Server](install/RASPBERRY-PI.md#signagecast-auf-einem-raspberry-pi-kompakt-image) – Kompakt-Image
 - [Tour](TOUR.de.md) – die Verwaltung in Bildern
+- [Echtbetrieb](GO-LIVE.md#deutsch) – Checkliste vor dem Einsatz (Zugang, Netz, Updates, Sicherung, Strom)
 
 **Aufgaben lösen**
 - [Handbuch und FAQ](MANUAL.md#deutsch-kurz)
