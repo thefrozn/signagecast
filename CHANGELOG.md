@@ -24,7 +24,11 @@ normal operation. Details on the security fixes: see the security advisories.
     nicht zwischenspeichern, Stream-Kette ohne Speicherabbilder, Layout-Import mit begrenztem Speicher, Geräteliste
     robust gegen fehlerhafte Berichte, Direkt-Geräte ändern keine Stream-Hinweise, Stimmung nach kurzem Netzfehler
     neu versuchen. Agent bleibt 2.8. Ergebnis des Release-Tests 0.93.0 nachgetragen.
-- Tested: 1357 tests (1346 before; 11 new, each red before its fix).
+- Tested: 1357 tests (1346 before; 11 new, each red before its fix). Release test v0.93.0 → 0.93.1: all OK (updates
+  LXC/Docker, browser, Pi emulator with agent 2.8 unchanged, compact image, ISO, PC player – the PC player check ran a
+  second time after the download of its image broke off, README); measurement not worse: stream 85.2 % CPU / 865 MB
+  (before 86.2 % / 869 MB), 0 frames lost; direct 62.9 % / 582 MB (66.0 % / 578 MB), 0 stutter. Endurance run of
+  12.5 h with calls, power cut and network failure: [docs/TESTING.md](docs/TESTING.md#3-endurance-run-before-0931-december-2026).
 
 ## v0.93.0 (2026-12-17)
 

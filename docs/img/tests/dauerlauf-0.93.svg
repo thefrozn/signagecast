@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="380" viewBox="0 0 760 380" font-family="Helvetica, Arial, sans-serif">
+<rect width="760" height="380" fill="#ffffff"/>
+<text x="64" y="22" font-size="15" fill="#191919" font-weight="bold">Endurance run 0.93.0, 12.5 h: memory per component</text>
+<text x="64" y="38" font-size="12" fill="#666666">RSS sum of all processes, MB, measured every 30 min</text>
+<line x1="64" x2="590" y1="334.0" y2="334.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="56" y="338.0" font-size="11" fill="#666666" text-anchor="end">0</text>
+<line x1="64" x2="590" y1="286.3" y2="286.3" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56" y="290.3" font-size="11" fill="#666666" text-anchor="end">300</text>
+<line x1="64" x2="590" y1="238.7" y2="238.7" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56" y="242.7" font-size="11" fill="#666666" text-anchor="end">600</text>
+<line x1="64" x2="590" y1="191.0" y2="191.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56" y="195.0" font-size="11" fill="#666666" text-anchor="end">900</text>
+<line x1="64" x2="590" y1="143.3" y2="143.3" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56" y="147.3" font-size="11" fill="#666666" text-anchor="end">1200</text>
+<line x1="64" x2="590" y1="95.7" y2="95.7" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56" y="99.7" font-size="11" fill="#666666" text-anchor="end">1500</text>
+<line x1="64" x2="590" y1="48.0" y2="48.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56" y="52.0" font-size="11" fill="#666666" text-anchor="end">1800</text>
+<text x="64.0" y="352" font-size="11" fill="#666666" text-anchor="middle">0 h</text>
+<text x="148.2" y="352" font-size="11" fill="#666666" text-anchor="middle">2 h</text>
+<text x="232.3" y="352" font-size="11" fill="#666666" text-anchor="middle">4 h</text>
+<text x="316.5" y="352" font-size="11" fill="#666666" text-anchor="middle">6 h</text>
+<text x="400.6" y="352" font-size="11" fill="#666666" text-anchor="middle">8 h</text>
+<text x="484.8" y="352" font-size="11" fill="#666666" text-anchor="middle">10 h</text>
+<text x="569.0" y="352" font-size="11" fill="#666666" text-anchor="middle">12 h</text>
+<line x1="233.2" x2="233.2" y1="48" y2="334" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="237.2" y="60" font-size="11" fill="#666666">power cut</text>
+<line x1="401.5" x2="401.5" y1="48" y2="334" stroke="#666666" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="405.5" y="60" font-size="11" fill="#666666">network out 10 min</text>
+<polyline fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" points="64.0,326.7 64.5,326.6 85.6,326.5 106.8,326.6 127.7,326.6 148.8,327.1 169.7,326.7 190.9,326.7 212.1,326.7 232.9,327.3 236.4,325.5 253.9,324.9 275.1,326.5 295.9,320.7 317.1,320.5 338.3,321.4 359.2,319.8 380.3,322.5 401.2,321.2 409.9,321.2 422.4,320.7 443.3,320.7 464.5,320.0 485.3,320.7 506.5,319.9 527.7,319.9 548.5,319.9 569.7,320.8 590.5,320.4"/>
+<polyline fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" points="64.0,110.1 64.5,110.2 85.6,108.0 106.8,101.9 127.7,107.8 148.8,136.2 169.7,143.0 190.9,136.8 212.1,136.2 232.9,136.5 236.4,112.5 253.9,108.6 275.1,111.5 295.9,110.4 317.1,106.9 338.3,115.2 359.2,112.4 380.3,109.0 401.2,110.4 409.9,108.6 422.4,105.4 443.3,105.6 464.5,104.3 485.3,105.2 506.5,103.2 527.7,110.9 548.5,111.0 569.7,108.8 590.5,111.7"/>
+<polyline fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" points="64.0,118.7 64.5,116.0 85.6,91.8 106.8,92.3 127.7,91.1 148.8,92.1 169.7,90.8 190.9,91.4 212.1,90.9 232.9,90.6 236.4,90.8 253.9,90.6 275.1,90.9 295.9,90.3 317.1,90.9 338.3,90.1 359.2,89.8 380.3,89.0 401.2,90.3 409.9,89.8 422.4,89.7 443.3,89.0 464.5,88.6 485.3,87.6 506.5,89.9 527.7,89.4 548.5,89.3 569.7,90.4 590.5,89.8"/>
+<polyline fill="none" stroke="#f2a600" stroke-width="2" stroke-linejoin="round" points="64.0,169.2 64.5,159.1 85.6,160.9 106.8,158.0 127.7,160.3 148.8,167.6 169.7,166.4 190.9,167.5 212.1,166.8 232.9,164.9 236.4,167.6 253.9,167.1 275.1,165.3 295.9,167.8 317.1,166.5 338.3,166.3 359.2,165.6 380.3,167.0 401.2,166.3 409.9,165.5 422.4,165.1 443.3,163.9 464.5,165.9 485.3,164.4 506.5,166.2 527.7,164.3 548.5,166.2 569.7,166.4 590.5,167.1"/>
+<circle cx="598" cy="85.8" r="4" fill="#00b894"/>
+<text x="606" y="89.8" font-size="11" fill="#191919">Player (Pi emulator) (1537)</text>
+<circle cx="598" cy="107.7" r="4" fill="#f47230"/>
+<text x="606" y="111.7" font-size="11" fill="#191919">Stream chain (1399)</text>
+<circle cx="598" cy="163.1" r="4" fill="#f2a600"/>
+<text x="606" y="167.1" font-size="11" fill="#191919">Browser device (1050)</text>
+<circle cx="598" cy="316.4" r="4" fill="#257de0"/>
+<text x="606" y="320.4" font-size="11" fill="#191919">Data service (86)</text>
+<text x="64" y="372" font-size="10" fill="#666666">Chromium processes share memory, so RSS sums overstate it; the shape over time is what counts.</text>
+</svg>

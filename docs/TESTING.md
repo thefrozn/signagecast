@@ -33,6 +33,45 @@ These run by hand on fresh test instances (not on a production system) and are s
 
 Things that could not be tested on real hardware are marked as *untested* in the CHANGELOG or manual.
 
+## 3. Endurance run (before 0.93.1, December 2026)
+
+Once, before SignageCast went into real use in a waiting room: **12.5 hours** on a fresh test server (Proxmox LXC,
+version 0.93.0), not a production system.
+
+| Setup | |
+|---|---|
+| Server | fresh LXC container, practice template on the channel, calling system on (display “the number only”, destination with chime) |
+| Screens | the released Pi image (agent 2.8) in the ARM64 emulator in **direct mode**, a browser device (headless Chromium) in **direct mode**, a client reading the **stream** of the channel the whole time |
+| Load | a call every 2–5 minutes (224 calls, each with a made-up name so that leaks can be searched for) |
+| Measured | every 30 minutes: memory, CPU, threads and open files of the data service, the stream chain, the player (agent with Chromium) and the browser device |
+| Failures | after 4 h **power cut** (server container stopped hard, started again after 90 s); after 8 h **network out for 10 minutes** (server without network, calls made in the meantime) |
+
+![Memory per component over 12.5 hours](img/tests/dauerlauf-0.93.svg)
+
+| Component | Memory (RSS) start → end, min–max | Threads | Open files | CPU (mean) |
+|---|---|---|---|---|
+| Data service | 46 → 85 MB, 42–89 MB | 37 | 17–18 | 0.3 % |
+| Stream chain (MediaMTX + render) | 1409 → 1399 MB, 1201–1460 MB | 170–181 | 476–518 | 22 % |
+| Player: agent + Chromium (emulator) | 1354 → 1536 MB, 1354–1550 MB | 147–164 | 533–582 | 37 % (emulated CPU) |
+| Browser device (Chromium) | 1036 → 1050 MB, 1036–1107 MB | 123–138 | 422–447 | 0.9 % |
+
+**Result:**
+- **No growth over time:** memory, threads and open files stay level. The data service settles at about 85 MB after
+  the daily search for live videos (it ran after the restart) and stays there; the player grows once in the first
+  hour (Chromium cache in memory) and then stays flat.
+- **Power cut:** the server came back by itself; the next call was on the screens two minutes later; the player stayed
+  online in direct mode with its full offline copy. The one call made while the server was off was refused, as expected.
+- **Network out:** the screens kept showing (direct mode, offline copy). After the network came back, new calls
+  showed again. **The 5 calls made during the outage were not shown full-screen afterwards** – the full-screen call is
+  shown only at the moment of calling. The server still held them, and a screen loads the list of the last calls when
+  it reconnects, which the element *Calling (waiting room)* shows – the practice template used here has no such element,
+  so this was not seen on screen in this run. Advice for real use:
+  add the element, and use *Call again* after a network failure – see [GO-LIVE.md](GO-LIVE.md).
+- **Names:** after 224 calls with names, the made-up name was in **no** file on the server, not in the database, the
+  journal or a fresh backup, and not on the player (files, journal, offline copy) or in the browser device's profile.
+- Not covered: real Raspberry Pi hardware (the emulator has no video decoding, HDMI or Wi-Fi), a stream display that
+  decodes the stream on its own hardware.
+
 ## Deutsch
 
 - **Automatisch bei jedem Push (öffentlich):** `sh werkzeug/tests.sh` – alle Python-Tests in `tests/` (seit 0.89.0:
@@ -45,4 +84,15 @@ Things that could not be tested on real hardware are marked as *untested* in the
   veröffentlicht –, bei Änderungen am Player das Pi-Image in einem ARM64-Emulator (ersetzt keinen echten Pi), seit 0.81.1 das
   Installations-ISO (Installation wie ein Nutzer in einer VM mit Secure Boot) und das PC-Player-Image in einer VM, signiertes
   Release mit Gegenprobe. Ergebnis je Version im CHANGELOG unter **Tested:**.
+- **Dauerlauf vor 0.93.1 (Dezember 2026):** 12,5 Stunden auf einem frischen Test-Server (Proxmox-LXC, 0.93.0) mit
+  Praxis-Vorlage und Aufrufsystem (nur Nummer), Pi-Image im Emulator und Browser-Gerät im Direktmodus, dazu ein
+  Stream-Abruf; alle 2–5 Minuten ein Aufruf (224, mit erfundenem Namen), alle 30 Minuten Speicher, CPU, Threads und
+  offene Dateien gemessen; nach 4 h Strom weg, nach 8 h 10 Minuten Netz weg. Ergebnis: kein Anstieg über die Zeit;
+  nach dem Stromausfall kam alles von selbst wieder; ohne Netz zeigten die Bildschirme weiter. Die 5 Aufrufe während
+  des Netzausfalls erschienen danach nicht im Vollbild (das gibt es nur im Moment des Aufrufs); der Server hatte sie
+  noch, und der Baustein „Aufruf (Wartezimmer)“ zeigt die Liste der letzten Aufrufe – die verwendete Vorlage hat ihn
+  nicht, am Bildschirm war das in diesem Lauf also nicht zu sehen. Für den Betrieb: Baustein ins Layout, nach einem
+  Ausfall „Erneut aufrufen“. Der erfundene
+  Name stand danach nirgends: nicht auf Platte, in Datenbank, Journal oder Sicherung des Servers, nicht auf dem Player
+  und nicht im Profil des Browser-Geräts. Tabelle und Diagramm oben ([Abschnitt 3](#3-endurance-run-before-0931-december-2026)).
 - Was nicht auf echter Hardware geprüft werden konnte, steht als *ungetestet* im CHANGELOG oder Handbuch.
