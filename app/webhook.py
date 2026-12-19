@@ -402,7 +402,7 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
         if m:                                     # Kamera-Stream
             self.weiterleiten(HLS_PORT, f"/{m.group(1)}/{m.group(2)}" + ("?" + u.query if u.query else ""))
             return True
-        q = [(k, v) for k, v in urllib.parse.parse_qsl(u.query, keep_blank_values=True) if k not in ("tv", "entwurf", "layout")]
+        q = [(k, v) for k, v in urllib.parse.parse_qsl(u.query, keep_blank_values=True) if k not in ("tv", "entwurf", "layout", "kette")]
         if u.path in ("/", "/index.html", "/daten.json", "/durchsage.json") or "tv=" in u.query:
             q.append(("tv", t["id"]))             # immer der eigene Fernseher, egal was die Seite fragt
                                                   # (seit 0.92.1 auch nie ?layout= – sonst Kameras fremder Kanäle, Audit S6)

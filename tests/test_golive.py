@@ -86,5 +86,26 @@ class KaputterGeraetebericht(unittest.TestCase):
                 self.assertIsInstance(AG.player_hinweise(g), list, bericht)
 
 
+class DirektOhneKette(unittest.TestCase):
+    """Ein Gerät im Direktmodus kann nicht als Stream-Kette seines Kanals auftreten (Hinweise der Kette bleiben deren)."""
+
+    def test_kette_ausgefiltert(self):
+        import webhook as W, player as PL, fernwartung as FW
+        gesehen = []
+        class H:
+            path = "/daten.json?tv=tv&kette=1&h265=1"
+            client_address = ("192.0.2.5", 1)
+            def weiterleiten(self, port, ziel, **k):
+                gesehen.append(ziel)
+        with mock.patch.object(PL, "browser_ip", lambda g, ip: None), mock.patch.object(FW, "zustand", lambda gid: None):
+            try:
+                W.WebhookBearbeiter.anzeige(H(), {"id": "g1"}, {"id": "tv"})
+            finally:
+                PL.direkt_abruf.pop("g1", None)
+        self.assertEqual(len(gesehen), 1)
+        self.assertNotIn("kette=", gesehen[0])
+        self.assertIn("tv=tv", gesehen[0])
+
+
 if __name__ == "__main__":
     unittest.main()
