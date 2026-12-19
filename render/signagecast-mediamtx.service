@@ -12,6 +12,8 @@ RestartSec=5
 # Wird eine Render-Kette wegen Speichermangels beendet, nur diese Kette neu starten – nicht alle Fernseher
 # (systemd würde sonst den ganzen Dienst stoppen, Standard OOMPolicy=stop)
 OOMPolicy=continue
+# keine Speicherabbilder bei einem Absturz – die Render-Kette zeigt Aufrufe (wie signagecast.service)
+LimitCORE=0
 
 [Install]
 WantedBy=multi-user.target

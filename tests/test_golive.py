@@ -147,5 +147,13 @@ class StimmungFehlerVergessen(unittest.TestCase):
         self.assertIn('vid.addEventListener("playing", () => STIMMUNG_FEHLER.delete(clip));', bau)
 
 
+class MediamtxOhneSpeicherabbild(unittest.TestCase):
+    """Die Stream-Kette (MediaMTX samt Render-Kette, zeigt Aufrufe) schreibt wie der Datendienst keine Speicherabbilder."""
+
+    def test_limit_core(self):
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "render", "signagecast-mediamtx.service"), encoding="utf-8") as f:
+            self.assertIn("\nLimitCORE=0\n", f.read())
+
+
 if __name__ == "__main__":
     unittest.main()
