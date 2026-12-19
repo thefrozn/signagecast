@@ -121,7 +121,7 @@ PARTIKEL_MENGE = (10, 150)
 def _ganz(w, feld, lo, hi):
     try:
         w = int(w)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise Meldung("l_anim_wert", feld=feld, w=str(w)[:40]) from None
     if not lo <= w <= hi:
         raise Meldung("e_bereich", w=w, lo=lo, hi=hi)

@@ -60,5 +60,18 @@ class ImportBegrenzt(unittest.TestCase):
         self.assertEqual(len(l["elemente"]), 1)
 
 
+class UnendlicheZahl(unittest.TestCase):
+    """Ein unendlicher Zahlenwert (1e999) in einer Animation gibt eine Fehlermeldung statt eines Abbruchs ohne Antwort."""
+
+    def test_unendlich(self):
+        import animationen as ANI
+        from meldung import Meldung
+        for w in (float("inf"), float("-inf")):
+            with self.assertRaises(Meldung):
+                ANI._ganz(w, "dauer_ms", 0, 10000)
+        aus, hinweise = ANI.import_liste([{"typ": "erscheinen", "effekt": "einblenden", "dauer_ms": float("inf")}], "1 (uhr)")
+        self.assertEqual((aus, len(hinweise)), ([], 1))
+
+
 if __name__ == "__main__":
     unittest.main()
