@@ -271,6 +271,8 @@ class Bearbeiter(BaseHTTPRequestHandler):
         """TV-Seite für die Live-Vorschau (seit 0.55): nur angemeldet, nur GET, ohne Verwaltungs-Kopf."""
         if not self.sitzung():
             return self.senden(401, "abgemeldet")
+        if self.path.startswith(("/tvseite/durchsage.json", "/tvseite/durchsage/")):   # Vorschau holt keine Durchsagen/Aufrufe
+            return self.senden(404, "nicht gefunden")
         try:
             with urllib.request.urlopen(urllib.request.Request(DIENST + self.path[len("/tvseite"):]), timeout=60) as r:
                 csp = r.headers.get("Content-Security-Policy")     # Bilder aus Quellen: sandbox durchreichen (Audit S11)
