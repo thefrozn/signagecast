@@ -123,5 +123,20 @@ class PultNichtZwischenspeichern(unittest.TestCase):
         self.assertIn(("Cache-Control", "no-store"), h.kopf)
 
 
+def seite_js():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "www", "seite.js"), encoding="utf-8") as f:
+        return f.read()
+
+
+class StimmungNetzfehler(unittest.TestCase):
+    """Stimmung: ein kurzer Netzfehler beim Laden ist kein „Gerät kann den Clip nicht“ – neuer Versuch statt Standbild."""
+
+    def test_netzfehler_neuer_versuch(self):
+        js = seite_js()
+        fehler = js[js.index('vid.addEventListener("error"'):js.index("STIMMUNG_FEHLER.add(clip);")]
+        self.assertRegex(fehler, r"vid\.error && vid\.error\.code === 2\) \{ spaeter\(\); return; \}")
+        self.assertLess(fehler.index("code === 2"), fehler.index("fetch("))
+
+
 if __name__ == "__main__":
     unittest.main()

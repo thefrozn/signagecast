@@ -357,6 +357,7 @@ function stimmungBauen(e, d) {
   };
   vid.addEventListener("error", () => {
     if (d.stimmungAus) return;
+    if (vid.error && vid.error.code === 2) { spaeter(); return; }   // Netzfehler (MEDIA_ERR_NETWORK): später neu, kein Gerätefehler
     // Liegt die Datei da (erstes Byte kommt), kann dieses Gerät sie nicht abspielen: Standbild statt Schwarz, melden
     fetch(A(`stimmung/${clip}.mp4`), { headers: { Range: "bytes=0-0" }, cache: "no-store", signal: frist(15000) }).then((r) => {
       if (d.stimmungAus) return;
