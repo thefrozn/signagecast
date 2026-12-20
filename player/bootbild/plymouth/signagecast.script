@@ -1,0 +1,51 @@
+# SignageCast – Bootbild (Plymouth, Skript-Modul). Erzeugt von werkzeug/logo/logo_bauen.py.
+# Logo-Mitte bei 45 % der Höhe, Maßstab 1080p – genau wie das Logo-Video des Agenten und das Ladebild der TV-Seite,
+# damit der Wechsel nicht springt. Der Lichtstreifen wandert nur über der Kugel (125 Bilder, 25 fps, nahtlos).
+# Meldungen (plymouth display-message) erscheinen klein unter dem Logo – genutzt nur für die Fehlerseite nach Frist.
+# Kein Hinweis auf Esc: Esc zeigt wie üblich die Startmeldungen.
+Window.SetBackgroundTopColor(0.0784, 0.0784, 0.0824);
+Window.SetBackgroundBottomColor(0.0784, 0.0784, 0.0824);
+
+breite = Window.GetWidth();
+hoehe = Window.GetHeight();
+f = hoehe / 1080;
+if (breite / 1920 < f) f = breite / 1920;
+
+roh = Image("logo.png");
+lw = Math.Int(roh.GetWidth() * f);
+lh = Math.Int(roh.GetHeight() * f);
+lx = Window.GetX() + Math.Int(breite / 2 - lw / 2);
+ly = Window.GetY() + Math.Int(hoehe * 0.45 - lh / 2);
+logo = Sprite(roh.Scale(lw, lh));
+logo.SetPosition(lx, ly, 1);
+
+anzahl = 125;
+for (i = 0; i < anzahl; i++) {
+  nr = "" + i;
+  while (String(nr).Length() < 3) nr = "0" + nr;
+  g = Image("glanz-" + nr + ".png");
+  glanz_bild[i] = g.Scale(Math.Int(g.GetWidth() * f), Math.Int(g.GetHeight() * f));
+}
+glanz = Sprite(glanz_bild[0]);
+glanz.SetPosition(lx, ly, 2);
+takt = 0;
+
+fun auffrischen() {
+  takt++;
+  glanz.SetImage(glanz_bild[Math.Int(takt / 2) % anzahl]);   # Plymouth zeichnet mit 50 Hz → 25 fps
+}
+Plymouth.SetRefreshFunction(auffrischen);
+
+anz_meld = 0;
+fun meldung(text) {
+  if (anz_meld >= 2) { zeile[0] = zeile[1]; anz_meld = 1; }
+  zeile[anz_meld] = text;
+  anz_meld++;
+  for (k = 0; k < anz_meld; k++) {
+    bildtext = Image.Text(zeile[k], 0.85, 0.86, 0.88, 1, "Sans " + Math.Int(30 * f));
+    text_sprite[k] = Sprite(bildtext);
+    text_sprite[k].SetPosition(Window.GetX() + Math.Int(breite / 2 - bildtext.GetWidth() / 2),
+                               ly + lh + Math.Int((60 + 52 * k) * f), 3);
+  }
+}
+Plymouth.SetMessageFunction(meldung);

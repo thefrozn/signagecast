@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=SignageCast
+Description=SignageCast – Logo vom Kernel bis zum ersten Bild
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/signagecast
+ScriptFile=/usr/share/plymouth/themes/signagecast/signagecast.script

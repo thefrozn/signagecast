@@ -1,0 +1,6 @@
+[Unit]
+Description=SignageCast – Fehlerseite, falls nach 3 Minuten noch kein Bild da ist
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/signagecast-bootbild/bootfrist.sh ART

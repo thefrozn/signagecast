@@ -1,0 +1,10 @@
+[Unit]
+Description=SignageCast – Frist für das Bootbild (3 Minuten)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
