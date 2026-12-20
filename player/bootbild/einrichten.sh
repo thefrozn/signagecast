@@ -3,11 +3,21 @@
 #   einrichten.sh player   Pi-Player und PC-Player: Plymouth bis der Agent übernimmt, Logo-Videos für den Agenten
 #   einrichten.sh kompakt  Kompakt-Image: Plymouth bis der Startbildschirm übernimmt
 #   einrichten.sh server   installierter Server (ISO): Plymouth wie bei Debian üblich bis zur Anmeldung (Adresse)
-# Danach muss das Image sein initramfs neu bauen (update-initramfs), die Kernel-Zeile braucht „splash“.
+# Plymouth läuft nur im System, nicht in der Initramfs (siehe unten); die Kernel-Zeile braucht „splash“.
 set -eu
 ART=$1
 Q=$(cd "$(dirname "$0")" && pwd)
 export DEBIAN_FRONTEND=noninteractive
+# Plymouth NICHT in die Initramfs: sein Hook zieht ~30 MB (Grafiktreiber, Firmware) hinein, die der Bootloader zusätzlich
+# laden muss (gemessen am PC-Player: Startzeit +2,4 s). Plymouth startet stattdessen aus dem System
+# (plymouth-start.service, sehr früh) – das Logo kommt knapp später, die Startzeit bleibt. Gleichnamige Dateien unter
+# /etc/initramfs-tools haben Vorrang vor denen des Pakets; vor der Installation anlegen, denn schon sie baut die Initramfs.
+for d in hooks scripts/init-premount scripts/init-bottom scripts/panic; do
+  install -d "/etc/initramfs-tools/$d"
+  printf '#!/bin/sh\n# SignageCast: Plymouth startet aus dem System, nicht aus der Initramfs (player/bootbild/einrichten.sh)\n[ "$1" = prereqs ] && exit 0\nexit 0\n' \
+    > "/etc/initramfs-tools/$d/plymouth"
+  chmod 755 "/etc/initramfs-tools/$d/plymouth"
+done
 if [ "$ART" = server ]; then
   apt-get install -y -q --no-install-recommends plymouth
 else

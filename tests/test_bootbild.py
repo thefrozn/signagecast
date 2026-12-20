@@ -68,6 +68,9 @@ class Images(unittest.TestCase):
         e = lies("player", "bootbild", "einrichten.sh")
         self.assertIn('if [ "$ART" != server ]; then', e)
         self.assertIn("systemctl mask plymouth-quit.service plymouth-quit-wait.service", e)
+        # nicht in die Initramfs (sonst +30 MB, PC-Player +2,4 s Startzeit) – Stub vor der Installation des Pakets
+        self.assertLess(e.index("for d in hooks scripts/init-premount scripts/init-bottom scripts/panic; do"), e.index("apt-get install"))
+        self.assertIn('> "/etc/initramfs-tools/$d/plymouth"', e)
         self.assertIn("systemctl enable signagecast-bootfrist.timer", e)
         t = lies("player", "bootbild", "signagecast-bootfrist.timer")
         self.assertIn("OnBootSec=3min", t)
