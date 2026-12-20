@@ -25,7 +25,7 @@
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.93-en.jpg"><img src="docs/img/hauptbild/v0.93-en.webp" alt="A TV on the light wall of a living room above a long white sideboard shows clock, date and an evening greeting over a winter forest, next to calm northern lights that float in and turn to dust" width="800"></picture></p>
 
-<p align="center"><sub>New in v0.93: eleven new moods – water, nature and sky next to the fires – optionally in 4K, and you decide what plays where. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
+<p align="center"><sub>New in v0.94: a polished logo that greets you on every player from switch-on to the first picture. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
 
 ## Try it
 

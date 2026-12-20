@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.94.0 (unreleased)
+
+Polished logo and a start picture on the players. Nothing changes while content runs.
+
+- **Logo**: a polished version of the logo – same shape, same colours, with soft light, gloss and shadow
+  (`docs/logo/*-poliert-*`, original SVGs unchanged). README and live demo show it animated (still picture with "reduce
+  motion"); new social preview.
+- **Start picture**: Raspberry Pi, PC player, compact image and server ISO show the logo with a slowly moving light from
+  switching on until the first real picture – no boot messages, no black screen (Plymouth). The player hands over
+  without flicker. While it waits for the server, reloads or has no connection, the logo stays with a small status line.
+  Setup screens (pairing code, hotspot, Wi-Fi QR code, start password) keep their full text; the logo is only added small
+  at the top. If the player software does not start within 3 minutes, one sentence and the admin address appear instead.
+  Esc still shows the boot messages; no hint on screen. Needs a new image (0.94); older images keep their start.
+- **TV page**: the logo shows while the page loads and disappears with the first real picture (never in previews).
+- The Raspberry Pi agent is now 2.9 (logo instead of black status screens where the image has the logo videos, hand-over
+  from the start picture, heartbeat for the 3-minute limit).
+- The polished logo uses one blurred studio-light map as material for reflections, derived from a picture made with
+  1min.AI (FLUX 1.1 [pro] Ultra); no AI picture contains the logo shape. Details in `docs/logo/README.md` and
+  `THIRD_PARTY_NOTICES.md`.
+- *Not tested on a real Raspberry Pi* (emulator only; there the start picture comes up with systemd, not from the
+  initramfs as on a real Pi).
+  - *Deutsch:* Logo in wertiger Fassung (gleiche Form und Farben, mit Licht, Glanz und Schatten), animiert in README
+    und Live-Demo, neue Social Preview. Startbild auf Pi, PC-Player, Kompakt-Image und Server-ISO: Logo vom
+    Einschalten bis zum ersten echten Bild, Übergabe ohne Flackern, beim Warten auf den Server Logo mit kleiner
+    Statuszeile, Einrichtungsbildschirme unverändert lesbar, nach 3 Minuten ohne Start ein Satz mit der Adresse der
+    Verwaltung; Esc zeigt weiter die Startmeldungen. TV-Seite mit Logo beim Laden. Agent 2.9. Neues Image nötig.
+    Auf einem echten Pi ungetestet.
+
 ## v0.93.1 (2026-12-19)
 
 Bug and security fix release before use in a medical practice. No new functions, no renames, nothing visible changes in
