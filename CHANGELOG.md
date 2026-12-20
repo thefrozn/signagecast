@@ -8,8 +8,9 @@ Polished logo and a start picture on the players. Nothing changes while content 
   (`docs/logo/*-poliert-*`, original SVGs unchanged). README and live demo show it animated (still picture with "reduce
   motion"); new social preview.
 - **Start picture**: Raspberry Pi, PC player, compact image and server ISO show the logo with a slowly moving light from
-  switching on until the first real picture – no boot messages, no black screen (Plymouth). The player hands over
-  without flicker. While it waits for the server, reloads or has no connection, the logo stays with a small status line.
+  switching on until the first real picture – no boot messages (Plymouth, started by the system, not from the initramfs,
+  so the start time stays the same). When the browser takes over, the screen is black for a moment (about 1–2 s on a
+  PC) until the page draws its first picture. While it waits for the server, reloads or has no connection, the logo stays with a small status line.
   Setup screens (pairing code, hotspot, Wi-Fi QR code, start password) keep their full text; the logo is only added small
   at the top. If the player software does not start within 3 minutes, one sentence and the admin address appear instead.
   Esc still shows the boot messages; no hint on screen. Needs a new image (0.94); older images keep their start.
@@ -19,11 +20,17 @@ Polished logo and a start picture on the players. Nothing changes while content 
 - The polished logo uses one blurred studio-light map as material for reflections, derived from a picture made with
   1min.AI (FLUX 1.1 [pro] Ultra); no AI picture contains the logo shape. Details in `docs/logo/README.md` and
   `THIRD_PARTY_NOTICES.md`.
-- *Not tested on a real Raspberry Pi* (emulator only; there the start picture comes up with systemd, not from the
-  initramfs as on a real Pi).
+- Tested: 1376 tests (1357 before). Release test v0.93.1 → 0.94: all OK (updates LXC/Docker, browser, Pi emulator with
+  agent 2.8 → 2.9, compact image, ISO, PC player, README – the Pi emulator check ran a second time alone after the cold
+  start without server was still black at 150 s under the load of the parallel checks; alone, 0.94 and 0.93.1 both
+  showed content at 150 s); measurement not worse: stream 97.7 % CPU / 892 MB (before 101.5 % / 884 MB), 0 frames
+  lost; direct 72.7 % / 611 MB (71.8 % / 614 MB), 0 stutter. Time from power on to the first real picture (median of
+  3): PC player 16.6 s (before 17.0 s, black until then), logo from 12.4 s; Pi emulator 77 s (before 81 s), logo
+  from about 27 s.
+- *Not tested on a real Raspberry Pi* (emulator only).
   - *Deutsch:* Logo in wertiger Fassung (gleiche Form und Farben, mit Licht, Glanz und Schatten), animiert in README
     und Live-Demo, neue Social Preview. Startbild auf Pi, PC-Player, Kompakt-Image und Server-ISO: Logo vom
-    Einschalten bis zum ersten echten Bild, Übergabe ohne Flackern, beim Warten auf den Server Logo mit kleiner
+    Einschalten bis zum ersten echten Bild (Startzeit nicht länger), beim Wechsel zum Browser kurz schwarz, beim Warten auf den Server Logo mit kleiner
     Statuszeile, Einrichtungsbildschirme unverändert lesbar, nach 3 Minuten ohne Start ein Satz mit der Adresse der
     Verwaltung; Esc zeigt weiter die Startmeldungen. TV-Seite mit Logo beim Laden. Agent 2.9. Neues Image nötig.
     Auf einem echten Pi ungetestet.
