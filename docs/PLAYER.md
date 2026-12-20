@@ -281,6 +281,22 @@ A player at another place (office, holiday flat) reaches SignageCast through **T
   0.78.1** still expect the old single `agent.py` and keep their agent – write a new image once. *The new update path
   is tested with the real Pi image in an ARM64 emulator (QEMU, no Pi hardware), not yet on a real Pi.*
 
+## Start picture (since 0.94)
+
+From switching on until the first real picture the TV shows the SignageCast logo with a slowly moving light – no boot
+messages, no black screen (Pi, PC player, compact image and server ISO; images from 0.94 on). While the player waits for
+the server, reloads or has no connection yet, the logo stays with a small status line below it. Setup screens (pairing
+code, hotspot name and password, Wi-Fi QR code, start password of the compact image) keep their full text and size; the
+logo is only added small at the top. While content runs, the logo never appears.
+
+- Boot messages for diagnosis: press **Esc** on a connected keyboard (Plymouth); on the Pi a console still opens with
+  Ctrl+Alt+F2. The PC player keeps its boot menu entry *SignageCast Player (Startmeldungen)* (Esc during the short boot
+  menu); consoles stay switched off there on purpose.
+- If nothing takes over after 3 minutes (the player software does not start), the logo is replaced by one sentence
+  “SignageCast could not start.” and the address of the admin.
+- Images before 0.94 keep their previous start (black, then text). The agent 2.9 shows the logo instead of the black
+  status screens only where the image has the logo videos – otherwise everything stays as before.
+
 ## If something does not work
 
 | Problem | Solution |
@@ -288,6 +304,7 @@ A player at another place (office, holiday flat) reaches SignageCast through **T
 | “Server not reachable” on the TV | Port 8890 published (Docker/NAS)? Under *Advanced* the server address must be the IP in your home network. |
 | QR code appears again after setup | Wrong Wi-Fi password – scan again. 5 GHz-only networks: Pi 3 B and Zero 2 W only support 2.4 GHz. |
 | Pi with Wi-Fi never shows up, no hotspot either (images before 0.42.1) | Raspberry Pi OS keeps Wi-Fi switched off until a region is set. Connect a LAN cable once: the Pi fetches the new agent (1.9) from SignageCast, which switches Wi-Fi on – from then on Wi-Fi works, also after restarts. |
+| “SignageCast could not start.” under the logo | The player software did not start within 3 minutes. Switch off and on; if it stays, press Esc for the boot messages or connect via remote maintenance. |
 | Black screen, Pi online | Check *Video* in the admin; Pi 3/Zero 2 W: set the TV to H.264 / Full HD; try *Video decoding: CPU only*. |
 | Under-voltage warning | Use the official power supply and a short cable. |
 | TV on/off does nothing | Enable CEC on the TV; some TVs only switch on via CEC from standby, not when fully off. |
@@ -589,6 +606,23 @@ Anleitung: [REMOTE.md](REMOTE.md#deutsch-kurz).
   Update-Weg ist mit dem echten Pi-Image in einem ARM64-Emulator getestet (QEMU, ohne Pi-Hardware), noch nicht auf
   einem echten Pi.*
 
+## Startbild (seit 0.94)
+
+Vom Einschalten bis zum ersten echten Bild zeigt der Fernseher das SignageCast-Logo mit einem langsam wandernden Licht –
+keine Startmeldungen, kein schwarzes Bild (Pi, PC-Player, Kompakt-Image und Server-ISO; Images ab 0.94). Wartet der
+Player auf den Server, lädt er nach oder hat er noch keine Verbindung, bleibt das Logo mit einer kleinen Statuszeile
+darunter. Einrichtungsbildschirme (Kopplungscode, Hotspot-Name und -Passwort, WLAN-QR-Code, Startpasswort des
+Kompakt-Images) behalten Text und Größe vollständig; das Logo kommt dort nur klein oben dazu. Während Inhalte laufen,
+erscheint das Logo nie.
+
+- Startmeldungen zur Fehlersuche: an einer angeschlossenen Tastatur **Esc** drücken (Plymouth); am Pi öffnet
+  Strg+Alt+F2 weiter eine Konsole. Der PC-Player behält seinen Menüeintrag *SignageCast Player (Startmeldungen)* (Esc im
+  kurzen Startmenü); Konsolen bleiben dort absichtlich aus.
+- Übernimmt nach 3 Minuten niemand (die Player-Software startet nicht), erscheint statt des Logos der Satz
+  „SignageCast konnte nicht starten.“ und die Adresse der Verwaltung.
+- Images vor 0.94 behalten ihren bisherigen Start (schwarz, dann Text). Der Agent 2.9 zeigt das Logo statt der schwarzen
+  Statusbildschirme nur, wo das Image die Logo-Videos hat – sonst bleibt alles wie bisher.
+
 ## Wenn etwas nicht klappt
 
 | Problem | Lösung |
@@ -596,6 +630,7 @@ Anleitung: [REMOTE.md](REMOTE.md#deutsch-kurz).
 | „Server nicht erreichbar“ auf dem Fernseher | Port 8890 freigegeben (Docker/NAS)? Unter *Erweitert* muss die Server-Adresse die IP im Heimnetz sein. |
 | QR-Code erscheint nach der Einrichtung wieder | WLAN-Passwort falsch – erneut scannen. Reine 5-GHz-Netze: Pi 3 B und Zero 2 W können nur 2,4 GHz. |
 | Pi mit WLAN taucht nie auf, auch kein Hotspot (Images vor 0.42.1) | Raspberry Pi OS lässt WLAN aus, bis eine Region gesetzt ist. Einmal ein LAN-Kabel einstecken: der Pi holt den neuen Agenten (1.9) von SignageCast, der WLAN einschaltet – danach geht WLAN, auch nach Neustarts. |
+| „SignageCast konnte nicht starten.“ unter dem Logo | Die Player-Software ist in 3 Minuten nicht gestartet. Aus- und einschalten; bleibt es, mit Esc die Startmeldungen ansehen oder per Fernwartung verbinden. |
 | Schwarzes Bild, Pi online | In der Verwaltung *Video* ansehen; Pi 3/Zero 2 W: Fernseher auf H.264 / Full HD; *Video-Dekodierung: nur CPU* probieren. |
 | Warnung Unterspannung | Offizielles Netzteil und kurzes Kabel nehmen. |
 | TV ein/aus tut nichts | CEC am Fernseher einschalten; manche Fernseher lassen sich per CEC nur aus dem Standby einschalten. |
