@@ -8,7 +8,8 @@ picture, try it right away, a short list, everything else in the documentation. 
 manual.
 
 ## 1. Fixed order (nothing in between, nothing before)
-1. Logo (word mark, light/dark as today).
+1. Logo (word mark, light/dark as today; since 0.94 the polished version `docs/logo/signagecast-wortmarke-poliert-*`:
+   animated WebP, still PNG for "reduce motion", original SVGs stay).
 2. One sentence, at most 15 words, phrased as a benefit for the reader. It says: self-hosted, no cloud, no
    subscription. No technical term.
 3. At most three badges: release, tests, license.

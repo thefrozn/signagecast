@@ -1,7 +1,10 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/signagecast-wortmarke-dunkel.svg">
-    <img src="docs/logo/signagecast-wortmarke.svg" alt="SignageCast" width="400">
+    <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="docs/logo/signagecast-wortmarke-poliert-dunkel.png">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/signagecast-wortmarke-poliert-dunkel.webp">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/logo/signagecast-wortmarke-poliert-hell.png">
+    <source srcset="docs/logo/signagecast-wortmarke-poliert-hell.webp" type="image/webp">
+    <img src="docs/logo/signagecast-wortmarke-poliert-hell.png" alt="SignageCast" width="400">
   </picture>
 </p>
 

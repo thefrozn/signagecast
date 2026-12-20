@@ -8,7 +8,8 @@ Immich, Homepage): ein Versprechen, ein Bild, sofort ausprobieren, kurze Liste,
 alles andere in der Doku. Das README ist das Schaufenster, nicht das Handbuch.
 
 ## 1. Feste Reihenfolge (nichts dazwischen, nichts davor)
-1. Logo (Wortmarke, hell/dunkel wie heute).
+1. Logo (Wortmarke, hell/dunkel wie heute; seit 0.94 die polierte Fassung `docs/logo/signagecast-wortmarke-poliert-*`:
+   animiertes WebP, Standbild-PNG bei „weniger Bewegung“, die Original-SVGs bleiben).
 2. Ein Satz, höchstens 15 Wörter, als Nutzen für den Leser formuliert.
    Er nennt: selbst gehostet, ohne Cloud, ohne Abo. Kein Technikbegriff.
 3. Höchstens drei Badges: Release, Tests, Lizenz.
