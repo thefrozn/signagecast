@@ -3,7 +3,7 @@
 | Datei / file | Inhalt / content |
 |---|---|
 | `signagecast-logo.svg`, `signagecast-wortmarke.svg`, `signagecast-wortmarke-dunkel.svg` | Original (Form und Farben / shape and colours) |
-| `signagecast-logo-512.png`, `signagecast-vorschau.png` | Original als PNG, Social Preview |
+| `signagecast-logo-512.png`, `signagecast-vorschau.jpg` | Original als PNG, Social Preview |
 | `signagecast-logo-poliert-512.png` | wertige Fassung (seit 0.94), transparent / polished version, transparent |
 | `signagecast-wortmarke-poliert-hell.png/.webp`, `…-dunkel.png/.webp` | Wortmarke poliert, Standbild und Animation (5 s, nahtlos) / word mark, still and animation |
 

@@ -30,7 +30,8 @@ class Dateien(unittest.TestCase):
         logo = os.path.join(WURZEL, "docs", "logo")
         for n, grenze in (("signagecast-logo-poliert-512.png", 300_000), ("signagecast-wortmarke-poliert-hell.png", 300_000),
                           ("signagecast-wortmarke-poliert-dunkel.png", 300_000), ("signagecast-wortmarke-poliert-hell.webp", 2_000_000),
-                          ("signagecast-wortmarke-poliert-dunkel.webp", 2_000_000)):
+                          ("signagecast-wortmarke-poliert-dunkel.webp", 2_000_000),
+                          ("signagecast-vorschau.jpg", 300_000)):
             self.assertLess(os.path.getsize(os.path.join(logo, n)), grenze, n)
         for n in ("signagecast-logo.svg", "signagecast-wortmarke.svg", "signagecast-wortmarke-dunkel.svg"):
             self.assertTrue(os.path.exists(os.path.join(logo, n)), n)       # Originale bleiben

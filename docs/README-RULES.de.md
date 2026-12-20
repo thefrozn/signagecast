@@ -158,7 +158,7 @@ Ablauf
 - Im Repo bleiben nur die letzten vier Hauptbilder, ältere werden entfernt
   (sie bleiben in der Git-Geschichte).
 - Im Abschlussbericht jedes Release: Link zum neuen Bild.
-- Social Preview (Nachtrag 2026-12-10): fest und ohne Versionsbezug, `docs/logo/signagecast-vorschau.png`,
+- Social Preview (Nachtrag 2026-12-10): fest und ohne Versionsbezug, `docs/logo/signagecast-vorschau.jpg` (JPG seit 0.94, unter 300 KB),
   1280 × 640 px (GitHub-Empfehlung). Logo, Nutzensatz und Fernseher mit echter TV-Seite; Logo und Satz links, damit
   sie auch in der kleinen Messenger-Vorschau lesbar sind. Kein „Open Source“, keine fremden Logos. Wird nicht je
   Release neu hochgeladen, nur wenn sich Logo oder Nutzensatz ändern.

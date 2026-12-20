@@ -139,7 +139,7 @@ Process
   maintainer's OK. Afterwards without asking.
 - Only the last four main pictures stay in the repository, older ones are removed (they stay in the Git history).
 - In the final report of every release: link to the new picture.
-- Social preview (addendum 2026-12-10): fixed and without version reference, `docs/logo/signagecast-vorschau.png`,
+- Social preview (addendum 2026-12-10): fixed and without version reference, `docs/logo/signagecast-vorschau.jpg` (JPG since 0.94, under 300 KB),
   1280 × 640 px (GitHub recommendation). Logo, benefit sentence and a TV with the real TV page; logo and sentence on
   the left so they stay readable in small messenger previews. No "open source", no third-party logos. Not uploaded
   again per release, only when the logo or the benefit sentence change.
