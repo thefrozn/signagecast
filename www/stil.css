@@ -270,3 +270,16 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .vorschau .typ-video > .platzhalter { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   font-size: 6vh; color: rgba(255, 255, 255, .6); background: #111; }
 .vorschau .laufband span { animation: none !important; transform: translate(1vh, -50%) !important; }
+
+/* seit 0.94: Logo beim Laden – gleiche Lage wie Bootbild und Logo-Video der Player (Mitte bei 45 % der Höhe),
+   der Lichtstreifen wandert nur über der Kugel (Maske). Verschwindet beim ersten echten Bild (seite.js). */
+#laden { position: fixed; inset: 0; z-index: 2147483000; background: #141415; }
+#laden-logo { position: absolute; left: 444px; top: 378px; width: 1032px; height: 216px;
+  background: url("bilder/laden-logo.png") 0 0 / 100% 100% no-repeat; }
+#laden-glanz { position: absolute; left: 0; top: 0; width: 204px; height: 204px; overflow: hidden;
+  -webkit-mask: url("bilder/laden-maske.png") 0 0 / 100% 100% no-repeat; mask: url("bilder/laden-maske.png") 0 0 / 100% 100% no-repeat; }
+#laden-glanz::before { content: ""; position: absolute; left: -204px; top: -204px; width: 612px; height: 612px;
+  background: linear-gradient(118.8deg, transparent 42%, rgba(255,255,255,.26) 50%, transparent 58%);
+  animation: laden-glanz 5s linear infinite; }
+@keyframes laden-glanz { from { transform: translate(-175px, -95px); } to { transform: translate(175px, 95px); } }
+@media (prefers-reduced-motion: reduce) { #laden-glanz::before { animation: none; display: none; } }

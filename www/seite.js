@@ -57,6 +57,8 @@ const KETTE = PARAM.get("kette") === "1";      // seit 0.63: von der Stream-Kett
 const VORSCHAU = PARAM.get("vorschau") === "1";
 if (VORSCHAU) document.documentElement.classList.add("vorschau");
 const ENTWURF = PARAM.get("entwurf") || "";
+// Vorschau in der Verwaltung (Layout, Entwurf) und Vorschaubilder: ohne Logo beim Laden (blitzte sonst bei jeder Änderung auf)
+if (VORSCHAU_LAYOUT || ENTWURF || VORSCHAU) { const l = document.getElementById("laden"); if (l) l.remove(); }
 let daten = null, layoutJson = "", bausteine = [], player = null, seitenVersion = "";
 // Wiedergabebericht (seit 0.84): was hier lief – Playlist-Einträge, Dateien im Videofenster, Einspieler (nie Live-Videos,
 // Radio, Durchsagen, Aufrufe). Start, Dauer, vollständig; gepuffert im Browser (übersteht Verbindungsabbrüche) und jede
@@ -1059,6 +1061,13 @@ setInterval(() => {
 // startet der Agent den Browser neu, auch ohne Server (Kaltstart 2026-12-10: weißes Bild, JavaScript lief weiter oder
 // nicht). Der Server ignoriert den Wert. Kein Dauer-requestAnimationFrame: das hielte die Bildpipeline wach.
 let gezeichnet = false, laedt = false;
+// seit 0.94: Das Logo beim Laden verschwindet, sobald das erste echte Bild gezeichnet ist (zwei Bilder später) – nie
+// liegt es über laufendem Inhalt. Beim Nachladen (neue Version) erscheint es von selbst wieder.
+function ladebildWeg() {
+  const l = $("laden");
+  if (l && !l.dataset.weg) { l.dataset.weg = "1"; requestAnimationFrame(() => requestAnimationFrame(() => l.remove())); }
+}
+
 async function laden() {
   if (laedt) return;                            // nur ein Abruf zugleich – sonst überschreibt eine alte Antwort eine neue
   laedt = true;
@@ -1088,6 +1097,7 @@ async function laden() {
     const lj = JSON.stringify(d.layout);
     if (lj !== layoutJson) { layoutJson = lj; bauen(d.layout); }
     if (!d.layout.schwarz) { hintergrund(d.layout); fuellen(); }
+    ladebildWeg();
     if (player) player.setze(d); else { ZEIT.abweichung = d.zeit_abweichung_ms || 0; ZEIT.zone = d.zeitzone || null; }
     // Quellenhinweis für das eigene Wetter (Lizenz CC BY 4.0 von MET Norway)
     $("quelle").textContent = d.wetter && d.wetter.quelle === "MET Norway" && !d.layout.schwarz ? T.wetterQuelle : "";
