@@ -11,7 +11,7 @@ def unkonfiguriert():
         if not a.laeuft():
             a.starten(STANDARD_ANZEIGE)
             a.text = None
-        a.zeigen([t["leer"], t["leer2"], "", TEXTE["en"]["leer"], TEXTE["en"]["leer2"]])
+        a.zeigen([t["leer"], t["leer2"], "", TEXTE["en"]["leer"], TEXTE["en"]["leer2"]], art="einrichtung")
         time.sleep(10)
 
 

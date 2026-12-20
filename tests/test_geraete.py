@@ -382,7 +382,7 @@ class Kopplung025(unittest.TestCase):
             def __init__(self):
                 self.zeilen = []
 
-            def zeigen(self, zeilen, qr=None):
+            def zeigen(self, zeilen, qr=None, art="status"):
                 self.zeilen = zeilen
 
         kdatei = os.path.join(self.ordner, "signagecast.json")

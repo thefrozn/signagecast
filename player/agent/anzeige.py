@@ -3,12 +3,32 @@ import json, os, re, shutil, signal, socket, subprocess, threading, time
 from .basis import LAUF, PC, SOCK, STANDARD_ANZEIGE, glob_liste, lauf, lesen, log
 
 
+# ---------- Bootbild (seit 2.9) ----------
+BOOTBILD = "/usr/share/signagecast-player/bootbild"     # Logo-Videos (Images ab 0.94), sonst wie bisher Schwarz
+
+
+def bootbild_laeuft():
+    return lauf("plymouth", "--ping", zeit=5)[0] == 0
+
+
+def bootbild_frei():
+    """Das Bootbild (Plymouth) gibt den Bildschirm frei, bevor mpv oder cage ihn nimmt. --retain-splash: das letzte Bild
+    bleibt stehen, bis das nächste Programm zeichnet – kein Schwarz dazwischen. Die Marke beendet die Frist
+    (bootfrist.sh: Fehlerseite nach 3 min). Ohne Plymouth (Images bis 0.93) ändert sich nichts."""
+    try:
+        open(LAUF + "/bootbild-frei", "a").close()
+    except OSError:
+        pass
+    if bootbild_laeuft():
+        lauf("plymouth", "quit", "--retain-splash", zeit=10)
+
+
 # ---------- Anzeige: mpv über JSON-IPC ----------
 class Anzeige:
     def __init__(self):
         self.proc, self.sock, self.puffer, self.antworten, self.nr, self.gestartet = None, None, b"", {}, 0, 0
         self.sperre = threading.Lock()
-        self.url, self.text, self.qr = None, None, None
+        self.url, self.text, self.qr, self.art = None, None, None, "status"
         self.optionen = dict(STANDARD_ANZEIGE)
         self.ende_grund, self.zuletzt_pos, self.pos_zeit = "", None, time.time()
 
@@ -36,6 +56,7 @@ class Anzeige:
                 "--hls-bitrate=max", "--profile=fast"]
         uid, gid = benutzer_ids()
         env = dict(os.environ, HOME=LAUF, XDG_RUNTIME_DIR=LAUF)
+        bootbild_frei()
         try:
             self.proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                          user=uid, group=gid, extra_groups=gruppen(), env=env)
@@ -55,12 +76,12 @@ class Anzeige:
             log("mpv: keine Steuerverbindung")
             return False
         threading.Thread(target=self._lesen, daemon=True).start()
-        url, text, qr = self.url, self.text, self.qr
+        url, text, qr, art = self.url, self.text, self.qr, self.art
         self.url, self.text = None, None
         if url:
             self.spielen(url)
         if text:
-            self.zeigen(text, qr)
+            self.zeigen(text, qr, art)
         return True
 
     def _fehlerausgabe(self, proc):
@@ -135,25 +156,39 @@ class Anzeige:
         self.befehl("osd-overlay", 1, "none", "", warten=False)
         if url != self.url or self.eigenschaft("idle-active"):
             self.url, self.ende_grund, self.zuletzt_pos, self.pos_zeit = url, "", None, time.time()
+            self.befehl("set_property", "loop-file", "no", warten=False)
             self.befehl("loadfile", url, "replace")
 
-    def zeigen(self, zeilen, qr=None):
-        """Text (Liste von Zeilen, erste groß) auf schwarzem Grund, wahlweise mit QR-Code links daneben."""
-        if self.text == zeilen and self.qr == qr and self.url is None:
+    def zeigen(self, zeilen, qr=None, art="status"):
+        """Text (Liste von Zeilen) wahlweise mit QR-Code links daneben. Seit 2.9 vor dem Logo (Bootbild) statt Schwarz:
+        art="status" – Logo wie beim Start, darunter klein und ruhig die Zeilen; art="einrichtung" – kleines Logo oben,
+        Text (Kopplungscode, „nicht eingerichtet“ …) unverändert in Größe und Lage. QR-Bildschirme (Hotspot, Freigabe)
+        und „Bildschirm aus“ ([""]) bleiben wie bisher; ohne Logo-Videos (Images bis 0.93) Schwarz wie bisher."""
+        if self.text == zeilen and self.qr == qr and self.art == art and self.url is None:
             return
-        self.url, self.text, self.qr = None, zeilen, qr
+        self.url, self.text, self.qr, self.art = None, zeilen, qr, art
+        video = f"{BOOTBILD}/{'einrichtung' if art == 'einrichtung' else 'status'}.mp4"
+        logo = not qr and zeilen != [""] and os.path.exists(video)
         if qr:
             bild = LAUF + "/qr.png"
             if lauf("qrencode", "-o", bild, "-s", "14", "-m", "2", qr)[0] == 0:
                 os.chmod(bild, 0o644)
+                self.befehl("set_property", "loop-file", "no", warten=False)
                 self.befehl("loadfile", bild, "replace")
+        elif logo:
+            self.befehl("set_property", "loop-file", "inf", warten=False)
+            self.befehl("loadfile", video, "replace")
         else:
             self.befehl("stop")
         esc = lambda t: t.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}")
-        x = 1200 if qr else 960
-        teile = [f"{{\\an{4 if qr else 5}\\pos({x if not qr else 1080},540)\\fs64\\bord0\\shad0\\b1}}{esc(zeilen[0])}"]
-        for i, z in enumerate(zeilen[1:]):
-            teile.append(f"{{\\an{4 if qr else 5}\\pos({x if not qr else 1080},{640 + 60 * i})\\fs38\\bord0\\shad0}}{esc(z)}")
+        if logo and art == "status":            # unter dem Logo (Mitte bei 45 % der Höhe): Zustand hell, Rest leiser
+            teile = [f"{{\\an5\\pos(960,{660 + 52 * i})\\fs{38 if i == 0 else 30}\\bord0\\shad0\\1c&H{'E6E4E2' if i == 0 else '9C9A98'}&}}{esc(z)}"
+                     for i, z in enumerate(zeilen) if z]
+        else:
+            x = 1200 if qr else 960
+            teile = [f"{{\\an{4 if qr else 5}\\pos({x if not qr else 1080},540)\\fs64\\bord0\\shad0\\b1}}{esc(zeilen[0])}"]
+            for i, z in enumerate(zeilen[1:]):
+                teile.append(f"{{\\an{4 if qr else 5}\\pos({x if not qr else 1080},{640 + 60 * i})\\fs38\\bord0\\shad0}}{esc(z)}")
         self.befehl("osd-overlay", 1, "ass-events", "\n".join(teile), 1920, 1080, warten=False)
         if qr:      # QR-Code links: Bild verkleinern und verschieben
             self.befehl("set_property", "video-zoom", -0.6, warten=False)
@@ -292,6 +327,7 @@ pcm.sc_lautstaerke {{ type softvol; slave.pcm "{art}:CARD={karte},DEV={dev}"; co
             args.append("--enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiVideoDecoder")
         args.append(url)
         uid, gid = benutzer_ids()
+        bootbild_frei()                         # seit 2.9: Plymouth gibt frei, sein Bild bleibt bis cage zeichnet
         try:
             # cage selbst ohne WAYLAND_DISPLAY: sonst sucht wlroots eine vorhandene Wayland-Sitzung, statt den Bildschirm
             # zu nehmen („Could not connect to remote display“). Nur der Bildschirm, keine Eingabegeräte (seit 1.6): eine

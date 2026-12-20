@@ -340,13 +340,25 @@ def zu_klein(m=None, ram_kb=None):
 
 
 SCHRIFT = "/usr/share/consolefonts/Lat15-TerminusBold32x16.psf.gz"   # groß genug für den Fernseher (vom Sofa lesbar)
-_schrift = {"gesetzt": False}
+_schrift = {"gesetzt": False, "bootbild": False}
 
 
 def konsole(text):
     """Text auf dem HDMI-Ausgang (Konsole tty1) – nur, solange dort nicht schon das Bild läuft. Die Konsolenschrift kennt
     nur Latin-1 (Umlaute ja, Gedankenstrich und Pfeile nicht): solche Zeichen werden ersetzt."""
     text = text.translate(str.maketrans({"–": "-", "›": ">", "„": '"', "“": '"', "…": "..."}))
+    if not _schrift["bootbild"]:            # seit 0.94: das Bootbild (Plymouth) macht dem Startbildschirm Platz
+        _schrift["bootbild"] = True
+        try:
+            os.makedirs("/run/signagecast", exist_ok=True)
+            open("/run/signagecast/bootbild-frei", "a").close()     # Frist (bootfrist.sh) erledigt
+        except OSError:
+            pass
+        if shutil.which("plymouth"):
+            try:
+                lauf("plymouth", "quit", zeit=10, pruefen=False)
+            except (OSError, subprocess.SubprocessError):
+                pass
     if not _schrift["gesetzt"]:
         _schrift["gesetzt"] = True
         for s in (SCHRIFT, "/usr/share/consolefonts/Lat2-TerminusBold32x16.psf.gz"):

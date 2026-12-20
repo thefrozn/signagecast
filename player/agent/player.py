@@ -1,7 +1,7 @@
 # SignageCast Player – Der Player: Einrichtung, Meldung, Befehle, Einstellungen, Agent-Update, Hauptschleife, Kopplung, Direktmodus.
 import hashlib, hmac, json, os, re, secrets, sys, time, urllib.parse
 from .basis import AGENT_BOOT, DH_P, EIGENE_DATEI, LAUF, PC, STANDARD_ANZEIGE, START, TEXTE, VERSION, ausgaenge, cec, datei_hash, dh_ableiten, glob_liste, hdmi, kabel_steckt, konfig_speichern, lauf, lesen, log, modell, netz, psk, ram_mb, schreiben_sicher, schreibschutz_aktiv, schreibschutz_setzen, temperatur, wlan_verbinden, wlan_verbindungen
-from .anzeige import Anzeige, Browser
+from .anzeige import Anzeige, Browser, bootbild_laeuft
 from .verbindung import Server
 from .fernwartung import Terminal
 from .paket import pruefen
@@ -376,10 +376,10 @@ class Player:
         if not self.k.get("schluessel"):
             return self.koppel_schritt(jetzt)
         if self.erkennen_bis > jetzt:
-            self.anzeige.zeigen([self.k.get("name", ""), f"{modell()} · {netz()[3]}", self.k["id"]])
+            self.anzeige.zeigen([self.k.get("name", ""), f"{modell()} · {netz()[3]}", self.k["id"]], art="einrichtung")
             return
         if self.zustand in ("gesperrt", "unbekannt", "fern_weg"):
-            self.anzeige.zeigen([self.t[self.zustand], self.k.get("name", "")])
+            self.anzeige.zeigen([self.t[self.zustand], self.k.get("name", "")], art="einrichtung")
             return
         if not online and self.fern.url and not direkt:   # anderer Standort per Link: hier freigeben (seit 1.8)
             self.zustand = "fern_link"
@@ -435,7 +435,7 @@ class Player:
                 self.anzeige.zeigen([self.t["verbinde"] if jetzt - START < 90 else self.t["kein_server"], self.server.basis(), self.zustand_text])
                 return
         self.anzeige.zeigen([self.t["code"].format(code=kp["code"][:3] + " " + kp["code"][3:]), self.t["koppeln1"], self.t["koppeln2"],
-                             f"{modell()} · {netz()[3] or ''}"])
+                             f"{modell()} · {netz()[3] or ''}"], art="einrichtung")
         if jetzt - kp["gefragt"] < 5:
             return
         kp["gefragt"] = jetzt
@@ -546,7 +546,11 @@ class Player:
         self.zustand, self.zustand_text = "direkt", ""
 
     def laufen(self):
-        self.anzeige.starten(dict(STANDARD_ANZEIGE, **(self.k.get("anzeige") or {})))
+        opt = dict(STANDARD_ANZEIGE, **(self.k.get("anzeige") or {}))
+        if bootbild_laeuft():   # seit 2.9: das Bootbild bleibt, bis mpv (erster Schritt) oder cage (Direktmodus) übernimmt
+            self.anzeige.optionen = opt
+        else:
+            self.anzeige.starten(opt)
         self.anzeige.zeigen([self.t["start"], self.k.get("name", "")])
         self.einrichten()
         try:
@@ -562,6 +566,10 @@ class Player:
                 self.schritt()
             except Exception as f:          # nie stehen bleiben – nächster Versuch in 3 s
                 log("Fehler:", repr(f)[:300])
+            try:                            # Lebenszeichen für die Frist des Bootbilds (bootfrist.sh)
+                open(LAUF + "/agent-lebt", "w").close()
+            except OSError:
+                pass
             if gesund_seit and time.time() - gesund_seit > 120:
                 try:
                     open(LAUF + "/fehlstarts", "w").write("0")
