@@ -8,11 +8,15 @@ set -eu
 ART=$1
 Q=$(cd "$(dirname "$0")" && pwd)
 export DEBIAN_FRONTEND=noninteractive
-# Plymouth NICHT in die Initramfs: sein Hook zieht ~30 MB (Grafiktreiber, Firmware) hinein, die der Bootloader zusätzlich
-# laden muss (gemessen am PC-Player: Startzeit +2,4 s). Plymouth startet stattdessen aus dem System
-# (plymouth-start.service, sehr früh) – das Logo kommt knapp später, die Startzeit bleibt. Gleichnamige Dateien unter
-# /etc/initramfs-tools haben Vorrang vor denen des Pakets; vor der Installation anlegen, denn schon sie baut die Initramfs.
-for d in hooks scripts/init-premount scripts/init-bottom scripts/panic; do
+# Plymouth NICHT in die Initramfs: sein Hook zieht ~30 MB hinein (Grafiktreiber und -Firmware, Pango, Cairo, Schriften;
+# PC-Player 61 → 91 MB), die Bootloader bzw. Pi-Firmware zusätzlich laden müssen. Plymouth startet stattdessen aus dem
+# System (plymouth-start.service, sehr früh) – das Logo kommt knapp später, die Startzeit bleibt. Den Hook lenkt
+# dpkg-divert dauerhaft beiseite (übersteht Paket-Updates); die Start-Skripte des Pakets überdeckt je ein leeres Skript
+# gleichen Namens unter /etc/initramfs-tools/scripts (sonst „plymouthd: not found“ beim Start). Vor der Installation,
+# denn schon sie baut die Initramfs.
+dpkg-divert --local --rename --divert /usr/share/initramfs-tools/hooks/plymouth.signagecast-aus \
+  --add /usr/share/initramfs-tools/hooks/plymouth >/dev/null
+for d in scripts/init-premount scripts/init-bottom scripts/panic; do
   install -d "/etc/initramfs-tools/$d"
   printf '#!/bin/sh\n# SignageCast: Plymouth startet aus dem System, nicht aus der Initramfs (player/bootbild/einrichten.sh)\n[ "$1" = prereqs ] && exit 0\nexit 0\n' \
     > "/etc/initramfs-tools/$d/plymouth"
