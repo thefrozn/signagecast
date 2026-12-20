@@ -23,7 +23,7 @@
   <a href="README.md"><b>English</b></a>
 </p>
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.93-de.jpg"><img src="docs/img/hauptbild/v0.93-de.webp" alt="Ein Fernseher an der hellen Wand eines Wohnzimmers über einem langen weißen Sideboard zeigt Uhrzeit, Datum und einen Abendgruß vor Winterwald und daneben ruhige Polarlichter, die hereinschweben und zu Staub zerfallen" width="800"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.94-de.jpg"><img src="docs/img/hauptbild/v0.94-de.webp" alt="Ein Fernseher an der hellen Wand eines Wartezimmers über einer Reihe blauer Stühle zeigt Praxislogo, Uhrzeit, Datum und ein Bergvideo, darunter eine Begrüßung, die hereinspringt, wackelt und sich im Kreis schließt" width="800"></picture></p>
 
 <p align="center"><sub>Neu in v0.94: ein poliertes Logo, das auf jedem Player vom Einschalten bis zum ersten Bild zu sehen ist. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
 

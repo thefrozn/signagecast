@@ -1,0 +1,74 @@
+{
+ "de": {
+  "name": "mittel",
+  "bildschirm_anteil": 0.446,
+  "vergroesserung": 0.914,
+  "groesste_schrift_prozent": 5.62,
+  "kleinste_schrift_prozent": 1.54,
+  "verzerrung_prozent": 0.0,
+  "helligkeit": 161.9,
+  "saettigung": 55.2,
+  "kb": 213,
+  "fehler": [],
+  "raum": "wartezimmer-1.jpg",
+  "tv_rahmen": [
+   466,
+   59,
+   1179,
+   532
+  ],
+  "animation": {
+   "erscheinen": "springen_oben",
+   "betonung": "wackeln",
+   "verschwinden": "kreis_zu"
+  },
+  "animiert": {
+   "kb": 1152,
+   "qualitaet": 82,
+   "bilder": 41,
+   "dauer_ms": 6432,
+   "schleife": true,
+   "helligkeit_min": 160.2,
+   "bewegung": 0.0983,
+   "bewegung_aussen": 0.0,
+   "ruhe_aussen": 0.19,
+   "naht": 0.0
+  }
+ },
+ "en": {
+  "name": "mittel",
+  "bildschirm_anteil": 0.446,
+  "vergroesserung": 0.914,
+  "groesste_schrift_prozent": 5.62,
+  "kleinste_schrift_prozent": 1.54,
+  "verzerrung_prozent": 0.0,
+  "helligkeit": 161.9,
+  "saettigung": 55.2,
+  "kb": 212,
+  "fehler": [],
+  "raum": "wartezimmer-1.jpg",
+  "tv_rahmen": [
+   466,
+   59,
+   1179,
+   532
+  ],
+  "animation": {
+   "erscheinen": "springen_oben",
+   "betonung": "wackeln",
+   "verschwinden": "kreis_zu"
+  },
+  "animiert": {
+   "kb": 1140,
+   "qualitaet": 82,
+   "bilder": 41,
+   "dauer_ms": 6432,
+   "schleife": true,
+   "helligkeit_min": 160.2,
+   "bewegung": 0.0986,
+   "bewegung_aussen": 0.0,
+   "ruhe_aussen": 0.19,
+   "naht": 0.0
+  }
+ }
+}

@@ -1,6 +1,7 @@
 {
   "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Vorlage „Praxis – ruhig“. Erfundene Praxis, frei lizenzierte Bilder (QUELLEN.md). Wird von werkzeug/hauptbild.py aufnehmen auf einer Testinstanz eingespielt.",
   "vorlage": "praxis",
+  "animation_element": "gruss",
   "standort": {
     "breite": 52.52,
     "laenge": 13.4,
