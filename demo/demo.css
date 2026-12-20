@@ -9,7 +9,8 @@ html, body { margin: 0; height: 100%; background: var(--grund); color: var(--tex
 body { display: flex; flex-direction: column; }
 .balken { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 6px 16px;
   background: var(--balken); border-bottom: 1px solid var(--rand); }
-.titel { font-weight: 600; white-space: nowrap; }
+.titel { font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; }
+.titel .logo { display: block; height: 32px; width: auto; }   /* seit 0.94: Wortmarke poliert, animiert (Standbild bei weniger Bewegung) */
 .leise { color: var(--leise); font-weight: 400; }
 .hinweis { color: #ffd479; white-space: nowrap; }
 label { display: inline-flex; align-items: center; gap: 6px; color: var(--leise); white-space: nowrap; }

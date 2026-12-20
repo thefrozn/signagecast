@@ -281,9 +281,12 @@ class Demo064(unittest.TestCase):
         self.assertLess(seite.index("demo-netz.js"), seite.index("qrcode.js"))
         self.assertIn("connect-src 'self'", seite)
         self.assertNotIn('href="/', seite)
-        for f in ("index.html", "demo.js", "demo.css", ".nojekyll", "tv/demo-daten.json", "tv/seite.js", "tv/bilder/stile/natur-tag.jpg"):
+        for f in ("index.html", "demo.js", "demo.css", ".nojekyll", "tv/demo-daten.json", "tv/seite.js", "tv/bilder/stile/natur-tag.jpg",
+                  "logo/wortmarke.webp", "logo/wortmarke.png", "tv/bilder/laden-logo.png"):
             self.assertTrue(os.path.exists(os.path.join(ziel, f)), f)
         self.assertFalse(os.path.exists(os.path.join(ziel, "tv", "pult.html")))
+        self.assertIn('<source media="(prefers-reduced-motion: reduce)" srcset="logo/wortmarke.png"><img class="logo" src="logo/wortmarke.webp"',
+                      open(os.path.join(ziel, "index.html"), encoding="utf-8").read())     # seit 0.94: Logo animiert, sonst Standbild
         # keine fremden Adressen in dem, was der Browser lädt (Links zum Repo in der Hülle sind nur Verweise)
         for f in ("tv/index.html", "tv/demo-netz.js", "demo.js", "demo.css", "tv/stil.css"):
             text = open(os.path.join(ziel, f), encoding="utf-8").read()

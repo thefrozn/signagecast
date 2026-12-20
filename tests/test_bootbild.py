@@ -260,6 +260,20 @@ class Kompakt(unittest.TestCase):
         self.assertEqual([a for a in aufrufe if a[0] == "plymouth"], [("plymouth", "quit")])    # einmal, vor dem Text
 
 
+class Readme(unittest.TestCase):
+    def test_logo_poliert_mit_standbild(self):
+        for name in ("README.md", "README.de.md"):
+            r = lies(name)
+            kopf = r[:r.index("<strong>")]
+            self.assertIn('<source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" '
+                          'srcset="docs/logo/signagecast-wortmarke-poliert-dunkel.png">', kopf, name)
+            self.assertIn('<source media="(prefers-reduced-motion: reduce)" srcset="docs/logo/signagecast-wortmarke-poliert-hell.png">', kopf, name)
+            self.assertIn('<img src="docs/logo/signagecast-wortmarke-poliert-hell.png" alt="SignageCast"', kopf, name)
+            # Standbild-Quellen vor den animierten: der Browser nimmt die erste passende
+            self.assertLess(kopf.index("poliert-dunkel.png"), kopf.index("poliert-dunkel.webp"), name)
+            self.assertLess(kopf.index("poliert-hell.png"), kopf.index("poliert-hell.webp"), name)
+
+
 class TvSeite(unittest.TestCase):
     def test_ladebild(self):
         html = lies("www", "index.html")

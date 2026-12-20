@@ -3,6 +3,7 @@
 
 Erzeugt aus dem aktuellen Code einen Ordner, der ohne Server läuft:
   index.html, demo.css, demo.js     Hülle mit Hinweisbalken und Umschaltern (Vorlage, Tageszeit, Sprache)
+  logo/                             Wortmarke poliert (animiertes WebP, Standbild bei „weniger Bewegung“, seit 0.94)
   tv/                               die echte TV-Seite (www/) – nur index.html bekommt demo-netz.js vorangestellt
   tv/demo-daten.json                Layouts aus layouts.vorlagen() (Praxis, Imbiss, Hotel) und demo/wohnzimmer.json,
                                     fertige Bausteinwerte aus quellen.baustein_werte() mit demo/beispiel.json
@@ -80,6 +81,9 @@ def bauen(ziel):
     for n in ("demo.css", "demo.js"):
         shutil.copy(os.path.join(WURZEL, "demo", n), ziel)
     shutil.copy(os.path.join(WURZEL, "www", "favicon.svg"), ziel)
+    os.makedirs(os.path.join(ziel, "logo"))                  # seit 0.94: Wortmarke in der Kopfzeile (dunkler Balken)
+    for n in ("png", "webp"):
+        shutil.copy(os.path.join(WURZEL, "docs", "logo", "signagecast-wortmarke-poliert-dunkel." + n), os.path.join(ziel, "logo", "wortmarke." + n))
     huelle = lesen("demo", "index.html").replace("{VERSION}", html.escape(d["version"]))
     huelle = huelle.replace("{VORLAGEN}", "".join(
         f'<option value="{v}">{html.escape(d["vorlagen"][v]["de"]["name"])}</option>' for v in VORLAGEN))
