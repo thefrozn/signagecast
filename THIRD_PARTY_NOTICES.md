@@ -29,6 +29,12 @@ It contains or uses (machine-readable in
 Logo (`docs/logo/`, `www/favicon.svg`, `cockpit/signagecast/logo.svg`): own design, licensed like the rest of SignageCast. The word mark uses
 letter shapes of the font [Sora](https://github.com/sora-xor/sora-font) (SIL Open Font License 1.1), converted to paths;
 the font itself is not included.
+The polished logo (since 0.94: `docs/logo/*-poliert-*`, boot picture `player/bootbild/plymouth/`, loading picture
+`www/bilder/laden-*`) is rendered by `werkzeug/logo/logo_bauen.py` from exactly these paths. Its only outside material is
+`werkzeug/logo/material/studio.png`, a strongly blurred studio-light map used for reflections only, derived from a picture
+generated with [1min.AI](https://1min.ai) (model FLUX 1.1 [pro] Ultra, Black Forest Labs). 1min.AI states that the user
+owns generated content and may use it commercially ([help center](https://1minai.tawk.help/article/do-i-have-ownership-of-the-photos-i-create-using-the-image-generator),
+checked 2026-12-19); its terms of service (as of 2026-12-16) contain no restriction on output. Details: `docs/logo/README.md`.
 
 Online services used at runtime (public endpoints, no account): YouTube (official embed player, public pages and oEmbed),
 radio-browser.info (station directory), OpenStreetMap Nominatim (place search, only on demand), tagesschau.de API
