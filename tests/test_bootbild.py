@@ -70,6 +70,7 @@ class Images(unittest.TestCase):
         self.assertIn("systemctl mask plymouth-quit.service plymouth-quit-wait.service", e)
         # nicht in die Initramfs (sonst +30 MB, PC-Player +2,4 s Startzeit) – Stub vor der Installation des Pakets
         self.assertLess(e.index("--add /usr/share/initramfs-tools/hooks/plymouth"), e.index("apt-get install"))
+        self.assertIn("--divert /usr/share/initramfs-tools/plymouth-hook.signagecast-aus", e)   # nicht im Hook-Ordner
         self.assertLess(e.index("for d in scripts/init-premount scripts/init-bottom scripts/panic; do"), e.index("apt-get install"))
         self.assertIn('> "/etc/initramfs-tools/$d/plymouth"', e)
         self.assertIn("systemctl enable signagecast-bootfrist.timer", e)
