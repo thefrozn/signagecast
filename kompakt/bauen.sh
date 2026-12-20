@@ -91,6 +91,8 @@ apt-get update -q
 apt-get install -y -q --no-install-recommends overlayroot parted dosfstools e2fsprogs avahi-daemon libnss-mdns iw rfkill \
   network-manager util-linux python3 ca-certificates curl minisign
 cd /tmp/sc && SC_CHROOT=1 SC_HDMI=1 sh installieren.sh
+# Bootbild (seit 0.94): Logo vom Kernel bis zum Startbildschirm – Plymouth und Frist
+sh /tmp/sc/player/bootbild/einrichten.sh kompakt
 cd / && rm -rf /tmp/sc
 # Bild per HDMI gleich beim ersten Start (wie beim Installations-ISO mit „Ja“): Gerät „Dieser Rechner (HDMI)“
 touch /var/lib/signagecast/hdmi-start && chown signagecast:signagecast /var/lib/signagecast/hdmi-start
@@ -141,7 +143,7 @@ EOF
 echo "== Boot-Partitionen"
 B=$A/root/boot/firmware
 # eigene Befehlszeile: Wurzel = System A, schreibgeschützt (overlayroot), ohne Vergrößern beim ersten Start
-printf 'console=serial0,115200 console=tty1 root=PARTUUID=%s-05 rootfstype=ext4 fsck.repair=yes rootwait overlayroot=tmpfs quiet loglevel=3 logo.nologo vt.global_cursor_default=0 consoleblank=0\n' "$KENNUNG" > "$B/cmdline.txt"
+printf 'console=serial0,115200 console=tty1 root=PARTUUID=%s-05 rootfstype=ext4 fsck.repair=yes rootwait overlayroot=tmpfs quiet splash plymouth.ignore-serial-consoles loglevel=3 logo.nologo vt.global_cursor_default=0 consoleblank=0\n' "$KENNUNG" > "$B/cmdline.txt"
 printf '\n[all]\n# SignageCast Kompakt-Image\ndisable_splash=1\n' >> "$B/config.txt"
 echo "   Boot A belegt: $(du -sm "$B" | cut -f1) MB von $BOOT_MB"
 # Paketliste für die SBOM

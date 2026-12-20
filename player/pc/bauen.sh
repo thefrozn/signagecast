@@ -24,10 +24,12 @@ trap 'rm -rf "$A"' EXIT
 echo "== Werkzeuge"
 apt-get update -q
 DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends mmdebstrap squashfs-tools xorriso mtools \
-  dosfstools e2fsprogs shim-signed grub-efi-amd64-signed python3 xz-utils ca-certificates gpg >/dev/null
+  dosfstools e2fsprogs shim-signed grub-efi-amd64-signed python3 xz-utils ca-certificates gpg ffmpeg >/dev/null
 
 echo "== Debian 13 mit Player"
 python3 "$PLAYER/agent/paket.py" "$A/agent.pyz"        # Agent als eine Datei (seit 0.78.1)
+cp -r "$PLAYER/bootbild" "$A/bootbild"                  # Bootbild (seit 0.94) mit den Logo-Videos für den Agenten
+sh "$PLAYER/bootbild/videos.sh" "$A/bootbild"
 # Pakete: Kernel + live-boot (startet aus dem squashfs), Netz (NetworkManager, auch Hotspot), Anzeige wie beim Pi
 # (mpv für Stream und Hinweise, cage + Chromium für den Direktmodus), Grafik- und Video-Treiber (VAAPI), Firmware für
 # gängige WLAN-Karten und Grafik, Mikrocode. Kein Desktop, kein SSH.
@@ -44,7 +46,7 @@ mmdebstrap --variant=minbase --architectures=amd64 --components="main contrib no
   --customize-hook='mkdir -p "$1/usr/lib/signagecast-player"' \
   --customize-hook="copy-in $A/agent.pyz $PLAYER/start.sh $HIER/medium.sh /usr/lib/signagecast-player/" \
   --customize-hook="copy-in $PLAYER/signagecast-player.service /etc/systemd/system/" \
-  --customize-hook="copy-in $PLAYER/tailscale.sh /tmp/" \
+  --customize-hook="copy-in $PLAYER/tailscale.sh $A/bootbild /tmp/" \
   --customize-hook="chroot \"\$1\" /bin/sh -eu < $HIER/einrichten.sh" \
   trixie "$A/root" \
   "deb http://deb.debian.org/debian trixie main contrib non-free non-free-firmware" \
@@ -69,7 +71,7 @@ cat > "$I/boot/grub/grub.cfg" <<'GRUB'
 set timeout=1
 set timeout_style=hidden
 menuentry "SignageCast Player" {
-  linux /live/vmlinuz boot=live quiet loglevel=3 vt.global_cursor_default=0 consoleblank=0 net.ifnames=0 noeject
+  linux /live/vmlinuz boot=live quiet splash loglevel=3 vt.global_cursor_default=0 consoleblank=0 net.ifnames=0 noeject
   initrd /live/initrd.img
 }
 menuentry "SignageCast Player (Startmeldungen)" {

@@ -58,6 +58,9 @@ install -m 644 "$A/agent.pyz" "$A/root/usr/lib/signagecast-player/"
 install -m 755 "$HIER/start.sh" "$A/root/usr/lib/signagecast-player/"
 install -m 644 "$HIER/signagecast-player.service" "$A/root/etc/systemd/system/"
 install -m 644 "$HIER/tailscale.sh" "$A/root/tmp/tailscale.sh"
+# Bootbild (seit 0.94): Logo vom Kernel bis zum ersten Bild – Plymouth, Frist, Logo-Videos für den Agenten
+cp -r "$HIER/bootbild" "$A/root/tmp/bootbild"
+sh "$HIER/bootbild/videos.sh" "$A/root/tmp/bootbild"      # Logo-Videos für den Agenten (ffmpeg nur auf der Baumaschine)
 chroot "$A/root" /bin/sh -eu <<'CHROOT'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
@@ -70,6 +73,8 @@ command -v chromium >/dev/null || command -v chromium-browser >/dev/null
 # Anderer Standort (seit 0.41): Tailscale, Dienst gesperrt – der Agent startet es nur bei Bedarf
 sh /tmp/tailscale.sh
 rm /tmp/tailscale.sh
+sh /tmp/bootbild/einrichten.sh player
+rm -r /tmp/bootbild
 update-initramfs -u -k all
 apt-get clean
 rm -rf /var/lib/apt/lists/*
@@ -109,7 +114,7 @@ B=$A/root/boot/firmware
 # Tailscale-Zustand; der Benutzer signage fährt Chromium mit fremden Seiten (Agent und Firmware laufen als root)
 sed -i -E 's#^(\S+\s+/boot/firmware\s+vfat\s+)defaults#\1defaults,fmask=0077,dmask=0077#' "$A/root/etc/fstab"
 grep -q 'boot/firmware.*fmask=0077,dmask=0077' "$A/root/etc/fstab" || { echo "fstab: Boot-Partition nicht gefunden"; exit 1; }
-sed -i '1 s/$/ quiet loglevel=3 logo.nologo vt.global_cursor_default=0 consoleblank=0/' "$B/cmdline.txt"
+sed -i '1 s/$/ quiet splash plymouth.ignore-serial-consoles loglevel=3 logo.nologo vt.global_cursor_default=0 consoleblank=0/' "$B/cmdline.txt"
 printf '\n[all]\n# SignageCast Player\ndisable_splash=1\n' >> "$B/config.txt"
 MARKE=SCPH-$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
 i=0

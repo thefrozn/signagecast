@@ -17,6 +17,9 @@ systemctl enable signagecast-player.service NetworkManager.service systemd-times
 # Anderer Standort (seit 0.41): Tailscale, Dienst gesperrt – der Agent startet es nur bei Bedarf
 sh /tmp/tailscale.sh
 rm /tmp/tailscale.sh
+# Bootbild (seit 0.94): Logo vom Kernel bis zum ersten Bild – Plymouth, Frist, Logo-Videos für den Agenten
+sh /tmp/bootbild/einrichten.sh player
+rm -r /tmp/bootbild
 # seatd: Gruppe video darf den Bildschirm nehmen (Benutzer signage ist darin) – Debians Dienst startet schon mit „-g video“
 grep -q -- '-g video' /usr/lib/systemd/system/seatd.service
 systemctl enable seatd.service

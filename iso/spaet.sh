@@ -30,3 +30,13 @@ ln -sf /etc/systemd/system/signagecast-ersteinrichtung.service /target/etc/syste
 # Anmeldebildschirm (Konsole): Adresse der Verwaltung – \4 setzt agetty durch die IPv4-Adresse
 mkdir -p /target/etc/issue.d
 printf 'SignageCast – Verwaltung / admin:  https://\\4:19090   (tvadmin)\n\n' > /target/etc/issue.d/signagecast.issue
+# Bootbild (seit 0.94): Logo statt Startmeldungen bis zur Anmeldung (dort steht die Adresse der Verwaltung).
+# GRUB versteckt wie beim PC-Player – Esc zeigt das Menü, Esc während des Logos die Startmeldungen.
+# Ein Fehler hier darf die Installation nie abbrechen (set -e): dann startet der Server wie bisher mit Meldungen.
+if in-target sh /opt/signagecast-installation/player/bootbild/einrichten.sh server; then
+  sed -i -e 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"/' -e 's/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=1/' \
+    /target/etc/default/grub
+  grep -q '^GRUB_TIMEOUT_STYLE=' /target/etc/default/grub || echo 'GRUB_TIMEOUT_STYLE=hidden' >> /target/etc/default/grub
+  in-target update-grub || true
+  in-target update-initramfs -u -k all || true
+fi
