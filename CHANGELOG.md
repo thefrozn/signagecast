@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.94.1 (unreleased)
+## v0.94.1 (2026-12-22)
 
 Privacy page. Nothing changes in the software.
 
@@ -13,6 +13,10 @@ Privacy page. Nothing changes in the software.
   service a background loop that the privacy page does not cover – so the page stays current.
 - Privacy: no change in behaviour; documented only. The update notice and MET Norway weather can at the moment only be
   blocked with a firewall (noted on the page).
+- Tested: 1381 tests (1376 before). Release test v0.94.0 → 0.94.1: all OK (updates LXC/Docker, browser, Pi emulator,
+  compact image, ISO, PC player, README, new privacy check); measurement not worse: stream 88.5 % CPU / 880 MB (before
+  89.7 % / 872 MB), 0 frames lost; direct 68.8 % / 597 MB (67.0 % / 596 MB), 0 stutter.
+- *Not tested on a real Raspberry Pi* (emulator only).
 
 ## v0.94.0 (2026-12-21)
 
