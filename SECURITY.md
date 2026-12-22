@@ -56,6 +56,8 @@ notifications or server logs; the queue is empty at midnight and after a restart
 returns them, MCP neither accepts nor returns them. A test searches the data folder, database, log and a fresh backup for a
 test name after calls. Details: [docs/CALLING.md](docs/CALLING.md#privacy-to-hand-to-your-data-protection-officer).
 
+Which data SignageCast stores and which connections it makes to the internet: [docs/PRIVACY.md](docs/PRIVACY.md).
+
 ## Stored secrets (since 0.79)
 
 Account passwords (PBKDF2-SHA256) and the keys of connected AI computers (SHA-256 only) are kept in the database
@@ -160,6 +162,9 @@ only*: renew the credentials listed above.** Found during the work on 0.89.
 **Lücke melden:** bitte vertraulich über **[Report a vulnerability](https://github.com/thefrozn/signagecast/security/advisories/new)**
 (private Meldung bei GitHub), nicht als öffentliches Issue. Hilfreich sind Version, Betriebsart, Schritte zum Nachstellen
 und was ein Angreifer tun könnte. Die Behebung kommt als neue Version.
+
+**Datenschutz:** welche Daten SignageCast speichert und welche Verbindungen es nach außen aufbaut, steht in
+[docs/PRIVACY.de.md](docs/PRIVACY.de.md).
 
 **Gespeicherte Geheimnisse (seit 0.79):** Passwörter der Zugänge (PBKDF2-SHA256) und Schlüssel der KI-Computer (nur
 SHA-256) stehen in der Datenbank `/var/lib/signagecast/signagecast.db` (Docker: `/data/signagecast.db`, Rechte 600, wie

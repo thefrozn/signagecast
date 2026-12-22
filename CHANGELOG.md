@@ -1,6 +1,20 @@
 # Changelog
 
-## v0.94.0 (unreleased)
+## v0.94.1 (unreleased)
+
+Privacy page. Nothing changes in the software.
+
+- **Privacy** (`docs/PRIVACY.md`, German `docs/PRIVACY.de.md`): which data SignageCast stores, where and for how long;
+  which connections it makes to the internet – what happens by itself with the default settings (update notice from
+  GitHub once a day, weather from MET Norway, nightly YouTube search) and what only when you set up a feature; a template
+  of technical and organisational measures for the operator's records; notes for operators. Linked from the
+  documentation index, SECURITY.md and the going-live checklist.
+- New test `tests/test_datenschutz.py`: fails when the code contains an internet address, the database a table or the
+  service a background loop that the privacy page does not cover – so the page stays current.
+- Privacy: no change in behaviour; documented only. The update notice and MET Norway weather can at the moment only be
+  blocked with a firewall (noted on the page).
+
+## v0.94.0 (2026-12-21)
 
 Polished logo and a start picture on the players. Nothing changes while content runs.
 

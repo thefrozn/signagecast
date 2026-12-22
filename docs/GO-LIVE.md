@@ -47,6 +47,8 @@ to do it. Background on ports and encryption: [SECURITY.md](../SECURITY.md).
 - [ ] A **UPS** for server and network if a short outage must not interrupt the screens.
 
 ## People
+- [ ] **Privacy:** internet features you do not need switched off, the measures from [PRIVACY.md](PRIVACY.md)
+  copied into your records; with remote maintenance by a third party, an agreement in place.
 - [ ] **Contacts written down:** who looks after the system on site, who has *Manage*, who to call when a screen stays
   black – and where the passwords are kept.
 
@@ -101,5 +103,7 @@ Ports und Verschlüsselung: [SECURITY.md](../SECURITY.md#sicherheit-deutsch).
 - [ ] Eine **USV** für Server und Netz, wenn ein kurzer Ausfall die Bildschirme nicht unterbrechen darf.
 
 **Menschen**
+- [ ] **Datenschutz:** nicht benötigte Internet-Funktionen ausgeschaltet, die Maßnahmen aus [PRIVACY.de.md](PRIVACY.de.md)
+  ins eigene Verzeichnis übernommen; bei Fernwartung durch Dritte eine Vereinbarung getroffen.
 - [ ] **Ansprechpartner aufgeschrieben:** wer das System vor Ort betreut, wer *Verwalten* hat, wen man anruft, wenn ein
   Bildschirm schwarz bleibt – und wo die Passwörter liegen.

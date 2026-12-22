@@ -23,6 +23,7 @@
 ## Understand
 - [How it works](HOW-IT-WORKS.md) · [UI rules](UI-RULES.md) · [README rules](README-RULES.md)
 - [Testing](TESTING.md) · [Security](../SECURITY.md) · [Legal notes](LEGAL.md) (YouTube, music licences, liability)
+- [Privacy](PRIVACY.md) – stored data, connections to the internet, measures for your records
 
 ---
 
@@ -49,3 +50,4 @@
 **Verstehen**
 - [Wie es funktioniert](HOW-IT-WORKS.md#deutsch-kurz) · [UI-Regel](UI-RULES.de.md) · [README-Regel](README-RULES.de.md)
 - [Tests](TESTING.md#deutsch) · [Sicherheit](../SECURITY.md#sicherheit-deutsch) · [Rechtliches](LEGAL.de.md) (YouTube, Musiklizenzen, Haftung)
+- [Datenschutz](PRIVACY.de.md) – gespeicherte Daten, Verbindungen nach außen, Maßnahmen für dein Verzeichnis
