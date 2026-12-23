@@ -16,6 +16,10 @@ Every new layout can start from a template: **Layouts → + New layout → Start
 
 <table><tr><td width="50%" valign="top"><a href="templates/kantine.md"><img src="vorlagen/kantine-en.jpg" alt="Canteen – weekly menu"></a><br><b><a href="templates/kantine.md">Canteen – weekly menu</a></b><br><sub>canteen, school, university, company restaurant</sub></td></tr></table>
 
+## For the holidays
+
+<table><tr><td width="50%" valign="top"><a href="templates/feiertage.md"><img src="vorlagen/feiertage-en.jpg" alt="Holidays – Christmas and New Year"></a><br><b><a href="templates/feiertage.md">Holidays – Christmas and New Year</a></b><br><sub>every business over the holidays – with seasonal decoration and snowfall, back every year</sub></td><td width="50%" valign="top"></td></tr></table>
+
 ## General
 
 <table><tr><td width="50%" valign="top"><a href="templates/standard.md"><img src="vorlagen/standard-en.jpg" alt="Standard"></a><br><b><a href="templates/standard.md">Standard</a></b><br><sub>home, club house, workshop – the classic</sub></td><td width="50%" valign="top"><a href="templates/videogross.md"><img src="vorlagen/videogross-en.jpg" alt="Large video"></a><br><b><a href="templates/videogross.md">Large video</a></b><br><sub>reception, lounge – picture first</sub></td></tr></table>

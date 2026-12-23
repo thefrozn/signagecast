@@ -48,6 +48,8 @@ ANIM_NAHT = 0.0005           # erstes gegen letztes Bild: höchstens dieser Ante
 ANIM_TYPEN = ("erscheinen", "betonung", "verschwinden")
 ANIM_NACHGLUEHEN = 1600       # seit 0.91: so lange bleibt es nach einem Effekt mit Teilchen leer (längstes Teilchenleben)
 ANIM_TAKT_MS = 1000 / 60      # Teilchen werden je Einzelbild in diesen Schritten weitergerechnet (wie 60 Bilder/s)
+ANIM_UEBERBLENDEN = 6         # seit 0.95: Schneefall läuft durch – die ersten 6 Bilder (0,4 s, Baustein unsichtbar) blenden
+                              # vom Ende der Aufnahme her über, das letzte Bild ist dann genau das erste (nahtlos)
 
 
 # ---------------------------------------------------------------- Animation: auslosen und Zeitplan
@@ -238,7 +240,13 @@ ANIM_JS = r"""((id, P, TAKT) => {
     d.style.visibility = phase === "weg" ? "hidden" : "";
     if (lauf) lauf.currentTime = t;
     if (gesamt === undefined) { if (window.Partikel) Partikel.alleStoppen(); vorher = 0; }   // Ruhebild ohne Teilchen
-    else { takt(Math.max(0, gesamt - vorher)); vorher = gesamt; }
+    else {
+      // seit 0.95: Schneefall des Layouts gehört zur Aufnahme – nach dem Ruhebild neu starten (wie schnee() in www/seite.js)
+      if (typeof schnee === "function" && daten && daten.layout && daten.layout.schneefall && !SC_SCHNEE().laeuft) {
+        schneeQ = null; schneeStufe = ""; schnee(daten.layout);
+      }
+      takt(Math.max(0, gesamt - vorher)); vorher = gesamt;
+    }
     // Videos im Baustein (Stimmung): an den Zeitpunkt der Schleife springen und warten, bis das Bild da ist
     const vs = [...d.querySelectorAll("video")].filter((v) => v.duration > 0);
     return Promise.all(vs.map((v) => new Promise((ok) => {
@@ -454,6 +462,8 @@ def bilder_aufnehmen(c, element, effekte, ausgabe):
     if not c.s.js(f"{ANIM_JS}({json.dumps(element)}, {json.dumps(p)}, {ANIM_TAKT_MS})"):
         raise SystemExit(f"Baustein {element} nicht auf der Seite")
     n = round(laenge * ANIM_FPS / 1000)
+    # seit 0.95: mit Schneefall K − 1 Bilder mehr aufnehmen (für das Überblenden in animieren)
+    k = ANIM_UEBERBLENDEN if c.s.js("!!(daten && daten.layout && daten.layout.schneefall)") else 0
     ordner = ausgabe + "-bilder"
     for versuch in range(3):
         shutil.rmtree(ordner, ignore_errors=True)
@@ -462,7 +472,7 @@ def bilder_aufnehmen(c, element, effekte, ausgabe):
             time.sleep(0.2)
         c.s.js(f"__hbBild('da', 0)")
         vorher, beginn = kontrollfoto(c), time.time()
-        for i in range(n):
+        for i in range(n + max(0, k - 1)):
             phase, t = phase_bei(abschnitte, i * 1000 / ANIM_FPS)
             c.s.js(f"__hbBild({json.dumps(phase)}, {t}, {i * 1000 / ANIM_FPS})")
             c.foto(os.path.join(ordner, f"{i:04d}.png"))
@@ -478,7 +488,7 @@ def bilder_aufnehmen(c, element, effekte, ausgabe):
         raise SystemExit("Einzelbilder nicht ruhig zu bekommen")
     i = round(standbild * ANIM_FPS / 1000)
     shutil.copy(os.path.join(ordner, f"{i:04d}.png"), ausgabe)
-    return {"fps": ANIM_FPS, "bilder": n, "laenge_ms": laenge, "standbild": i, "element": element,
+    return {"fps": ANIM_FPS, "bilder": n, "ueberblenden": k, "laenge_ms": laenge, "standbild": i, "element": element,
             "effekte": {t: e["id"] for t, e in effekte.items()}, "aufnahme_s": round(time.time() - beginn)}
 
 
@@ -820,9 +830,13 @@ def animieren(ordner_bilder, anim, foto, variante, groesse, vorne, pfad):
     from PIL import Image
     einsetzen = _montage(foto, variante["ausschnitt"], variante["e_ziel"], groesse, vorne)
     namen = sorted(n for n in os.listdir(ordner_bilder) if n.endswith(".png"))
-    if len(namen) != anim["bilder"]:
-        raise SystemExit(f"{len(namen)} Einzelbilder statt {anim['bilder']}")
+    k = anim.get("ueberblenden", 0)
+    if len(namen) != anim["bilder"] + max(0, k - 1):
+        raise SystemExit(f"{len(namen)} Einzelbilder statt {anim['bilder'] + max(0, k - 1)}")
     bilder = [einsetzen(Image.open(os.path.join(ordner_bilder, n)).convert("RGB")) for n in namen]
+    if k:                                         # seit 0.95 (Schneefall): Bild i < k = Mischung aus Bild i und Bild i + n − 1,
+        n = anim["bilder"]                        # Bild 0 ist damit genau das letzte (n − 1); dort ist der Baustein unsichtbar
+        bilder = [Image.blend(bilder[i + n - 1], bilder[i], i / k) for i in range(k)] + bilder[k:n]
     ms = round(1000 / anim["fps"])
     for qual in (82, 75, 68, 60, 52):
         bilder[0].save(pfad, "WEBP", save_all=True, append_images=bilder[1:], duration=ms, loop=0, quality=qual, method=4)

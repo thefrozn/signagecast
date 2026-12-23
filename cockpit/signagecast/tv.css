@@ -424,3 +424,7 @@ a.verweis:hover, a.verweis:focus-visible { border-bottom-style: solid; }
 .anim-aufwendig { font-size: 10px; color: var(--leise); border: 1px solid var(--linie); border-radius: 6px; padding: 0 4px; }
 .anim-hinweis { font-size: 10px; color: #b26a00; line-height: 1.2; }
 .anim-erweitert summary { cursor: pointer; margin: 6px 0; }
+/* Saison-Deko (seit 0.95): Kacheln wie bei der Stimmung, Zeichnung ganz zeigen */
+.deko-gruppe img, .deko-objekt img { object-fit: contain; background: #1a2230; padding: 4px; box-sizing: border-box; }
+.deko-jahr { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; border-radius: 5px; background: #1a2230;
+  font: 800 26px/1 "Noto Serif", serif; color: #e9b949; }

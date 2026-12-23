@@ -538,6 +538,7 @@ Object.assign(TEXTE, {
       e_einspielen: "Not a SignageCast backup or profile", e_streamliste: "stream list missing", e_stream_id: "invalid ID {id}",
       l_entitaet: "invalid entity {w}", l_symbol: "icon must be mdi-…", l_farbe: "colour as #rrggbb", l_bild: "invalid picture",
       l_quelle: "invalid data source", l_pfad: "path too long", l_adresse: "address with http:// or https://", l_wahl: "allowed: {werte}", l_stimmung_hoch: "There is no 4K recording for this variant",
+      l_deko_objekt: "Seasonal decoration: object does not belong to the group (allowed: {werte})", l_deko_spiegeln: "Seasonal decoration: hanging objects only mirror horizontally (baubles always hang down)", l_schneefall: "Snowfall: off, light or dense",
       l_vergleich: "unknown comparison", l_kennung: "invalid layout identifier {id}", l_hintergrund: "background: wetter, stil, farbe or bild",
       l_hg_bild: "invalid background picture", l_schema: "scheme light, dark or dimmed", l_schrift: "unknown font",
       l_baustein: "unknown element {typ}", l_baustein_id: "invalid or duplicate element identifier {id}",

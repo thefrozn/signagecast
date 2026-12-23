@@ -1,0 +1,37 @@
+{
+ "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Vorlage „Feiertage“ (seit 0.95). Keine Bilder nötig: Deko selbst gezeichnet (www/deko), Kamin aus der Stimmung, Schneefall „leicht“ aus der Vorlage. Wird von werkzeug/hauptbild.py aufnehmen auf einer Testinstanz eingespielt.",
+ "vorlage": "feiertage",
+ "standort": {
+  "breite": 53.55,
+  "laenge": 9.99,
+  "name": "Hamburg"
+ },
+ "logo": "",
+ "medien": [],
+ "texte": {
+  "de": [
+   "Frohe Weihnachten",
+   "und erholsame Feiertage wünscht Ihr Team",
+   "Guten Rutsch",
+   "Wir sehen uns im neuen Jahr",
+   "Frohes neues Jahr",
+   "Alles Gute und viel Gesundheit wünscht Ihr Team"
+  ],
+  "en": [
+   "Merry Christmas",
+   "and happy holidays from all of us",
+   "Happy New Year's Eve",
+   "See you in the new year",
+   "Happy New Year",
+   "All the best from all of us"
+  ]
+ },
+ "playlist": {
+  "de": "Feiertage",
+  "en": "Holidays"
+ },
+ "wetter": false,
+ "_lesbarkeit": "README-Regel Abschnitt 8: ohne Wetter (kein 11-px-Quellenhinweis von MET); alle Texte der Vorlage sind groß genug",
+ "animation_element": "zweig",
+ "_animation": "README-Regel Abschnitt 8: Bringt ein Release einen neuen Baustein, wird er genommen – die Effekte laufen am Tannenzweig (Saison-Deko); Schneefall läuft durch (Überblenden, ANIM_UEBERBLENDEN)"
+}

@@ -96,7 +96,17 @@ let EIG_REITER = "inhalt";  // seit 0.59: Reiter der Baustein-Eigenschaften (Inh
 try { EIG_REITER = localStorage.getItem("signagecast-eig-reiter") || "inhalt"; } catch (_) { /* egal */ }
 let ZOOM = 0;               // seit 0.59: 0 = einpassen, sonst Maßstab zur echten Größe (1 = 1920 px breit)
 const ZOOM_STUFEN = [0.5, 0.75, 1, 1.5, 2];
-const AUSSEHEN_OPT = ["farbe", "deckkraft", "anpassung", "laufband", "zoom"];
+const AUSSEHEN_OPT = ["farbe", "deckkraft", "anpassung", "laufband", "zoom", "spiegeln", "bewegung"];
+// Saison-Deko (seit 0.95) – wie DEKO_GRUPPEN, DEKO_ZEITRAUM und DEKO_HAENGT in app/layouts.py (ein Test hält beide gleich)
+const DEKO_GRUPPEN = { weihnachten: ["lichterkette", "girlande", "kugeln", "tannenzweig", "tannenzweig_beeren", "tannenzweig_sterne",
+                                     "tannenzweig_zapfen", "stern", "geschenke", "zuckerstange", "schneeflocke"],
+                       silvester: ["feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl"] };
+const DEKO_ZEITRAUM = { weihnachten: ["12-01", "12-26"], silvester: ["12-27", "01-06"] };
+const DEKO_HAENGT = ["lichterkette", "girlande", "kugeln", "tannenzweig_zapfen"];
+const DEKO_BILD = (o) => (o === "lichterkette" ? "lichterkette-a" : o.replace(/_/g, "-"));
+// Zeitraum der Gruppe als ab/bis mit Jahreszahl (zählt nicht – „jedes Jahr“); über Silvester endet er im Folgejahr
+const dekoZeitraum = (g) => { const j = new Date().getFullYear(), [a, b] = DEKO_ZEITRAUM[g];
+  return { ab: `${j}-${a}`, bis: `${b < a ? j + 1 : j}-${b}`, jaehrlich: true }; };
 const VS = { an: true, id: "", tageszeit: "", takt: null, fenster: null, rand: false, warnTakt: null, nachLaden: null };
 try { VS.an = localStorage.getItem("signagecast-vorschau") !== "skizze"; VS.rand = localStorage.getItem("signagecast-rand") === "1"; } catch (_) { /* egal */ }
 // Hilfslinien (seit 0.55): beim Verschieben/Größe ändern Linien, wo Kanten oder Mitten mit anderen Bausteinen oder der
@@ -247,6 +257,11 @@ async function layoutSeite(inhalt) {
             <label>${esc(L.karten)}</label><select id="thKarte">${Object.keys(L.kartenArt).map((k) => `<option value="${k}" ${k === (l.thema.karte || "weiss") ? "selected" : ""}>${esc(L.kartenArt[k])}</option>`).join("")}</select>
             <label>${esc(L.akzent)}</label><input type="color" id="thAkzent" value="${esc(l.thema.akzent)}">
             <label>${esc(L.schrift)}</label><select id="thSchrift">${SCHRIFTEN.map((k) => `<option data-schrift="${esc(k)}" ${k === l.thema.schrift ? "selected" : ""}>${esc(k)}</option>`).join("")}</select></div>
+          <h3>${esc(L.schnee.titel)}</h3>
+          <div class="zeile"><label for="lSchnee">${esc(L.schnee.stufe)}</label><select id="lSchnee">${["aus", "leicht", "dicht"].map((k) =>
+            `<option value="${k}" ${k === ((l.schneefall || {}).stufe || "aus") ? "selected" : ""}>${esc(L.schnee[k])}</option>`).join("")}</select>
+            <label ${l.schneefall ? "" : "hidden"}><input type="checkbox" id="lSchneeNur" ${(l.schneefall || {}).nur_bei_schnee ? "checked" : ""}> ${esc(L.schnee.nur)}</label></div>
+          <p class="leise">${esc(L.schnee.text)}</p>
         </div></div></div>`;
     inhalt.insertAdjacentHTML("beforeend", lLoeschenHtml(l));
     lReiterAnbinden(); lLoeschenAnbinden(l);
@@ -275,6 +290,11 @@ async function layoutSeite(inhalt) {
     $("#hgNacht").onchange = kopf(() => { lay().hintergrund.nachts_dunkler = $("#hgNacht").checked; });
     $("#hgAnpassung").onchange = kopf(() => { lay().hintergrund.anpassung = $("#hgAnpassung").value; });
     $("#hgAusschnitt").onchange = kopf(() => { lay().hintergrund.ausschnitt = $("#hgAusschnitt").value; });
+    // Schneefall (seit 0.95): „aus“ = Schlüssel fehlt
+    $("#lSchnee").onchange = () => { merken(); const st = $("#lSchnee").value;
+      if (st === "aus") delete lay().schneefall; else lay().schneefall = { stufe: st, nur_bei_schnee: !!(lay().schneefall || {}).nur_bei_schnee };
+      GEAENDERT = true; zeichnen(); };
+    $("#lSchneeNur").onchange = kopf(() => { if (lay().schneefall) lay().schneefall.nur_bei_schnee = $("#lSchneeNur").checked; });
     inhalt.querySelectorAll("[data-bereich]").forEach((i) => { i.onchange = kopf(() => { lay().hintergrund.bereich[i.dataset.bereich] = Number(i.value) || 0; }); });
     $("#hgGanz").onclick = () => { merken(); lay().hintergrund.bereich = { x: 0, y: 0, w: 48, h: 27 }; zeichnen(); offen(); };
     stilBilderZeigen(lay().hintergrund.stil);
@@ -353,6 +373,7 @@ async function layoutSeite(inhalt) {
     const [x, y] = mx == null ? freieStelle(lay().elemente, w, h) : [klemm(Math.round(mx - w / 2), 0, 48 - w), klemm(Math.round(my - h / 2), 0, 27 - h)];
     const e = { id: neueId().slice(0, 8), typ, x, y, w, h, sichtbar: true, karte: ["kachel", "vorhersage", "kalender"].includes(typ),
                 ausrichtung: typ === "liste" ? "oben-links" : "links", optionen: JSON.parse(JSON.stringify(BAUSTEINE[typ] || {})), bedingung: null };
+    if (typ === "saisondeko") Object.assign(e, dekoZeitraum(e.optionen.gruppe || "weihnachten"));   // seit 0.95: Voreinstellung je Gruppe
     lay().elemente.push(e); GEWAEHLT = e.id; AUSWAHL = new Set([e.id]); zeichnen();
   };
   // Mehrfachauswahl: duplizieren, kopieren/einfügen, entfernen, ausrichten, verteilen
@@ -944,6 +965,25 @@ async function layoutSeite(inhalt) {
         <div class="stimmung-kacheln" role="radiogroup" aria-label="${esc(L.stimmungGruppe[gr])}">${vs.map((v) => `<button type="button" role="radio" class="stimmung-kachel${v === w ? " an" : ""}"
           data-variante="${v}" aria-checked="${v === w}"><img alt="" data-stimmung-bild="${v}"><span>${esc(L.stimmung[v] || v)}</span></button>`).join("")}</div>`).join("")}
         ${stimmungQualitaet(o)}`;   // seit 0.91, Gruppen und Qualität seit 0.93
+      if (e.typ === "saisondeko") {                    // seit 0.95: Gruppe und Objekt als Kacheln (UI-Regel), Farbe Akzent oder frei
+        const D = L.deko;
+        if (k === "gruppe") return `<h3>${lab}</h3><input type="hidden" name="o_gruppe" value="${esc(w)}">
+          <div class="stimmung-kacheln" role="radiogroup" aria-label="${esc(L.opt.gruppe)}">${Object.keys(DEKO_GRUPPEN).map((g) =>
+            `<button type="button" role="radio" class="stimmung-kachel deko-gruppe${g === w ? " an" : ""}" data-deko-gruppe="${g}" aria-checked="${g === w}">
+            <img alt="" data-deko-bild="${DEKO_BILD(DEKO_GRUPPEN[g][g === "weihnachten" ? 3 : 0])}"><span>${esc(D.gruppe[g])}</span></button>`).join("")}</div>`;
+        if (k === "objekt") return `<h3>${lab}</h3><input type="hidden" name="o_objekt" value="${esc(w)}">
+          <div class="stimmung-kacheln" role="radiogroup" aria-label="${esc(L.opt.objekt)}">${(DEKO_GRUPPEN[o.gruppe] || []).map((x) =>
+            `<button type="button" role="radio" class="stimmung-kachel deko-objekt${x === w ? " an" : ""}" data-deko-objekt="${x}" aria-checked="${x === w}">
+            ${x === "jahreszahl" ? `<b class="deko-jahr">${new Date().getFullYear() + 1}</b>` : `<img alt="" data-deko-bild="${DEKO_BILD(x)}">`}<span>${esc(D.objekt[x] || x)}</span></button>`).join("")}</div>`;
+        if (k === "farbe") return `<h3>${lab}</h3><div class="zeile" role="radiogroup" aria-label="${esc(L.opt.farbe)}">
+          <label><input type="radio" name="deko_farbart" value="akzent"${w ? "" : " checked"}> ${esc(D.akzent)}</label>
+          <label><input type="radio" name="deko_farbart" value="eigen"${w ? " checked" : ""}> ${esc(D.eigen)}</label>
+          <input type="color" name="deko_farbe" value="${esc(w || lay().thema.akzent || "#c62828")}" aria-label="${esc(D.eigen)}"></div>`;
+        if (k === "spiegeln") return `<div class="zeile"><label>${lab}</label><select name="o_spiegeln">${["keins", "waagrecht", "senkrecht", "beide"]
+          .filter((x) => !DEKO_HAENGT.includes(o.objekt) || x === "keins" || x === "waagrecht")
+          .map((x) => `<option value="${x}" ${x === w ? "selected" : ""}>${esc(D.spiegeln[x])}</option>`).join("")}</select></div>
+          ${DEKO_HAENGT.includes(o.objekt) ? `<p class="leise">${esc(D.haengt)}</p>` : ""}`;
+      }
       if (e.typ === "stimmung" && (k === "qualitaet" || (k === "funken" && !STIMMUNG_GRUPPEN.feuer.includes(o.variante)))) return "";   // Funken nur bei Feuer
       if (k === "ordner") return `<div class="zeile"><label>${lab}</label><select name="o_ordner">${galerieOptionen(w, L.galKeinOrdner)}</select>${oeffnenKnopf("galerie", "o_ordner", "galerie", w)}</div>
         <p class="leise"><a href="#galerie">${esc(L.galOrdnerAnlegen)}</a></p>`;
@@ -1023,6 +1063,8 @@ async function layoutSeite(inhalt) {
       ${feldReiter("wann", `<h3>${esc(L.zeitraum)}</h3><p class="leise">${esc(L.zeitraumText)}</p>
         ${["ab", "bis"].map((k) => `<div class="zeile"><label>${esc(L[k])}</label><input type="date" name="z_${k}_tag" value="${esc((e[k] || "").slice(0, 10))}">
           <input type="time" name="z_${k}_zeit" value="${esc((e[k] || "").slice(11, 16))}"></div>`).join("")}
+        <div class="zeile"><label><input type="checkbox" name="z_jaehrlich" ${e.jaehrlich ? "checked" : ""}> ${esc(L.jaehrlich)}</label></div>
+        <p class="leise">${esc(L.jaehrlichText)}</p>
         <h3>${esc(L.bedingung)}${hi("bedingung")}</h3>
         <div class="zeile"><label>${esc(L.bedQuelle)}</label><select name="b_quelle"><option value="">${esc(L.bedHA)}</option>
           ${(E.quellen || []).filter((q) => q.art !== "google" || q.id === b.quelle).map((q) => `<option value="${esc(q.id)}" ${q.id === b.quelle ? "selected" : ""}>${esc(q.name)} (${esc(q.id)})</option>`).join("")}</select></div>
@@ -1090,6 +1132,10 @@ async function layoutSeite(inhalt) {
         const tag = ziel.querySelector(`[name=z_${k}_tag]`).value, zeit = ziel.querySelector(`[name=z_${k}_zeit]`).value;
         e[k] = tag ? tag + (zeit ? "T" + zeit : "") : "";
       }
+      if (ziel.querySelector("[name=z_jaehrlich]").checked && (e.ab || e.bis)) e.jaehrlich = true; else delete e.jaehrlich;   // seit 0.95
+      if (e.typ === "saisondeko") {
+        o.farbe = ziel.querySelector("[name=deko_farbart]:checked").value === "eigen" ? ziel.querySelector("[name=deko_farbe]").value : "";
+      }
       ziel.querySelector("[data-bed=ha]").hidden = !!bq; ziel.querySelector("[data-bed=api]").hidden = !bq;
       $("#lSpeichern").textContent = L.speichern + " *";
       if (handy()) listeZeichnen(); else leinwandZeichnen();
@@ -1105,6 +1151,28 @@ async function layoutSeite(inhalt) {
     const stiStd = ziel.querySelector("[data-sti-standard]");
     if (stiStd) stiStd.onclick = () => { ziel.querySelector("[name=o_qualitaet][value=standard]").checked = true; aendern(); eigenschaftenZeichnen(); };
     ziel.querySelectorAll("[data-stimmung-bild]").forEach((img) => stimmungBild(img, img.dataset.stimmungBild));
+    // Saison-Deko (seit 0.95): neue Gruppe -> erstes Objekt; Zeitraum folgt der Gruppe, wenn er noch der Voreinstellung entspricht
+    ziel.querySelectorAll("[data-deko-gruppe]").forEach((k) => {
+      k.onclick = () => {
+        const alt = o.gruppe, neu = k.dataset.dekoGruppe;
+        if (alt === neu) return;
+        const v = dekoZeitraum(alt), war = !e.ab && !e.bis || (e.ab || "").slice(5) === v.ab.slice(5) && (e.bis || "").slice(5) === v.bis.slice(5);
+        ziel.querySelector("[name=o_gruppe]").value = neu; ziel.querySelector("[name=o_objekt]").value = DEKO_GRUPPEN[neu][0];
+        aendern();
+        if (war) Object.assign(e, dekoZeitraum(neu));
+        if (DEKO_HAENGT.includes(o.objekt) && ["senkrecht", "beide"].includes(o.spiegeln)) o.spiegeln = o.spiegeln === "beide" ? "waagrecht" : "keins";
+        eigenschaftenZeichnen(); if (!handy()) leinwandZeichnen();
+      };
+    });
+    ziel.querySelectorAll("[data-deko-objekt]").forEach((k) => {
+      k.onclick = () => {
+        ziel.querySelector("[name=o_objekt]").value = k.dataset.dekoObjekt;
+        aendern();
+        if (DEKO_HAENGT.includes(o.objekt) && ["senkrecht", "beide"].includes(o.spiegeln)) o.spiegeln = o.spiegeln === "beide" ? "waagrecht" : "keins";
+        eigenschaftenZeichnen(); if (!handy()) leinwandZeichnen();
+      };
+    });
+    ziel.querySelectorAll("[data-deko-bild]").forEach((img) => dekoBild(img, img.dataset.dekoBild));
     ziel.querySelectorAll(".neuner button").forEach((k) => {
       k.onclick = () => { ziel.querySelector("[name=ausrichtung]").value = k.dataset.pos;
         ziel.querySelectorAll(".neuner button").forEach((x) => x.classList.toggle("an", x === k)); aendern(); };
@@ -1253,6 +1321,7 @@ function vorschauInhalt(e, L) {
     case "webseite": return "🌐 " + (o.url.replace(/^https?:\/\//, "").slice(0, 30) || L.typ.webseite);
     case "pdf": return "📄 " + (o.datei ? "PDF" : L.typ.pdf);
     case "liste": return "☰ " + (o.titel || (o.zeilen || []).map((r) => r.text).filter(Boolean).slice(0, 3).join(", ") || o.quelle || L.typ.liste);
+    case "saisondeko": return (o.gruppe === "silvester" ? "🎆 " : "🎄 ") + ((L.deko.objekt || {})[o.objekt] || o.objekt);
     case "stimmung": return (STIMMUNG_SYMBOL[Object.keys(STIMMUNG_GRUPPEN).find((g) => STIMMUNG_GRUPPEN[g].includes(o.variante))] || "🔥") + " "
       + (L.stimmung[o.variante] || L.typ.stimmung) + (o.qualitaet === "hoch" ? " · 4K" : "") + (o.funken ? " ✦" : "")
       + (o.qualitaet === "hoch" && LS && LS[LI] && stimmungProbleme(LS[LI].id).kann.length ? " ⚠" : "");   // Warnsymbol (seit 0.93)
@@ -1283,6 +1352,13 @@ function stimmungProbleme(lid) {
   }).map((t) => [t.id, t]));
   const g = (STIMMUNG_GERAETE || []).filter((x) => tv.has(x.tv));
   return { kann: g.filter((x) => x.h265 === false), herunter: g.some((x) => x.modus === "stream" && tv.get(x.tv).aufloesung < 2160) };
+}
+// Saison-Deko (seit 0.95): Kachelbild vom Dienst (deko/*.svg), wie die Standbilder der Stimmung
+const DEKO_BILDER = {};
+function dekoBild(img, n) {
+  if (!DEKO_BILDER[n]) DEKO_BILDER[n] = dienstBinaer.get(`/deko/${n}.svg`, {}, {})
+    .then((d) => URL.createObjectURL(new Blob([d], { type: "image/svg+xml" }))).catch(() => { delete DEKO_BILDER[n]; return ""; });
+  DEKO_BILDER[n].then((u) => { if (u) img.src = u; });
 }
 function stimmungBild(img, v) {
   if (!STIMMUNG_BILDER[v]) STIMMUNG_BILDER[v] = dienstBinaer.get(`/bilder/stimmung/${v}.jpg`, {}, {})

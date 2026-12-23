@@ -200,7 +200,7 @@ class Mcp060(unittest.TestCase):
 
     def test_vorlagen_und_geometrie(self):
         v = self.json_von(self.werkzeug("list_templates", {}))
-        self.assertEqual(len(v), 16)
+        self.assertEqual(len(v), 17)                       # seit 0.95 mit „Feiertage“
         r = self.json_von(self.werkzeug("create_layout_from_template", {"template": "imbiss", "name": "Unser Imbiss"}))
         self.assertEqual(r["name"], "Unser Imbiss")
         self.assertTrue(any(l["name"] == "Unser Imbiss" for l in self.e["layouts"]))

@@ -104,6 +104,29 @@ def _stimmung(o):
         o["funken"] = False
     if o["qualitaet"] == "standard":
         del o["qualitaet"]
+# seit 0.95: Baustein „Saison-Deko“ – Gruppen (Kacheln im Editor) mit ihren Objekten (selbst gezeichnete SVGs in
+# www/deko/). Weitere Gruppen (Ostern, Halloween …) wären nur neue Einträge hier, in DEKO_ZEITRAUM und in den Texten.
+DEKO_GRUPPEN = {"weihnachten": ("lichterkette", "girlande", "kugeln", "tannenzweig", "tannenzweig_beeren", "tannenzweig_sterne",
+                                "tannenzweig_zapfen", "stern", "geschenke", "zuckerstange", "schneeflocke"),
+                "silvester": ("feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl")}
+DEKO_OBJEKTE = tuple(o for g in DEKO_GRUPPEN.values() for o in g)
+# Voreinstellung beim Einfügen (Monat-Tag, jedes Jahr): Weihnachten 1.12.–26.12., Silvester 27.12.–6.1.
+DEKO_ZEITRAUM = {"weihnachten": ("12-01", "12-26"), "silvester": ("12-27", "01-06")}
+# Hängende Teile (Kugeln, Lämpchen) hängen immer nach unten: diese Objekte nie senkrecht spiegeln
+DEKO_HAENGT = ("lichterkette", "girlande", "kugeln", "tannenzweig_zapfen")
+SPIEGELN = ("keins", "waagrecht", "senkrecht", "beide")
+SCHNEE_STUFEN = ("leicht", "dicht")                # Schneefall am Layout (seit 0.95); „aus“ = Schlüssel fehlt
+SCHNEE_WETTER = ("snowy", "snowy-rainy")           # „nur wenn es draußen schneit“: Wetterlage des Standorts
+
+
+def _saisondeko(o):
+    """Saison-Deko (seit 0.95): Objekt muss zur Gruppe passen; Hängendes nur waagrecht spiegeln."""
+    if o["objekt"] not in DEKO_GRUPPEN[o["gruppe"]]:
+        raise Meldung("l_deko_objekt", werte=", ".join(DEKO_GRUPPEN[o["gruppe"]]))
+    if o["objekt"] in DEKO_HAENGT and o["spiegeln"] in ("senkrecht", "beide"):
+        raise Meldung("l_deko_spiegeln")
+
+
 def _pdf(w):
     w = str(w or "")
     if w and not re.fullmatch(r"[0-9a-f]{16}", w):
@@ -215,6 +238,9 @@ TYPEN = {
     # standard|hoch (4K/H.265, nur wo es die Fassung gibt); „standard“ wird nicht gespeichert (siehe pruefe_layout)
     "stimmung":   {"variante": (_wahl(*STI.VARIANTEN), "kamin"), "qualitaet": (_wahl(*STI.QUALITAETEN), "standard"),
                    "funken": (_b, False)},
+    # seit 0.95: Saison-Deko – farbe "" = Akzentfarbe des Layouts; bewegung = sanft (Glimmen, Schwingen, Feuerwerk)
+    "saisondeko": {"gruppe": (_wahl(*DEKO_GRUPPEN), "weihnachten"), "objekt": (_wahl(*DEKO_OBJEKTE), "lichterkette"),
+                   "farbe": (_farbe, ""), "bewegung": (_b, True), "spiegeln": (_wahl(*SPIEGELN), "keins")},
 }
 ENTFERNT = {"abfahrten"}                 # seit 0.26 ausgebaut (kein offener Fahrplan-Dienst für Deutschland)
 # Mindestgröße je Typ (Felder)
@@ -234,8 +260,15 @@ def _zeitpunkt(w):
 
 
 def im_zeitraum(e, jetzt):
-    """Liegt jetzt ("YYYY-MM-DDTHH:MM", Ortszeit) im Zeitraum des Bausteins? Ein reines Datum bei „bis“ gilt bis Tagesende."""
+    """Liegt jetzt ("YYYY-MM-DDTHH:MM", Ortszeit) im Zeitraum des Bausteins? Ein reines Datum bei „bis“ gilt bis Tagesende.
+    Seit 0.95 „jaehrlich“: nur Monat, Tag (und Uhrzeit) zählen, jedes Jahr wieder; liegt „ab“ hinter „bis“ (27.12.–6.1.),
+    läuft der Zeitraum über den Jahreswechsel."""
     ab, bis = e.get("ab") or "", e.get("bis") or ""
+    if e.get("jaehrlich") and (ab or bis):
+        j, a, b = jetzt[5:16], ab[5:], bis[5:]
+        nach_ab = not a or j[:len(a)] >= a
+        vor_bis = not b or (j[:5] <= b if len(b) == 5 else j[:11] < b)
+        return nach_ab or vor_bis if a and b and a > b else nach_ab and vor_bis
     if ab and jetzt[:len(ab)] < ab:
         return False
     if bis and (jetzt[:10] > bis if len(bis) == 10 else jetzt[:16] >= bis):
@@ -310,6 +343,8 @@ def pruefe_layout(l):
         optionen = {k: (pf(opt_in[k]) if k in opt_in else copy.deepcopy(std)) for k, (pf, std) in TYPEN[typ].items()}
         if typ == "stimmung":
             _stimmung(optionen)
+        if typ == "saisondeko":
+            _saisondeko(optionen)
         elemente.append({"id": eid, "typ": typ, "x": x, "y": y, "w": w, "h": h, "sichtbar": bool(e.get("sichtbar", True)),
                          "karte": bool(e.get("karte", typ in ("kachel", "vorhersage", "kalender"))),
                          "ausrichtung": e.get("ausrichtung") if e.get("ausrichtung") in AUSRICHTUNGEN else "links",
@@ -318,10 +353,12 @@ def pruefe_layout(l):
                          "textfarbe": _farbe(e.get("textfarbe", "")),                                   # leer = Farbschema
                          "optionen": optionen, "bedingung": _pruefe_bedingung(e.get("bedingung")),
                          "ab": _zeitpunkt(e.get("ab")), "bis": _zeitpunkt(e.get("bis"))})
+        if e.get("jaehrlich") and (elemente[-1]["ab"] or elemente[-1]["bis"]):
+            elemente[-1]["jaehrlich"] = True                  # seit 0.95; ohne Wert kein Schlüssel (Bestand bytegleich)
         anim = ANI.pruefe_liste(e.get("animationen"))         # seit 0.90; ohne Animation fehlt der Schlüssel ganz
         if anim:
             elemente[-1]["animationen"] = anim
-    return {"id": lid, "name": str(l.get("name", lid))[:40] or lid,
+    aus = {"id": lid, "name": str(l.get("name", lid))[:40] or lid,
             "hintergrund": {"art": art, "farbe": _farbe(hg.get("farbe", "#202020")) or "#202020", "bild": bild,
                             "bilder_tageszeit": je_zeit, "stil": stil, "wechsel": wechsel, "diashow_min": diashow_min,
                             "diashow_s": diashow_s, "bewegen": bool(hg.get("bewegen", False)),
@@ -331,6 +368,12 @@ def pruefe_layout(l):
             "thema": {"schema": schema, "akzent": _farbe(th.get("akzent", "#3d8cd0")) or "#3d8cd0", "schrift": schrift,
                       "karte": th.get("karte") if th.get("karte") in KARTEN else "weiss"},
             "elemente": elemente}
+    sf = l.get("schneefall")                                  # seit 0.95; „aus“ = Schlüssel fehlt (Bestand bytegleich)
+    if sf not in (None, {}, "aus") and not (isinstance(sf, dict) and sf.get("stufe", "aus") == "aus"):
+        if not isinstance(sf, dict) or sf.get("stufe") not in SCHNEE_STUFEN:
+            raise Meldung("l_schneefall")
+        aus["schneefall"] = {"stufe": sf["stufe"], "nur_bei_schnee": bool(sf.get("nur_bei_schnee", False))}
+    return aus
 
 
 # ---------- Import (seit 0.38): fehlertolerant, z. B. für Layouts, die eine KI geschrieben hat ----------
@@ -402,6 +445,12 @@ def import_pruefen(roh, belegte_ids=(), bild_da=lambda n: True, quellen=(), pdf_
     if th.get("akzent") and not FARBE.fullmatch(str(th["akzent"])):
         hinweise.append(Meldung("l_imp_wert", feld="thema.akzent", w=str(th["akzent"])[:40])); th["akzent"] = "#3d8cd0"
     l["thema"] = th
+    if roh.get("schneefall") not in (None, {}, "aus"):     # seit 0.95: ungültiger Schneefall -> aus (mit Hinweis)
+        sf = roh["schneefall"] if isinstance(roh["schneefall"], dict) else {}
+        if sf.get("stufe") in SCHNEE_STUFEN:
+            l["schneefall"] = {"stufe": sf["stufe"], "nur_bei_schnee": bool(sf.get("nur_bei_schnee"))}
+        elif sf.get("stufe") != "aus":
+            hinweise.append(Meldung("l_imp_wert", feld="schneefall", w=str(roh["schneefall"])[:40]))
     elemente, ids = [], set()
     for nr, e in enumerate(roh["elemente"][:60], 1):
         if not isinstance(e, dict):
@@ -450,6 +499,13 @@ def import_pruefen(roh, belegte_ids=(), bild_da=lambda n: True, quellen=(), pdf_
             if k == "quelle" and opt[k] and opt[k] not in quellen:
                 hinweise.append(Meldung("l_imp_quelle", b=name, q=opt[k]))
         x["optionen"] = opt
+        if typ == "saisondeko":                                # seit 0.95: Objekt zur Gruppe, Hängendes nur waagrecht
+            g = opt.get("gruppe") or "weihnachten"
+            if opt.get("objekt", "lichterkette") not in DEKO_GRUPPEN[g]:
+                hinweise.append(Meldung("l_imp_wert", feld=f"{name}.objekt", w=str(opt.get("objekt"))[:40])); opt["objekt"] = DEKO_GRUPPEN[g][0]
+            if opt.get("objekt", "lichterkette") in DEKO_HAENGT and opt.get("spiegeln") in ("senkrecht", "beide"):
+                hinweise.append(Meldung("l_imp_wert", feld=f"{name}.spiegeln", w=opt["spiegeln"]))
+                opt["spiegeln"] = "waagrecht" if opt["spiegeln"] == "beide" else "keins"
         for k in ("textfarbe",):
             if x.get(k) and not FARBE.fullmatch(str(x[k])):
                 hinweise.append(Meldung("l_imp_wert", feld=f"{name}.{k}", w=str(x[k])[:40])); x[k] = ""
@@ -504,6 +560,14 @@ TYP_TEXT = {
     "device that plays 4K/H.265 and more storage, the user decides – SignageCast never switches by itself (device hints "
     "sti_h265, sti_herunter, sti_fehler in list_players / GET /api/v1/geraete). The clip is downloaded once on first use, "
     "until then (or without internet, or if the device cannot play it) a calm still picture is shown",
+    "saisondeko": "seasonal decoration (since 0.95), own flat drawings: gruppe weihnachten (objekt lichterkette = string of "
+    "lights as top border, girlande = garland as top border, kugeln = hanging baubles, tannenzweig / tannenzweig_beeren / "
+    "tannenzweig_sterne / tannenzweig_zapfen = fir branch for a corner (natural, with berries, with stars, with cones and "
+    "hanging baubles), stern, geschenke, zuckerstange, schneeflocke) or silvester (feuerwerk = slowly opening fireworks, "
+    "sektglaeser, luftschlangen, jahreszahl = number of the coming year, automatic). farbe \"\" = accent colour of the layout. "
+    "spiegeln: keins, waagrecht, senkrecht, beide (corner pieces: e.g. waagrecht for the top right corner; hanging objects "
+    "lichterkette, girlande, kugeln, tannenzweig_zapfen only keins/waagrecht). Combine with ab/bis and jaehrlich, e.g. "
+    "Christmas 1 Dec – 26 Dec, New Year 27 Dec – 6 Jan",
     "galerie": "playlist (shown as „Playlist“, since 0.73): pictures, PDF pages and muted videos from Media → Playlists one after another; the playlist can set the duration and the times of each entry, otherwise sekunden applies; the user picks the playlist",
 }
 
@@ -541,6 +605,9 @@ def format_beschreibung():
          '| `thema.akzent` | accent colour `"#rrggbb"` |',
          '| `thema.karte` | cards: `"weiss"` (solid white), `"glas_hell"` (see-through light), `"glas_dunkel"` (see-through dark) |',
          f"| `thema.schrift` | font: {', '.join(f'`{x}`' for x in SCHRIFTEN)} |",
+         '| `schneefall` | snowfall over the whole screen (since 0.95): `{"stufe": "leicht" or "dicht", "nur_bei_schnee": true}` – '
+         'nur_bei_schnee = only while the weather at the location is snowy (no weather data = no snow); never over alerts, '
+         'announcements or calls; missing = off |',
          "", "## Element", "", "| Field | Meaning | Default |", "|---|---|---|",
          "| `id` | 1–16 characters a–z, 0–9, unique in the layout | – |",
          f"| `typ` | element type, see below | – |",
@@ -555,6 +622,8 @@ def format_beschreibung():
          '| `bedingung` | show only when …: `{"entity": "binary_sensor.door", "op": "an"}` or `{"quelle": "id", "pfad": "a.b", "op": ">", "wert": "5"}`; '
          f"op: {', '.join(f'`{x}`' for x in OPERATOREN)} | null |",
          '| `ab`, `bis` | show only in this period: `"YYYY-MM-DD"` or `"YYYY-MM-DDTHH:MM"` (local time) | "" |',
+         '| `jaehrlich` | true = the period repeats every year: only month, day (and time) of `ab`/`bis` count, a period may run '
+         'over New Year (27 Dec – 6 Jan); also makes a `countdown` aim at the next date of its `ziel` | false (left out) |',
          '| `animationen` | entrance, exit and emphasis animations, see “Animations” below; missing = none | – |',
          "", "## Element types and options", ""]
     for typ, opts in TYPEN.items():
@@ -682,6 +751,51 @@ def hinweise_geometrie(l):
         for e in videos:
             w.setdefault(e["id"], []).append({"art": "videos", "n": len(videos)})
     return w
+
+
+def feiertage(t):
+    """Vorlage „Feiertage“ (seit 0.95): ruhiges dunkles Winterblau, Kamin als Bild, Schneefall „leicht“. Alle Zeiträume
+    jedes Jahr – die Jahreszahl in ab/bis ist nur ein Beispiel (das laufende Jahr), sie zählt nicht."""
+    import datetime
+    j = datetime.date.today().year
+    def zr(ab, bis, **kw):                    # Monat-Tag -> Zeitraum „jedes Jahr“ (über Silvester: bis im Folgejahr)
+        return dict(kw, ab=f"{j}-{ab}", bis=f"{j + (1 if bis < ab else 0)}-{bis}", jaehrlich=True)
+    deko = lambda eid, objekt, gruppe, x, y, w, h, ab, bis, **o: _el(eid, "saisondeko", x, y, w, h, karte=False,
+        **zr(ab, bis), optionen=dict({"gruppe": gruppe, "objekt": objekt}, **o))
+    gruss = lambda eid, text, ab, bis: _el(eid, "text", 2, 4, 32, 4, karte=False, schrift="Noto Serif", gewicht="fett",
+                                          textfarbe="#ffe3a3", optionen={"text": text}, **zr(ab, bis))
+    unter = lambda eid, text, ab, bis: _el(eid, "text", 2, 8, 30, 2, karte=False, schrift="Noto Serif", textfarbe="#f3e9d8",
+                                          optionen={"text": text}, **zr(ab, bis))
+    zeilen = [_z(t("24.12. Heiligabend", "24 Dec · Christmas Eve"), t("9–12 Uhr", "9 am – 12 pm")),
+              _z(t("25.12. 1. Weihnachtstag", "25 Dec · Christmas Day"), t("geschlossen", "closed")),
+              _z(t("26.12. 2. Weihnachtstag", "26 Dec · Boxing Day"), t("geschlossen", "closed")),
+              _z(t("31.12. Silvester", "31 Dec · New Year's Eve"), t("9–13 Uhr", "9 am – 1 pm")),
+              _z(t("1.1. Neujahr", "1 Jan · New Year's Day"), t("geschlossen", "closed"))]
+    return pruefe_layout({
+        "id": "feiertage", "name": t("Feiertage (Weihnachten, Silvester)", "Holidays (Christmas, New Year)"),
+        "hintergrund": {"art": "farbe", "farbe": "#0f1b2b"}, "schneefall": {"stufe": "leicht"},
+        "thema": {"schema": "dunkel", "akzent": "#c62828", "schrift": "Noto Sans", "karte": "glas_dunkel"},
+        "elemente": [
+            _el("kamin", "stimmung", 26, 16, 16, 9, karte=False, optionen={"variante": "kamin"}),
+            deko("kette", "lichterkette", "weihnachten", 0, 0, 48, 3, "12-01", "12-26"),
+            deko("zweig", "tannenzweig", "weihnachten", 37, 17, 11, 10, "12-01", "12-26", spiegeln="beide"),
+            deko("feuer", "feuerwerk", "silvester", 28, 0, 20, 10, "12-27", "01-06"),
+            deko("jahr", "jahreszahl", "silvester", 33, 3, 12, 5, "12-27", "01-06"),
+            deko("sekt", "sektglaeser", "silvester", 41, 17, 7, 9, "12-27", "01-06"),
+            gruss("gweih", t("Frohe Weihnachten", "Merry Christmas"), "12-01", "12-26"),
+            unter("uweih", t("und erholsame Feiertage wünscht Ihr Team", "and happy holidays from all of us"), "12-01", "12-26"),
+            gruss("grutsch", t("Guten Rutsch", "Happy New Year's Eve"), "12-27", "12-31"),
+            unter("urutsch", t("Wir sehen uns im neuen Jahr", "See you in the new year"), "12-27", "12-31"),
+            gruss("gneu", t("Frohes neues Jahr", "Happy New Year"), "01-01", "01-06"),
+            unter("uneu", t("Alles Gute und viel Gesundheit wünscht Ihr Team", "All the best from all of us"), "01-01", "01-06"),
+            _el("zeiten", "liste", 2, 11, 22, 14, karte=True, ausrichtung="oben-links",
+                optionen={"titel": t("Öffnungszeiten über die Feiertage", "Opening hours over the holidays"), "zeilen": zeilen}),
+            _el("bisweih", "countdown", 26, 11, 20, 4, karte=True, ausrichtung="mitte", **zr("12-01", "12-24"),
+                optionen={"ziel": f"{j}-12-24T00:00", "vorlage": t("noch {tage} T. {stunden} Std. bis Heiligabend", "{tage} d {stunden} h to Christmas Eve"),
+                          "ende": t("Heute ist Heiligabend", "Today is Christmas Eve")}),
+            _el("bissilv", "countdown", 26, 11, 20, 4, karte=True, ausrichtung="mitte", **zr("12-25", "12-31"),
+                optionen={"ziel": f"{j + 1}-01-01T00:00", "vorlage": t("noch {tage} T. {stunden} Std. bis zum Jahreswechsel", "{tage} d {stunden} h to the new year"),
+                          "ende": t("Frohes neues Jahr!", "Happy New Year!")})]})
 
 
 def vorlagen(sprache="de"):
@@ -969,6 +1083,9 @@ def vorlagen(sprache="de"):
                                     _el("sender", "sender", 9, 6, 6, 1, ausrichtung="rechts"),
                                     _el("meldung", "meldung", 17, 1, 22, 3, ausrichtung="mitte")]}),
         # Galerie Vollbild (seit 0.45): ein Galerie-Ordner über den ganzen Bildschirm – den Ordner wählt man im Editor
+        # Feiertage (seit 0.95) – Weihnachten und Silvester für jede Branche: Gruß, Öffnungszeiten, Countdown; Deko und Texte
+        # wechseln über den Zeitraum der Elemente („jedes Jahr“): Weihnachtsdeko 1.12.–26.12., Silvesterdeko 27.12.–6.1.
+        feiertage(t),
         pruefe_layout({"id": "galerie", "name": t("Galerie Vollbild", "Gallery full screen"), "hintergrund": {"art": "farbe", "farbe": "#000000"},
                        "elemente": [_el("galerie", "galerie", 0, 0, 48, 27, optionen={"sekunden": 15})]}),
         pruefe_layout({"id": "nacht", "name": t("Nacht (nur Uhr, gedimmt)", "Night (clock only, dimmed)"), "hintergrund": {"art": "farbe", "farbe": "#000000"},

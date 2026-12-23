@@ -16,6 +16,10 @@ Jedes neue Layout kann mit einer Vorlage beginnen: **Layouts → + Neues Layout 
 
 <table><tr><td width="50%" valign="top"><a href="templates/kantine.de.md"><img src="vorlagen/kantine-de.jpg" alt="Kantine – Speiseplan"></a><br><b><a href="templates/kantine.de.md">Kantine – Speiseplan</a></b><br><sub>Kantine, Mensa, Schule, Betriebsrestaurant</sub></td></tr></table>
 
+## Für die Feiertage
+
+<table><tr><td width="50%" valign="top"><a href="templates/feiertage.de.md"><img src="vorlagen/feiertage-de.jpg" alt="Feiertage – Weihnachten und Silvester"></a><br><b><a href="templates/feiertage.de.md">Feiertage – Weihnachten und Silvester</a></b><br><sub>jedes Geschäft über die Feiertage – mit Saison-Deko und Schneefall, jedes Jahr wieder</sub></td><td width="50%" valign="top"></td></tr></table>
+
 ## Allgemein
 
 <table><tr><td width="50%" valign="top"><a href="templates/standard.de.md"><img src="vorlagen/standard-de.jpg" alt="Standard"></a><br><b><a href="templates/standard.de.md">Standard</a></b><br><sub>Zuhause, Vereinsheim, Werkstatt – der Klassiker</sub></td><td width="50%" valign="top"><a href="templates/videogross.de.md"><img src="vorlagen/videogross-de.jpg" alt="Video groß"></a><br><b><a href="templates/videogross.de.md">Video groß</a></b><br><sub>Empfang, Aufenthaltsraum – Bild zuerst</sub></td></tr></table>

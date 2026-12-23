@@ -113,7 +113,8 @@ def aufwendig(kf, partikel=None):
 # quelle kante_<seite>: Teilchen entstehen an der Kante, die von dieser Seite her durch den Baustein wandert. Ihre Lage
 # folgt dem Fortschritt t der Animation (0 … 1): Abstand von der Seite = 2·t − 0,5 der Breite bzw. Höhe – passend zu
 # einer Maske mit maskSize 300 % und dem Übergang in der Mitte des Verlaufs (so bauen es die magischen Effekte unten).
-# Nur beim Verschwinden; Schnee oder Konfetti wären in partikel.js eine neue Voreinstellung (heute nicht gebaut).
+# Nur beim Verschwinden. Schnee und Feuerwerk gibt es seit 0.95 in partikel.js – nicht als Effekt hier, sondern als
+# Schneefall am Layout und als Feuerwerk im Baustein „Saison-Deko“ (siehe layouts.py).
 PARTIKEL_ARTEN = ("glitzer", "staub", "rauch", "glut")
 PARTIKEL_QUELLEN = ("flaeche", "mitte", "kante_links", "kante_rechts", "kante_oben", "kante_unten")
 PARTIKEL_MENGE = (10, 150)

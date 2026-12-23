@@ -185,6 +185,12 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     device can play 4K/H.265 is a **hint on the device** on its detail page (point 2) and a warning symbol on the
     element in the layout designer; *Set to Standard* is a button next to the hint (point 4). A clip a device cannot
     play shows up under “To do” in the overview. No menu item, no tile, no new setting. Rule 9 applies.
+25. **Seasonal decoration and snowfall** (since 0.95) – nothing you create or manage: *Seasonal decoration* is a new
+    element type in the layout editor (point 7) in the elements bar under *Text & picture*; **group** (Christmas, New Year)
+    and **object** are chosen from **tiles with a picture**, colour, motion and mirroring are on its tabs *Content* and
+    *Look*. The period is the existing one on the tab *When*; the only new thing there is the switch **every year**
+    (point 2, a property of the period). **Snowfall** is a property of the layout and sits on the side tab *Layout*
+    (point 2). No menu entry, no tile, no new setting.
 
 ## 9. The user decides, SignageCast gives hints
 

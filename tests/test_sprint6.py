@@ -104,7 +104,8 @@ class Magisch(unittest.TestCase):
                 self.assertEqual(json.dumps(L.pruefe_layout(copy.deepcopy(l)), sort_keys=True),
                                  json.dumps(L.pruefe_layout(L.pruefe_layout(copy.deepcopy(l))), sort_keys=True))
                 self.assertNotIn("partikel", json.dumps(l))
-                self.assertNotIn("stimmung", json.dumps(l))
+                if v.get("id") != "feiertage":          # seit 0.95: „Feiertage“ nutzt die Stimmung „Kamin“ (Auftrag)
+                    self.assertNotIn("stimmung", json.dumps(l))
 
     def test_format_beschreibung(self):
         t = ANI.format_text()
@@ -160,8 +161,9 @@ class Engine(unittest.TestCase):
         self.assertIn('prefers-reduced-motion: reduce', js)
         # Keine Bibliothek, keine Netzwerkzugriffe
         self.assertNotRegex(js, r"\b(import|require|fetch|XMLHttpRequest)\b")
-        # Weitere Arten nur als Voreinstellung – heute genau diese fünf (kein Schnee, kein Konfetti)
-        self.assertEqual(sorted(re.findall(r"^    (\w+):\s+\{ farben", js, re.M)), ["funken", "glitzer", "glut", "rauch", "staub"])
+        # Weitere Arten nur als Voreinstellung – genau diese (seit 0.95 auch Schnee und Feuerwerk, kein Konfetti)
+        self.assertEqual(sorted(re.findall(r"^    (\w+):\s+\{ farben", js, re.M)),
+                         ["feuerwerk", "funken", "glitzer", "glut", "rauch", "schnee", "staub"])
 
     def test_eingebaut_unter_pi_grenze(self):
         for k in MAGISCH:

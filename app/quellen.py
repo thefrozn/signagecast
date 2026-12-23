@@ -1067,7 +1067,7 @@ def baustein_werte(layout, quellen, sprache, einst_quellen, ha_verlauf=None):
             ziel = o.get("ziel", "")
             if o.get("quelle") and o.get("pfad") and dv(o["quelle"]) is not None:
                 ziel = str(wert_bei(dv(o["quelle"]), o["pfad"]) or "")
-            aus[e["id"]] = {"ziel": _iso(ziel)}
+            aus[e["id"]] = {"ziel": _naechstes(_iso(ziel)) if e.get("jaehrlich") else _iso(ziel)}
         elif typ == "webcam":
             q = qmap.get(o.get("quelle"))
             if q and q["art"] == "video" and q["aktiv"]:
@@ -1133,6 +1133,23 @@ def _faktor(w):
         return float(str(w or "1").replace(",", "."))
     except ValueError:
         return 1.0
+
+
+def _naechstes(iso, jetzt=None):
+    """Seit 0.95, Baustein mit „jedes Jahr“: dasselbe Datum im laufenden Jahr – oder im nächsten, wenn der Tag schon vorbei
+    ist (am Tag selbst bleibt es dieses Jahr, damit der Countdown seinen Ende-Text zeigt)."""
+    if not iso:
+        return ""
+    jetzt = jetzt or datetime.datetime.now()
+    d = datetime.datetime.fromisoformat(iso)
+    for jahr in (jetzt.year, jetzt.year + 1):
+        try:
+            z = d.replace(year=jahr)
+        except ValueError:                                    # 29. Februar
+            z = d.replace(year=jahr, day=28)
+        if z.date() >= jetzt.date():
+            return z.isoformat()
+    return z.isoformat()
 
 
 def _iso(s):

@@ -313,6 +313,20 @@ HD, no sound, free stock videos, sources in `docs/LIZENZEN-STIMMUNG.md`). The se
 layout uses it (2–10 MB, checked against a fixed checksum) and keeps it; until then, or without internet, the still
 picture shows – never an error. *Sparks* lets sparks rise from the fire, also beyond the element (off by default; at
 most 150 particles on a Pi, 400 otherwise). Players keep the clip in their offline copy.
+**Seasonal decoration** (since 0.95, elements bar › *Text & picture*): own drawings for the holidays – group
+**Christmas** (string of lights or garland as top border, hanging baubles, fir branch in four variants for a corner, star,
+presents, candy cane, snowflake) and **New Year** (fireworks, champagne glasses, streamers, the number of the new year –
+taken from the date). Group and object are chosen from tiles; colour is the layout's accent or your own; *Motion* (on by
+default) lets lights glimmer, baubles swing and fireworks open slowly – never faster than three changes a second, and
+nothing moves when the device asks for reduced motion. Mirror puts a branch into the other corners (hanging objects only
+mirror horizontally). When you insert it, the period is set for its group and **every year**: Christmas 1–26 Dec, New
+Year 27 Dec – 6 Jan. **Every year** (tab *When*) works for any element: only day and month count, a period may run over
+New Year, and a countdown then counts to the next date. **Snowfall** (side tab *Layout*): *off* (default), *light* or
+*dense* – flakes in three depths fall over all elements but never over an announcement, a call or an alert; *only when
+it snows outside* uses the weather at the location (no weather data, no snow). At most 60/120 flakes on a Pi and
+120/250 otherwise. Snow costs about a fifth more computing power in the stream (measured on a server without graphics
+card; light and dense cost the same – the full-screen layer is what costs). Existing layouts never get snow or decoration by themselves. The template **Holidays** uses all of it
+([templates/feiertage.md](templates/feiertage.md)).
 **Zoom** in the toolbar: *Fit* (as before), 50, 75, 100 (real size of a 1080p TV), 150 or 200 %; Ctrl+mouse wheel
 over the canvas zooms around the mouse pointer. When zoomed, the canvas scrolls; dragging, the frame, guides and
 arrow keys work as usual.
@@ -928,6 +942,21 @@ vermutlich nicht abspielen kann, steht ein ⚠ am Baustein im Layout-Editor und 
 Gerät einen Clip trotzdem nicht abspielen, zeigt es das Standbild und meldet das unter „Zu erledigen“ in der Übersicht und
 auf seiner Detailseite. Geladen wird nur die gewählte Stufe; sie gehört auch zur Offline-Kopie. Bestehende Layouts bleiben
 unverändert auf *Standard*.
+
+Seit 0.95: **Saison-Deko und Schneefall.** Der Baustein **Saison-Deko** (Elementleiste › *Text & Bild*) zeigt selbst
+gezeichnete Deko: Gruppe **Weihnachten** (Lichterkette oder Girlande als Rand oben, hängende Kugeln, Tannenzweig in vier
+Varianten für eine Ecke, Stern, Geschenke, Zuckerstange, Schneeflocke) und **Silvester** (Feuerwerk, Sektgläser,
+Luftschlangen, Zahl des neuen Jahres – aus dem Datum). Gruppe und Objekt wählt man per Kachel; Farbe ist die Akzentfarbe
+des Layouts oder eine eigene. *Bewegung* (Standard an) lässt Lämpchen glimmen, Kugeln schwingen und Feuerwerk sich
+langsam öffnen – nie schneller als drei Wechsel pro Sekunde, bei reduzierter Bewegung steht alles still. *Spiegeln*
+setzt einen Zweig in die anderen Ecken (Hängendes nur waagrecht). Beim Einfügen ist der Zeitraum der Gruppe gesetzt,
+**jedes Jahr**: Weihnachten 1.–26.12., Silvester 27.12.–6.1. **Jedes Jahr** (Reiter *Wann*) gibt es für jeden Baustein:
+nur Tag und Monat zählen, der Zeitraum darf über den Jahreswechsel gehen, ein Countdown zählt dann zum nächsten Termin.
+**Schneefall** (Seitenreiter *Layout*): *aus* (Standard), *leicht* oder *dicht* – Flocken in drei Tiefen fallen über
+allen Bausteinen, nie über Durchsage, Aufruf oder Notfall; *nur wenn es draußen schneit* nutzt das Wetter des Standorts
+(ohne Wetterdaten kein Schnee). Höchstens 60/120 Flocken auf einem Pi, 120/250 sonst. Schnee braucht im Stream etwa ein Fünftel mehr Rechenleistung (gemessen auf einem Server ohne
+Grafikkarte; leicht und dicht kosten gleich viel – teuer ist die Ebene über dem ganzen Bild). Bestehende Layouts bekommen nie
+von selbst Schnee oder Deko. Die Vorlage **Feiertage** nutzt alles ([templates/feiertage.de.md](templates/feiertage.de.md)).
 
 Seit 0.58 im **Layout-Editor**: **+ Baustein** öffnet eine Leiste mit allen Bausteinen nach Gruppen (anklicken = freie
 Stelle, oder auf die Leinwand ziehen). **Mehrere wählen** mit Umschalt+Klick oder einem aufgezogenen Rahmen, dann

@@ -115,6 +115,7 @@ function bauen(layout) {
   WG.alleEnden();                               // seit 0.84: neues Layout – was lief, endet hier
   for (const b of bausteine) if (b.stopp) b.stopp();          // Kameras/Webseiten sauber beenden
   if (window.Partikel) Partikel.alleStoppen();               // seit 0.91: Funken und Teilchen des alten Layouts
+  schneeQ = null; schneeStufe = "";                           // seit 0.95: Schnee endet mit alleStoppen()
   STIMMUNG_FEHLER.clear();                                    // seit 0.93: neues Layout – jeder Clip bekommt eine neue Chance
   f.querySelectorAll(".baustein").forEach((b) => b.remove());
   if (player) { player.stoppen(); player = null; }
@@ -182,6 +183,7 @@ function bauen(layout) {
     }
     if (e.typ === "logo") d.innerHTML = e.optionen.bild ? `<img src="${esc(A("bild/" + e.optionen.bild))}" alt="">` : `<div class="platzhalter">Logo</div>`;
     if (e.typ === "stimmung") stimmungBauen(e, d);           // seit 0.91
+    if (e.typ === "saisondeko") dekoBauen(e, d, layout);      // seit 0.95
     if (e.typ === "video") {
       if (!e.optionen.leiste) d.classList.add("ohneleiste");
       if (VORSCHAU) d.innerHTML = `<div class="platzhalter">▶ Live</div>`;
@@ -190,6 +192,7 @@ function bauen(layout) {
     f.appendChild(d);
     bausteine.push({ e, d, sichtbar: e.sichtbar });
     if (e.typ === "stimmung") bausteine[bausteine.length - 1].stopp = function () { stimmungStoppen(this); };
+    if (e.typ === "saisondeko") bausteine[bausteine.length - 1].stopp = function () { dekoFeuerwerk(this, false); };
   }
   aufrufBausteine();                                          // seit 0.83: letzte Aufrufe gleich wieder zeigen
   hintergrund(layout);
@@ -372,6 +375,94 @@ function stimmungBauen(e, d) {
   });
   laden();
 }
+// ---------- Saison-Deko und Schneefall (seit 0.95) ----------
+// Selbst gezeichnete SVGs aus deko/ werden in die Seite eingesetzt (Farbe über --deko: eigene Farbe oder Akzent des Layouts).
+// Bewegte Teile (Lämpchen, Kugeln, Perlen …) kommen in eine eigene Ebene über dem stillen Bild: So zeichnet der Browser bei
+// jedem Glimmen nur die kleine Ebene neu, nicht den großen Zweig. Bewegung nur per CSS (stil.css, „weniger Bewegung“ =
+// still) und für das Feuerwerk über partikel.js.
+const DEKO_DATEI = { tannenzweig_beeren: "tannenzweig-beeren", tannenzweig_sterne: "tannenzweig-sterne", tannenzweig_zapfen: "tannenzweig-zapfen" };
+const DEKO_REIHE = { lichterkette: [["lichterkette-a", "lichterkette-b"], 100 / 90], girlande: [["girlande"], 480 / 200] };
+const DEKO_BEWEGT = ".lampe, .kugel, .perle, .funkeln, .schein";
+const DEKO_SVG = {};
+let dekoNr = 0;
+function dekoText(name) {
+  return DEKO_SVG[name] || (DEKO_SVG[name] = fetch(A("deko/" + name + ".svg"), { signal: frist(15000) }).then((r) => (r.ok ? r.text() : "")).catch(() => { delete DEKO_SVG[name]; return ""; }));
+}
+function dekoEinsetzen(text) {          // eigene Kennungen je Einsatz, sonst greifen zwei Bilder auf denselben Verlauf zu
+  const k = "d" + (++dekoNr);
+  return text.replace(/id="([a-z0-9]+)"/g, `id="$1${k}"`).replace(/url\(#([a-z0-9]+)\)/g, `url(#$1${k})`);
+}
+function dekoBauen(e, d, layout) {
+  const o = e.optionen;
+  d.classList.add("deko-" + o.objekt.replace(/_/g, "-"), "spiegel-" + o.spiegeln);
+  if (o.bewegung) d.classList.add("bewegt");
+  d.style.setProperty("--deko", o.farbe || (layout.thema && layout.thema.akzent) || "#c62828");
+  if (o.farbe) d.style.setProperty("--deko-jahr", o.farbe);         // Jahreszahl: Gold, außer bei eigener Farbe
+  d.innerHTML = `<div class="deko-innen"></div>`;
+  const innen = d.firstChild;
+  if (o.objekt === "jahreszahl") { innen.innerHTML = `<span class="jahr"></span>`; return; }
+  const reihe = DEKO_REIHE[o.objekt];
+  const namen = reihe ? (() => {                      // Rand oben: so viele Abschnitte, wie in die Breite passen
+    const n = Math.max(1, Math.round(e.w / (e.h * reihe[1])));
+    return Array.from({ length: n }, (_, i) => reihe[0][i % reihe[0].length]);
+  })() : [DEKO_DATEI[o.objekt] || o.objekt];
+  if (reihe) innen.classList.add("reihe");
+  Promise.all(namen.map(dekoText)).then((texte) => {
+    if (!d.isConnected) return;
+    innen.innerHTML = texte.map((t, i) => `<div class="teil" style="--i:${i}">${dekoEinsetzen(t)}</div>`).join("");
+    innen.querySelectorAll(".teil").forEach((teil) => {
+      const svg = teil.querySelector("svg");
+      if (!svg) return;
+      if (/^tannenzweig/.test(o.objekt)) svg.setAttribute("preserveAspectRatio", "xMinYMin meet");   // in die Ecke
+      if (reihe) svg.setAttribute("preserveAspectRatio", "none");
+      if (!o.bewegung || !svg.querySelector(DEKO_BEWEGT)) return;
+      const ebene = svg.cloneNode(true);                // bewegte Teile in eigene Ebene, still bleibt still
+      ebene.classList.add("ebene");
+      svg.querySelectorAll(DEKO_BEWEGT).forEach((x) => x.remove());
+      const nurBewegt = (k) => [...k.children].forEach((x) => {
+        if (x.matches(DEKO_BEWEGT) || /^(defs|clipPath|mask|linearGradient|radialGradient)$/.test(x.tagName)) return;
+        if (x.querySelector(DEKO_BEWEGT)) nurBewegt(x); else x.remove();
+      });
+      nurBewegt(ebene);
+      teil.appendChild(ebene);
+    });
+    if (o.objekt === "feuerwerk") dekoFeuerwerk(bausteine.find((b) => b.d === d), !d.classList.contains("versteckt"));
+  });
+}
+// Neujahrszahl: im Dezember das kommende Jahr, sonst das laufende (Ortszeit vom Dienst)
+function dekoJahr(b) {
+  if (b.e.optionen.objekt !== "jahreszahl") return;
+  const j = (daten && daten.jetzt_lokal) || "", jahr = +j.slice(0, 4) + (+j.slice(5, 7) >= 7 ? 1 : 0);
+  const s = b.d.querySelector(".jahr");
+  if (s && jahr && s.textContent !== String(jahr)) { s.textContent = jahr; einpassen(b.d.firstChild, 0.85); }
+}
+// Feuerwerk: Teilchen nur, solange der Baustein sichtbar ist und sich bewegen darf; sonst das stille Bild
+function dekoFeuerwerk(b, an) {
+  if (!b || b.e.optionen.objekt !== "feuerwerk") return;
+  const lauf = an && b.e.optionen.bewegung && window.Partikel && ANIMATION && !Partikel.weniger();
+  b.d.classList.toggle("feuer-laeuft", !!lauf);
+  if (!lauf) { if (b.feuerwerk) { b.feuerwerk.stoppen(); b.feuerwerk = null; } return; }
+  if (b.feuerwerk) return;
+  const f = getComputedStyle(b.d).getPropertyValue("--deko").trim();
+  b.feuerwerk = Partikel.starten({ art: "feuerwerk", ziel: b.d, samen: b.e.id + ":feuerwerk",
+                                   farben: [/^#[0-9a-f]{6}$/i.test(f) ? f : "#c62828", "#ffd27a", "#ffffff"] });
+}
+// Schneefall am Layout: über allen Bausteinen (Teilchen-Ebene), unter Meldung, Durchsage, Aufruf und Alarm.
+// „Nur wenn es draußen schneit“: Wetterlage des Standorts; ohne Wetterdaten fällt kein Schnee.
+const SCHNEE_WETTER = ["snowy", "snowy-rainy"];
+let schneeQ = null, schneeStufe = "";
+function schnee(layout) {
+  const sf = layout && !layout.schwarz && layout.schneefall;
+  let stufe = sf ? sf.stufe : "";
+  if (stufe && sf.nur_bei_schnee && !SCHNEE_WETTER.includes(daten && daten.wetter && daten.wetter.zustand)) stufe = "";
+  if (!window.Partikel || !ANIMATION) stufe = "";
+  if (stufe === schneeStufe) return;
+  if (schneeQ) { schneeQ.stoppen(); schneeQ = null; }
+  schneeStufe = stufe;
+  if (stufe) schneeQ = Partikel.starten({ art: "schnee", stufe, samen: "schnee:" + (layout.id || "") });
+}
+window.SC_SCHNEE = () => ({ stufe: schneeStufe, laeuft: !!schneeQ });     // für Tests und Messung
+
 // Seit 0.93: Qualität „Hoch“ spielt <variante>-hoch.mp4 (4K/H.265). Die Seite meldet über daten.json, ob dieser Browser das
 // abspielen kann (h265, Medienfähigkeiten) und welche Clips trotz vorhandener Datei nicht liefen (sti_fehler) – daraus macht
 // die Verwaltung Hinweise. Die Seite schaltet nie selbst auf Standard um: Was nicht läuft, zeigt das Standbild.
@@ -718,6 +809,7 @@ function fuellen() {
     }
     zeigen(b, sichtbar);                         // seit 0.90 mit Animation (Erscheinen/Verschwinden)
     if (e.typ === "stimmung") stimmungFunken(b, sichtbar);
+    if (e.typ === "saisondeko") { dekoJahr(b); dekoFeuerwerk(b, sichtbar); }
     if (e.typ === "video" && player) player.aus = !sichtbar;
     if (sichtbar && (e.typ === "text" || e.typ === "apiliste") && e.optionen.laufband) laufband(d);
     else if (sichtbar && e.typ === "text" && d.classList.contains("mehrzeilig")) einpassenMehrzeilig(d);
@@ -820,9 +912,15 @@ function webseite(b, foto) {
 
 // Zeitraum (seit 0.21): „ab“/„bis“ als Datum oder Datum mit Uhrzeit; ein reines Datum bei „bis“ gilt bis Tagesende.
 // Ortszeit vom Dienst (gleiche Zeitzone wie Zeitplan und Uhr).
+// Seit 0.95 „jaehrlich“: nur Monat, Tag (und Uhrzeit) – jedes Jahr wieder, auch über den Jahreswechsel (wie layouts.py).
 function imZeitraum(e) {
   const jetzt = (daten && daten.jetzt_lokal) || "";
   if (!jetzt || (!e.ab && !e.bis)) return true;
+  if (e.jaehrlich) {
+    const j = jetzt.slice(5, 16), a = (e.ab || "").slice(5), b = (e.bis || "").slice(5);
+    const nachAb = !a || j.slice(0, a.length) >= a, vorBis = !b || (b.length === 5 ? j.slice(0, 5) <= b : j.slice(0, 11) < b);
+    return a && b && a > b ? nachAb || vorBis : nachAb && vorBis;
+  }
   if (e.ab && jetzt.slice(0, e.ab.length) < e.ab) return false;
   if (e.bis && (e.bis.length === 10 ? jetzt.slice(0, 10) > e.bis : jetzt.slice(0, 16) >= e.bis)) return false;
   return true;
@@ -1098,6 +1196,7 @@ async function laden() {
     if (lj !== layoutJson) { layoutJson = lj; bauen(d.layout); }
     if (!d.layout.schwarz) { hintergrund(d.layout); fuellen(); }
     ladebildWeg();
+    schnee(d.layout);                                         // seit 0.95: Schneefall am Layout
     if (player) player.setze(d); else { ZEIT.abweichung = d.zeit_abweichung_ms || 0; ZEIT.zone = d.zeitzone || null; }
     // Quellenhinweis für das eigene Wetter (Lizenz CC BY 4.0 von MET Norway)
     $("quelle").textContent = d.wetter && d.wetter.quelle === "MET Norway" && !d.layout.schwarz ? T.wetterQuelle : "";

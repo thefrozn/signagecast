@@ -196,6 +196,12 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     als Warnsymbol am Baustein im Layout-Editor; *Auf Standard stellen* ist ein Knopf neben dem Hinweis (Punkt 4). Ein
     Clip, den ein Gerät nicht abspielen kann, erscheint unter „Zu erledigen“ in der Übersicht. Kein Menüpunkt, keine
     Kachel, keine neue Einstellung. Es gilt Regel 9.
+25. **Saison-Deko und Schneefall** (seit 0.95) – nichts, was man anlegt oder verwaltet: *Saison-Deko* ist eine neue
+    Baustein-Art im Layout-Editor (Punkt 7) in der Elementleiste unter *Text & Bild*; **Gruppe** (Weihnachten, Silvester)
+    und **Objekt** werden aus **Kacheln mit Bild** gewählt, Farbe, Bewegung und Spiegeln stehen auf seinen Reitern
+    *Inhalt* und *Aussehen*. Der Zeitraum ist der vorhandene auf dem Reiter *Wann*; neu ist dort nur der Schalter
+    **jedes Jahr** (Punkt 2, eine Eigenschaft des Zeitraums). **Schneefall** ist eine Eigenschaft des Layouts und steht
+    im Seitenreiter *Layout* (Punkt 2). Kein Menüpunkt, keine Kachel, keine neue Einstellung.
 
 ## 9. Der Nutzer entscheidet, SignageCast gibt Hinweise
 
