@@ -16,12 +16,31 @@
 "use strict";
 (function (g) {
   const ua = (g.navigator && g.navigator.userAgent) || "";
-  // Seit 0.95 auch navigator.platform: Chromium meldet unter Linux im User-Agent immer „x86_64“ (gekürzter User-Agent),
-  // auf dem Raspberry Pi steht „aarch64“ nur noch in platform (Messung im Pi-Emulator 0.95)
-  const pf = (g.navigator && g.navigator.platform) || "";
-  const ARM = /aarch64|armv\d|\barm\b|Tizen|Web0S|CrKey/i.test(ua) || /aarch64|arm/i.test(pf);
-  const GRENZE = ARM ? 150 : 400;
-  const SCHNEE = ARM ? { leicht: 60, dicht: 120 } : { leicht: 120, dicht: 250 };     // seit 0.95, je Stufe höchstens
+  let ARM = /aarch64|armv\d|\barm\b|Tizen|Web0S|CrKey/i.test(ua);
+  let GRENZE = ARM ? 150 : 400;
+  let SCHNEE = ARM ? { leicht: 60, dicht: 120 } : { leicht: 120, dicht: 250 };       // seit 0.95, je Stufe höchstens
+  // Seit 0.95: Chromium meldet unter Linux in User-Agent und navigator.platform immer „x86_64“ (gekürzter User-Agent) –
+  // der Raspberry Pi war so nie erkannt (Messung im Pi-Emulator 0.95). Die Architektur steht nur noch in den
+  // User-Agent-Client-Hints (sichere Seite: der Pi zeigt immer http://127.0.0.1:8891/). Antwort kommt nach wenigen ms;
+  // läuft schon etwas, werden die Grenzen nachgezogen (überzählige Flocken fallen weg).
+  function armSetzen() {
+    if (ARM) return;
+    ARM = true; GRENZE = 150; SCHNEE = { leicht: 60, dicht: 120 };
+    for (const q of quellen) {
+      if (q.art === "schnee") q.bestand = SCHNEE[q.stufe];
+      if (q.art === "feuerwerk") { q.hoechst = SCHNEE.leicht; q.bukett = Math.round(SCHNEE.leicht / 2); }
+    }
+    for (let i = teilchen.length - 1; i >= 0; i--) {
+      const t = teilchen[i];
+      if (teilchen.length > GRENZE || (t.A.kreislauf && t.q.n > t.q.bestand)) {
+        if (t.q) t.q.n--; teilchen[i] = teilchen[teilchen.length - 1]; teilchen.pop();
+      }
+    }
+  }
+  try {
+    const h = !ARM && g.navigator && g.navigator.userAgentData;
+    if (h && h.getHighEntropyValues) h.getHighEntropyValues(["architecture"]).then((w) => { if (w && /arm/i.test(w.architecture || "")) armSetzen(); }, () => {});
+  } catch (_) { /* ohne Client-Hints: wie bisher nur User-Agent */ }
 
   // Voreinstellungen: Farben, Größe (px), Lebensdauer (s), Startgeschwindigkeit (px/s), Auftrieb (px/s², negativ = steigt),
   // Luftwiderstand (je s), Mischung, Flackern, Wachsen (Faktor über das Leben)
@@ -263,7 +282,7 @@
                 guthaben: 0, n: 0, rechteck: o.rechteck || (() => ziel && ziel.isConnected ? ziel.getBoundingClientRect() : null) };
     if (o.art === "schnee") {
       if (!SCHNEE[o.stufe]) return null;
-      q.bestand = SCHNEE[o.stufe];
+      q.bestand = SCHNEE[o.stufe]; q.stufe = o.stufe;
     } else if (o.art === "feuerwerk") {
       q.hoechst = SCHNEE.leicht; q.bukett = Math.round(SCHNEE.leicht / 2); q.warten = 0.6;
       q.farben = (o.farben || []).filter((f) => /^#[0-9a-f]{6}$/i.test(f)).slice(0, 4);
@@ -287,7 +306,8 @@
     weg();
   }
 
-  g.Partikel = { starten, alleStoppen, weniger, GRENZE, ARM, SCHNEE, ARTEN: Object.keys(ARTEN),
+  g.Partikel = { starten, alleStoppen, weniger, get GRENZE() { return GRENZE; }, get ARM() { return ARM; },
+                 get SCHNEE() { return SCHNEE; }, ARTEN: Object.keys(ARTEN),
                  anzahl: () => teilchen.length, quellen: () => quellen.size, laeuft: () => !!schleife, ebene: () => !!cv,
                  orte: () => teilchen.map((t) => [Math.round(t.x), Math.round(t.y)]) };   // Zustand für Tests und Messung
 })(typeof window !== "undefined" ? window : this);
