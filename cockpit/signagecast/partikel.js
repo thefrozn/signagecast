@@ -16,7 +16,10 @@
 "use strict";
 (function (g) {
   const ua = (g.navigator && g.navigator.userAgent) || "";
-  const ARM = /aarch64|armv\d|\barm\b|Tizen|Web0S|CrKey/i.test(ua);
+  // Seit 0.95 auch navigator.platform: Chromium meldet unter Linux im User-Agent immer „x86_64“ (gekürzter User-Agent),
+  // auf dem Raspberry Pi steht „aarch64“ nur noch in platform (Messung im Pi-Emulator 0.95)
+  const pf = (g.navigator && g.navigator.platform) || "";
+  const ARM = /aarch64|armv\d|\barm\b|Tizen|Web0S|CrKey/i.test(ua) || /aarch64|arm/i.test(pf);
   const GRENZE = ARM ? 150 : 400;
   const SCHNEE = ARM ? { leicht: 60, dicht: 120 } : { leicht: 120, dicht: 250 };     // seit 0.95, je Stufe höchstens
 
