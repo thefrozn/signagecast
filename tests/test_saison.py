@@ -44,6 +44,13 @@ class Schneefall(unittest.TestCase):
         self.assertIn("q.hoechst = SCHNEE.leicht;", js)                       # Feuerwerk: dieselben Grenzen
         self.assertIn("if (!SCHNEE[o.stufe]) return null;", js)
 
+    def test_pi_an_der_offline_kopie_erkannt(self):
+        """Chromium meldet auf dem Pi im User-Agent „x86_64“ – der Pi zeigt immer 127.0.0.1:8891 (Offline-Kopie)."""
+        js = lesen("www", "partikel.js")
+        self.assertIn('const PI = loc.hostname === "127.0.0.1" && loc.port === "8891";', js)
+        self.assertIn("i.test(ua) || PI;", js)
+        self.assertIn('OFFLINE_PORT = int(os.environ.get("SC_OFFLINE_PORT", "8891"))', lesen("player", "agent", "offline.py"))
+
     def test_ruhig_ohne_aufleuchten(self):
         js = lesen("www", "partikel.js")
         a = js.index("    schnee:  {"); b = js.index("    feuerwerk:")
