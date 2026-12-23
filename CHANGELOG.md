@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.95.1 (2026-12-24)
+
+- **Christmas tree** for the seasonal decoration (group *Christmas*), in two styles: *Christmas tree* (soft, with
+  gradients) and *Christmas tree, flat* (its baubles take the decoration colour). The pictures come from
+  [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) under the MIT License – the first decoration
+  pictures not drawn by SignageCast itself; licence text in `www/deko/LICENSE-fluentui-emoji`, entry in
+  `THIRD_PARTY_NOTICES.md` and the SBOM. `werkzeug/deko_fluent.py` fetches them from a fixed commit, checks the
+  checksums and adapts them (no fixed size, IDs the TV page can make unique). Existing layouts and the template
+  “Holidays” stay unchanged.
+- Privacy: no change.
+- Tested: TESTERGEBNIS
+
 ## v0.95.0 (2026-12-23)
 
 Snow, seasonal decoration and a template for the holidays. Existing layouts stay exactly as they are.
