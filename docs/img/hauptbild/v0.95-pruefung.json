@@ -6,9 +6,9 @@
   "groesste_schrift_prozent": 2.74,
   "kleinste_schrift_prozent": 1.89,
   "verzerrung_prozent": 0.0,
-  "helligkeit": 118.8,
-  "saettigung": 66.0,
-  "kb": 252,
+  "helligkeit": 119.3,
+  "saettigung": 66.7,
+  "kb": 251,
   "fehler": [],
   "raum": "empfang-1.jpg",
   "tv_rahmen": [
@@ -23,15 +23,15 @@
    "verschwinden": "hinausdrehen"
   },
   "animiert": {
-   "kb": 2264,
-   "qualitaet": 75,
+   "kb": 3055,
+   "qualitaet": 82,
    "bilder": 98,
    "dauer_ms": 6566,
    "schleife": true,
-   "helligkeit_min": 118.6,
-   "bewegung": 0.0193,
+   "helligkeit_min": 119.2,
+   "bewegung": 0.0108,
    "bewegung_aussen": 0.0,
-   "ruhe_aussen": 0.33,
+   "ruhe_aussen": 0.25,
    "naht": 0.0
   }
  },
@@ -42,9 +42,9 @@
   "groesste_schrift_prozent": 2.87,
   "kleinste_schrift_prozent": 1.89,
   "verzerrung_prozent": 0.0,
-  "helligkeit": 118.6,
-  "saettigung": 66.2,
-  "kb": 250,
+  "helligkeit": 119.2,
+  "saettigung": 66.8,
+  "kb": 249,
   "fehler": [],
   "raum": "empfang-1.jpg",
   "tv_rahmen": [
@@ -59,15 +59,15 @@
    "verschwinden": "hinausdrehen"
   },
   "animiert": {
-   "kb": 2222,
-   "qualitaet": 75,
+   "kb": 3020,
+   "qualitaet": 82,
    "bilder": 98,
    "dauer_ms": 6566,
    "schleife": true,
-   "helligkeit_min": 118.4,
-   "bewegung": 0.0191,
+   "helligkeit_min": 119.1,
+   "bewegung": 0.0109,
    "bewegung_aussen": 0.0,
-   "ruhe_aussen": 0.34,
+   "ruhe_aussen": 0.24,
    "naht": 0.0
   }
  }
