@@ -224,7 +224,7 @@ ANIM_JS = r"""((id, P, TAKT) => {
   window.requestAnimationFrame = (f) => { warte.set(++nr, f); return nr; };
   window.cancelAnimationFrame = (i) => { warte.delete(i); };
   const takt = (ms) => { for (let s = 0; s < ms - 0.01; s += TAKT) { uhr += TAKT; const jetzt = [...warte.values()]; warte.clear(); for (const f of jetzt) f(uhr); } };
-  let lauf = null, art = null, vorher = 0;
+  let lauf = null, art = null, vorher = 0, schneeNeu = false;
   window.__hbBild = (phase, t, gesamt) => {
     if (phase !== art || !lauf) {                    // neuer Abschnitt: eine Animation für den ganzen Abschnitt
       if (lauf) { lauf.cancel(); lauf = null; }
@@ -239,12 +239,14 @@ ANIM_JS = r"""((id, P, TAKT) => {
     d.classList.remove("versteckt");
     d.style.visibility = phase === "weg" ? "hidden" : "";
     if (lauf) lauf.currentTime = t;
-    if (gesamt === undefined) { if (window.Partikel) Partikel.alleStoppen(); vorher = 0; }   // Ruhebild ohne Teilchen
+    if (gesamt === undefined) { if (window.Partikel) Partikel.alleStoppen(); vorher = 0; schneeNeu = true; }   // Ruhebild ohne Teilchen
     else {
       // seit 0.95: Schneefall des Layouts gehört zur Aufnahme – nach dem Ruhebild neu starten (wie schnee() in www/seite.js)
-      if (typeof schnee === "function" && daten && daten.layout && daten.layout.schneefall && !SC_SCHNEE().laeuft) {
+      // (alleStoppen beendet auch den Schnee, schneeQ in www/seite.js bleibt aber gesetzt – daher eigener Merker)
+      if (schneeNeu && typeof schnee === "function" && daten && daten.layout && daten.layout.schneefall) {
         schneeQ = null; schneeStufe = ""; schnee(daten.layout);
       }
+      schneeNeu = false;
       takt(Math.max(0, gesamt - vorher)); vorher = gesamt;
     }
     // Videos im Baustein (Stimmung): an den Zeitpunkt der Schleife springen und warten, bis das Bild da ist

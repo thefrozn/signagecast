@@ -23,9 +23,9 @@
   <a href="README.de.md"><b>Deutsch</b></a>
 </p>
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.94-en.jpg"><img src="docs/img/hauptbild/v0.94-en.webp" alt="A TV on the light wall of a waiting room above a row of blue chairs shows the practice logo, clock, date and a mountain video, with a welcome line that bounces in, wobbles and closes in a circle" width="800"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.95-en.jpg"><img src="docs/img/hauptbild/v0.95-en.webp" alt="A TV above a golden reception desk in a warmly lit lobby shows the holiday template: a string of lights, “Merry Christmas”, opening hours over the holidays, a countdown to Christmas Eve, a fireplace and a fir branch that zooms in, shakes and spins away, while light snow falls over the whole screen" width="800"></picture></p>
 
-<p align="center"><sub>New in v0.94: a polished logo that greets you on every player from switch-on to the first picture. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
+<p align="center"><sub>New in v0.95: snowfall, seasonal decoration for Christmas and New Year, and a “Holidays” template that comes back every year. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
 
 ## Try it
 
