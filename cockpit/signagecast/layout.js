@@ -98,7 +98,7 @@ let ZOOM = 0;               // seit 0.59: 0 = einpassen, sonst Maßstab zur echt
 const ZOOM_STUFEN = [0.5, 0.75, 1, 1.5, 2];
 const AUSSEHEN_OPT = ["farbe", "deckkraft", "anpassung", "laufband", "zoom", "spiegeln", "bewegung"];
 // Saison-Deko (seit 0.95) – wie DEKO_GRUPPEN, DEKO_ZEITRAUM und DEKO_HAENGT in app/layouts.py (ein Test hält beide gleich)
-const DEKO_GRUPPEN = { weihnachten: ["lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke"],
+const DEKO_GRUPPEN = { weihnachten: ["lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke", "tannenbaum", "tannenbaum_flach"],
                        silvester: ["feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl"] };
 const DEKO_ZEITRAUM = { weihnachten: ["12-01", "12-26"], silvester: ["12-27", "01-06"] };
 const DEKO_HAENGT = ["lichterkette", "kugeln"];

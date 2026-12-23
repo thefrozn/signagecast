@@ -180,6 +180,16 @@ class SaisonDeko(unittest.TestCase):
                 self.assertLess(os.path.getsize(p), 800_000, n)
         self.assertIn("deko_zeichnen.py", os.listdir(os.path.join(WURZEL, "werkzeug")))   # Herkunft: selbst gezeichnet
 
+    def test_fremde_deko_mit_lizenz(self):
+        # seit 0.95.1: Tannenbäume aus Microsoft Fluent Emoji (MIT) – Lizenztext liegt bei, Herkunft in den Notices
+        self.assertIn("Copyright (c) Microsoft Corporation.", lesen("www", "deko", "LICENSE-fluentui-emoji"))
+        notice = lesen("THIRD_PARTY_NOTICES.md")
+        self.assertIn("fluentui-emoji", notice)
+        self.assertIn("www/deko/tannenbaum", notice)
+        fremd = {n for n in os.listdir(os.path.join(WURZEL, "www", "deko")) if n.startswith("tannenbaum")}
+        self.assertEqual(fremd, {"tannenbaum.svg", "tannenbaum-flach.svg"})
+        self.assertIn("1ffb34c752ecf5d402f04cfb4b392c77f57c54bc", lesen("werkzeug", "deko_fluent.py"))
+
     def test_neujahrszahl_automatisch(self):
         js = lesen("www", "seite.js")
         self.assertIn('jahr = +j.slice(0, 4) + (+j.slice(5, 7) >= 7 ? 1 : 0)', js)

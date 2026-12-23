@@ -76,7 +76,7 @@ const LTEXTE = {
     // seit 0.95: Saison-Deko und Schneefall
     deko: { gruppe: { weihnachten: "Weihnachten", silvester: "Silvester" },
             objekt: { lichterkette: "Lichterkette (Rand oben)", kugeln: "Hängende Kugeln",
-                      stern: "Stern", geschenke: "Geschenke", zuckerstange: "Zuckerstange", schneeflocke: "Schneeflocke",
+                      stern: "Stern", geschenke: "Geschenke", zuckerstange: "Zuckerstange", schneeflocke: "Schneeflocke", tannenbaum: "Tannenbaum", tannenbaum_flach: "Tannenbaum flach",
                       feuerwerk: "Feuerwerk", sektglaeser: "Sektgläser", luftschlangen: "Luftschlangen", jahreszahl: "Neues Jahr (Zahl)" },
             akzent: "Akzentfarbe des Layouts", eigen: "eigene Farbe",
             spiegeln: { keins: "nicht spiegeln", waagrecht: "waagrecht (Ecke rechts)", senkrecht: "senkrecht (Ecke unten)", beide: "beide (Ecke unten rechts)" },
@@ -200,7 +200,7 @@ const LTEXTE = {
     // since 0.95: seasonal decoration and snowfall
     deko: { gruppe: { weihnachten: "Christmas", silvester: "New Year" },
             objekt: { lichterkette: "String of lights (top border)", kugeln: "Hanging baubles",
-                      stern: "Star", geschenke: "Presents", zuckerstange: "Candy cane", schneeflocke: "Snowflake",
+                      stern: "Star", geschenke: "Presents", zuckerstange: "Candy cane", schneeflocke: "Snowflake", tannenbaum: "Christmas tree", tannenbaum_flach: "Christmas tree, flat",
                       feuerwerk: "Fireworks", sektglaeser: "Champagne glasses", luftschlangen: "Streamers", jahreszahl: "New year (number)" },
             akzent: "Accent colour of the layout", eigen: "own colour",
             spiegeln: { keins: "no mirroring", waagrecht: "horizontal (right corner)", senkrecht: "vertical (bottom corner)", beide: "both (bottom right corner)" },

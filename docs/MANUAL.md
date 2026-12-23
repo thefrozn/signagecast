@@ -313,8 +313,8 @@ HD, no sound, free stock videos, sources in `docs/LIZENZEN-STIMMUNG.md`). The se
 layout uses it (2–10 MB, checked against a fixed checksum) and keeps it; until then, or without internet, the still
 picture shows – never an error. *Sparks* lets sparks rise from the fire, also beyond the element (off by default; at
 most 150 particles on a Pi, 400 otherwise). Players keep the clip in their offline copy.
-**Seasonal decoration** (since 0.95, elements bar › *Text & picture*): own drawings for the holidays – group
-**Christmas** (string of lights as top border, hanging baubles, star, presents, candy cane, snowflake) and **New Year** (fireworks, champagne glasses, streamers, the number of the new year –
+**Seasonal decoration** (since 0.95, elements bar › *Text & picture*): drawings for the holidays (own drawings; the Christmas trees come from Microsoft Fluent Emoji, MIT licence) – group
+**Christmas** (string of lights as top border, hanging baubles, star, presents, candy cane, snowflake, Christmas tree in two styles) and **New Year** (fireworks, champagne glasses, streamers, the number of the new year –
 taken from the date). Group and object are chosen from tiles; colour is the layout's accent or your own; *Motion* (on by
 default) lets lights glimmer, baubles swing and fireworks open slowly – never faster than three changes a second, and
 nothing moves when the device asks for reduced motion. Mirror puts a branch into the other corners (hanging objects only
@@ -942,8 +942,8 @@ Gerät einen Clip trotzdem nicht abspielen, zeigt es das Standbild und meldet da
 auf seiner Detailseite. Geladen wird nur die gewählte Stufe; sie gehört auch zur Offline-Kopie. Bestehende Layouts bleiben
 unverändert auf *Standard*.
 
-Seit 0.95: **Saison-Deko und Schneefall.** Der Baustein **Saison-Deko** (Elementleiste › *Text & Bild*) zeigt selbst
-gezeichnete Deko: Gruppe **Weihnachten** (Lichterkette als Rand oben, hängende Kugeln, Stern, Geschenke, Zuckerstange,
+Seit 0.95: **Saison-Deko und Schneefall.** Der Baustein **Saison-Deko** (Elementleiste › *Text & Bild*) zeigt Deko
+für die Feiertage (selbst gezeichnet; die Tannenbäume stammen aus Microsoft Fluent Emoji, MIT-Lizenz): Gruppe **Weihnachten** (Lichterkette als Rand oben, hängende Kugeln, Stern, Geschenke, Zuckerstange, Tannenbaum in zwei Stilen,
 Schneeflocke) und **Silvester** (Feuerwerk, Sektgläser,
 Luftschlangen, Zahl des neuen Jahres – aus dem Datum). Gruppe und Objekt wählt man per Kachel; Farbe ist die Akzentfarbe
 des Layouts oder eine eigene. *Bewegung* (Standard an) lässt Lämpchen glimmen, Kugeln schwingen und Feuerwerk sich

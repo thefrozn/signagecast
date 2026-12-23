@@ -376,7 +376,7 @@ function stimmungBauen(e, d) {
   laden();
 }
 // ---------- Saison-Deko und Schneefall (seit 0.95) ----------
-// Selbst gezeichnete SVGs aus deko/ werden in die Seite eingesetzt (Farbe über --deko: eigene Farbe oder Akzent des Layouts).
+// SVGs aus deko/ (selbst gezeichnet, Tannenbäume aus Fluent Emoji) werden in die Seite eingesetzt (Farbe über --deko: eigene Farbe oder Akzent des Layouts).
 // Bewegte Teile (Lämpchen, Kugeln, Perlen …) kommen in eine eigene Ebene über dem stillen Bild: So zeichnet der Browser bei
 // jedem Glimmen nur die kleine Ebene neu, nicht das ganze Bild. Bewegung nur per CSS (stil.css, „weniger Bewegung“ =
 // still) und für das Feuerwerk über partikel.js.
@@ -404,7 +404,7 @@ function dekoBauen(e, d, layout) {
   const namen = reihe ? (() => {                      // Rand oben: so viele Abschnitte, wie in die Breite passen
     const n = Math.max(1, Math.round(e.w / (e.h * reihe[1])));
     return Array.from({ length: n }, (_, i) => reihe[0][i % reihe[0].length]);
-  })() : [o.objekt];
+  })() : [o.objekt.replace(/_/g, "-")];
   if (reihe) innen.classList.add("reihe");
   Promise.all(namen.map(dekoText)).then((texte) => {
     if (!d.isConnected) return;

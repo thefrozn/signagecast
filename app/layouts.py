@@ -104,9 +104,10 @@ def _stimmung(o):
         o["funken"] = False
     if o["qualitaet"] == "standard":
         del o["qualitaet"]
-# seit 0.95: Baustein „Saison-Deko“ – Gruppen (Kacheln im Editor) mit ihren Objekten (selbst gezeichnete SVGs in
-# www/deko/). Weitere Gruppen (Ostern, Halloween …) wären nur neue Einträge hier, in DEKO_ZEITRAUM und in den Texten.
-DEKO_GRUPPEN = {"weihnachten": ("lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke"),
+# seit 0.95: Baustein „Saison-Deko“ – Gruppen (Kacheln im Editor) mit ihren Objekten (SVGs in www/deko/: selbst gezeichnet,
+# seit 0.95.1 Tannenbäume aus Microsoft Fluent Emoji, MIT – werkzeug/deko_fluent.py). Weitere Gruppen (Ostern, Halloween …) wären nur neue Einträge hier, in DEKO_ZEITRAUM und in den Texten.
+DEKO_GRUPPEN = {"weihnachten": ("lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke",
+                               "tannenbaum", "tannenbaum_flach"),
                 "silvester": ("feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl")}
 DEKO_OBJEKTE = tuple(o for g in DEKO_GRUPPEN.values() for o in g)
 # Voreinstellung beim Einfügen (Monat-Tag, jedes Jahr): Weihnachten 1.12.–26.12., Silvester 27.12.–6.1.
@@ -559,8 +560,8 @@ TYP_TEXT = {
     "device that plays 4K/H.265 and more storage, the user decides – SignageCast never switches by itself (device hints "
     "sti_h265, sti_herunter, sti_fehler in list_players / GET /api/v1/geraete). The clip is downloaded once on first use, "
     "until then (or without internet, or if the device cannot play it) a calm still picture is shown",
-    "saisondeko": "seasonal decoration (since 0.95), own flat drawings: gruppe weihnachten (objekt lichterkette = string of "
-    "lights as top border, kugeln = hanging baubles, stern, geschenke, zuckerstange, schneeflocke) or silvester (feuerwerk = slowly opening fireworks, "
+    "saisondeko": "seasonal decoration (since 0.95), own flat drawings (Christmas trees from Microsoft Fluent Emoji, MIT): gruppe weihnachten (objekt lichterkette = string of "
+    "lights as top border, kugeln = hanging baubles, stern, geschenke, zuckerstange, schneeflocke, tannenbaum, tannenbaum_flach = flat tree whose baubles take the colour) or silvester (feuerwerk = slowly opening fireworks, "
     "sektglaeser, luftschlangen, jahreszahl = number of the coming year, automatic). farbe \"\" = accent colour of the layout. "
     "spiegeln: keins, waagrecht, senkrecht, beide (hanging objects lichterkette, kugeln only keins/waagrecht). Combine with ab/bis and jaehrlich, e.g. "
     "Christmas 1 Dec – 26 Dec, New Year 27 Dec – 6 Jan",
