@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.95.0 (2026-12-XX)
+## v0.95.0 (2026-12-23)
 
 Snow, seasonal decoration and a template for the holidays. Existing layouts stay exactly as they are.
 
@@ -9,6 +9,8 @@ Snow, seasonal decoration and a template for the holidays. Existing layouts stay
   glow. Over all elements, never over an announcement, a call or an alert. *Only when it snows outside* uses the weather
   at the location; without weather data no snow falls. At most 60 (light) / 120 (dense) flakes on a Raspberry Pi and
   120 / 250 otherwise; the overall particle limit (150 / 400) still applies. With “reduce motion” on the device: no snow.
+  Snow costs about a fifth more computing power in the stream (server without graphics card; light and dense cost the
+  same – the full-screen layer is what costs); the editor says so next to the setting.
 - **Seasonal decoration** (new element, elements bar › *Text & picture*): own drawings in one flat style with a soft
   gradient (SVG in `www/deko/`, drawn by `werkzeug/deko_zeichnen.py`; no clipart, no AI pictures). Group **Christmas**:
   string of lights or garland as top border (lamps glimmer gently), hanging baubles (swing slightly), fir branch in four
@@ -28,8 +30,14 @@ Snow, seasonal decoration and a template for the holidays. Existing layouts stay
   tools and paths; template `feiertage` through `list_templates` / `create_layout_from_template`. No new names.
 - Pasted or imported layouts (AI, file, MCP): an invalid snowfall is switched off and a decoration object that does not
   fit its group is replaced – each with a note, as for other repairs.
+- Fixed: a Raspberry Pi was never recognised as a small device for particles (since 0.91), because Chromium reports
+  “x86_64” in its user agent there. The Pi is now recognised by its offline copy (127.0.0.1:8891), so the particle
+  limits for small devices (150 overall, snow 60 / 120) apply on it.
 - Privacy: no change (the drawings come from the server itself; no new data, no new connection).
-- Tested: MESSUNG
+- Tested: CT 104 stream / direct mode, template “Holidays” Christmas without snow 118 % / 92–106 % CPU, with dense snow
+  143 % / 135 % (light snow the same), New Year without / with dense snow 152 % / 131 % and 157 % / 143 %; no lost
+  frames, no stutters over 50 ms. Pi emulator: limits for small devices active (120 flakes at dense), emulator already
+  at full load without snow (no meaningful comparison). Browser test of snow, decoration and template: OK.
 - *Not tested on a real Raspberry Pi* (emulator only).
 
 ## v0.94.1 (2026-12-22)
