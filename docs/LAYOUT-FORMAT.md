@@ -402,14 +402,14 @@ Minimum size 4 × 3 cells.
 | `qualitaet` | one of "standard", "hoch" | `"standard"` |
 | `funken` | true or false | `false` |
 
-### `saisondeko` – seasonal decoration (since 0.95), own flat drawings: gruppe weihnachten (objekt lichterkette = string of lights as top border, girlande = garland as top border, kugeln = hanging baubles, tannenzweig / tannenzweig_beeren / tannenzweig_sterne / tannenzweig_zapfen = fir branch for a corner (natural, with berries, with stars, with cones and hanging baubles), stern, geschenke, zuckerstange, schneeflocke) or silvester (feuerwerk = slowly opening fireworks, sektglaeser, luftschlangen, jahreszahl = number of the coming year, automatic). farbe "" = accent colour of the layout. spiegeln: keins, waagrecht, senkrecht, beide (corner pieces: e.g. waagrecht for the top right corner; hanging objects lichterkette, girlande, kugeln, tannenzweig_zapfen only keins/waagrecht). Combine with ab/bis and jaehrlich, e.g. Christmas 1 Dec – 26 Dec, New Year 27 Dec – 6 Jan
+### `saisondeko` – seasonal decoration (since 0.95), own flat drawings: gruppe weihnachten (objekt lichterkette = string of lights as top border, kugeln = hanging baubles, stern, geschenke, zuckerstange, schneeflocke) or silvester (feuerwerk = slowly opening fireworks, sektglaeser, luftschlangen, jahreszahl = number of the coming year, automatic). farbe "" = accent colour of the layout. spiegeln: keins, waagrecht, senkrecht, beide (hanging objects lichterkette, kugeln only keins/waagrecht). Combine with ab/bis and jaehrlich, e.g. Christmas 1 Dec – 26 Dec, New Year 27 Dec – 6 Jan
 
 No minimum size.
 
 | Option | Value | Default |
 |---|---|---|
 | `gruppe` | one of "weihnachten", "silvester" | `"weihnachten"` |
-| `objekt` | one of "lichterkette", "girlande", "kugeln", "tannenzweig", "tannenzweig_beeren", "tannenzweig_sterne", "tannenzweig_zapfen", "stern", "geschenke", "zuckerstange", "schneeflocke", "feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl" | `"lichterkette"` |
+| `objekt` | one of "lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke", "feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl" | `"lichterkette"` |
 | `farbe` | colour "#rrggbb" or "" for the default | `""` |
 | `bewegung` | true or false | `true` |
 | `spiegeln` | one of "keins", "waagrecht", "senkrecht", "beide" | `"keins"` |

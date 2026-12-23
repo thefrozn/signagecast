@@ -314,8 +314,7 @@ layout uses it (2–10 MB, checked against a fixed checksum) and keeps it; until
 picture shows – never an error. *Sparks* lets sparks rise from the fire, also beyond the element (off by default; at
 most 150 particles on a Pi, 400 otherwise). Players keep the clip in their offline copy.
 **Seasonal decoration** (since 0.95, elements bar › *Text & picture*): own drawings for the holidays – group
-**Christmas** (string of lights or garland as top border, hanging baubles, fir branch in four variants for a corner, star,
-presents, candy cane, snowflake) and **New Year** (fireworks, champagne glasses, streamers, the number of the new year –
+**Christmas** (string of lights as top border, hanging baubles, star, presents, candy cane, snowflake) and **New Year** (fireworks, champagne glasses, streamers, the number of the new year –
 taken from the date). Group and object are chosen from tiles; colour is the layout's accent or your own; *Motion* (on by
 default) lets lights glimmer, baubles swing and fireworks open slowly – never faster than three changes a second, and
 nothing moves when the device asks for reduced motion. Mirror puts a branch into the other corners (hanging objects only
@@ -944,8 +943,8 @@ auf seiner Detailseite. Geladen wird nur die gewählte Stufe; sie gehört auch z
 unverändert auf *Standard*.
 
 Seit 0.95: **Saison-Deko und Schneefall.** Der Baustein **Saison-Deko** (Elementleiste › *Text & Bild*) zeigt selbst
-gezeichnete Deko: Gruppe **Weihnachten** (Lichterkette oder Girlande als Rand oben, hängende Kugeln, Tannenzweig in vier
-Varianten für eine Ecke, Stern, Geschenke, Zuckerstange, Schneeflocke) und **Silvester** (Feuerwerk, Sektgläser,
+gezeichnete Deko: Gruppe **Weihnachten** (Lichterkette als Rand oben, hängende Kugeln, Stern, Geschenke, Zuckerstange,
+Schneeflocke) und **Silvester** (Feuerwerk, Sektgläser,
 Luftschlangen, Zahl des neuen Jahres – aus dem Datum). Gruppe und Objekt wählt man per Kachel; Farbe ist die Akzentfarbe
 des Layouts oder eine eigene. *Bewegung* (Standard an) lässt Lämpchen glimmen, Kugeln schwingen und Feuerwerk sich
 langsam öffnen – nie schneller als drei Wechsel pro Sekunde, bei reduzierter Bewegung steht alles still. *Spiegeln*

@@ -148,7 +148,7 @@ class SaisonDeko(unittest.TestCase):
             L.pruefe_layout({"id": "x1", "elemente": [deko(gruppe="silvester", objekt="stern")]})
         with self.assertRaises(Meldung):
             L.pruefe_layout({"id": "x1", "elemente": [deko(objekt="kugeln", spiegeln="senkrecht")]})
-        L.pruefe_layout({"id": "x1", "elemente": [deko(objekt="tannenzweig", spiegeln="beide")]})
+        L.pruefe_layout({"id": "x1", "elemente": [deko(objekt="geschenke", spiegeln="beide")]})
         with self.assertRaises(Meldung):
             L.pruefe_layout({"id": "x1", "elemente": [deko(farbe="rot")]})
 
@@ -210,8 +210,8 @@ class VorlageFeiertage(unittest.TestCase):
 
     def test_gruss_und_countdown_an_den_richtigen_tagen(self):
         for jahr in (2026, 2030):
-            self.assertEqual(self.sichtbar(f"{jahr}-12-24T10:00"), {"kette", "zweig", "gweih", "uweih", "bisweih"})
-            self.assertEqual(self.sichtbar(f"{jahr}-12-25T10:00"), {"kette", "zweig", "gweih", "uweih", "bissilv"})
+            self.assertEqual(self.sichtbar(f"{jahr}-12-24T10:00"), {"kette", "geschenke", "gweih", "uweih", "bisweih"})
+            self.assertEqual(self.sichtbar(f"{jahr}-12-25T10:00"), {"kette", "geschenke", "gweih", "uweih", "bissilv"})
             self.assertEqual(self.sichtbar(f"{jahr}-12-27T10:00"), {"feuer", "jahr", "sekt", "grutsch", "urutsch", "bissilv"})
             self.assertEqual(self.sichtbar(f"{jahr}-12-31T23:00"), {"feuer", "jahr", "sekt", "grutsch", "urutsch", "bissilv"})
             self.assertEqual(self.sichtbar(f"{jahr + 1}-01-01T00:30"), {"feuer", "jahr", "sekt", "gneu", "uneu"})
@@ -228,7 +228,7 @@ class VorlageFeiertage(unittest.TestCase):
     def test_aufbau(self):
         self.assertEqual(self.v["schneefall"], {"stufe": "leicht", "nur_bei_schnee": False})
         self.assertEqual(self.el["kette"]["optionen"]["objekt"], "lichterkette")
-        self.assertEqual(self.el["zweig"]["optionen"]["objekt"], "tannenzweig")
+        self.assertEqual(self.el["geschenke"]["optionen"]["objekt"], "geschenke")
         self.assertEqual(self.el["zeiten"]["typ"], "liste")
         self.assertEqual([z["text"][:6] for z in self.el["zeiten"]["optionen"]["zeilen"]], ["24.12.", "25.12.", "26.12.", "31.12.", "1.1. N"])
         self.assertEqual(self.el["kamin"]["optionen"]["variante"], "kamin")

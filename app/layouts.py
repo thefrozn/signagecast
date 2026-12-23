@@ -106,14 +106,13 @@ def _stimmung(o):
         del o["qualitaet"]
 # seit 0.95: Baustein „Saison-Deko“ – Gruppen (Kacheln im Editor) mit ihren Objekten (selbst gezeichnete SVGs in
 # www/deko/). Weitere Gruppen (Ostern, Halloween …) wären nur neue Einträge hier, in DEKO_ZEITRAUM und in den Texten.
-DEKO_GRUPPEN = {"weihnachten": ("lichterkette", "girlande", "kugeln", "tannenzweig", "tannenzweig_beeren", "tannenzweig_sterne",
-                                "tannenzweig_zapfen", "stern", "geschenke", "zuckerstange", "schneeflocke"),
+DEKO_GRUPPEN = {"weihnachten": ("lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke"),
                 "silvester": ("feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl")}
 DEKO_OBJEKTE = tuple(o for g in DEKO_GRUPPEN.values() for o in g)
 # Voreinstellung beim Einfügen (Monat-Tag, jedes Jahr): Weihnachten 1.12.–26.12., Silvester 27.12.–6.1.
 DEKO_ZEITRAUM = {"weihnachten": ("12-01", "12-26"), "silvester": ("12-27", "01-06")}
 # Hängende Teile (Kugeln, Lämpchen) hängen immer nach unten: diese Objekte nie senkrecht spiegeln
-DEKO_HAENGT = ("lichterkette", "girlande", "kugeln", "tannenzweig_zapfen")
+DEKO_HAENGT = ("lichterkette", "kugeln")
 SPIEGELN = ("keins", "waagrecht", "senkrecht", "beide")
 SCHNEE_STUFEN = ("leicht", "dicht")                # Schneefall am Layout (seit 0.95); „aus“ = Schlüssel fehlt
 SCHNEE_WETTER = ("snowy", "snowy-rainy")           # „nur wenn es draußen schneit“: Wetterlage des Standorts
@@ -561,12 +560,9 @@ TYP_TEXT = {
     "sti_h265, sti_herunter, sti_fehler in list_players / GET /api/v1/geraete). The clip is downloaded once on first use, "
     "until then (or without internet, or if the device cannot play it) a calm still picture is shown",
     "saisondeko": "seasonal decoration (since 0.95), own flat drawings: gruppe weihnachten (objekt lichterkette = string of "
-    "lights as top border, girlande = garland as top border, kugeln = hanging baubles, tannenzweig / tannenzweig_beeren / "
-    "tannenzweig_sterne / tannenzweig_zapfen = fir branch for a corner (natural, with berries, with stars, with cones and "
-    "hanging baubles), stern, geschenke, zuckerstange, schneeflocke) or silvester (feuerwerk = slowly opening fireworks, "
+    "lights as top border, kugeln = hanging baubles, stern, geschenke, zuckerstange, schneeflocke) or silvester (feuerwerk = slowly opening fireworks, "
     "sektglaeser, luftschlangen, jahreszahl = number of the coming year, automatic). farbe \"\" = accent colour of the layout. "
-    "spiegeln: keins, waagrecht, senkrecht, beide (corner pieces: e.g. waagrecht for the top right corner; hanging objects "
-    "lichterkette, girlande, kugeln, tannenzweig_zapfen only keins/waagrecht). Combine with ab/bis and jaehrlich, e.g. "
+    "spiegeln: keins, waagrecht, senkrecht, beide (hanging objects lichterkette, kugeln only keins/waagrecht). Combine with ab/bis and jaehrlich, e.g. "
     "Christmas 1 Dec – 26 Dec, New Year 27 Dec – 6 Jan",
     "galerie": "playlist (shown as „Playlist“, since 0.73): pictures, PDF pages and muted videos from Media → Playlists one after another; the playlist can set the duration and the times of each entry, otherwise sekunden applies; the user picks the playlist",
 }
@@ -778,7 +774,7 @@ def feiertage(t):
         "elemente": [
             _el("kamin", "stimmung", 26, 16, 16, 9, karte=False, optionen={"variante": "kamin"}),
             deko("kette", "lichterkette", "weihnachten", 0, 0, 48, 3, "12-01", "12-26"),
-            deko("zweig", "tannenzweig", "weihnachten", 37, 17, 11, 10, "12-01", "12-26", spiegeln="beide"),
+            deko("geschenke", "geschenke", "weihnachten", 41, 17, 7, 9, "12-01", "12-26"),
             deko("feuer", "feuerwerk", "silvester", 28, 0, 20, 10, "12-27", "01-06"),
             deko("jahr", "jahreszahl", "silvester", 33, 3, 12, 5, "12-27", "01-06"),
             deko("sekt", "sektglaeser", "silvester", 41, 17, 7, 9, "12-27", "01-06"),

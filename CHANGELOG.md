@@ -13,17 +13,16 @@ Snow, seasonal decoration and a template for the holidays. Existing layouts stay
   same – the full-screen layer is what costs); the editor says so next to the setting.
 - **Seasonal decoration** (new element, elements bar › *Text & picture*): own drawings in one flat style with a soft
   gradient (SVG in `www/deko/`, drawn by `werkzeug/deko_zeichnen.py`; no clipart, no AI pictures). Group **Christmas**:
-  string of lights or garland as top border (lamps glimmer gently), hanging baubles (swing slightly), fir branch in four
-  variants for a corner (plain with a cone, with berries, with stars, with cones and baubles), star, presents, candy
-  cane, snowflake. Group **New Year**: fireworks (a round burst that opens slowly and fades, as particles with the
+  string of lights as top border (lamps glimmer gently), hanging baubles (swing slightly), star, presents, candy cane,
+  snowflake. Group **New Year**: fireworks (a round burst that opens slowly and fades, as particles with the
   limits of light snow), champagne glasses, streamers, the number of the new year (from the date). Group and object from
-  tiles with a picture; colour = the layout's accent or your own; motion on/off; mirror into the other corners. Motion
+  tiles with a picture; colour = the layout's accent or your own; motion on/off; mirror. Motion
   only through CSS or the particle engine, never faster than three changes a second; still with “reduce motion”.
 - **Every year** (tab *When*, any element): only day and month count, the period may run over New Year (e.g.
   27 Dec – 6 Jan); a countdown then counts to the next date. A new seasonal decoration starts with the period of its
   group, every year: Christmas 1–26 Dec, New Year 27 Dec – 6 Jan.
 - **Template “Holidays”** (`docs/templates/feiertage.md`): dark winter blue with light snow and a fireplace; until
-  26 Dec string of lights, fir branch, “Merry Christmas” and a countdown to Christmas Eve, from 27 Dec fireworks, the new
+  26 Dec string of lights, presents, “Merry Christmas” and a countdown to Christmas Eve, from 27 Dec fireworks, the new
   year's number, champagne glasses and “Happy New Year's Eve” with a countdown to midnight, from 1 Jan “Happy New Year”;
   opening hours over the holidays as a list. Texts are examples for any business.
 - MCP and API: new element type `saisondeko`, layout field `schneefall`, element field `jaehrlich` through the existing

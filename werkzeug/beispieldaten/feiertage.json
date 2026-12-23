@@ -32,6 +32,6 @@
  },
  "wetter": false,
  "_lesbarkeit": "README-Regel Abschnitt 8: ohne Wetter (kein 11-px-Quellenhinweis von MET); alle Texte der Vorlage sind groß genug",
- "animation_element": "zweig",
- "_animation": "README-Regel Abschnitt 8: Bringt ein Release einen neuen Baustein, wird er genommen – die Effekte laufen am Tannenzweig (Saison-Deko); Schneefall läuft durch (Überblenden, ANIM_UEBERBLENDEN)"
+ "animation_element": "geschenke",
+ "_animation": "README-Regel Abschnitt 8: Bringt ein Release einen neuen Baustein, wird er genommen – die Effekte laufen an den Geschenken (Saison-Deko); Schneefall läuft durch (Überblenden, ANIM_UEBERBLENDEN)"
 }

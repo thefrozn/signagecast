@@ -75,8 +75,7 @@ const LTEXTE = {
            gruppe: "Gruppe", objekt: "Objekt", bewegung: "Bewegung (sanft)", spiegeln: "Spiegeln" },
     // seit 0.95: Saison-Deko und Schneefall
     deko: { gruppe: { weihnachten: "Weihnachten", silvester: "Silvester" },
-            objekt: { lichterkette: "Lichterkette (Rand oben)", girlande: "Girlande (Rand oben)", kugeln: "Hängende Kugeln", tannenzweig: "Tannenzweig",
-                      tannenzweig_beeren: "Tannenzweig mit Beeren", tannenzweig_sterne: "Tannenzweig mit Sternen", tannenzweig_zapfen: "Tannenzweig mit Zapfen und Kugeln",
+            objekt: { lichterkette: "Lichterkette (Rand oben)", kugeln: "Hängende Kugeln",
                       stern: "Stern", geschenke: "Geschenke", zuckerstange: "Zuckerstange", schneeflocke: "Schneeflocke",
                       feuerwerk: "Feuerwerk", sektglaeser: "Sektgläser", luftschlangen: "Luftschlangen", jahreszahl: "Neues Jahr (Zahl)" },
             akzent: "Akzentfarbe des Layouts", eigen: "eigene Farbe",
@@ -200,8 +199,7 @@ const LTEXTE = {
            gruppe: "Group", objekt: "Object", bewegung: "Motion (gentle)", spiegeln: "Mirror" },
     // since 0.95: seasonal decoration and snowfall
     deko: { gruppe: { weihnachten: "Christmas", silvester: "New Year" },
-            objekt: { lichterkette: "String of lights (top border)", girlande: "Garland (top border)", kugeln: "Hanging baubles", tannenzweig: "Fir branch",
-                      tannenzweig_beeren: "Fir branch with berries", tannenzweig_sterne: "Fir branch with stars", tannenzweig_zapfen: "Fir branch with cones and baubles",
+            objekt: { lichterkette: "String of lights (top border)", kugeln: "Hanging baubles",
                       stern: "Star", geschenke: "Presents", zuckerstange: "Candy cane", schneeflocke: "Snowflake",
                       feuerwerk: "Fireworks", sektglaeser: "Champagne glasses", luftschlangen: "Streamers", jahreszahl: "New year (number)" },
             akzent: "Accent colour of the layout", eigen: "own colour",

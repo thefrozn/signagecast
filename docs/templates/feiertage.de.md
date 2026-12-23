@@ -10,7 +10,7 @@
 
 ## Was man sieht
 
-Ein ruhiges, dunkles Winterblau mit leichtem Schneefall. Bis zum 26. Dezember glimmt oben eine Lichterkette, unten rechts liegt ein Tannenzweig mit Zapfen, groß steht „Frohe Weihnachten“ da und ein Countdown zählt bis Heiligabend. Ab dem 27. Dezember macht die Weihnachtsdeko Platz für Silvester: Hinter der Zahl des neuen Jahres öffnet sich langsam ein Feuerwerk, zwei Sektgläser funkeln, der Gruß heißt „Guten Rutsch“ und der Countdown zählt bis Mitternacht. Ab dem 1. Januar steht bis zum 6. Januar „Frohes neues Jahr“ da. Immer zu sehen: die Öffnungszeiten über die Feiertage und ein Kamin, der warmes Licht bringt.
+Ein ruhiges, dunkles Winterblau mit leichtem Schneefall. Bis zum 26. Dezember glimmt oben eine Lichterkette, unten rechts liegen Geschenke, groß steht „Frohe Weihnachten“ da und ein Countdown zählt bis Heiligabend. Ab dem 27. Dezember macht die Weihnachtsdeko Platz für Silvester: Hinter der Zahl des neuen Jahres öffnet sich langsam ein Feuerwerk, zwei Sektgläser funkeln, der Gruß heißt „Guten Rutsch“ und der Countdown zählt bis Mitternacht. Ab dem 1. Januar steht bis zum 6. Januar „Frohes neues Jahr“ da. Immer zu sehen: die Öffnungszeiten über die Feiertage und ein Kamin, der warmes Licht bringt.
 
 **Hintergrund:** Farbe `#0f1b2b`; **Schneefall** *leicht* (60 Flocken auf einem Pi, 120 sonst). Farbschema *dunkel*, Akzent `#c62828`, Schriften Noto Serif (Gruß) und Noto Sans.
 
@@ -22,7 +22,7 @@ Alle Zeiträume stehen auf **jedes Jahr** – die Vorlage passt in der nächsten
 |---|---|---|
 | Stimmung | Kamin | immer |
 | Saison-Deko | Lichterkette (Rand oben) | 1.–26.12. |
-| Saison-Deko | Tannenzweig, Ecke unten rechts | 1.–26.12. |
+| Saison-Deko | Geschenke, Ecke unten rechts | 1.–26.12. |
 | Saison-Deko | Feuerwerk | 27.12.–6.1. |
 | Saison-Deko | Zahl des neuen Jahres | 27.12.–6.1. |
 | Saison-Deko | Sektgläser | 27.12.–6.1. |
@@ -38,7 +38,7 @@ Alle Zeiträume stehen auf **jedes Jahr** – die Vorlage passt in der nächsten
 Neues Layout aus der Vorlage: **Inhalte → Layouts → + Neues Layout → Ausgangspunkt**.
 
 - Die Texte sind Beispiele: Gruß, Team-Zeile und die Öffnungszeiten in der Liste ändern – Praxis, Imbiss und Büro haben andere Zeiten.
-- Andere Deko: Baustein anklicken und ein anderes Objekt aus den Kacheln wählen (Girlande statt Lichterkette, Tannenzweig mit Beeren oder Sternen, Geschenke, Zuckerstange …); *Spiegeln* setzt den Zweig in eine andere Ecke.
+- Andere Deko: Baustein anklicken und ein anderes Objekt aus den Kacheln wählen (hängende Kugeln, Stern, Zuckerstange, Schneeflocke …); *Spiegeln* dreht es in die andere Richtung.
 - Farbe der Deko: die Akzentfarbe des Layouts oder eine eigene Farbe am Baustein.
 - Weniger oder kein Schnee: Seitenreiter *Layout* → *Schneefall*; *nur wenn es draußen schneit* nutzt das Wetter am Standort.
 - Zeiträume: Reiter *Wann* am Baustein; *jedes Jahr* eingeschaltet lassen, dann kommt alles von selbst wieder.

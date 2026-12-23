@@ -378,10 +378,9 @@ function stimmungBauen(e, d) {
 // ---------- Saison-Deko und Schneefall (seit 0.95) ----------
 // Selbst gezeichnete SVGs aus deko/ werden in die Seite eingesetzt (Farbe über --deko: eigene Farbe oder Akzent des Layouts).
 // Bewegte Teile (Lämpchen, Kugeln, Perlen …) kommen in eine eigene Ebene über dem stillen Bild: So zeichnet der Browser bei
-// jedem Glimmen nur die kleine Ebene neu, nicht den großen Zweig. Bewegung nur per CSS (stil.css, „weniger Bewegung“ =
+// jedem Glimmen nur die kleine Ebene neu, nicht das ganze Bild. Bewegung nur per CSS (stil.css, „weniger Bewegung“ =
 // still) und für das Feuerwerk über partikel.js.
-const DEKO_DATEI = { tannenzweig_beeren: "tannenzweig-beeren", tannenzweig_sterne: "tannenzweig-sterne", tannenzweig_zapfen: "tannenzweig-zapfen" };
-const DEKO_REIHE = { lichterkette: [["lichterkette-a", "lichterkette-b"], 100 / 90], girlande: [["girlande"], 480 / 200] };
+const DEKO_REIHE = { lichterkette: [["lichterkette-a", "lichterkette-b"], 100 / 90] };
 const DEKO_BEWEGT = ".lampe, .kugel, .perle, .funkeln, .schein";
 const DEKO_SVG = {};
 let dekoNr = 0;
@@ -405,7 +404,7 @@ function dekoBauen(e, d, layout) {
   const namen = reihe ? (() => {                      // Rand oben: so viele Abschnitte, wie in die Breite passen
     const n = Math.max(1, Math.round(e.w / (e.h * reihe[1])));
     return Array.from({ length: n }, (_, i) => reihe[0][i % reihe[0].length]);
-  })() : [DEKO_DATEI[o.objekt] || o.objekt];
+  })() : [o.objekt];
   if (reihe) innen.classList.add("reihe");
   Promise.all(namen.map(dekoText)).then((texte) => {
     if (!d.isConnected) return;
@@ -413,7 +412,6 @@ function dekoBauen(e, d, layout) {
     innen.querySelectorAll(".teil").forEach((teil) => {
       const svg = teil.querySelector("svg");
       if (!svg) return;
-      if (/^tannenzweig/.test(o.objekt)) svg.setAttribute("preserveAspectRatio", "xMinYMin meet");   // in die Ecke
       if (reihe) svg.setAttribute("preserveAspectRatio", "none");
       if (!o.bewegung || !svg.querySelector(DEKO_BEWEGT)) return;
       const ebene = svg.cloneNode(true);                // bewegte Teile in eigene Ebene, still bleibt still

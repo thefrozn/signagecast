@@ -98,11 +98,10 @@ let ZOOM = 0;               // seit 0.59: 0 = einpassen, sonst Maßstab zur echt
 const ZOOM_STUFEN = [0.5, 0.75, 1, 1.5, 2];
 const AUSSEHEN_OPT = ["farbe", "deckkraft", "anpassung", "laufband", "zoom", "spiegeln", "bewegung"];
 // Saison-Deko (seit 0.95) – wie DEKO_GRUPPEN, DEKO_ZEITRAUM und DEKO_HAENGT in app/layouts.py (ein Test hält beide gleich)
-const DEKO_GRUPPEN = { weihnachten: ["lichterkette", "girlande", "kugeln", "tannenzweig", "tannenzweig_beeren", "tannenzweig_sterne",
-                                     "tannenzweig_zapfen", "stern", "geschenke", "zuckerstange", "schneeflocke"],
+const DEKO_GRUPPEN = { weihnachten: ["lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke"],
                        silvester: ["feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl"] };
 const DEKO_ZEITRAUM = { weihnachten: ["12-01", "12-26"], silvester: ["12-27", "01-06"] };
-const DEKO_HAENGT = ["lichterkette", "girlande", "kugeln", "tannenzweig_zapfen"];
+const DEKO_HAENGT = ["lichterkette", "kugeln"];
 const DEKO_BILD = (o) => (o === "lichterkette" ? "lichterkette-a" : o.replace(/_/g, "-"));
 // Zeitraum der Gruppe als ab/bis mit Jahreszahl (zählt nicht – „jedes Jahr“); über Silvester endet er im Folgejahr
 const dekoZeitraum = (g) => { const j = new Date().getFullYear(), [a, b] = DEKO_ZEITRAUM[g];
@@ -970,7 +969,7 @@ async function layoutSeite(inhalt) {
         if (k === "gruppe") return `<h3>${lab}</h3><input type="hidden" name="o_gruppe" value="${esc(w)}">
           <div class="stimmung-kacheln" role="radiogroup" aria-label="${esc(L.opt.gruppe)}">${Object.keys(DEKO_GRUPPEN).map((g) =>
             `<button type="button" role="radio" class="stimmung-kachel deko-gruppe${g === w ? " an" : ""}" data-deko-gruppe="${g}" aria-checked="${g === w}">
-            <img alt="" data-deko-bild="${DEKO_BILD(DEKO_GRUPPEN[g][g === "weihnachten" ? 3 : 0])}"><span>${esc(D.gruppe[g])}</span></button>`).join("")}</div>`;
+            <img alt="" data-deko-bild="${DEKO_BILD(DEKO_GRUPPEN[g][g === "weihnachten" ? 2 : 0])}"><span>${esc(D.gruppe[g])}</span></button>`).join("")}</div>`;
         if (k === "objekt") return `<h3>${lab}</h3><input type="hidden" name="o_objekt" value="${esc(w)}">
           <div class="stimmung-kacheln" role="radiogroup" aria-label="${esc(L.opt.objekt)}">${(DEKO_GRUPPEN[o.gruppe] || []).map((x) =>
             `<button type="button" role="radio" class="stimmung-kachel deko-objekt${x === w ? " an" : ""}" data-deko-objekt="${x}" aria-checked="${x === w}">

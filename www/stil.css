@@ -305,7 +305,6 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .typ-saisondeko.bewegt .perle { transform-box: fill-box; animation: deko-perle 3.6s linear infinite; }
 .typ-saisondeko.bewegt .perle2 { animation-delay: -1.2s; } .typ-saisondeko.bewegt .perle3 { animation-delay: -2.4s; }
 .typ-saisondeko.bewegt .funkeln { transform-box: fill-box; transform-origin: center; animation: deko-pulsieren 2.8s ease-in-out infinite alternate; }
-.typ-saisondeko.bewegt[class*="deko-tannenzweig"] .teil svg { transform-origin: 0 0; animation: deko-wiegen 6s ease-in-out infinite alternate; will-change: transform; }
 .typ-saisondeko.bewegt.deko-schneeflocke .teil svg { animation: deko-drehen 60s linear infinite; will-change: transform; }
 .typ-saisondeko.bewegt.deko-luftschlangen .teil svg { transform-origin: 50% 0; animation: deko-wiegen 5s ease-in-out infinite alternate; will-change: transform; }
 @keyframes deko-glimmen { from { opacity: .55; } to { opacity: 1; } }
