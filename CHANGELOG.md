@@ -10,7 +10,9 @@
   checksums and adapts them (no fixed size, IDs the TV page can make unique). Existing layouts and the template
   “Holidays” stay unchanged.
 - Privacy: no change.
-- Tested: TESTERGEBNIS
+- Tested: release test 2026-12-24 (v0.95.0 → 0.95.1), all 10 checks OK, the browser check also shows both trees on the TV page
+  with unique IDs; measurement not worse: stream 85.7 % CPU / 882 MB (before 86.3 % / 878 MB), direct mode 67.5 % / 596 MB
+  (67.1 % / 594 MB), 0 lost frames, 0 stutters. Real Raspberry Pi not tested (emulator only).
 
 ## v0.95.0 (2026-12-23)
 
