@@ -97,12 +97,13 @@ try { EIG_REITER = localStorage.getItem("signagecast-eig-reiter") || "inhalt"; }
 let ZOOM = 0;               // seit 0.59: 0 = einpassen, sonst Maßstab zur echten Größe (1 = 1920 px breit)
 const ZOOM_STUFEN = [0.5, 0.75, 1, 1.5, 2];
 const AUSSEHEN_OPT = ["farbe", "deckkraft", "anpassung", "laufband", "zoom", "spiegeln", "bewegung"];
-// Saison-Deko (seit 0.95) – wie DEKO_GRUPPEN, DEKO_ZEITRAUM und DEKO_HAENGT in app/layouts.py (ein Test hält beide gleich)
-const DEKO_GRUPPEN = { weihnachten: ["lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke", "tannenbaum", "tannenbaum_flach"],
+// Saison-Deko (seit 0.95) – wie DEKO_GRUPPEN, DEKO_ZEITRAUM, DEKO_HAENGT und DEKO_FARBIG in app/layouts.py (ein Test hält beide gleich)
+const DEKO_GRUPPEN = { weihnachten: ["lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke", "tannenbaum", "tannenbaum_flach", "tannenzweig", "girlande"],
                        silvester: ["feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl"] };
 const DEKO_ZEITRAUM = { weihnachten: ["12-01", "12-26"], silvester: ["12-27", "01-06"] };
-const DEKO_HAENGT = ["lichterkette", "kugeln"];
-const DEKO_BILD = (o) => (o === "lichterkette" ? "lichterkette-a" : o.replace(/_/g, "-"));
+const DEKO_HAENGT = ["lichterkette", "kugeln", "girlande", "tannenzweig"];
+const DEKO_FARBIG = ["tannenbaum_flach"];                // seit 0.96: nur er nimmt eine Farbe an, die KI-Bilder färbt man nicht um
+const DEKO_BILD = (o) => (["tannenbaum", "tannenbaum_flach"].includes(o) ? o.replace(/_/g, "-") + ".svg" : o + "-klein.webp");
 // Zeitraum der Gruppe als ab/bis mit Jahreszahl (zählt nicht – „jedes Jahr“); über Silvester endet er im Folgejahr
 const dekoZeitraum = (g) => { const j = new Date().getFullYear(), [a, b] = DEKO_ZEITRAUM[g];
   return { ab: `${j}-${a}`, bis: `${b < a ? j + 1 : j}-${b}`, jaehrlich: true }; };
@@ -974,6 +975,7 @@ async function layoutSeite(inhalt) {
           <div class="stimmung-kacheln" role="radiogroup" aria-label="${esc(L.opt.objekt)}">${(DEKO_GRUPPEN[o.gruppe] || []).map((x) =>
             `<button type="button" role="radio" class="stimmung-kachel deko-objekt${x === w ? " an" : ""}" data-deko-objekt="${x}" aria-checked="${x === w}">
             ${x === "jahreszahl" ? `<b class="deko-jahr">${new Date().getFullYear() + 1}</b>` : `<img alt="" data-deko-bild="${DEKO_BILD(x)}">`}<span>${esc(D.objekt[x] || x)}</span></button>`).join("")}</div>`;
+        if (k === "farbe" && !DEKO_FARBIG.includes(o.objekt)) return `<p class="leise">${esc(D.bildFarbe)}</p>`;   // seit 0.96
         if (k === "farbe") return `<h3>${lab}</h3><div class="zeile" role="radiogroup" aria-label="${esc(L.opt.farbe)}">
           <label><input type="radio" name="deko_farbart" value="akzent"${w ? "" : " checked"}> ${esc(D.akzent)}</label>
           <label><input type="radio" name="deko_farbart" value="eigen"${w ? " checked" : ""}> ${esc(D.eigen)}</label>
@@ -1352,11 +1354,11 @@ function stimmungProbleme(lid) {
   const g = (STIMMUNG_GERAETE || []).filter((x) => tv.has(x.tv));
   return { kann: g.filter((x) => x.h265 === false), herunter: g.some((x) => x.modus === "stream" && tv.get(x.tv).aufloesung < 2160) };
 }
-// Saison-Deko (seit 0.95): Kachelbild vom Dienst (deko/*.svg), wie die Standbilder der Stimmung
+// Saison-Deko (seit 0.95): Kachelbild vom Dienst (deko/…), wie die Standbilder der Stimmung
 const DEKO_BILDER = {};
-function dekoBild(img, n) {
-  if (!DEKO_BILDER[n]) DEKO_BILDER[n] = dienstBinaer.get(`/deko/${n}.svg`, {}, {})
-    .then((d) => URL.createObjectURL(new Blob([d], { type: "image/svg+xml" }))).catch(() => { delete DEKO_BILDER[n]; return ""; });
+function dekoBild(img, n) {                              // n mit Endung: Tannenbäume .svg, sonst die kleine Fassung (.webp, seit 0.96)
+  if (!DEKO_BILDER[n]) DEKO_BILDER[n] = dienstBinaer.get(`/deko/${n}`, {}, {})
+    .then((d) => URL.createObjectURL(new Blob([d], { type: n.endsWith(".svg") ? "image/svg+xml" : "image/webp" }))).catch(() => { delete DEKO_BILDER[n]; return ""; });
   DEKO_BILDER[n].then((u) => { if (u) img.src = u; });
 }
 function stimmungBild(img, v) {

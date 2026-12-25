@@ -104,16 +104,20 @@ def _stimmung(o):
         o["funken"] = False
     if o["qualitaet"] == "standard":
         del o["qualitaet"]
-# seit 0.95: Baustein „Saison-Deko“ – Gruppen (Kacheln im Editor) mit ihren Objekten (SVGs in www/deko/: selbst gezeichnet,
-# seit 0.95.1 Tannenbäume aus Microsoft Fluent Emoji, MIT – werkzeug/deko_fluent.py). Weitere Gruppen (Ostern, Halloween …) wären nur neue Einträge hier, in DEKO_ZEITRAUM und in den Texten.
+# seit 0.95: Baustein „Saison-Deko“ – Gruppen (Kacheln im Editor) mit ihren Objekten (www/deko/: seit 0.96 KI-Bilder,
+# Herkunft je Datei in docs/LIZENZEN-DEKO.md; seit 0.95.1 Tannenbäume aus Microsoft Fluent Emoji, MIT – werkzeug/deko_fluent.py).
+# Weitere Gruppen (Ostern, Halloween …) wären nur neue Einträge hier, in DEKO_ZEITRAUM und in den Texten.
 DEKO_GRUPPEN = {"weihnachten": ("lichterkette", "kugeln", "stern", "geschenke", "zuckerstange", "schneeflocke",
-                               "tannenbaum", "tannenbaum_flach"),
+                               "tannenbaum", "tannenbaum_flach", "tannenzweig", "girlande"),
                 "silvester": ("feuerwerk", "sektglaeser", "luftschlangen", "jahreszahl")}
 DEKO_OBJEKTE = tuple(o for g in DEKO_GRUPPEN.values() for o in g)
 # Voreinstellung beim Einfügen (Monat-Tag, jedes Jahr): Weihnachten 1.12.–26.12., Silvester 27.12.–6.1.
 DEKO_ZEITRAUM = {"weihnachten": ("12-01", "12-26"), "silvester": ("12-27", "01-06")}
-# Hängende Teile (Kugeln, Lämpchen) hängen immer nach unten: diese Objekte nie senkrecht spiegeln
-DEKO_HAENGT = ("lichterkette", "kugeln")
+# Hängende Teile (Kugeln, Lämpchen) hängen immer nach unten: diese Objekte nie senkrecht spiegeln (seit 0.96 auch Girlande
+# und Tannenzweig – seine Kugel hängt; er gehört in die oberen Ecken)
+DEKO_HAENGT = ("lichterkette", "kugeln", "girlande", "tannenzweig")
+# Nur diese Objekte nehmen eine Farbe an (SVG mit --deko); die KI-Bilder färbt man nicht um – der Editor blendet „Farbe“ aus
+DEKO_FARBIG = ("tannenbaum_flach",)
 SPIEGELN = ("keins", "waagrecht", "senkrecht", "beide")
 SCHNEE_STUFEN = ("leicht", "dicht")                # Schneefall am Layout (seit 0.95); „aus“ = Schlüssel fehlt
 SCHNEE_WETTER = ("snowy", "snowy-rainy")           # „nur wenn es draußen schneit“: Wetterlage des Standorts
@@ -560,10 +564,11 @@ TYP_TEXT = {
     "device that plays 4K/H.265 and more storage, the user decides – SignageCast never switches by itself (device hints "
     "sti_h265, sti_herunter, sti_fehler in list_players / GET /api/v1/geraete). The clip is downloaded once on first use, "
     "until then (or without internet, or if the device cannot play it) a calm still picture is shown",
-    "saisondeko": "seasonal decoration (since 0.95), own flat drawings (Christmas trees from Microsoft Fluent Emoji, MIT): gruppe weihnachten (objekt lichterkette = string of "
-    "lights as top border, kugeln = hanging baubles, stern, geschenke, zuckerstange, schneeflocke, tannenbaum, tannenbaum_flach = flat tree whose baubles take the colour) or silvester (feuerwerk = slowly opening fireworks, "
-    "sektglaeser, luftschlangen, jahreszahl = number of the coming year, automatic). farbe \"\" = accent colour of the layout. "
-    "spiegeln: keins, waagrecht, senkrecht, beide (hanging objects lichterkette, kugeln only keins/waagrecht). Combine with ab/bis and jaehrlich, e.g. "
+    "saisondeko": "seasonal decoration (since 0.95; since 0.96 finished pictures, Christmas trees from Microsoft Fluent Emoji, MIT): gruppe weihnachten (objekt lichterkette = string of "
+    "lights as top border, kugeln = hanging baubles, stern, geschenke, zuckerstange, schneeflocke, tannenbaum, tannenbaum_flach = flat tree whose baubles take the colour, "
+    "tannenzweig = fir branch for a top corner, girlande = fir garland with baubles as top border) or silvester (feuerwerk, "
+    "sektglaeser, luftschlangen, jahreszahl = number of the coming year in gold, automatic). farbe only for tannenbaum_flach (\"\" = accent colour of the layout); pictures are not recoloured. "
+    "spiegeln: keins, waagrecht, senkrecht, beide (hanging objects lichterkette, kugeln, girlande, tannenzweig only keins/waagrecht). Combine with ab/bis and jaehrlich, e.g. "
     "Christmas 1 Dec – 26 Dec, New Year 27 Dec – 6 Jan",
     "galerie": "playlist (shown as „Playlist“, since 0.73): pictures, PDF pages and muted videos from Media → Playlists one after another; the playlist can set the duration and the times of each entry, otherwise sekunden applies; the user picks the playlist",
 }
@@ -751,7 +756,8 @@ def hinweise_geometrie(l):
 
 
 def feiertage(t):
-    """Vorlage „Feiertage“ (seit 0.95): ruhiges dunkles Winterblau, Kamin als Bild, Schneefall „leicht“. Alle Zeiträume
+    """Vorlage „Feiertage“ (seit 0.95): ruhiges dunkles Winterblau, Kamin als Bild, Schneefall „leicht“; seit 0.96 Girlande
+    oben und Tannenzweig in der Ecke oben rechts (KI-Bilder). Alle Zeiträume
     jedes Jahr – die Jahreszahl in ab/bis ist nur ein Beispiel (das laufende Jahr), sie zählt nicht."""
     import datetime
     j = datetime.date.today().year
@@ -774,7 +780,8 @@ def feiertage(t):
         "thema": {"schema": "dunkel", "akzent": "#c62828", "schrift": "Noto Sans", "karte": "glas_dunkel"},
         "elemente": [
             _el("kamin", "stimmung", 26, 16, 16, 9, karte=False, optionen={"variante": "kamin"}),
-            deko("kette", "lichterkette", "weihnachten", 0, 0, 48, 3, "12-01", "12-26"),
+            deko("girlande", "girlande", "weihnachten", 0, 0, 48, 4, "12-01", "12-26"),       # seit 0.96 statt der Lichterkette
+            deko("zweig", "tannenzweig", "weihnachten", 39, 0, 9, 9, "12-01", "12-26", spiegeln="waagrecht"),   # Ecke oben rechts
             deko("geschenke", "geschenke", "weihnachten", 41, 17, 7, 9, "12-01", "12-26"),
             deko("feuer", "feuerwerk", "silvester", 28, 0, 20, 10, "12-27", "01-06"),
             deko("jahr", "jahreszahl", "silvester", 33, 3, 12, 5, "12-27", "01-06"),

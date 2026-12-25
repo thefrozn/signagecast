@@ -10,7 +10,7 @@
 
 ## What you see
 
-A calm dark winter blue with light snow. Until 26 December a string of lights glimmers along the top, presents sit in the bottom right corner, a large “Merry Christmas” greets the guests and a countdown runs to Christmas Eve. From 27 December the Christmas decoration makes way for New Year: fireworks open slowly behind the number of the new year, two champagne glasses sparkle, the greeting says “Happy New Year's Eve” and the countdown runs to midnight. From 1 January it says “Happy New Year” until 6 January. Always there: the opening hours over the holidays and a fireplace that brings warm light.
+A calm dark winter blue with light snow. Until 26 December a fir garland with baubles and lights runs along the top, a fir branch hangs into the top right corner, presents sit in the bottom right corner, a large “Merry Christmas” greets the guests and a countdown runs to Christmas Eve. From 27 December the Christmas decoration makes way for New Year: fireworks shimmer behind the number of the new year in gold, two champagne glasses sparkle, the greeting says “Happy New Year's Eve” and the countdown runs to midnight. From 1 January it says “Happy New Year” until 6 January. Always there: the opening hours over the holidays and a fireplace that brings warm light.
 
 **Background:** colour `#0f1b2b`; **snowfall** *light* (60 flakes on a Pi, 120 otherwise). Colour scheme *dunkel*, accent `#c62828`, fonts Noto Serif (greeting) and Noto Sans.
 
@@ -21,7 +21,8 @@ All periods are set to **every year** – the template works again next season w
 | Element | Shows | When (every year) |
 |---|---|---|
 | Mood | fireplace | always |
-| Seasonal decoration | string of lights (top border) | 1–26 Dec |
+| Seasonal decoration | fir garland (top border, since 0.96) | 1–26 Dec |
+| Seasonal decoration | fir branch, top right corner (since 0.96) | 1–26 Dec |
 | Seasonal decoration | presents, bottom right corner | 1–26 Dec |
 | Seasonal decoration | fireworks | 27 Dec – 6 Jan |
 | Seasonal decoration | number of the new year | 27 Dec – 6 Jan |
@@ -43,4 +44,4 @@ New layout from the template: **Content → Layouts → + New layout → Start f
 - Less snow or none: side tab *Layout* → *Snowfall*; *only when it snows outside* uses the weather at your location.
 - Periods: tab *When* on each element; keep *every year* switched on so it comes back by itself.
 
-*Snow and fireworks are particles: with “reduce motion” on the device they stay away, and the decoration stands still.*
+*Snow is made of particles: with “reduce motion” on the device no snow falls, and the decoration stands still.*

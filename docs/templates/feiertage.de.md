@@ -10,7 +10,7 @@
 
 ## Was man sieht
 
-Ein ruhiges, dunkles Winterblau mit leichtem Schneefall. Bis zum 26. Dezember glimmt oben eine Lichterkette, unten rechts liegen Geschenke, groß steht „Frohe Weihnachten“ da und ein Countdown zählt bis Heiligabend. Ab dem 27. Dezember macht die Weihnachtsdeko Platz für Silvester: Hinter der Zahl des neuen Jahres öffnet sich langsam ein Feuerwerk, zwei Sektgläser funkeln, der Gruß heißt „Guten Rutsch“ und der Countdown zählt bis Mitternacht. Ab dem 1. Januar steht bis zum 6. Januar „Frohes neues Jahr“ da. Immer zu sehen: die Öffnungszeiten über die Feiertage und ein Kamin, der warmes Licht bringt.
+Ein ruhiges, dunkles Winterblau mit leichtem Schneefall. Bis zum 26. Dezember zieht sich oben eine Tannengirlande mit Kugeln und Lichtern entlang, ein Tannenzweig hängt in die Ecke oben rechts, unten rechts liegen Geschenke, groß steht „Frohe Weihnachten“ da und ein Countdown zählt bis Heiligabend. Ab dem 27. Dezember macht die Weihnachtsdeko Platz für Silvester: Hinter der goldenen Zahl des neuen Jahres schimmert ein Feuerwerk, zwei Sektgläser funkeln, der Gruß heißt „Guten Rutsch“ und der Countdown zählt bis Mitternacht. Ab dem 1. Januar steht bis zum 6. Januar „Frohes neues Jahr“ da. Immer zu sehen: die Öffnungszeiten über die Feiertage und ein Kamin, der warmes Licht bringt.
 
 **Hintergrund:** Farbe `#0f1b2b`; **Schneefall** *leicht* (60 Flocken auf einem Pi, 120 sonst). Farbschema *dunkel*, Akzent `#c62828`, Schriften Noto Serif (Gruß) und Noto Sans.
 
@@ -21,7 +21,8 @@ Alle Zeiträume stehen auf **jedes Jahr** – die Vorlage passt in der nächsten
 | Element | Zeigt | Wann (jedes Jahr) |
 |---|---|---|
 | Stimmung | Kamin | immer |
-| Saison-Deko | Lichterkette (Rand oben) | 1.–26.12. |
+| Saison-Deko | Tannengirlande (Rand oben, seit 0.96) | 1.–26.12. |
+| Saison-Deko | Tannenzweig, Ecke oben rechts (seit 0.96) | 1.–26.12. |
 | Saison-Deko | Geschenke, Ecke unten rechts | 1.–26.12. |
 | Saison-Deko | Feuerwerk | 27.12.–6.1. |
 | Saison-Deko | Zahl des neuen Jahres | 27.12.–6.1. |
@@ -43,4 +44,4 @@ Neues Layout aus der Vorlage: **Inhalte → Layouts → + Neues Layout → Ausga
 - Weniger oder kein Schnee: Seitenreiter *Layout* → *Schneefall*; *nur wenn es draußen schneit* nutzt das Wetter am Standort.
 - Zeiträume: Reiter *Wann* am Baustein; *jedes Jahr* eingeschaltet lassen, dann kommt alles von selbst wieder.
 
-*Schnee und Feuerwerk sind Teilchen: Verlangt das Gerät weniger Bewegung, bleiben sie weg, und die Deko steht still.*
+*Schnee besteht aus Teilchen: Verlangt das Gerät weniger Bewegung, fällt kein Schnee, und die Deko steht still.*

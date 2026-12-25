@@ -284,33 +284,29 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 @keyframes laden-glanz { from { transform: translate(-175px, -95px); } to { transform: translate(175px, 95px); } }
 @media (prefers-reduced-motion: reduce) { #laden-glanz::before { animation: none; display: none; } }
 
-/* Saison-Deko (seit 0.95): selbst gezeichnete SVGs, Farbe über --deko. Bewegung nur hier per CSS – langsam, nie schneller
-   als 3 Wechsel je Sekunde (Rücksicht auf lichtempfindliche Menschen); bei „weniger Bewegung“ alles still. */
+/* Saison-Deko (seit 0.95), seit 0.96 KI-Bilder, Tannenbäume SVG. Bewegung nur hier per CSS – langsam, nie schneller
+   als 3 Wechsel je Sekunde (Rücksicht auf lichtempfindliche Menschen); bei „weniger Bewegung“ alles still. Bewegt werden
+   nur transform und opacity (eigene Ebene, die Grafik rechnet) – nie Filter oder Hintergründe pro Bild. */
 .typ-saisondeko { pointer-events: none; overflow: visible; }
 .typ-saisondeko .deko-innen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .typ-saisondeko .teil { position: relative; flex: 1 1 0; min-width: 0; height: 100%; }
 .typ-saisondeko .teil svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
-.typ-saisondeko .teil svg.ebene { will-change: transform; }       /* eigene Ebene: nur sie wird beim Glimmen neu gezeichnet */
+.typ-saisondeko .teil img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.typ-saisondeko.deko-tannenzweig .teil img { object-position: 0 0; }   /* sitzt bündig in der Ecke (gespiegelt: oben rechts) */
+.typ-saisondeko .band { position: absolute; inset: 0; background: center top / auto 100% repeat-x; }   /* nie gestreckt */
+.typ-saisondeko .glanz { filter: brightness(1.35) saturate(1.1); opacity: 0; }   /* Schimmer: hellere Kopie, nur ihre Deckkraft ändert sich */
 .typ-saisondeko.spiegel-waagrecht .deko-innen { transform: scaleX(-1); }
 .typ-saisondeko.spiegel-senkrecht .deko-innen { transform: scaleY(-1); }
 .typ-saisondeko.spiegel-beide .deko-innen { transform: scale(-1, -1); }
-.typ-saisondeko .jahr { font: 800 1em/1 "Noto Serif", serif; white-space: nowrap; color: var(--deko-jahr, #f2c55c);
-  text-shadow: 0 0 .12em rgba(255, 214, 120, .55), 0 .05em .1em rgba(0, 0, 0, .5); }   /* Gold; eigene Farbe, wenn gewählt */
-.typ-saisondeko.feuer-laeuft .teil { visibility: hidden; }          /* Feuerwerk läuft: Teilchen statt Standbild */
-.typ-saisondeko.bewegt .lampe { animation: deko-glimmen 3.2s ease-in-out infinite alternate; }
-.typ-saisondeko.bewegt .teil:nth-child(2n) .lampe, .typ-saisondeko.bewegt .lampe:nth-of-type(2n) { animation-delay: -1.6s; }
-.typ-saisondeko.bewegt .kugel { transform-box: fill-box; transform-origin: 50% 0; animation: deko-schwingen 5s ease-in-out infinite alternate; }
-.typ-saisondeko.bewegt .kugel2 { animation-delay: -2s; } .typ-saisondeko.bewegt .kugel3 { animation-delay: -3.5s; }
-.typ-saisondeko.bewegt .schein { animation: deko-pulsieren 4s ease-in-out infinite alternate; }
-.typ-saisondeko.bewegt .perle { transform-box: fill-box; animation: deko-perle 3.6s linear infinite; }
-.typ-saisondeko.bewegt .perle2 { animation-delay: -1.2s; } .typ-saisondeko.bewegt .perle3 { animation-delay: -2.4s; }
-.typ-saisondeko.bewegt .funkeln { transform-box: fill-box; transform-origin: center; animation: deko-pulsieren 2.8s ease-in-out infinite alternate; }
-.typ-saisondeko.bewegt.deko-schneeflocke .teil svg { animation: deko-drehen 60s linear infinite; will-change: transform; }
-.typ-saisondeko.bewegt.deko-luftschlangen .teil svg { transform-origin: 50% 0; animation: deko-wiegen 5s ease-in-out infinite alternate; will-change: transform; }
-@keyframes deko-glimmen { from { opacity: .55; } to { opacity: 1; } }
-@keyframes deko-schwingen { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
-@keyframes deko-pulsieren { from { opacity: .55; } to { opacity: 1; } }
-@keyframes deko-perle { from { transform: translateY(0); opacity: .9; } to { transform: translateY(-34px); opacity: 0; } }
+.typ-saisondeko .jahr { font: 800 1em/1 "Noto Serif", serif; white-space: nowrap; color: transparent; background: #f2c55c center / cover;
+  -webkit-background-clip: text; background-clip: text; text-shadow: 0 0 .12em rgba(255, 214, 120, .35); }   /* Goldfolie (Bild) in den Ziffern */
+.typ-saisondeko.bewegt .glanz { animation: deko-glanz 4.5s ease-in-out infinite alternate; will-change: opacity; }
+.typ-saisondeko.bewegt.deko-kugeln .teil img { transform-origin: 50% 0; animation: deko-schwingen 6s ease-in-out infinite alternate; will-change: transform; }
+.typ-saisondeko.bewegt.deko-tannenzweig .teil img { transform-origin: 0 0; animation: deko-wiegen 7s ease-in-out infinite alternate; will-change: transform; }
+.typ-saisondeko.bewegt.deko-schneeflocke .teil img { animation: deko-drehen 60s linear infinite; will-change: transform; }
+.typ-saisondeko.bewegt.deko-luftschlangen .teil img { transform-origin: 50% 0; animation: deko-wiegen 5s ease-in-out infinite alternate; will-change: transform; }
+@keyframes deko-glanz { from { opacity: 0; } to { opacity: .55; } }
+@keyframes deko-schwingen { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
 @keyframes deko-wiegen { from { transform: rotate(0deg); } to { transform: rotate(1deg); } }
 @keyframes deko-drehen { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .typ-saisondeko *, .typ-saisondeko .teil svg { animation: none !important; } }

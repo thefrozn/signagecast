@@ -192,7 +192,6 @@ function bauen(layout) {
     f.appendChild(d);
     bausteine.push({ e, d, sichtbar: e.sichtbar });
     if (e.typ === "stimmung") bausteine[bausteine.length - 1].stopp = function () { stimmungStoppen(this); };
-    if (e.typ === "saisondeko") bausteine[bausteine.length - 1].stopp = function () { dekoFeuerwerk(this, false); };
   }
   aufrufBausteine();                                          // seit 0.83: letzte Aufrufe gleich wieder zeigen
   hintergrund(layout);
@@ -376,12 +375,17 @@ function stimmungBauen(e, d) {
   laden();
 }
 // ---------- Saison-Deko und Schneefall (seit 0.95) ----------
-// SVGs aus deko/ (selbst gezeichnet, Tannenbäume aus Fluent Emoji) werden in die Seite eingesetzt (Farbe über --deko: eigene Farbe oder Akzent des Layouts).
-// Bewegte Teile (Lämpchen, Kugeln, Perlen …) kommen in eine eigene Ebene über dem stillen Bild: So zeichnet der Browser bei
-// jedem Glimmen nur die kleine Ebene neu, nicht das ganze Bild. Bewegung nur per CSS (stil.css, „weniger Bewegung“ =
-// still) und für das Feuerwerk über partikel.js.
-const DEKO_REIHE = { lichterkette: [["lichterkette-a", "lichterkette-b"], 100 / 90] };
-const DEKO_BEWEGT = ".lampe, .kugel, .perle, .funkeln, .schein";
+// Seit 0.96 sind die Objekte KI-Bilder (WebP mit Transparenz, Herkunft je Datei in docs/LIZENZEN-DEKO.md), je Objekt eine
+// große Fassung und eine mit halber Breite („-klein“); die Seite lädt nur die, die für die Größe auf dem Bildschirm reicht.
+// Bilder färbt man nicht um. Die Tannenbäume (Fluent Emoji) bleiben SVGs, der flache nimmt die Farbe über --deko.
+// Bewegung nur per CSS (stil.css: Schwingen, Glanz, Drehen; „weniger Bewegung“ = still) – ein Standbild, das sich nicht
+// bewegt, zeichnet der Browser nicht neu.
+// Breite × Höhe der großen Fassung (ein Test hält die Tabelle gleich mit den Dateien in www/deko/)
+const DEKO_KI = { lichterkette: [1510, 152], kugeln: [914, 718], stern: [736, 838], geschenke: [654, 958], zuckerstange: [244, 922],
+  schneeflocke: [726, 872], tannenzweig: [656, 660], girlande: [1536, 304], feuerwerk: [700, 676], sektglaeser: [758, 922],
+  luftschlangen: [1024, 1024] };
+const DEKO_RAND = ["lichterkette", "girlande"];        // Rand oben: Band in voller Breite, nie verzerrt (wiederholt statt gestreckt)
+const DEKO_GLANZ = ["lichterkette", "girlande", "stern", "feuerwerk", "sektglaeser"];   // langsamer Schimmer
 const DEKO_SVG = {};
 let dekoNr = 0;
 function dekoText(name) {
@@ -391,40 +395,38 @@ function dekoEinsetzen(text) {          // eigene Kennungen je Einsatz, sonst gr
   const k = "d" + (++dekoNr);
   return text.replace(/id="([a-z0-9]+)"/g, `id="$1${k}"`).replace(/url\(#([a-z0-9]+)\)/g, `url(#$1${k})`);
 }
+// Große oder kleine Fassung: gebraucht werden die Pixel auf dem Bildschirm (Seite 1920 breit, auf 4K hochskaliert)
+function dekoDatei(o, e) {
+  const [bw, bh] = DEKO_KI[o], f = Math.max(1, (window.innerWidth || 1920) / 1920) * (window.devicePixelRatio || 1);
+  const w = e.w * RASTER, h = e.h * RASTER;
+  const noetig = DEKO_RAND.includes(o) ? (h * f) * (bw / bh) : Math.min(w, h * bw / bh) * f;
+  return A("deko/" + o + (noetig <= (bw >> 1) * 1.05 ? "-klein" : "") + ".webp");
+}
 function dekoBauen(e, d, layout) {
   const o = e.optionen;
   d.classList.add("deko-" + o.objekt.replace(/_/g, "-"), "spiegel-" + o.spiegeln);
   if (o.bewegung) d.classList.add("bewegt");
   d.style.setProperty("--deko", o.farbe || (layout.thema && layout.thema.akzent) || "#c62828");
-  if (o.farbe) d.style.setProperty("--deko-jahr", o.farbe);         // Jahreszahl: Gold, außer bei eigener Farbe
   d.innerHTML = `<div class="deko-innen"></div>`;
   const innen = d.firstChild;
-  if (o.objekt === "jahreszahl") { innen.innerHTML = `<span class="jahr"></span>`; return; }
-  const reihe = DEKO_REIHE[o.objekt];
-  const namen = reihe ? (() => {                      // Rand oben: so viele Abschnitte, wie in die Breite passen
-    const n = Math.max(1, Math.round(e.w / (e.h * reihe[1])));
-    return Array.from({ length: n }, (_, i) => reihe[0][i % reihe[0].length]);
-  })() : [o.objekt.replace(/_/g, "-")];
-  if (reihe) innen.classList.add("reihe");
-  Promise.all(namen.map(dekoText)).then((texte) => {
-    if (!d.isConnected) return;
-    innen.innerHTML = texte.map((t, i) => `<div class="teil" style="--i:${i}">${dekoEinsetzen(t)}</div>`).join("");
-    innen.querySelectorAll(".teil").forEach((teil) => {
-      const svg = teil.querySelector("svg");
-      if (!svg) return;
-      if (reihe) svg.setAttribute("preserveAspectRatio", "none");
-      if (!o.bewegung || !svg.querySelector(DEKO_BEWEGT)) return;
-      const ebene = svg.cloneNode(true);                // bewegte Teile in eigene Ebene, still bleibt still
-      ebene.classList.add("ebene");
-      svg.querySelectorAll(DEKO_BEWEGT).forEach((x) => x.remove());
-      const nurBewegt = (k) => [...k.children].forEach((x) => {
-        if (x.matches(DEKO_BEWEGT) || /^(defs|clipPath|mask|linearGradient|radialGradient)$/.test(x.tagName)) return;
-        if (x.querySelector(DEKO_BEWEGT)) nurBewegt(x); else x.remove();
-      });
-      nurBewegt(ebene);
-      teil.appendChild(ebene);
-    });
-    if (o.objekt === "feuerwerk") dekoFeuerwerk(bausteine.find((b) => b.d === d), !d.classList.contains("versteckt"));
+  if (o.objekt === "jahreszahl") {                     // Ziffern aus dem Datum, Goldfolie als Bild (seit 0.96)
+    innen.innerHTML = `<span class="jahr"></span>`;
+    innen.firstChild.style.backgroundImage = `url("${A("deko/jahr-gold.webp")}")`;
+    return;
+  }
+  if (DEKO_KI[o.objekt]) {
+    const u = dekoDatei(o.objekt, e), glanz = DEKO_GLANZ.includes(o.objekt);
+    if (DEKO_RAND.includes(o.objekt)) {
+      innen.innerHTML = `<div class="band"></div>${glanz ? `<div class="band glanz"></div>` : ""}`;
+      innen.querySelectorAll(".band").forEach((x) => { x.style.backgroundImage = `url("${u}")`; });
+    } else {
+      innen.innerHTML = `<div class="teil bild"><img alt="" decoding="async">${glanz ? `<img alt="" class="glanz" decoding="async">` : ""}</div>`;
+      innen.querySelectorAll("img").forEach((x) => { x.src = u; });
+    }
+    return;
+  }
+  dekoText(o.objekt.replace(/_/g, "-")).then((t) => {   // Tannenbäume (SVG)
+    if (d.isConnected) innen.innerHTML = `<div class="teil">${dekoEinsetzen(t)}</div>`;
   });
 }
 // Neujahrszahl: im Dezember das kommende Jahr, sonst das laufende (Ortszeit vom Dienst)
@@ -433,17 +435,6 @@ function dekoJahr(b) {
   const j = (daten && daten.jetzt_lokal) || "", jahr = +j.slice(0, 4) + (+j.slice(5, 7) >= 7 ? 1 : 0);
   const s = b.d.querySelector(".jahr");
   if (s && jahr && s.textContent !== String(jahr)) { s.textContent = jahr; einpassen(b.d.firstChild, 0.85); }
-}
-// Feuerwerk: Teilchen nur, solange der Baustein sichtbar ist und sich bewegen darf; sonst das stille Bild
-function dekoFeuerwerk(b, an) {
-  if (!b || b.e.optionen.objekt !== "feuerwerk") return;
-  const lauf = an && b.e.optionen.bewegung && window.Partikel && ANIMATION && !Partikel.weniger();
-  b.d.classList.toggle("feuer-laeuft", !!lauf);
-  if (!lauf) { if (b.feuerwerk) { b.feuerwerk.stoppen(); b.feuerwerk = null; } return; }
-  if (b.feuerwerk) return;
-  const f = getComputedStyle(b.d).getPropertyValue("--deko").trim();
-  b.feuerwerk = Partikel.starten({ art: "feuerwerk", ziel: b.d, samen: b.e.id + ":feuerwerk",
-                                   farben: [/^#[0-9a-f]{6}$/i.test(f) ? f : "#c62828", "#ffd27a", "#ffffff"] });
 }
 // Schneefall am Layout: über allen Bausteinen (Teilchen-Ebene), unter Meldung, Durchsage, Aufruf und Alarm.
 // „Nur wenn es draußen schneit“: Wetterlage des Standorts; ohne Wetterdaten fällt kein Schnee.
@@ -807,7 +798,7 @@ function fuellen() {
     }
     zeigen(b, sichtbar);                         // seit 0.90 mit Animation (Erscheinen/Verschwinden)
     if (e.typ === "stimmung") stimmungFunken(b, sichtbar);
-    if (e.typ === "saisondeko") { dekoJahr(b); dekoFeuerwerk(b, sichtbar); }
+    if (e.typ === "saisondeko") dekoJahr(b);
     if (e.typ === "video" && player) player.aus = !sichtbar;
     if (sichtbar && (e.typ === "text" || e.typ === "apiliste") && e.optionen.laufband) laufband(d);
     else if (sichtbar && e.typ === "text" && d.classList.contains("mehrzeilig")) einpassenMehrzeilig(d);

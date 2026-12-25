@@ -88,8 +88,8 @@ class Schneefall(unittest.TestCase):
         self.assertIn("if (weniger() || !ARTEN[o.art]", js)
         css = lesen("www", "stil.css")
         self.assertIn("@media (prefers-reduced-motion: reduce) { .typ-saisondeko *, .typ-saisondeko .teil svg { animation: none !important; } }", css)
-        s = lesen("www", "seite.js")
-        self.assertIn("!Partikel.weniger()", s[s.index("function dekoFeuerwerk"):])
+        # seit 0.96 ist das Feuerwerk ein Bild mit CSS-Schimmer (keine Teilchen mehr): „weniger Bewegung“ deckt die Regel oben
+        self.assertNotIn('art: "feuerwerk"', lesen("www", "seite.js"))
 
     def test_kopie_gleich(self):
         self.assertEqual(lesen("www", "partikel.js"), lesen("cockpit", "signagecast", "partikel.js"))
@@ -166,19 +166,14 @@ class SaisonDeko(unittest.TestCase):
         self.assertEqual(json.loads(h), list(L.DEKO_HAENGT))
 
     def test_bilder_da_eigen_und_klein(self):
-        ordner = os.path.join(WURZEL, "www", "deko")
-        for o in L.DEKO_OBJEKTE:
-            if o == "jahreszahl":
-                continue
-            namen = ["lichterkette-a", "lichterkette-b"] if o == "lichterkette" else [o.replace("_", "-")]
-            for n in namen:
-                p = os.path.join(ordner, n + ".svg")
-                self.assertTrue(os.path.exists(p), n)
-                t = lesen("www", "deko", n + ".svg")
-                self.assertTrue(t.startswith('<svg xmlns="http://www.w3.org/2000/svg"'), n)
-                self.assertNotRegex(t, r"<(script|image|foreignObject)|href=|@import|url\((?!#)", n)   # nichts Fremdes, nichts Ausführbares
-                self.assertLess(os.path.getsize(p), 800_000, n)
-        self.assertIn("deko_zeichnen.py", os.listdir(os.path.join(WURZEL, "werkzeug")))   # Herkunft: selbst gezeichnet
+        # seit 0.96 sind nur noch die Tannenbäume SVGs (Fluent Emoji); die KI-Bilder prüft tests/test_deko_bilder.py
+        for n in ("tannenbaum", "tannenbaum-flach"):
+            p = os.path.join(WURZEL, "www", "deko", n + ".svg")
+            self.assertTrue(os.path.exists(p), n)
+            t = lesen("www", "deko", n + ".svg")
+            self.assertTrue(t.startswith('<svg xmlns="http://www.w3.org/2000/svg"'), n)
+            self.assertNotRegex(t, r"<(script|image|foreignObject)|href=|@import|url\((?!#)", n)   # nichts Fremdes, nichts Ausführbares
+            self.assertLess(os.path.getsize(p), 800_000, n)
 
     def test_fremde_deko_mit_lizenz(self):
         # seit 0.95.1: Tannenbäume aus Microsoft Fluent Emoji (MIT) – Lizenztext liegt bei, Herkunft in den Notices
@@ -220,8 +215,9 @@ class VorlageFeiertage(unittest.TestCase):
 
     def test_gruss_und_countdown_an_den_richtigen_tagen(self):
         for jahr in (2026, 2030):
-            self.assertEqual(self.sichtbar(f"{jahr}-12-24T10:00"), {"kette", "geschenke", "gweih", "uweih", "bisweih"})
-            self.assertEqual(self.sichtbar(f"{jahr}-12-25T10:00"), {"kette", "geschenke", "gweih", "uweih", "bissilv"})
+            # seit 0.96 Girlande oben und Tannenzweig statt der Lichterkette (Auftrag 0.96, Nutzer-OK)
+            self.assertEqual(self.sichtbar(f"{jahr}-12-24T10:00"), {"girlande", "zweig", "geschenke", "gweih", "uweih", "bisweih"})
+            self.assertEqual(self.sichtbar(f"{jahr}-12-25T10:00"), {"girlande", "zweig", "geschenke", "gweih", "uweih", "bissilv"})
             self.assertEqual(self.sichtbar(f"{jahr}-12-27T10:00"), {"feuer", "jahr", "sekt", "grutsch", "urutsch", "bissilv"})
             self.assertEqual(self.sichtbar(f"{jahr}-12-31T23:00"), {"feuer", "jahr", "sekt", "grutsch", "urutsch", "bissilv"})
             self.assertEqual(self.sichtbar(f"{jahr + 1}-01-01T00:30"), {"feuer", "jahr", "sekt", "gneu", "uneu"})
@@ -237,7 +233,9 @@ class VorlageFeiertage(unittest.TestCase):
 
     def test_aufbau(self):
         self.assertEqual(self.v["schneefall"], {"stufe": "leicht", "nur_bei_schnee": False})
-        self.assertEqual(self.el["kette"]["optionen"]["objekt"], "lichterkette")
+        self.assertEqual(self.el["girlande"]["optionen"]["objekt"], "girlande")      # seit 0.96 statt der Lichterkette
+        self.assertEqual((self.el["zweig"]["optionen"]["objekt"], self.el["zweig"]["optionen"]["spiegeln"]), ("tannenzweig", "waagrecht"))
+        self.assertEqual((self.el["zweig"]["x"] + self.el["zweig"]["w"], self.el["zweig"]["y"]), (48, 0))   # Ecke oben rechts
         self.assertEqual(self.el["geschenke"]["optionen"]["objekt"], "geschenke")
         self.assertEqual(self.el["zeiten"]["typ"], "liste")
         self.assertEqual([z["text"][:6] for z in self.el["zeiten"]["optionen"]["zeilen"]], ["24.12.", "25.12.", "26.12.", "31.12.", "1.1. N"])

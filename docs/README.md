@@ -22,7 +22,7 @@
 
 ## Understand
 - [How it works](HOW-IT-WORKS.md) · [UI rules](UI-RULES.md) · [README rules](README-RULES.md)
-- [Testing](TESTING.md) · [Security](../SECURITY.md) · [Legal notes](LEGAL.md) (YouTube, music licences, liability)
+- [Testing](TESTING.md) · [Security](../SECURITY.md) · [Legal notes](LEGAL.md) (YouTube, music licences, liability) · [Seasonal decoration: origin of the pictures](LIZENZEN-DEKO.md)
 - [Privacy](PRIVACY.md) – stored data, connections to the internet, measures for your records
 
 ---

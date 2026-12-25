@@ -321,12 +321,14 @@ HD, no sound, free stock videos, sources in `docs/LIZENZEN-STIMMUNG.md`). The se
 layout uses it (2–10 MB, checked against a fixed checksum) and keeps it; until then, or without internet, the still
 picture shows – never an error. *Sparks* lets sparks rise from the fire, also beyond the element (off by default; at
 most 150 particles on a Pi, 400 otherwise). Players keep the clip in their offline copy.
-**Seasonal decoration** (since 0.95, elements bar › *Text & picture*): drawings for the holidays (own drawings; the Christmas trees come from Microsoft Fluent Emoji, MIT licence) – group
-**Christmas** (string of lights as top border, hanging baubles, star, presents, candy cane, snowflake, Christmas tree in two styles) and **New Year** (fireworks, champagne glasses, streamers, the number of the new year –
-taken from the date). Group and object are chosen from tiles; colour is the layout's accent or your own; *Motion* (on by
-default) lets lights glimmer, baubles swing and fireworks open slowly – never faster than three changes a second, and
-nothing moves when the device asks for reduced motion. Mirror puts a branch into the other corners (hanging objects only
-mirror horizontally). When you insert it, the period is set for its group and **every year**: Christmas 1–26 Dec, New
+**Seasonal decoration** (since 0.95, elements bar › *Text & picture*): pictures for the holidays (since 0.96 AI-generated
+pictures with transparency, origin of each file in [LIZENZEN-DEKO.md](LIZENZEN-DEKO.md); the Christmas trees come from Microsoft Fluent Emoji, MIT licence) – group
+**Christmas** (string of lights and fir garland as top border, hanging baubles, star, presents, candy cane, snowflake, fir branch for a top corner, Christmas tree in two styles) and **New Year** (fireworks, champagne glasses, streamers, the number of the new year in gold –
+taken from the date). Group and object are chosen from tiles. Pictures are not recoloured – only the flat Christmas tree
+takes the layout's accent or your own colour. *Motion* (on by default) lets lights and fireworks shimmer slowly, baubles
+swing and the snowflake turn – never faster than three changes a second, and nothing moves when the device asks for
+reduced motion. Borders repeat across the width and are never stretched. Mirror puts the fir branch into the other top
+corner (hanging objects only mirror horizontally). When you insert it, the period is set for its group and **every year**: Christmas 1–26 Dec, New
 Year 27 Dec – 6 Jan. **Every year** (tab *When*) works for any element: only day and month count, a period may run over
 New Year, and a countdown then counts to the next date. **Snowfall** (side tab *Layout*): *off* (default), *light* or
 *dense* – flakes in three depths fall over all elements but never over an announcement, a call or an alert; *only when
@@ -958,12 +960,13 @@ auf seiner Detailseite. Geladen wird nur die gewählte Stufe; sie gehört auch z
 unverändert auf *Standard*.
 
 Seit 0.95: **Saison-Deko und Schneefall.** Der Baustein **Saison-Deko** (Elementleiste › *Text & Bild*) zeigt Deko
-für die Feiertage (selbst gezeichnet; die Tannenbäume stammen aus Microsoft Fluent Emoji, MIT-Lizenz): Gruppe **Weihnachten** (Lichterkette als Rand oben, hängende Kugeln, Stern, Geschenke, Zuckerstange, Tannenbaum in zwei Stilen,
+für die Feiertage (seit 0.96 KI-Bilder mit Transparenz, Herkunft je Datei in [LIZENZEN-DEKO.md](LIZENZEN-DEKO.md); die Tannenbäume stammen aus Microsoft Fluent Emoji, MIT-Lizenz): Gruppe **Weihnachten** (Lichterkette und Tannengirlande als Rand oben, hängende Kugeln, Stern, Geschenke, Zuckerstange, Tannenzweig für eine obere Ecke, Tannenbaum in zwei Stilen,
 Schneeflocke) und **Silvester** (Feuerwerk, Sektgläser,
-Luftschlangen, Zahl des neuen Jahres – aus dem Datum). Gruppe und Objekt wählt man per Kachel; Farbe ist die Akzentfarbe
-des Layouts oder eine eigene. *Bewegung* (Standard an) lässt Lämpchen glimmen, Kugeln schwingen und Feuerwerk sich
-langsam öffnen – nie schneller als drei Wechsel pro Sekunde, bei reduzierter Bewegung steht alles still. *Spiegeln*
-setzt einen Zweig in die anderen Ecken (Hängendes nur waagrecht). Beim Einfügen ist der Zeitraum der Gruppe gesetzt,
+Luftschlangen, Zahl des neuen Jahres in Gold – aus dem Datum). Gruppe und Objekt wählt man per Kachel. Bilder werden
+nicht umgefärbt – nur der flache Tannenbaum nimmt die Akzentfarbe des Layouts oder eine eigene. *Bewegung* (Standard an)
+lässt Lichter und Feuerwerk langsam schimmern, Kugeln schwingen und die Schneeflocke sich drehen – nie schneller als drei
+Wechsel pro Sekunde, bei reduzierter Bewegung steht alles still. Ränder wiederholen sich über die Breite und werden nie
+gestreckt. *Spiegeln* setzt den Tannenzweig in die andere obere Ecke (Hängendes nur waagrecht). Beim Einfügen ist der Zeitraum der Gruppe gesetzt,
 **jedes Jahr**: Weihnachten 1.–26.12., Silvester 27.12.–6.1. **Jedes Jahr** (Reiter *Wann*) gibt es für jeden Baustein:
 nur Tag und Monat zählen, der Zeitraum darf über den Jahreswechsel gehen, ein Countdown zählt dann zum nächsten Termin.
 **Schneefall** (Seitenreiter *Layout*): *aus* (Standard), *leicht* oder *dicht* – Flocken in drei Tiefen fallen über

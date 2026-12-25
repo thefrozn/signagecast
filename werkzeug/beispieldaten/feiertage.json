@@ -1,5 +1,5 @@
 {
- "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Vorlage „Feiertage“ (seit 0.95). Keine Bilder nötig: Deko selbst gezeichnet (www/deko), Kamin aus der Stimmung, Schneefall „leicht“ aus der Vorlage. Wird von werkzeug/hauptbild.py aufnehmen auf einer Testinstanz eingespielt.",
+ "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Vorlage „Feiertage“ (seit 0.95). Keine Bilder nötig: Deko aus www/deko (seit 0.96 KI-Bilder), Kamin aus der Stimmung, Schneefall „leicht“ aus der Vorlage. Wird von werkzeug/hauptbild.py aufnehmen auf einer Testinstanz eingespielt.",
  "vorlage": "feiertage",
  "standort": {
   "breite": 53.55,
