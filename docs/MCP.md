@@ -19,7 +19,7 @@ change content or only read, click *Connect*.
 | Program | What you get | Connection |
 |---|---|---|
 | **Claude Desktop** | A file `signagecast-<name>.mcpb` is downloaded – double-click it (or drag it into Settings → Extensions) and choose *Install*. Start it within one hour. | HTTPS; the file trusts only the certificate of *this* SignageCast. It holds a one-time code, no permanent key: on its first start it fetches its own key and keeps it in `~/.signagecast/` on that computer. |
-| **Claude Code** | A command to copy: `claude mcp add --transport http signagecast http://<IP>:8890/mcp --header "Authorization: Bearer sc_…"` | HTTP in the home network with the computer's own key |
+| **Claude Code** | A command to copy: `claude mcp add --transport http signagecast http://<IP>:8890/mcp --header "Authorization: Bearer sc_…"` | HTTP in the home network with the computer's own key – **unencrypted**, the admin warns about it. These programs do not accept the own certificate, so they stay on http; encrypted alternatives: Claude Desktop or SSH (below). With **Block http** on (Accounts & access, since 0.96) they do not connect. |
 | **Cursor** | A button *Open in Cursor* (install link) and the entry for `mcp.json` | as Claude Code |
 | **VS Code** | A command `code --add-mcp '{…}'` and the entry for `mcp.json` (Windows PowerShell swallows quotes – use the entry there) | as Claude Code |
 
@@ -147,7 +147,8 @@ automatisch per Schlagwort, Videos, Dauer und Zeiten je Eintrag (`set_playlist`,
 - **Claude Desktop:** Datei `.mcpb` wird heruntergeladen – doppelt anklicken, *Installieren*, innerhalb einer Stunde
   starten. Verschlüsselt (HTTPS), die Datei vertraut nur diesem SignageCast und enthält keinen dauerhaften Schlüssel.
 - **Claude Code / Cursor / VS Code:** fertiger Befehl bzw. Link mit eigenem Schlüssel je Computer (nur einmal angezeigt),
-  im Heimnetz unverschlüsselt wie das Pult.
+  im Heimnetz **unverschlüsselt** über http (die Verwaltung warnt; diese Programme nehmen das eigene Zertifikat nicht an).
+  Verschlüsselt: Claude Desktop oder SSH. Ist unter Konten & Zugang „http sperren“ an (seit 0.96), verbinden sie sich nicht.
 - **Entfernen** in der Liste sperrt den Computer sofort. Ohne verbundenen Computer ist die Schnittstelle aus.
 - Port 8890 (wie das Pult) – nicht ins Internet weiterleiten.
 

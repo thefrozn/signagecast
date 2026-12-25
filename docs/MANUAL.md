@@ -41,6 +41,14 @@ Since 0.65 the admin page follows four simple ideas (details for developers: [UI
 panel, the computers of AI assistants and the webhook key. Keys for other services (Home Assistant token, Telegram,
 SMB/WebDAV passwords, YouTube API key, Tailscale) stay with their connection; the tile links to them.
 
+**Encryption (https, since 0.96):** panel, webhook and MCP also work encrypted over `https://<IP>:8890` – the same port,
+the same own certificate as the admin on 19090. Accounts & access → *Encryption (https)* shows its **fingerprint
+(SHA-256)**: on the first visit the browser warns about the own certificate; compare the fingerprint in the certificate
+details, then accept. There is also the switch **Block http for panel, webhook and MCP** (off by default): afterwards
+only https addresses work – webhooks and links with http, and AI assistants over http (Claude Code, Cursor, VS Code),
+stop working; Claude Desktop connects encrypted anyway. **Devices and TV pages always keep using http** and are never
+affected. Docker without a certificate: http only.
+
 **Admin accounts (since 0.75):** under Accounts & access → *Admin: accounts* you add named accounts (name + password,
 at least 8 characters) for the own admin at `https://<IP>:19090` – the same admin without Cockpit; the history shows
 which account changed what. Setting a new password ends that account's sessions; the last account cannot be deleted. On Proxmox LXC, VM and ISO 19090 runs only once an account
@@ -369,7 +377,8 @@ Settings → Announcement panel → *Message via webhook* → **Create new key**
 manager. Then any system in your network can send:
 
 ```sh
-curl -X POST http://<IP>:8890/meldung \
+curl -X POST https://<IP>:8890/meldung -k \
+  --pinnedpubkey "sha256//<pin>" \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"text": "The parcel service is at the door", "dauer": 120, "stil": "warnung"}'
@@ -384,15 +393,19 @@ curl -X POST http://<IP>:8890/meldung \
 
 The banner lies above every layout (also above “black”) and appears within 15 seconds. Wrong keys are answered with
 403 after a short delay; more than 20 requests per minute from one address get 429. Port: `SC_WEBHOOK_PORT`
-(default 8890; Docker: publish it with `-p 8890:8890`).
+(default 8890; Docker: publish it with `-p 8890:8890`). Since 0.96 the admin shows the example over https: `-k` accepts
+the own certificate, `--pinnedpubkey` (the pin is shown with the new key) checks exactly this server's key instead.
+`http://` keeps working unless http is blocked (Accounts & access); Docker without a certificate: `http://` only. Send
+the key in the `Authorization` header – `?token=…` in the address still works, but the admin then shows a hint.
 
 Home Assistant example (`configuration.yaml`; the key belongs in `secrets.yaml`):
 
 ```yaml
 rest_command:
   signagecast_meldung:
-    url: "http://<IP>:8890/meldung"
+    url: "https://<IP>:8890/meldung"
     method: post
+    verify_ssl: false     # own certificate; the connection is still encrypted
     headers:
       Authorization: !secret signagecast_webhook
     content_type: "application/json"
@@ -407,7 +420,8 @@ From the admin itself (since 0.49): **📢 Announcement** at the top right – t
 the same page shows a ticker or the emergency screen.
 
 Settings → Announcement panel: download a voice (German: Kerstin or Thorsten; English since 0.69.4: LJ Speech or Joe – once), add an account with a password and tick the
-channels it may reach. At the reception open `http://<IP>:8890/pult`, log in, choose channels, click a template (the first “…”
+channels it may reach. At the reception open `https://<IP>:8890/pult` (since 0.96 shown like this; opened over http,
+the panel offers a button to the encrypted address), log in, choose channels, click a template (the first “…”
 is selected – type the name), tick “read aloud” and send. The call appears in the middle of the screen and is read
 after a chime; because of the stream it takes about 6–10 seconds. Names are not stored (memory only, 2 hours).
 Channels reachable by a panel account record real sound so that announcements can be heard.
@@ -565,8 +579,8 @@ accounts with **may trigger the emergency screen** get a red section in the pane
 webhook”):
 
 ```bash
-curl -X POST http://<IP>:8890/alarm -H "Authorization: Bearer <key>" -H "Content-Type: application/json" -d '{"text": "Please leave the building."}'
-curl -X POST http://<IP>:8890/alarm -H "Authorization: Bearer <key>" -d '{"aus": true}'      # end
+curl -X POST https://<IP>:8890/alarm -k --pinnedpubkey "sha256//<pin>" -H "Authorization: Bearer <key>" -H "Content-Type: application/json" -d '{"text": "Please leave the building."}'
+curl -X POST https://<IP>:8890/alarm -k --pinnedpubkey "sha256//<pin>" -H "Authorization: Bearer <key>" -d '{"aus": true}'      # end
 ```
 
 The warning tone is audible only on TVs that record sound (sound on, or reachable by a panel account with read-aloud).
@@ -683,7 +697,8 @@ the admin.
 
 **The webhook answers 403 although the key is right.**
 Is “Accept messages” ticked? A new key replaces the old one immediately. With `?token=` in the URL, special characters
-must not be changed by the sending tool – prefer the `Authorization` header.
+must not be changed by the sending tool – prefer the `Authorization` header. Since 0.96: is **Block http** on (Accounts &
+access)? Then only `https://` works – the answer is 403 with `"code": "nur_https"`.
 
 **I lost the webhook key.**
 It is never shown again. Create a new one and update the senders.
@@ -974,7 +989,8 @@ Das Handbuch erklärt den Alltag: Zeitplan und Karussell je Fernseher, eigene Me
 verbieten; Foto alle *n* Minuten, ohne Anmeldung, Cookie-Hinweise bleiben sichtbar),
 **Unwetterwarnungen des DWD** als Layout-Baustein (Stufenfarben, nur Deutschland, Abruf alle 10 min nur bei Nutzung),
 **Meldung per Webhook** (Schlüssel unter Einstellungen → Durchsage-Pult erzeugen – wird nur einmal angezeigt –, dann
-`POST http://<IP>:8890/meldung` mit `Authorization: Bearer <Schlüssel>` und JSON `text`, `dauer`, `stil`, optional `tv`;
+`POST https://<IP>:8890/meldung` (seit 0.96 verschlüsselt; http geht weiter, außer unter Konten & Zugang ist „http
+sperren“ an) mit `Authorization: Bearer <Schlüssel>` und JSON `text`, `dauer`, `stil`, optional `tv`;
 Beispiel für Home Assistant oben) und **Benachrichtigungen** über Telegram, E-Mail (SMTP) und Home Assistant bei
 Ausfall eines Fernsehers, Update- oder Sicherungsfehler und getrenntem Home Assistant – je einmal, mit Entwarnung,
 Test-Knopf je Kanal.

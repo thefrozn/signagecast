@@ -278,7 +278,9 @@
    "code": 200,
    "felder": [
     "eigene_ip",
+    "port",
     "stream_port",
+    "tls",
     "url"
    ],
    "typ": "application/json"
@@ -361,7 +363,8 @@
     "eigene_ip",
     "https",
     "ok",
-    "port"
+    "port",
+    "tls"
    ],
    "ok": true,
    "typ": "application/json"
@@ -735,7 +738,8 @@
     "laden",
     "ok",
     "port",
-    "stimmen"
+    "stimmen",
+    "tls"
    ],
    "ok": true,
    "typ": "application/json"

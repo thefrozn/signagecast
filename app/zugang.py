@@ -14,7 +14,7 @@
 # Bremse auch für die Anmeldung an der eigenen Verwaltung (verwaltung.py, seit 0.75).
 # Bewusst offen: TV-Seite und Meldungen der TV-Seite an 127.0.0.1:8080, Leistungstest, Kopplungsseiten, Pult-Anmeldung.
 # Abgelehnt wird mit Abgelehnt(code, antwort, pause, kopf) – der Bearbeiter antwortet damit (Pause = Bremse gegen Raten).
-import hmac, re, time, urllib.parse
+import hmac, re, ssl, time, urllib.parse
 
 webhook_versuche = {}                             # IP -> [Zeitpunkte] (höchstens 20 Anfragen je Minute)
 tv_koppel_versuche = {}                           # seit 0.70: IP -> [Zeitpunkte] der Kopplungsseite (Nachfragen alle 3 s)
@@ -60,6 +60,27 @@ def anzeige_cookie(handler):
     return c.group(1) if c else None
 
 
+# Pult, Webhook und MCP nur über https (seit 0.96, Schalter „verschluesselung.nur_https“): Geräte, Kopplung und TV-Seiten
+# nie – sie laufen weiter über http. Ohne Zertifikat am Port (Docker) gilt der Schalter nicht.
+NUR_HTTPS_WEGE = ("webhook", "pult", "ki", "ki_koppeln")
+token_in_adresse = {}                     # Webhook-Schlüssel zuletzt in der Adresse (?token=): nur Zeit, nur im Speicher
+
+
+def ist_tls(handler):
+    return isinstance(getattr(handler, "connection", None), ssl.SSLSocket)
+
+
+def nur_https_pruefen(handler, weg):
+    if weg not in NUR_HTTPS_WEGE or ist_tls(handler) or getattr(getattr(handler, "server", None), "tls", None) is None:
+        return
+    if not einst()["verschluesselung"]["nur_https"]:
+        return
+    host = re.sub(r"[^A-Za-z0-9.:\[\]-]", "", handler.headers.get("Host") or "")
+    if weg == "pult" and handler.command == "GET" and host:   # die Pult-Seite selbst: gleich zur https-Adresse
+        raise Abgelehnt(308, {"ok": False, "code": "nur_https"}, kopf=[("Location", f"https://{host}{handler.path.split('?')[0]}")])
+    raise Abgelehnt(403, {"ok": False, "code": "nur_https", "fehler": "nur über https"})
+
+
 def erlaubt(handler, weg):
     """True, wenn die Anfrage den Weg ohne Ablehnung passiert (für Entscheidungen vor dem eigentlichen Prüfen)."""
     try:
@@ -102,6 +123,7 @@ def pruefen(handler, weg, pfad="", roh=b""):
     """Zugang einer Anfrage prüfen. Gibt den angemeldeten Zugang zurück (je Weg: True, Pult-Zugang, KI-Computer,
     (Gerät, Zeit), Gerät oder (Gerät, Kanal)) – oder wirft Abgelehnt."""
     h, ip = handler.headers, handler.client_address[0]
+    nur_https_pruefen(handler, weg)
     if weg == "seite":                                    # seit 0.84: Meldungen der TV-Seite (Render-Kette, nur 127.0.0.1) –
         if h.get("X-SignageCast"):                        # nie über die Verwaltung (19090/Cockpit) eingespielt
             raise Abgelehnt(403, {"ok": False})
@@ -116,6 +138,8 @@ def pruefen(handler, weg, pfad="", roh=b""):
         gegeben = (h.get("Authorization") or "").removeprefix("Bearer ").strip() or (q.get("token") or [""])[0]
         if not wh["aktiv"] or not wh["token"] or not hmac.compare_digest(gegeben.encode(), wh["token"].encode()):
             raise Abgelehnt(403, {"ok": False}, pause=1)
+        if not h.get("Authorization"):            # geht weiter, die Verwaltung zeigt dann einen Hinweis (seit 0.96)
+            token_in_adresse["zuletzt"] = int(time.time())
         return True
     if weg == "pult":
         m = handler.command

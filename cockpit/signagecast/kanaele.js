@@ -101,7 +101,7 @@ async function pultSeite(inhalt, teil = "einstellung") {
   const [info, al, grl] = await Promise.all([holen("/api/pult"), holen("/api/alarm"), holen("/api/gruppen").catch(() => ({ gruppen: [] }))]);
   const GRP = grl.gruppen || [];                                    // seit 0.83: Ziele des Aufrufs auch an Kanalgruppen
   const P = JSON.parse(JSON.stringify(E.pult)), A = JSON.parse(JSON.stringify(E.alarm));
-  const adresse = `http://${info.eigene_ip || location.hostname}:${info.port}/pult`;
+  const adresse = `${info.tls && info.tls.an ? "https" : "http"}://${info.eigene_ip || location.hostname}:${info.port}/pult`;   // seit 0.96 https
   const zugaengeHtml = () => `<div class="karte"><h2>${esc(T.reiter.pult)}: ${esc(T.pu.zugaenge)}</h2><p class="leise">${esc(T.pu.zugangText)}</p><pre>${esc(adresse)}</pre>
         ${P.zugaenge.map((z, i) => `<div class="eintrag" data-i="${i}">
           <div class="zeile"><label>${esc(T.pu.name)}</label><input type="text" name="zName" value="${esc(z.name)}"></div>

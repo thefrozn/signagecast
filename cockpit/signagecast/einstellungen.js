@@ -26,10 +26,26 @@ async function anzeige(inhalt) {
 }
 
 // ---------- Verbindung ----------
+// Verschlüsselung für Pult, Webhook und MCP (seit 0.96, UI-Regel Punkt 3: global → Kachel „Konten & Zugang“): Fingerabdruck
+// des eigenen Zertifikats (dasselbe wie für Port 19090) und der Schalter „http sperren“. Geräte und TV-Seiten bleiben http.
+async function tlsKarte(inhalt) {
+  const Z = T.zg, info = (await holen("/api/ki")).tls;
+  if (!info || !info.an) { inhalt.innerHTML = `<div class="karte"><h2>${esc(Z.tls)}</h2><p class="leise">${esc(Z.tlsKeins)}</p></div>`; return; }
+  inhalt.innerHTML = `<div class="karte"><h2>${esc(Z.tls)}</h2><p class="leise">${esc(Z.tlsText)}</p>
+      <div class="zeile"><label>${esc(Z.tlsFp)}</label><code class="mono umbruch">${esc(info.kennung.sha256)}</code></div>
+      <p class="leise">${esc(Z.tlsFpText)}</p>
+      <div class="zeile"><label>${schalter("nurHttps", E.verschluesselung.nur_https)} ${esc(Z.tlsSperren)}</label></div>
+      <p class="warn">⚠ ${esc(Z.tlsSperrenText)}</p>
+      <div class="zeile"><button class="knopf haupt" id="tlsOk">${esc(T.speichern)}</button></div></div>`;
+  $("#tlsOk").onclick = (e) => speichernE({ verschluesselung: { nur_https: inhalt.querySelector("[name=nurHttps]").checked } }, e.target);
+}
+
 // Meldungen per Webhook (seit 0.31.1 bei den Durchsagen: nimmt Meldungen für die Fernseher an, schickt nichts hinaus)
 async function webhookKarte(inhalt) {
-  const info = await holen("/api/ha/einrichtung");
-  inhalt.innerHTML = `<div class="karte"><h2>${esc(T.whTitel)}</h2><p class="leise">${esc(T.whText)}</p>
+  const info = await holen("/api/ha/einrichtung"), tls = info.tls || {};
+  // seit 0.96: Schlüssel zuletzt in der Adresse (?token=) übergeben → Hinweis auf den Kopf „Authorization“
+  const inAdresse = tls.token_in_adresse ? `<p class="warn">⚠ ${esc(T.whTokenAdresse(new Date(tls.token_in_adresse * 1000).toLocaleString()))}</p>` : "";
+  inhalt.innerHTML = `<div class="karte"><h2>${esc(T.whTitel)}</h2><p class="leise">${esc(T.whText)}</p>${inAdresse}
       <div class="zeile"><label><input type="checkbox" id="whAktiv" ${E.webhook.aktiv ? "checked" : ""}> ${esc(T.whAktiv)}</label>
         <span class="leise" id="whStand">${esc(E.webhook.token ? T.whVorhanden : T.whKeiner)}</span></div>
       <div class="zeile"><button class="knopf" id="whNeu">${esc(T.whNeu)}</button></div><div id="whErg"></div></div>`;
@@ -40,8 +56,12 @@ async function webhookKarte(inhalt) {
       const r = await senden("/api/webhook/neu", {});
       E = r.einstellungen; $("#whAktiv").checked = true; $("#whStand").textContent = T.whVorhanden;
       const host = info.eigene_ip || location.hostname;
-      const beispiel = `curl -X POST http://${host}:${r.port}/meldung \\\n  -H "Authorization: Bearer ${r.token}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "Hallo", "dauer": 60, "stil": "info"}'`;
-      $("#whErg").innerHTML = `<p>${esc(T.whEinmal)}</p><pre>${esc(r.token)}</pre><p class="leise">${esc(T.whBeispiel)}</p><pre>${esc(beispiel)}</pre>`;
+      // seit 0.96 über https: -k nimmt das eigene Zertifikat an, --pinnedpubkey prüft dafür genau diesen Schlüssel
+      const beispiel = tls.an
+        ? `curl -X POST https://${host}:${r.port}/meldung -k \\\n  --pinnedpubkey "${tls.kennung.pin}" \\\n  -H "Authorization: Bearer ${r.token}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "Hallo", "dauer": 60, "stil": "info"}'`
+        : `curl -X POST http://${host}:${r.port}/meldung \\\n  -H "Authorization: Bearer ${r.token}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"text": "Hallo", "dauer": 60, "stil": "info"}'`;
+      $("#whErg").innerHTML = `<p>${esc(T.whEinmal)}</p><pre>${esc(r.token)}</pre><p class="leise">${esc(T.whBeispiel)}</p><pre>${esc(beispiel)}</pre>`
+        + (tls.an ? `<p class="leise">${esc(T.whHttps)}</p>` : "");
     }, null);
   };
 }
@@ -641,7 +661,7 @@ async function apiKarte(ziel) {
 // Zugangsdaten zu fremden Diensten (HA-Token, Telegram, SMB, YouTube-API, Tailscale) bleiben bei ihrer Verbindung; hier nur der Weg dorthin.
 async function zugangSeite(inhalt) {
   const Z = T.zg;
-  inhalt.innerHTML = `<div id="zgVerw"></div><div id="zgKonten"></div><div id="zgPult"></div><div id="zgKi"></div><div id="zgApi"></div><div id="zgWh"></div>
+  inhalt.innerHTML = `<div id="zgVerw"></div><div id="zgKonten"></div><div id="zgTls"></div><div id="zgPult"></div><div id="zgKi"></div><div id="zgApi"></div><div id="zgWh"></div>
     <div class="karte"><h2>${esc(Z.andere)}</h2><p class="leise">${esc(Z.andereText)}</p>
       <ul>${Object.entries(Z.dienste).map(([k, t]) => `<li><a href="#${k}">${esc(t)}</a></li>`).join("")}</ul></div>`;
   if (EIGEN) await verbindung($("#zgVerw"), "zugang");
@@ -649,6 +669,7 @@ async function zugangSeite(inhalt) {
       <p class="leise"><a href="https://github.com/thefrozn/signagecast/blob/main/docs/INSTALL.md#forgot-the-password-reset" target="_blank" rel="noopener">${esc(Z.vergessen)}</a></p></div>`;
   await kontenKarte($("#zgKonten"));
   if (ROLLE !== "verwalten") return;                  // seit 0.77: andere Rollen ändern hier nur ihr eigenes Passwort
+  await tlsKarte($("#zgTls"));
   await pultSeite($("#zgPult"), "zugaenge");
   await kiSeite($("#zgKi"), "zugaenge");
   await apiKarte($("#zgApi"));

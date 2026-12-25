@@ -172,6 +172,8 @@ STANDARD = {
     "wiedergabe": {"an": True, "tage": 90},
     # Meldung per Webhook (seit 0.16): eigener Port (SC_WEBHOOK_PORT, Standard 8890), nur mit geheimem Schlüssel
     "webhook": {"aktiv": False, "token": ""},
+    # Pult, Webhook und MCP nur über https (seit 0.96): aus, bis man es einschaltet; Geräte und TV-Seiten nie betroffen
+    "verschluesselung": {"nur_https": False},
     # Durchsage-Pult (seit 0.19): Zugänge nur für Meldungen; Passwort nur als Hash; fernseher leer = alle
     "pult": {"zugaenge": [], "vorlagen": ["Frau …, bitte in Behandlungsraum …", "Herr …, bitte in Behandlungsraum …",
                                           "Bitte haben Sie noch etwas Geduld."],     # = VORLAGEN["de"]["pult"]
@@ -657,6 +659,8 @@ def pruefen(e):
     wh = e.get("webhook", {})
     if "aktiv" in wh: s["webhook"]["aktiv"] = bool(wh["aktiv"])
     if "token" in wh: s["webhook"]["token"] = _text(wh.get("token") or "", 64, r"[A-Za-z0-9_-]*")
+    vs = e.get("verschluesselung")
+    if isinstance(vs, dict) and "nur_https" in vs: s["verschluesselung"]["nur_https"] = bool(vs["nur_https"])
     be, sb = e.get("benachrichtigung", {}), s["benachrichtigung"]
     if isinstance(be, dict):
         tg = be.get("telegram", {})

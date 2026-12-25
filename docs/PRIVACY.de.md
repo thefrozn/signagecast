@@ -38,7 +38,7 @@ Alles liegt auf dem Server unter `/var/lib/signagecast/` (Docker: `/data/`), Dat
 | Sicherung | ZIP (lokal oder Speicherort) | Einstellungen und Medien; Zugangsdaten und Konten **nur** im passwortgeschützten ZIP (AES-256) | nach deiner Aufbewahrung |
 
 **Nur im Arbeitsspeicher** (weg nach Neustart): IP-Adressen, letzter Zustand und Bildschirmfoto der Geräte (Fotos zusätzlich um Mitternacht vergessen), laufende Kopplungen,
-Warteschlange des Aufrufsystems (Namen, Nummern), Anmeldesitzungen.
+Warteschlange des Aufrufsystems (Namen, Nummern), Anmeldesitzungen und seit 0.96 der Zeitpunkt, zu dem ein Webhook-Schlüssel zuletzt in der Adresse kam (`?token=`) – nur die Uhrzeit, nie der Schlüssel oder der Absender, für einen Hinweis in der Verwaltung.
 
 **Nicht gespeichert:** Zugriffsprotokolle der Webserver (keine Liste von IP-Adressen und Seitenaufrufen), Inhalte von
 Durchsagen und Aufrufen, Zuschauer oder Personen vor dem Bildschirm (SignageCast hat keine Kamera-Auswertung).

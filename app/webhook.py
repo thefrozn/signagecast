@@ -174,8 +174,14 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
     def pult(self, pfad, daten, z):
         """Durchsage-Pult: nur Meldungen senden/beenden – keine Einstellungen. z = angemeldeter Zugang (zugang.py prüft
         Formularschutz, Sitzung und das Recht der Aktion); None nur für die Seite und die Anmeldung."""
-        if pfad == "/pult" and self.command == "GET":
-            return self.datei(os.path.join(WWW, "pult.html"), "text/html; charset=utf-8")
+        if pfad == "/pult" and self.command == "GET":     # seit 0.96: Seite weiß, ob der Port https kann (Hinweis bei http)
+            roh = open(os.path.join(WWW, "pult.html"), "rb").read()
+            if getattr(self.server, "tls", None) is not None:
+                roh = roh.replace(b"<body>", b'<body data-https="1">', 1)
+            self.send_response(200); self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(roh))); self.send_header("Cache-Control", "no-store")
+            self.end_headers(); self.wfile.write(roh)
+            return
         if pfad == "/pult/anmelden" and self.command == "POST":
             pw = str(daten.get("passwort", ""))
             z = next((z for z in einst()["pult"]["zugaenge"] if z["passwort"] and DS.passwort_ok(pw, z["passwort"])), None)
@@ -186,7 +192,7 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
             pult_sitzungen[token] = {"zugang": z["id"], "bis": time.time() + 12 * 3600}
             roh = json.dumps({"ok": True}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
-            self.send_header("Set-Cookie", f"sc_pult={token}; HttpOnly; SameSite=Strict; Path=/pult; Max-Age=43200")
+            self.send_header("Set-Cookie", f"sc_pult={token}; HttpOnly; SameSite=Strict; Path=/pult; Max-Age=43200" + ("; Secure" if ZG.ist_tls(self) else ""))
             self.send_header("Content-Length", str(len(roh))); self.end_headers(); self.wfile.write(roh)
             return
         p = einst()["pult"]

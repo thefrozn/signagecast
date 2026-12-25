@@ -25,7 +25,7 @@ before reporting – the problem may already be fixed.
 | 8080 | Data service (TV page, admin API) | **127.0.0.1 only** | admin API: header `X-SignageCast: 1` (sent only by Cockpit and the Docker admin); TV page and its files open |
 | 9090 | Cockpit (admin, LXC/server) | home network | Cockpit sign-in (Linux account) |
 | 19090 | Own admin (`app/verwaltung.py`): **Docker/Podman: http, unencrypted**; since 0.75 LXC/VM/ISO: https (only once an account exists) | home network | named accounts (PBKDF2) with roles and – for *Content* – limits to channels and channel groups (checked here before a request reaches the service; since 0.82 a limited account sees only its own groups), session cookie (HttpOnly, SameSite=Strict, Secure on https); Docker start password in the container log until changed; 20 login attempts per minute and address; since 0.80 the REST API `/api/v1` (https only, off by default, bearer tokens stored as SHA-256, read-only or read-and-write, optional expiry, 120 requests per minute per token, wrong tokens slowed per address; same scope as MCP) |
-| 8890 | Devices, webhook, announcement panel, MCP | home network (remote sites via Tailscale/Headscale) | per path, see below. **Unencrypted (http)** for the devices; the panel also answers on https at the same port. What travels in plain text over http: panel password at sign-in and the panel session, the webhook key, keys of AI computers (MCP), the display key of browser devices, device keys during pairing, and everything the screens and the panel show – including calls (numbers, and names if the display shows them) |
+| 8890 | Devices, webhook, announcement panel, MCP | home network (remote sites via Tailscale/Headscale) | per path, see below. **Unencrypted (http)** for the devices; panel, webhook and MCP also answer on **https** at the same port (since 0.96, own certificate as on 19090; fingerprint under Accounts & access), and http for these three can be blocked there (switch off by default; Docker without a certificate: http only). What travels in plain text when http is used: panel password at sign-in and the panel session, the webhook key, keys of AI computers (MCP – Claude Code, Cursor and VS Code stay on http, Claude Desktop uses https), the display key of browser devices, and everything the screens and the panel show – including calls (numbers, and names if the display shows them). Device keys are **not** sent at pairing: device and server agree on them by a Diffie-Hellman exchange |
 | 8888 | MediaMTX: video stream for the TVs | home network | **none** – anyone who reaches the port sees and hears everything the screens of a channel show, including calls |
 | 9222 + n | Chromium DevTools of the render chain | **127.0.0.1 only** | none |
 | 8891 / 80 | Player (Pi/PC): offline copy / setup hotspot | 127.0.0.1 on the player / only in the player's own setup Wi-Fi | none |
@@ -38,7 +38,7 @@ Port 8890 checks every request in one place (`app/zugang.py`, since 0.72.5) befo
 
 | Path | Sign-in |
 |---|---|
-| `/meldung`, `/alarm` | webhook key (`Authorization: Bearer …` or `?token=…`) |
+| `/meldung`, `/alarm` | webhook key (`Authorization: Bearer …` or `?token=…`; since 0.96 the admin shows a hint after `?token=` – only the time is kept, in memory) |
 | `/pult/…` | panel session (cookie) plus header `X-Pult: 1` for changes; each action needs the access's right (message, layout, switch TV, emergency; since 0.83 calling – also for reading the queue, it may contain names) |
 | `/mcp` | key of a connected AI computer; no browsers (`Origin`), locked after 10 wrong keys per minute |
 | `/player/…` | request signed with the device key, time ± 5 min |
@@ -230,10 +230,13 @@ oder automatisch).
 (`app/zugang.py`) je Pfad (Schlüssel, Sitzung mit Rechten, signierte Anfragen); 8888 ist der Videostream für die
 Fernseher. Die Tabellen oben gelten genauso.
 
-**Unverschlüsselt:** 8890 läuft für die Geräte per **http, unverschlüsselt** (das Pult antwortet am selben Port auch per
-https). Im Klartext gehen darüber: Pult-Passwort bei der Anmeldung und die Pult-Sitzung, der Webhook-Schlüssel, Schlüssel
-der KI-Computer (MCP), der Anzeige-Schlüssel der Browser-Geräte, Geräteschlüssel beim Koppeln und alles, was Bildschirme
-und Pult zeigen – auch Aufrufe (Nummern, und Namen, wenn die Anzeige sie zeigt). 19090 ist unter Docker/Podman **http,
+**Unverschlüsselt:** 8890 läuft für die Geräte per **http, unverschlüsselt**. Pult, Webhook und MCP antworten am selben
+Port auch per **https** (seit 0.96, eigenes Zertifikat wie für 19090, Fingerabdruck unter Konten & Zugang); dort lässt
+sich http für diese drei sperren (Schalter, Voreinstellung aus; Docker ohne Zertifikat: nur http). Im Klartext gehen bei
+http: Pult-Passwort bei der Anmeldung und die Pult-Sitzung, der Webhook-Schlüssel, Schlüssel der KI-Computer (MCP –
+Claude Code, Cursor und VS Code bleiben auf http, Claude Desktop nutzt https), der Anzeige-Schlüssel der Browser-Geräte
+und alles, was Bildschirme und Pult zeigen – auch Aufrufe (Nummern, und Namen, wenn die Anzeige sie zeigt).
+Geräteschlüssel gehen beim Koppeln **nicht** über die Leitung: Gerät und Server vereinbaren sie per Diffie-Hellman. 19090 ist unter Docker/Podman **http,
 unverschlüsselt**. 8888 hat **keine Anmeldung**: Wer den Port erreicht, sieht und hört alles, was die Bildschirme eines
 Kanals zeigen, auch Aufrufe.
 

@@ -352,7 +352,8 @@ pcm.sc_lautstaerke {{ type softvol; slave.pcm "{art}:CARD={karte},DEV={dev}"; co
             if "dbus/" in z or "WebGL1 blocklisted" in z:      # ohne Sitzungsbus/GPU unvermeidlich, nur Lärm im Protokoll
                 continue
             if z and ("ERROR" in z or "FATAL" in z or z.startswith("[cage]") or "seat" in z.lower()):
-                log("Browser:", z[:300])
+                # Anzeigeschlüssel nie ins Protokoll (seit 0.96): Fehlerzeilen können die Startadresse /anzeige/<Schlüssel> enthalten
+                log("Browser:", re.sub(r"(/anzeige/)[A-Za-z0-9_-]+", r"\1…", z)[:300])
 
     def _ausgabe_einstellen(self, proc, karte):
         """Nach dem Start: Auflösung und Drehung (wlr-randr), Lautstärke."""

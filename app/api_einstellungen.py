@@ -47,6 +47,37 @@ def tls_zertifikat():
         return None
 
 
+_TLS_KENNUNG = {}
+
+
+def tls_kennung():
+    """Fingerabdruck (SHA-256 des Zertifikats, wie ihn Browser zeigen) und Pin des öffentlichen Schlüssels (für
+    curl --pinnedpubkey) – seit 0.96 in der Verwaltung angezeigt. None ohne https (Docker ohne Zertifikat)."""
+    if PultServer.tls is None:
+        return None
+    cert = os.path.join(TLS_ORDNER, "zertifikat.pem")
+    try:
+        stand = os.stat(cert).st_mtime
+        if _TLS_KENNUNG.get("stand") != stand:
+            import base64, hashlib, ssl
+            with open(cert) as f:
+                fp = hashlib.sha256(ssl.PEM_cert_to_DER_cert(f.read())).hexdigest().upper()
+            pub = subprocess.run(["openssl", "x509", "-pubkey", "-noout", "-in", cert], capture_output=True, check=True, timeout=10).stdout
+            der = subprocess.run(["openssl", "pkey", "-pubin", "-outform", "DER"], input=pub, capture_output=True, check=True, timeout=10).stdout
+            _TLS_KENNUNG.update(stand=stand, sha256=":".join(fp[i:i + 2] for i in range(0, len(fp), 2)),
+                                pin="sha256//" + base64.b64encode(hashlib.sha256(der).digest()).decode())
+        return {"sha256": _TLS_KENNUNG["sha256"], "pin": _TLS_KENNUNG["pin"]}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def https_info():
+    """Für Pult, Webhook und MCP (seit 0.96): https möglich?, Kennung, Schalter „http sperren“, ?token= zuletzt benutzt."""
+    k = tls_kennung()
+    return {"an": k is not None, "kennung": k, "nur_https": bool(einst()["verschluesselung"]["nur_https"]) and k is not None,
+            "token_in_adresse": Z.token_in_adresse.get("zuletzt")}
+
+
 def ki_datei_merken(eintrag, roh):
     """Die .mcpb bis zum Einlösen (höchstens EINLOESEN_S) im Speicher halten, damit der Browser sie als echten Download
     holen kann – Safari lädt in der Cockpit-Verwaltung keine im Browser erzeugten Dateien (blob:) herunter (0.40.1)."""
@@ -214,7 +245,7 @@ class EinstellungenRouten:
     def get_ki(self, pfad, q):
         # verbundene Computer für KI-Assistenten (seit 0.40)
         return self.antwort(200, {"ok": True, "computer": KI.liste(), "port": WEBHOOK_PORT, "eigene_ip": eigene_ip(),
-                                  "https": PultServer.tls is not None})
+                                  "https": PultServer.tls is not None, "tls": https_info()})
 
     def get_fernnetz(self, pfad, q):
         # Fernstandorte (seit 0.41) – Geheimnisse nur als ••••
@@ -234,13 +265,14 @@ class EinstellungenRouten:
     def get_pult(self, pfad, q):
         return self.antwort(200, {"ok": True, "stimmen": {k: dict(v, bereit=DS.bereit(k)) for k, v in DS.STIMMEN.items()},
                                   "laden": DS.stand, "port": WEBHOOK_PORT, "eigene_ip": eigene_ip(),
-                                  "aktiv": [dict(x, text="…") for x in durchsagen_aktiv()]})
+                                  "aktiv": [dict(x, text="…") for x in durchsagen_aktiv()], "tls": https_info()})
 
     def get_ha_test(self, pfad, q):
         return self.antwort(200, dict(ha.testen(), eigene_ip=eigene_ip()))
 
     def get_ha_einrichtung(self, pfad, q):
-        return self.antwort(200, {"eigene_ip": eigene_ip(), "url": einst()["ha"]["url"], "stream_port": HLS_PORT})
+        return self.antwort(200, {"eigene_ip": eigene_ip(), "url": einst()["ha"]["url"], "stream_port": HLS_PORT,
+                                  "port": WEBHOOK_PORT, "tls": https_info()})
 
     def get_ha_quellen(self, pfad, q):
         # Quellen eines Fernsehers in HA (source_list), seit 0.37
@@ -514,3 +546,4 @@ from kern import einst_sperre, FERN, HLS_PORT, KI, NETZ, PROJEKT, PROTOKOLL, Pul
 from kette import dup_hoch, dup_stand, ff_fortschritt, kette_laeuft, kette_neu_starten, kette_pids, render_schreiben   # noqa: E402
 from webhook import WEBHOOK_PORT   # noqa: E402
 import verwaltung as VW   # noqa: E402
+import zugang as Z   # noqa: E402

@@ -19,6 +19,7 @@
   button { font: inherit; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--linie); background: var(--karte); color: var(--text); cursor: pointer; }
   button.haupt { background: var(--akzent); border-color: var(--akzent); color: #fff; font-weight: 600; width: 100%; padding: 14px; font-size: 1.1em; }
   button:disabled { opacity: .5; }
+  a.knopf { display: inline-block; margin-top: 6px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--linie); background: var(--karte); color: var(--text); text-decoration: none; }
   .tvs { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
   .tvs label, .optionen label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--linie); border-radius: 10px; cursor: pointer; }
   .tvs input:checked + span { font-weight: 600; }
@@ -52,6 +53,7 @@
     <input type="password" id="pw" autocomplete="current-password">
     <p><button class="haupt" id="anmelden"></button></p>
     <p id="anmeldeFehler" class="schlecht"></p>
+    <p id="unsicher" class="schlecht" hidden><span id="tUnsicher"></span> <a class="knopf" id="sicher" href="#"></a></p>
   </div>
   <div id="pult" hidden>
     <div class="karte" id="aufruf" hidden>
@@ -118,6 +120,7 @@
 // Seit 0.38 je nach Rechten des Zugangs zusätzlich: Laufschrift-Meldung, Layout vorübergehend umschalten, Fernseher ein/aus (HA).
 const TX = {
   de: { titel: "Durchsage", anmeldenText: "Bitte mit dem Pult-Passwort anmelden.", anmelden: "Anmelden", abmelden: "Abmelden",
+        unsicher: "Diese Verbindung ist nicht verschlüsselt – Passwort und Durchsagen gehen lesbar durchs Netz.", sicher: "Sicher öffnen (https)",
         an: "An:", alle: "alle", platzhalter: "Text der Durchsage, z. B. Frau Bauer, bitte in Behandlungsraum 2",
         vorlesen: "vorlesen", gong: "Gong vorher", dauer: "Anzeige:", senden: "Durchsage senden", gesendet: "Gesendet – erscheint in etwa 10 Sekunden.",
         zuletzt: "Zuletzt", leer: "Noch keine Durchsage.", beenden: "beenden", laeuft: "läuft", keinTv: "Bitte mindestens einen Kanal wählen.",
@@ -142,6 +145,7 @@ const TX = {
         ar_ziel: "Bitte ein Ziel wählen.", ar_unbekannt: "Diesen Eintrag gibt es nicht mehr.", ar_viele: "Die Warteschlange ist voll.",
         ar_leer: "Bitte eine Nummer oder einen Namen eingeben.", ar_kanal: "Für dieses Ziel ist kein Bildschirm eingestellt." },
   en: { titel: "Announcement", anmeldenText: "Please log in with the panel password.", anmelden: "Log in", abmelden: "Log out",
+        unsicher: "This connection is not encrypted – password and announcements travel readable through the network.", sicher: "Open securely (https)",
         an: "To:", alle: "all", platzhalter: "Announcement text, e.g. Mrs Baker, please go to room 2",
         vorlesen: "read aloud", gong: "chime first", dauer: "Show for:", senden: "Send announcement", gesendet: "Sent – appears in about 10 seconds.",
         zuletzt: "Recent", leer: "No announcement yet.", beenden: "end", laeuft: "showing", keinTv: "Please choose at least one channel.",
@@ -181,6 +185,11 @@ function zeigeAnmeldung(hinweis) {
   $("#pult").hidden = true; $("#anmeldung").hidden = false;
   $("#tTitel").textContent = "SignageCast – " + T.titel; $("#tAnmeldenText").textContent = T.anmeldenText;
   $("#anmelden").textContent = T.anmelden; $("#anmeldeFehler").textContent = hinweis || "";
+  // seit 0.96: über http geöffnet, der Port kann aber https → Hinweis mit Knopf (der Browser warnt einmal vor dem eigenen Zertifikat)
+  if (location.protocol === "http:" && document.body.dataset.https === "1") {
+    $("#unsicher").hidden = false; $("#tUnsicher").textContent = T.unsicher; $("#sicher").textContent = T.sicher;
+    $("#sicher").href = "https://" + location.host + location.pathname;
+  }
   $("#pw").focus();
 }
 

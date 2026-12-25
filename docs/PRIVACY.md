@@ -38,7 +38,7 @@ Everything is on the server under `/var/lib/signagecast/` (Docker: `/data/`), re
 | Backup | ZIP (local or storage location) | settings and media; credentials and accounts **only** in the password-protected ZIP (AES-256) | as long as you keep it |
 
 **Only in memory** (gone after a restart): IP addresses, last state and screenshot of the devices (screenshots also forgotten at midnight), pairings in progress, the calling
-queue (names, numbers), login sessions.
+queue (names, numbers), login sessions, and since 0.96 the time a webhook key was last sent in the address (`?token=`) – only the time, never the key or the sender, for a hint in the admin.
 
 **Not stored:** web server access logs (no list of IP addresses and page views), content of announcements and calls,
 viewers or people in front of the screen (SignageCast does no camera analysis).
