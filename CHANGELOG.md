@@ -1,5 +1,59 @@
 # Changelog
 
+## v0.96.0 (2026-12-25)
+
+Smooth ticker in the stream, https for panel, webhook and MCP, and new seasonal decoration. Existing layouts keep their
+content; devices and TV pages work as before.
+
+- **Ticker without stutter in the stream.** The render chain recorded the TV page with 25 frames per second while the
+  browser draws 60 – so the text jumped alternately 4 and 6 pixels. The stream now records 30 frames per second (60 is a
+  multiple): every frame moves the text exactly 4 px. Same speed (120 px per second at 1080p), same bitrate; the chain
+  needs about 5–7 % more CPU with a plain ticker layout, with the template *Holidays* and dense snow no difference. Applies to every moving line (ticker element, announcement ticker). Direct mode was already
+  smooth (CSS transform, time-based); it stutters only when the device is overloaded. Limit: with *dense* snow at a
+  stream resolution of 1440p a server without graphics card draws only about 40 of 60 frames per second, so the ticker
+  still stands still now and then (measured: 10 % of frames, 0.95.1: 1 %, with uneven steps in both).
+  - *Deutsch:* Laufschrift im Stream ruckelfrei: Aufnahme mit 30 statt 25 Bildern/s, die Schrift rückt je Bild genau
+    4 px weiter; gleiche Geschwindigkeit und Bitrate, etwa 5–7 % mehr CPU der Kette. Grenze: mit dichtem Schnee bei
+    1440p bleibt die Schrift ab und zu kurz stehen.
+- **https for panel, webhook and MCP** on port 8890 (same port, the server's own certificate as for the admin on 19090).
+  Accounts & access → *Encryption (https)* shows the certificate's fingerprint and a switch **Block http for panel,
+  webhook and MCP** (off by default). Devices, pairing and TV pages always stay on http. The panel opened over http offers
+  a button to the encrypted address; its cookie is marked *Secure* over https. The webhook example uses https with a
+  pinned key (`curl --pinnedpubkey`); a key sent in the address (`?token=`) still works, but the admin shows a hint.
+  Claude Desktop connects encrypted as before; Claude Code, Cursor and VS Code stay on http with a warning (they do not
+  accept the own certificate). Without a certificate (Docker) everything stays on http.
+  - *Deutsch:* https für Pult, Webhook und MCP auf 8890 mit Fingerabdruck und Schalter „http sperren“ (aus); Geräte und
+    TV-Seiten bleiben http; Hinweis bei `?token=`, Secure-Cookie, Webhook-Beispiel mit festem Schlüssel.
+- **Seasonal decoration as finished pictures.** All objects except the Christmas trees are now AI-generated pictures
+  (gpt-image-2 through 1min.AI, background removed with recraft; origin, prompt and checksum of each file in
+  `docs/LIZENZEN-DEKO.md`): string of lights, round glass baubles, star, presents, candy cane, snowflake, fireworks,
+  champagne glasses, streamers and gold foil for the number of the new year. New in *Christmas*: **fir branch** for a top
+  corner and **fir garland** with baubles and lights as top border. Two sizes per picture, the TV page loads the one that
+  is enough; borders repeat across the width and are never stretched. Motion only through CSS (swing, shimmer, turn –
+  never faster than three changes a second, still with “reduce motion”); the fireworks are now a picture with a slow
+  shimmer instead of particles. Pictures are not recoloured: the editor hides *Colour* for them (only the flat Christmas
+  tree takes a colour). Existing layouts show the new pictures, object names stay the same.
+  - *Deutsch:* Saison-Deko als KI-Bilder (Herkunft je Datei in `docs/LIZENZEN-DEKO.md`), neu Tannenzweig und
+    Tannengirlande; Ränder wiederholt statt gestreckt, „Farbe“ für Bilder ausgeblendet, Feuerwerk als Bild.
+- **Template “Holidays”:** fir garland along the top and a fir branch in the top right corner instead of the string of
+  lights.
+  - *Deutsch:* Vorlage „Feiertage“ mit Tannengirlande oben und Tannenzweig oben rechts.
+- Raspberry Pi agent: browser error lines in the device log no longer contain the display key.
+  - *Deutsch:* Pi-Agent: Fehlerzeilen des Browsers im Geräteprotokoll ohne Anzeigeschlüssel.
+- SECURITY.md: device keys are not sent at pairing (Diffie-Hellman) – the earlier text said they were.
+  - *Deutsch:* SECURITY.md korrigiert: Geräteschlüssel gehen beim Koppeln nicht über die Leitung.
+- Privacy: only the time a webhook key was last sent in the address (`?token=`) is kept, in memory, for the hint in the
+  admin – never the key or the sender. No new connection; the decoration pictures come from the server itself.
+  - *Deutsch:* Datenschutz: nur der Zeitpunkt der letzten Übergabe per `?token=`, im Arbeitsspeicher.
+- Tested: 1440 unit tests; on a test server (4K stream from 1440p, H.265) A/B against 0.95.1, three rounds each, template
+  *Holidays* with dense snow and a ticker: chain 190 % / 192 % of a core, 0 lost or duplicated frames of the recording,
+  direct mode 38.8 / 40.1 frames per second (13–17 of ~800 frames over 50 ms in both); ticker only: every frame 4 px
+  (25 fps: 4/6 px alternately); at Pi 4 level (CPU throttled) and in the Pi emulator about 2 / 0.2–0.5 frames per second
+  in both versions with dense snow; https switch, pinned key, `?token=` hint and http fallback on a test server; release
+  test RELEASETEST.
+- *Not tested on a real Raspberry Pi* (Pi level only approximated: x86 throttled to Pi 4 level and the Pi emulator).
+  - *Deutsch:* Nicht auf einem echten Raspberry Pi getestet (nur angenähert: gedrosseltes x86 und Emulator).
+
 ## v0.95.1 (2026-12-24)
 
 - **Christmas tree** for the seasonal decoration (group *Christmas*), in two styles: *Christmas tree* (soft, with

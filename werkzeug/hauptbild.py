@@ -840,8 +840,9 @@ def animieren(ordner_bilder, anim, foto, variante, groesse, vorne, pfad):
         n = anim["bilder"]                        # Bild 0 ist damit genau das letzte (n − 1); dort ist der Baustein unsichtbar
         bilder = [Image.blend(bilder[i + n - 1], bilder[i], i / k) for i in range(k)] + bilder[k:n]
     ms = round(1000 / anim["fps"])
-    for qual in (82, 75, 68, 60, 52):
-        bilder[0].save(pfad, "WEBP", save_all=True, append_images=bilder[1:], duration=ms, loop=0, quality=qual, method=4)
+    # seit 0.96: zuletzt gründlicher packen (method 6 – langsamer, gleiche Qualität), erst dann weiter senken
+    for qual, meth in ((82, 4), (75, 4), (68, 4), (60, 4), (52, 4), (52, 6), (45, 6)):
+        bilder[0].save(pfad, "WEBP", save_all=True, append_images=bilder[1:], duration=ms, loop=0, quality=qual, method=meth)
         if os.path.getsize(pfad) <= ANIM_MAX_KB * 1024:
             break
     w = pruefen_bild(pfad, {"tv_rahmen": variante["tv_rahmen"]})

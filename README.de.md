@@ -23,9 +23,9 @@
   <a href="README.md"><b>English</b></a>
 </p>
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.95-de.jpg"><img src="docs/img/hauptbild/v0.95-de.webp" alt="Ein Fernseher über einer goldenen Empfangstheke in einer warm beleuchteten Lobby zeigt die Vorlage „Feiertage“: Lichterkette, „Frohe Weihnachten“, Öffnungszeiten über die Feiertage, Countdown bis Heiligabend, Kamin und Geschenke, die hineinzoomen, wackeln und hinausdrehen, während leichter Schnee über das ganze Bild fällt" width="800"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.96-de.jpg"><img src="docs/img/hauptbild/v0.96-de.webp" alt="Ein Fernseher über der Theke eines hellen Imbisses zeigt die Vorlage „Feiertage“: oben eine Tannengirlande mit Kugeln, „Frohe Weihnachten“, Öffnungszeiten über die Feiertage, Countdown bis zum Jahreswechsel, Kamin und Geschenke, während der neue Tannenzweig in der Ecke einblendet, sich dreht und hinausdreht und leichter Schnee über das ganze Bild fällt" width="800"></picture></p>
 
-<p align="center"><sub>Neu in v0.95: Schneefall, Saison-Deko für Weihnachten und Silvester und die Vorlage „Feiertage“, die jedes Jahr wiederkommt. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
+<p align="center"><sub>Neu in v0.96: ruckelfreie Laufschrift im Stream, https für Pult, Webhook und MCP und neue Saison-Deko mit Tannengirlande und Tannenzweig. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
 
 ## Ausprobieren
 

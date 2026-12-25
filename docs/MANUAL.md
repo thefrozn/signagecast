@@ -334,7 +334,9 @@ New Year, and a countdown then counts to the next date. **Snowfall** (side tab *
 *dense* – flakes in three depths fall over all elements but never over an announcement, a call or an alert; *only when
 it snows outside* uses the weather at the location (no weather data, no snow). At most 60/120 flakes on a Pi and
 120/250 otherwise. Snow costs about a fifth more computing power in the stream (measured on a server without graphics
-card; light and dense cost the same – the full-screen layer is what costs). Existing layouts never get snow or decoration by themselves. The template **Holidays** uses all of it
+card; light and dense cost the same – the full-screen layer is what costs). With dense snow at a stream resolution of
+1440p a server without graphics card draws only about 40 instead of 60 frames per second – a ticker then stands still
+for a moment now and then (since 0.96, measured with the template *Holidays*). Existing layouts never get snow or decoration by themselves. The template **Holidays** uses all of it
 ([templates/feiertage.md](templates/feiertage.md)).
 **Zoom** in the toolbar: *Fit* (as before), 50, 75, 100 (real size of a 1080p TV), 150 or 200 %; Ctrl+mouse wheel
 over the canvas zooms around the mouse pointer. When zoomed, the canvas scrolls; dragging, the frame, guides and
@@ -972,7 +974,9 @@ nur Tag und Monat zählen, der Zeitraum darf über den Jahreswechsel gehen, ein 
 **Schneefall** (Seitenreiter *Layout*): *aus* (Standard), *leicht* oder *dicht* – Flocken in drei Tiefen fallen über
 allen Bausteinen, nie über Durchsage, Aufruf oder Notfall; *nur wenn es draußen schneit* nutzt das Wetter des Standorts
 (ohne Wetterdaten kein Schnee). Höchstens 60/120 Flocken auf einem Pi, 120/250 sonst. Schnee braucht im Stream etwa ein Fünftel mehr Rechenleistung (gemessen auf einem Server ohne
-Grafikkarte; leicht und dicht kosten gleich viel – teuer ist die Ebene über dem ganzen Bild). Bestehende Layouts bekommen nie
+Grafikkarte; leicht und dicht kosten gleich viel – teuer ist die Ebene über dem ganzen Bild). Mit dichtem Schnee bei
+einer Stream-Auflösung von 1440p zeichnet ein Server ohne Grafikkarte nur etwa 40 statt 60 Bilder pro Sekunde – eine
+Laufschrift bleibt dann ab und zu kurz stehen (seit 0.96, gemessen mit der Vorlage *Feiertage*). Bestehende Layouts bekommen nie
 von selbst Schnee oder Deko. Die Vorlage **Feiertage** nutzt alles ([templates/feiertage.de.md](templates/feiertage.de.md)).
 
 Seit 0.58 im **Layout-Editor**: **+ Baustein** öffnet eine Leiste mit allen Bausteinen nach Gruppen (anklicken = freie

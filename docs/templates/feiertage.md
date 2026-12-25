@@ -4,7 +4,7 @@
 
 <p align="center"><img src="../vorlagen/feiertage-en.webp" width="100%" alt="Holidays – Christmas and New Year"></p>
 
-<p align="center"><sub>Recorded from the real TV page – first 10 December, then 27 December</sub></p>
+<p align="center"><sub>Recorded from the real TV page – first 25 December, then 27 December</sub></p>
 
 **For:** every business over the holidays – practice, snack bar, shop, office
 

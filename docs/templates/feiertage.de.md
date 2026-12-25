@@ -4,7 +4,7 @@
 
 <p align="center"><img src="../vorlagen/feiertage-de.webp" width="100%" alt="Feiertage – Weihnachten und Silvester"></p>
 
-<p align="center"><sub>Aufnahme von der echten TV-Seite – erst am 10. Dezember, dann am 27. Dezember</sub></p>
+<p align="center"><sub>Aufnahme von der echten TV-Seite – erst am 25. Dezember, dann am 27. Dezember</sub></p>
 
 **Wofür:** jedes Geschäft über die Feiertage – Praxis, Imbiss, Laden, Büro
 
