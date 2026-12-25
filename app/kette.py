@@ -111,7 +111,7 @@ def doppelt_hoch(e):
 
 def bildrate_niedrig(e):
     def niedrig(br):
-        return len(br) >= 6 and sum(x["fps"] for x in br) / len(br) < 20
+        return len(br) >= 6 and sum(x["fps"] for x in br) / len(br) < 24      # Aufnahme 30 Bilder/s (seit 0.96)
     return [t for t in e["fernseher"] if kette_laeuft(t["id"]) and
             niedrig([x for x in (zustand.get("bildrate") or {}).get(t["id"], []) if time.time() - x["t"] < 90])]
 
@@ -304,13 +304,13 @@ def empfehlen(erg):
         l.append({"code": "keine_kette", "stufe": "info"})
     for t in laufend:
         p = {"tv": t["name"], "aufloesung": t["aufloesung"], "bitrate": t["bitrate_mbit"], "codec": t["codec"]}
-        if t.get("fps_seite") is not None and t["fps_seite"] < 22:
+        if t.get("fps_seite") is not None and t["fps_seite"] < 26:
             l.append({"code": "seite_langsam", "stufe": "schlecht", "p": dict(p, fps=t["fps_seite"])})
         if t.get("tempo") and t["tempo"] < 0.97:
             l.append({"code": "kodierung_langsam", "stufe": "schlecht", "p": dict(p, tempo=t["tempo"])})
         if t.get("verworfen", 0) + t.get("doppelt", 0) > erg["dauer_s"] * 2:
             n = t.get("verworfen", 0) + t.get("doppelt", 0)
-            seite_ok = (t.get("fps_seite") or 0) >= 22
+            seite_ok = (t.get("fps_seite") or 0) >= 26
             # Seite flüssig, aber viele Kopien und Ton live: bekannte Ursache (Echtzeit-Toneingang, siehe braucht_ton)
             l.append({"code": "ton_doppelt" if seite_ok and t["ton"] else "bilder_verloren", "stufe": "warn", "p": dict(p, n=n)})
     if s["cpu"] is not None and s["cpu"] > 85:

@@ -18,6 +18,9 @@ OW=${AUSGABE% *}; OH=${AUSGABE#* }
 # 1920×1080 Punkte; der Zoom (Gerätefaktor) rastert sie gröber oder feiner. 4K ist für Chromium per CPU zu viel.
 # --window-size zählt in Punkten (nicht Pixeln) – daher immer 1920,1080.
 W=${AUFNAHME% *}; H=${AUFNAHME#* }
+# Aufnahme 30 Bilder/s (seit 0.96): Chromium zeichnet mit 60, 60:30 geht glatt auf – bei 25 sprang eine Laufschrift
+# abwechselnd um 2 und 3 gezeichnete Bilder (sichtbares Ruckeln). Keyframe alle 2 s.
+FPS=30
 case "$W$H" in *[!0-9]*|"") W=1920; H=1080;; esac
 FAKTOR=$(awk "BEGIN { printf \"%.6g\", $H / 1080 }")
 # Grafik in Chromium: ohne echte Grafikeinheit emuliert Chromium OpenGL per CPU (llvmpipe). Gemessen 2026-11-06
@@ -109,17 +112,17 @@ rm -f "$FIFO"; mkfifo -m 600 "$FIFO"
 R="rtsp://127.0.0.1:${RTSP_PORT:-8554}"
 if [ "$TON" = stille ]; then
   # Ohne Ton: ein Prozess mit stiller Spur (anullsrc bremst die Bildaufnahme nicht)
-  setsid ffmpeg -hide_banner -loglevel error -nostats -stats_period 2 -progress "$FIFO" -thread_queue_size 512 -f x11grab -draw_mouse 0 -framerate 25 \
+  setsid ffmpeg -hide_banner -loglevel error -nostats -stats_period 2 -progress "$FIFO" -thread_queue_size 512 -f x11grab -draw_mouse 0 -framerate $FPS \
     -video_size ${W}x${H} -i $DISP -thread_queue_size 512 $TONEINGANG \
-    $VIDEO -b:v ${BITRATE}M -maxrate $((BITRATE * 5 / 4))M -bufsize $((BITRATE * 2))M -g 50 \
+    $VIDEO -b:v ${BITRATE}M -maxrate $((BITRATE * 5 / 4))M -bufsize $((BITRATE * 2))M -g $((FPS * 2)) \
     -c:a aac -b:a 128k -ac 2 \
     -f rtsp -rtsp_transport tcp "$R/$TV" & FF=$!
 else
   # Mit Ton: Bild und Ton in getrennten Prozessen – nimmt ffmpeg beides in einem Prozess auf, bremst es die
   # Bildaufnahme aus (gemessen: bis 90 % doppelte Bilder). A: nur Bild, B: Bild von A + Ton.
-  setsid ffmpeg -hide_banner -loglevel error -nostats -stats_period 2 -progress "$FIFO" -thread_queue_size 512 -f x11grab -draw_mouse 0 -framerate 25 \
+  setsid ffmpeg -hide_banner -loglevel error -nostats -stats_period 2 -progress "$FIFO" -thread_queue_size 512 -f x11grab -draw_mouse 0 -framerate $FPS \
     -video_size ${W}x${H} -i $DISP -an \
-    $VIDEO -b:v ${BITRATE}M -maxrate $((BITRATE * 5 / 4))M -bufsize $((BITRATE * 2))M -g 50 \
+    $VIDEO -b:v ${BITRATE}M -maxrate $((BITRATE * 5 / 4))M -bufsize $((BITRATE * 2))M -g $((FPS * 2)) \
     -f rtsp -rtsp_transport tcp "$R/x_bild_$TV" & FF=$!
   sleep 3
   # B: fertiges Bild von A (über MediaMTX) + Ton aus PulseAudio -> Stream. Bremst ffmpeg hier den Bildeingang,
