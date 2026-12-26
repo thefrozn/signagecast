@@ -1134,9 +1134,8 @@ async function layoutSeite(inhalt) {
         e[k] = tag ? tag + (zeit ? "T" + zeit : "") : "";
       }
       if (ziel.querySelector("[name=z_jaehrlich]").checked && (e.ab || e.bis)) e.jaehrlich = true; else delete e.jaehrlich;   // seit 0.95
-      if (e.typ === "saisondeko") {
-        o.farbe = ziel.querySelector("[name=deko_farbart]:checked").value === "eigen" ? ziel.querySelector("[name=deko_farbe]").value : "";
-      }
+      const farbart = e.typ === "saisondeko" && ziel.querySelector("[name=deko_farbart]:checked");   // fehlt bei Bildern (seit 0.96)
+      if (farbart) o.farbe = farbart.value === "eigen" ? ziel.querySelector("[name=deko_farbe]").value : "";
       ziel.querySelector("[data-bed=ha]").hidden = !!bq; ziel.querySelector("[data-bed=api]").hidden = !bq;
       $("#lSpeichern").textContent = L.speichern + " *";
       if (handy()) listeZeichnen(); else leinwandZeichnen();
