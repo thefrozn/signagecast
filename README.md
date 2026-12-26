@@ -25,7 +25,7 @@
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.96-en.jpg"><img src="docs/img/hauptbild/v0.96-en.webp" alt="A TV above the counter of a bright snack bar shows the holiday template: a fir garland with baubles along the top, “Merry Christmas”, opening hours over the holidays, a countdown to New Year, a fireplace and presents, while the new fir branch in the corner fades in, spins and turns away and light snow falls over the whole screen" width="800"></picture></p>
 
-<p align="center"><sub>New in v0.96: a smooth ticker in the stream, https for panel, webhook and MCP, and new seasonal decoration with fir garland and fir branch. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
+<p align="center"><sub>New in v0.96: https for panel, webhook and MCP, and new seasonal decoration with fir garland and fir branch. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
 
 ## Try it
 
