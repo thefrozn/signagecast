@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.96.0 (2026-12-25)
+## v0.96.0 (2026-12-28)
 
 Encryption (https) for panel, webhook and MCP, and new seasonal decoration. Existing layouts keep their
 content; devices and TV pages work as before.
@@ -40,7 +40,13 @@ content; devices and TV pages work as before.
   only 28.5 frames per second with many duplicates – worse than 25. A smooth ticker in the stream follows separately.
   - *Deutsch:* Laufschrift im Stream unverändert (25 Bilder/s); 30 wurde versucht, schaffte bei 4K mit Foto-Hintergrund
     nur 28,5 Bilder/s mit vielen doppelten Bildern und kommt deshalb nicht.
-- Tested: TESTED-LINE
+- Tested: 1440 tests. Release test v0.95.1 → 0.96.0: updates LXC/Docker, browser (all admin pages, seasonal decoration
+  in the editor and on the TV page), Pi emulator, compact image, installer ISO, PC player, README, privacy – all OK; the
+  release test found and we fixed an editor error with decoration pictures. Measured A/B against 0.95.1 on a test server
+  (4K stream from 1440p): stream 105.5 % / 1043 MB (105.1 % / 1042 MB), direct mode 65.7 % / 598 MB (65.2 % / 597 MB),
+  25 / 60 frames per second, 0 lost, 0 stutters. Ticker A/B: stream 9 and 0 duplicate frames (0.95.1: 10 and 19),
+  direct mode 1 of ~1880 frames over 50 ms (0.95.1: 2). Template *Holidays* with dense snow: chain 190 % / 192 %.
+  https: switch, pinned key, `?token=` hint and http fallback for MCP on a test server.
 - *Not tested on a real Raspberry Pi* (Pi level only approximated: x86 throttled to Pi 4 level and the Pi emulator).
   - *Deutsch:* Nicht auf einem echten Raspberry Pi getestet (nur angenähert: gedrosseltes x86 und Emulator).
 
