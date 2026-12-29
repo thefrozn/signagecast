@@ -971,8 +971,11 @@ gestreckt. *Spiegeln* setzt den Tannenzweig in die andere obere Ecke (Hängendes
 nur Tag und Monat zählen, der Zeitraum darf über den Jahreswechsel gehen, ein Countdown zählt dann zum nächsten Termin.
 **Schneefall** (Seitenreiter *Layout*): *aus* (Standard), *leicht* oder *dicht* – Flocken in drei Tiefen fallen über
 allen Bausteinen, nie über Durchsage, Aufruf oder Notfall; *nur wenn es draußen schneit* nutzt das Wetter des Standorts
-(ohne Wetterdaten kein Schnee). Höchstens 60/120 Flocken auf einem Pi, 120/250 sonst. Schnee braucht im Stream etwa ein Fünftel mehr Rechenleistung (gemessen auf einem Server ohne
-Grafikkarte; leicht und dicht kosten gleich viel – teuer ist die Ebene über dem ganzen Bild). Bestehende Layouts bekommen nie
+(ohne Wetterdaten kein Schnee). Höchstens 60/120 Flocken auf einem Pi, 120/250 sonst. Schnee braucht im Stream bis zu etwa einen Prozessorkern mehr
+(gemessen 2026-12-29 mit 1440p-Aufnahme; leicht und dicht kosten etwa gleich viel – teuer ist die Ebene über dem ganzen
+Bild). Solange Schnee gewählt ist, steht dieser Hinweis klein unter der Auswahl. Seit 0.97 rückt eine **Laufschrift** im
+Stream je gefilmtem Bild genau einen gleich großen Schritt weiter und läuft dadurch ruhig; bei Schneefall läuft sie frei
+wie bisher. In der ersten Minute nach dem Start eines Streams kann sie noch ruckeln. Bestehende Layouts bekommen nie
 von selbst Schnee oder Deko. Die Vorlage **Feiertage** nutzt alles ([templates/feiertage.de.md](templates/feiertage.de.md)).
 
 Seit 0.58 im **Layout-Editor**: **+ Baustein** öffnet eine Leiste mit allen Bausteinen nach Gruppen (anklicken = freie
