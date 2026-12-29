@@ -333,8 +333,10 @@ Year 27 Dec – 6 Jan. **Every year** (tab *When*) works for any element: only d
 New Year, and a countdown then counts to the next date. **Snowfall** (side tab *Layout*): *off* (default), *light* or
 *dense* – flakes in three depths fall over all elements but never over an announcement, a call or an alert; *only when
 it snows outside* uses the weather at the location (no weather data, no snow). At most 60/120 flakes on a Pi and
-120/250 otherwise. Snow costs about a fifth more computing power in the stream (measured on a server without graphics
-card; light and dense cost the same – the full-screen layer is what costs). Existing layouts never get snow or decoration by themselves. The template **Holidays** uses all of it
+120/250 otherwise. Snow costs up to about one CPU core more in the stream (measured 2026-12-29 with 1440p
+capture; light and dense cost about the same – the full-screen layer is what costs). While snow is chosen, a small note
+below the choice says so. Since 0.97 a **ticker** in the stream moves by exactly the same step per captured picture and
+runs smoothly; with snowfall it runs freely as before. In the first minute after a stream starts it may still stutter. Existing layouts never get snow or decoration by themselves. The template **Holidays** uses all of it
 ([templates/feiertage.md](templates/feiertage.md)).
 **Zoom** in the toolbar: *Fit* (as before), 50, 75, 100 (real size of a 1080p TV), 150 or 200 %; Ctrl+mouse wheel
 over the canvas zooms around the mouse pointer. When zoomed, the canvas scrolls; dragging, the frame, guides and
