@@ -57,7 +57,10 @@ class Takt(unittest.TestCase):
     """Seit 0.97: Laufschrift und Teilchen im Stream im Takt der Aufnahme; ohne Takt alles wie bisher."""
     @classmethod
     def setUpClass(cls):
-        sys.path.insert(0, os.path.join(BASIS, "app"))
+        sys.path.insert(0, os.path.join(BASIS, "tests"))
+        os.environ.setdefault("SC_EINSTELLUNGEN", os.path.join(tempfile.mkdtemp(), "einstellungen.json"))
+        os.environ.setdefault("SC_DATEN", tempfile.mkdtemp())
+        import dienst_ganz                                     # noqa: F401 – legt app/ in den Suchpfad
 
     def lese_takt(self, inhalt):
         import kette
@@ -85,7 +88,7 @@ class Takt(unittest.TestCase):
             ziel = os.path.join(o, "takt")
             ein = ("[info] Input #0, x11grab, from ':99':\n[info]   Duration: N/A, start: 1798531704.530729, bitrate: 1 kb/s\n"
                    "[info] Input #1, lavfi, from 'x':\n[info]   Duration: N/A, start: 0.000000, bitrate: 1 kb/s\n"
-                   "[info]   Duration: N/A, start: 1798531999.000000, bitrate: 1 kb/s\n[hevc_vaapi @ 0x1] [error] kaputt\n")
+                   "[info]   Duration: N/A, start: 1798531999.000000, bitrate: 1 kb/s\n[x11grab @ 0x1] [warning] egal\n[hevc_vaapi @ 0x1] [error] kaputt\n")
             r = subprocess.run(["sh", "-c", block], input=ein, text=True, capture_output=True, env=dict(os.environ, TAKT=ziel))
             self.assertEqual(open(ziel).read(), "1798531704.530729\n")
             self.assertEqual(r.stderr, "[hevc_vaapi @ 0x1] [error] kaputt\n")
@@ -99,7 +102,8 @@ class Takt(unittest.TestCase):
         self.assertIn('takt(t["id"]) if kette else None', lesen("app", "tvseite.py"))
         s = lesen("www", "seite.js")
         self.assertIn("if (!KETTE || !t ||", s)
-        self.assertIn("  if (TAKT) {\n", s)
+        self.assertIn("function laufTakt() { return schneeStufe ? null : TAKT; }", s)   # bei Schnee frei wie bis 0.96
+        self.assertIn("  if (takt) {\n", s)
         p = lesen("www", "partikel.js")
         self.assertIn("takt ? im_takt : bild_zeichnen", p)
         self.assertEqual(p, lesen("cockpit", "signagecast", "partikel.js"))

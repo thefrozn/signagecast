@@ -109,12 +109,12 @@ rm -f "$FIFO"; mkfifo -m 600 "$FIFO"
   done ) < "$FIFO" & LESER=$!
 # Takt der Aufnahme (seit 0.97): ffmpeg nennt beim Öffnen den Zeitpunkt des ersten Bildes ("start: <Unixzeit>"); die TV-Seite
 # schiebt Laufschrift und Teilchen genau in diesem Takt weiter (app/kette.py takt()). Nur diese eine Zahl wird behalten;
-# Warnungen und Fehler gehen wie bisher ins Journal, die übrigen Infozeilen werden verworfen.
+# Fehler gehen wie bisher ins Journal, Infos und Warnungen werden verworfen.
 TAKT=/dev/shm/signagecast-takt-$TV; MFIFO=$TAKT.fifo
 rm -f "$MFIFO" "$TAKT"; mkfifo -m 600 "$MFIFO"
 ( while IFS= read -r z; do case $z in
     *"[info]"*"start: "[1-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].*) [ -e "$TAKT" ] || { z=${z#*start: }; echo "${z%%,*}" > "$TAKT"; };;
-    *"[info]"*) ;;
+    *"[info]"*|*"[warning]"*) ;;
     *"["*"]"*) printf '%s\n' "$z" >&2;;
   esac; done ) < "$MFIFO" & MLESER=$!
 R="rtsp://127.0.0.1:${RTSP_PORT:-8554}"

@@ -295,14 +295,20 @@ function taktSetzen(t) {
   if (!KETTE || !t || (TAKT && TAKT.roh === t.start_ms)) return;
   TAKT = { roh: t.start_ms, ms: t.ms, start: t.start_ms + TAKT_NACH_MS - performance.timeOrigin };   // auf der Uhr der Seite
   if (window.Partikel) Partikel.takten(TAKT.start, TAKT.ms);
+  laufbaenderNeu();
+}
+// Bei Schneefall läuft die Schrift frei wie bis 0.96: Dann verpasst die Seite öfter ein gefilmtes Bild, und im Takt bliebe
+// die Schrift stehen und holte auf (gemessen 0–45 von ~320 Bildern); frei gibt es das nicht.
+function laufTakt() { return schneeStufe ? null : TAKT; }
+function laufbaenderNeu() {
   document.querySelectorAll(".laufband").forEach((d) => { if (d.dataset.laeuft) { delete d.dataset.laeuft; laufband(d); } });
 }
 // Schrittgrenzen einer Laufschrift auf den Takt legen – nach jedem (Neu-)Start der Animation, z. B. nach dem Einblenden
 function laufbandAusrichten(sp) {
-  const a = TAKT && sp.getAnimations().find((x) => x.animationName === "laufband");
+  const T = laufTakt(), a = T && sp.getAnimations().find((x) => x.animationName === "laufband");
   if (!a) return;
   const t0 = a.startTime === null ? document.timeline.currentTime : a.startTime;
-  a.startTime = t0 - (((t0 - TAKT.start) % TAKT.ms) + TAKT.ms) % TAKT.ms;
+  a.startTime = t0 - (((t0 - T.start) % T.ms) + T.ms) % T.ms;
 }
 if (KETTE) document.addEventListener("animationstart", (e) => { if (e.animationName === "laufband") laufbandAusrichten(e.target); });
 
@@ -315,12 +321,14 @@ function laufband(d) {
   sp.style.setProperty("--start", d.clientWidth + "px");
   sp.style.setProperty("--ende", -sp.offsetWidth + "px");
   sp.style.animationDuration = Math.max(8, weg / 120) + "s";
-  if (TAKT) {
-    const px = Math.max(1, Math.round(weg / Math.max(8, weg / 120) * TAKT.ms / 1000 * devicePixelRatio)) / devicePixelRatio;
+  sp.style.animationTimingFunction = "";
+  const takt = laufTakt();
+  if (takt) {
+    const px = Math.max(1, Math.round(weg / Math.max(8, weg / 120) * takt.ms / 1000 * devicePixelRatio)) / devicePixelRatio;
     const n = Math.ceil(weg / px);
     sp.style.setProperty("--ende", d.clientWidth - n * px + "px");
     sp.style.animationTimingFunction = `steps(${n}, end)`;
-    sp.style.animationDuration = n * TAKT.ms + "ms";
+    sp.style.animationDuration = n * takt.ms + "ms";
     laufbandAusrichten(sp);
   }
 }
@@ -478,6 +486,7 @@ function schnee(layout) {
   if (schneeQ) { schneeQ.stoppen(); schneeQ = null; }
   schneeStufe = stufe;
   if (stufe) schneeQ = Partikel.starten({ art: "schnee", stufe, samen: "schnee:" + (layout.id || "") });
+  if (TAKT) laufbaenderNeu();                                 // seit 0.97: Laufschrift im Takt nur ohne Schnee
 }
 window.SC_SCHNEE = () => ({ stufe: schneeStufe, laeuft: !!schneeQ });     // für Tests und Messung
 
