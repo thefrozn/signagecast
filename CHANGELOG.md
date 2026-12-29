@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.97.0 (2026-12-29)
+
+The ticker in the stream now runs smoothly. Existing layouts, devices and the direct mode work as before.
+
+- **Smooth ticker in the stream.** The TV page moves 60 times a second, the capture takes 25 pictures a second – so the
+  text jumped alternately 4 and 6 px. The page now knows when the capture takes its pictures and moves the ticker by
+  exactly the same step per picture. Resolution, quality and 25 frames per second stay the same. The speed differs by
+  about 5 % from before, because every step has to be whole pixels. In the first minute after a stream starts the ticker
+  may still stutter; with snowfall it runs freely as before. Direct mode is unchanged.
+  - *Deutsch:* Laufschrift im Stream ruckelfrei: je gefilmtem Bild genau ein gleich großer Schritt, gleiche Auflösung und
+    Qualität, weiter 25 Bilder/s; rund 5 % anderes Tempo. In der ersten Minute und bei Schneefall noch nicht ruckelfrei.
+- **Less computing power for snow and particles in the stream:** they are drawn once per captured picture instead of 60
+  times a second (measured at 4K from 1440p: template “Holidays” 179 → 153 % of one core, with dense snow 261 → 238 %).
+  - *Deutsch:* Schnee und Teilchen werden im Stream nur noch einmal je gefilmtem Bild gezeichnet und brauchen weniger CPU.
+- Snowfall: while light or dense is chosen, the editor shows the extra CPU load (moderate, up to about one core in the
+  stream).
+  - *Deutsch:* Schneefall: Der Editor zeigt die Mehrlast an (mäßig, im Stream bis zu etwa ein Prozessorkern).
+- Privacy: no change – only the start time of the capture is kept, in memory, while a stream runs.
+  - *Deutsch:* Datenschutz: keine Änderung (nur der Startzeitpunkt der Aufnahme, im Arbeitsspeicher).
+- Tested: 1445 tests; the ticker measured on a test server (4K from 1440p, photo background: step always 4.5 px, no picture
+  shown twice). Not tested on a real Pi.
+
 ## v0.96.0 (2026-12-28)
 
 Encryption (https) for panel, webhook and MCP, and new seasonal decoration. Existing layouts keep their
