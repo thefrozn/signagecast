@@ -285,6 +285,27 @@ function einpassenMehrzeilig(d) {
   for (let i = 0; i < 25 && (d.scrollHeight > d.clientHeight + 1 || d.scrollWidth > d.clientWidth + 1); i++) { groesse *= 0.92; d.style.fontSize = groesse + "px"; }
 }
 
+// Takt der Stream-Aufnahme (seit 0.97, nur in der Kette): Die Seite zeichnet 60-mal, gefilmt wird 25-mal je Sekunde – frei
+// laufend springt die Schrift im Stream abwechselnd um 4 und 6 px. Im Takt rückt sie je gefilmtem Bild genau einen gleich
+// großen Schritt (ganze Gerätepixel) weiter, kurz NACH der Aufnahme: so bleibt der Seite fast das ganze Bild Zeit zum
+// Zeichnen (gemessen brauchbar: 5–20 ms danach). null = kein Takt bekannt, alles bewegt sich frei wie im Direktmodus.
+let TAKT = null;
+const TAKT_NACH_MS = 6;
+function taktSetzen(t) {
+  if (!KETTE || !t || (TAKT && TAKT.roh === t.start_ms)) return;
+  TAKT = { roh: t.start_ms, ms: t.ms, start: t.start_ms + TAKT_NACH_MS - performance.timeOrigin };   // auf der Uhr der Seite
+  if (window.Partikel) Partikel.takten(TAKT.start, TAKT.ms);
+  document.querySelectorAll(".laufband").forEach((d) => { if (d.dataset.laeuft) { delete d.dataset.laeuft; laufband(d); } });
+}
+// Schrittgrenzen einer Laufschrift auf den Takt legen – nach jedem (Neu-)Start der Animation, z. B. nach dem Einblenden
+function laufbandAusrichten(sp) {
+  const a = TAKT && sp.getAnimations().find((x) => x.animationName === "laufband");
+  if (!a) return;
+  const t0 = a.startTime === null ? document.timeline.currentTime : a.startTime;
+  a.startTime = t0 - (((t0 - TAKT.start) % TAKT.ms) + TAKT.ms) % TAKT.ms;
+}
+if (KETTE) document.addEventListener("animationstart", (e) => { if (e.animationName === "laufband") laufbandAusrichten(e.target); });
+
 function laufband(d) {
   if (d.dataset.laeuft) return;
   d.dataset.laeuft = 1;
@@ -294,6 +315,14 @@ function laufband(d) {
   sp.style.setProperty("--start", d.clientWidth + "px");
   sp.style.setProperty("--ende", -sp.offsetWidth + "px");
   sp.style.animationDuration = Math.max(8, weg / 120) + "s";
+  if (TAKT) {
+    const px = Math.max(1, Math.round(weg / Math.max(8, weg / 120) * TAKT.ms / 1000 * devicePixelRatio)) / devicePixelRatio;
+    const n = Math.ceil(weg / px);
+    sp.style.setProperty("--ende", d.clientWidth - n * px + "px");
+    sp.style.animationTimingFunction = `steps(${n}, end)`;
+    sp.style.animationDuration = n * TAKT.ms + "ms";
+    laufbandAusrichten(sp);
+  }
 }
 
 function bedingungErfuellt(b) {
@@ -1181,6 +1210,7 @@ async function laden() {
     daten = d;
     T = TEXTE[d.sprache] || TEXTE.de;
     document.documentElement.lang = d.sprache || "de";
+    taktSetzen(d.takt);
     const lj = JSON.stringify(d.layout);
     if (lj !== layoutJson) { layoutJson = lj; bauen(d.layout); }
     if (!d.layout.schwarz) { hintergrund(d.layout); fuellen(); }

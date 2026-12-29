@@ -178,6 +178,17 @@
     }
   }
 
+  // Seit 0.97: in der Stream-Kette nur so oft zeichnen, wie gefilmt wird (Takt der Aufnahme, seite.js) – sonst jedes Bild
+  let takt = null;
+  function takten(start, ms) { takt = { start, ms, nr: null }; }
+  function naechstes() { return g.requestAnimationFrame(takt ? im_takt : bild_zeichnen); }
+  function im_takt(jetzt) {
+    const nr = Math.floor((jetzt - takt.start) / takt.ms);
+    if (nr === takt.nr) { schleife = g.requestAnimationFrame(im_takt); return; }
+    takt.nr = nr;
+    bild_zeichnen(jetzt);
+  }
+
   function bild_zeichnen(jetzt) {
     const dt = Math.min(0.05, zuletzt ? (jetzt - zuletzt) / 1000 : 0.016);
     zuletzt = jetzt;
@@ -251,7 +262,7 @@
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     schmutz = x1 > x0 ? [Math.floor(x0) - 2, Math.floor(y0) - 2, Math.ceil(x1) + 2, Math.ceil(y1) + 2] : null;
     if (!quellen.size && !teilchen.length) { weg(); return; }
-    schleife = g.requestAnimationFrame(bild_zeichnen);
+    schleife = naechstes();
   }
 
   // Quelle anmelden. o: {art, samen, ziel (Element) oder rechteck (Funktion), quelle | bereich {x0,x1,y0,y1},
@@ -278,7 +289,7 @@
     }
     quellen.add(q);
     ebene();
-    if (!schleife) { zuletzt = 0; schleife = g.requestAnimationFrame(bild_zeichnen); }
+    if (!schleife) { zuletzt = 0; schleife = naechstes(); }
     return { stoppen() { quellen.delete(q); } };
   }
 
@@ -289,7 +300,7 @@
     weg();
   }
 
-  g.Partikel = { starten, alleStoppen, weniger, GRENZE, ARM, SCHNEE, ARTEN: Object.keys(ARTEN),
+  g.Partikel = { starten, alleStoppen, takten, weniger, GRENZE, ARM, SCHNEE, ARTEN: Object.keys(ARTEN),
                  anzahl: () => teilchen.length, quellen: () => quellen.size, laeuft: () => !!schleife, ebene: () => !!cv,
                  orte: () => teilchen.map((t) => [Math.round(t.x), Math.round(t.y)]) };   // Zustand für Tests und Messung
 })(typeof window !== "undefined" ? window : this);

@@ -261,6 +261,7 @@ async function layoutSeite(inhalt) {
           <div class="zeile"><label for="lSchnee">${esc(L.schnee.stufe)}</label><select id="lSchnee">${["aus", "leicht", "dicht"].map((k) =>
             `<option value="${k}" ${k === ((l.schneefall || {}).stufe || "aus") ? "selected" : ""}>${esc(L.schnee[k])}</option>`).join("")}</select>
             <label ${l.schneefall ? "" : "hidden"}><input type="checkbox" id="lSchneeNur" ${(l.schneefall || {}).nur_bei_schnee ? "checked" : ""}> ${esc(L.schnee.nur)}</label></div>
+          ${l.schneefall ? `<p class="leise" id="lSchneeLast">${esc(L.schnee.last)}</p>` : ""}
           <p class="leise">${esc(L.schnee.text)}</p>
         </div></div></div>`;
     inhalt.insertAdjacentHTML("beforeend", lLoeschenHtml(l));

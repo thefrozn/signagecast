@@ -212,6 +212,16 @@ def ff_fortschritt(tv_id):
         return {}
 
 
+def takt(tv_id):
+    """Takt der Aufnahme (seit 0.97) für die TV-Seite in der Kette: Zeitpunkt des ersten Bildes und Abstand der Bilder in ms.
+    None, solange ffmpeg noch nicht läuft oder nichts Brauchbares gemeldet hat – dann bewegt sich alles wie im Direktmodus."""
+    try:
+        start = float(open(f"/dev/shm/signagecast-takt-{tv_id}").read(40))
+    except (OSError, ValueError):
+        return None
+    return {"start_ms": start * 1000, "ms": 40} if 1e9 < start < 1e11 else None
+
+
 def sitzungs_cpu():
     """CPU-Zeit (Ticks) je Sitzung – die Render-Kette startet Xvfb, Chromium und ffmpeg je in einer eigenen Sitzung."""
     je = {}

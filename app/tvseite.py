@@ -237,7 +237,8 @@ def tv_daten(tv_id, vorschau_layout=None, entwurf=None, kette=False, faehig=None
     tz = L.tageszeit(sonnenhoehe(st["breite"], st["laenge"]), sonnenhoehe(st["breite"], st["laenge"], time.time() + 600))
     if ew and ew["tageszeit"]:
         tz = ew["tageszeit"]
-    return dict(teil, ok=True, ha_ok=zustand["ha_fehler"] is None, zeit=int(time.time()), sprache=(ew and ew["sprache"]) or e["sprache"] or "en", tageszeit=tz,
+    im_takt = takt(t["id"]) if kette else None              # seit 0.97: nur in der Stream-Kette – Takt der Aufnahme
+    return dict(teil, **({"takt": im_takt} if im_takt else {}), ok=True, ha_ok=zustand["ha_fehler"] is None, zeit=int(time.time()), sprache=(ew and ew["sprache"]) or e["sprache"] or "en", tageszeit=tz,
                 version=VERSION,                  # seit 0.28.1: TV-Seite lädt nach einem Update neu
                 einspieler=eins if hat_video else [],
                 zeit_abweichung_ms=round((zt.get("abweichung_s") or 0) * 1000) if zt.get("korrektur") else 0,
@@ -381,4 +382,5 @@ from api_kanaele import alarm_fuer, durchsage_fuer, meldung_fuer   # noqa: E402
 from api_layouts import ENTWUERFE, fotograf, webbild_auftrag   # noqa: E402
 from api_medien import GALERIE, PDF_ORDNER, galerie_im_layout, mt_ok   # noqa: E402
 from api_playlists import pl_medien, pl_ordner, pl_stand   # noqa: E402
+from kette import takt   # noqa: E402
 from kern import einst_sperre, NETZ, VERSION, einst, fernseher, ha, layout_fuer, met, qn, sperre, streams, wetter_neu, zeit_neu, zustand   # noqa: E402
