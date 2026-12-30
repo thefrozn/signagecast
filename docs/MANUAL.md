@@ -336,7 +336,7 @@ it snows outside* uses the weather at the location (no weather data, no snow). A
 120/250 otherwise. Snow costs up to about one CPU core more in the stream (measured 2026-12-29 with 1440p
 capture; light and dense cost about the same – the full-screen layer is what costs). While snow is chosen, a small note
 below the choice says so. Since 0.97 a **ticker** in the stream moves by exactly the same step per captured picture and
-runs smoothly; with snowfall it runs freely as before. In the first minute after a stream starts it may still stutter. Existing layouts never get snow or decoration by themselves. The template **Holidays** uses all of it
+runs smoothly; with snowfall it runs freely as before. Existing layouts never get snow or decoration by themselves. The template **Holidays** uses all of it
 ([templates/feiertage.md](templates/feiertage.md)).
 **Zoom** in the toolbar: *Fit* (as before), 50, 75, 100 (real size of a 1080p TV), 150 or 200 %; Ctrl+mouse wheel
 over the canvas zooms around the mouse pointer. When zoomed, the canvas scrolls; dragging, the frame, guides and
@@ -977,7 +977,7 @@ allen Bausteinen, nie über Durchsage, Aufruf oder Notfall; *nur wenn es drauße
 (gemessen 2026-12-29 mit 1440p-Aufnahme; leicht und dicht kosten etwa gleich viel – teuer ist die Ebene über dem ganzen
 Bild). Solange Schnee gewählt ist, steht dieser Hinweis klein unter der Auswahl. Seit 0.97 rückt eine **Laufschrift** im
 Stream je gefilmtem Bild genau einen gleich großen Schritt weiter und läuft dadurch ruhig; bei Schneefall läuft sie frei
-wie bisher. In der ersten Minute nach dem Start eines Streams kann sie noch ruckeln. Bestehende Layouts bekommen nie
+wie bisher. Bestehende Layouts bekommen nie
 von selbst Schnee oder Deko. Die Vorlage **Feiertage** nutzt alles ([templates/feiertage.de.md](templates/feiertage.de.md)).
 
 Seit 0.58 im **Layout-Editor**: **+ Baustein** öffnet eine Leiste mit allen Bausteinen nach Gruppen (anklicken = freie

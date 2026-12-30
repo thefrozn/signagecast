@@ -10,7 +10,9 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 #flaeche.karte-glas_hell { --karte: rgba(255,255,255,.84); }
 #flaeche.karte-glas_dunkel { --karte: rgba(12,12,14,.66); --kartentext: #fff; --kartenleise: #c8c8c8; }
 #flaeche.karte-glas_dunkel .baustein.karte, #flaeche.karte-glas_hell .baustein.karte { box-shadow: 0 2px 10px rgba(0,0,0,.25); }
-#hg { position: absolute; inset: 0; background: #333 center / cover no-repeat; transition: background-image 3s, filter 60s; }
+#hg { position: absolute; inset: 0; background: #333 center / cover no-repeat; transition: background-image 3s, filter 3s; }
+/* filter kurz halten (bis 0.96 60 s): solange die Helligkeit überblendet, zeichnet Chromium in jedem Bild alles neu – ein
+   Prozessorkern voll, und alles Bewegte ruckelt; das traf auch jedes Laden der Seite */
 #hgRahmen { position: absolute; inset: 0; overflow: hidden; }
 /* seit 0.54: „Bilder langsam bewegen“ – Dauer und Versatz setzt seite.js passend zum Bildwechsel */
 #hg.bewegt { animation: hg-zoom 40s ease-in-out infinite alternate; will-change: transform; }

@@ -1,16 +1,22 @@
 # Changelog
 
-## v0.97.0 (2026-12-29)
+## v0.97.0 (2026-12-30)
 
 The ticker in the stream now runs smoothly. Existing layouts, devices and the direct mode work as before.
 
 - **Smooth ticker in the stream.** The TV page moves 60 times a second, the capture takes 25 pictures a second – so the
   text jumped alternately 4 and 6 px. The page now knows when the capture takes its pictures and moves the ticker by
   exactly the same step per picture. Resolution, quality and 25 frames per second stay the same. The speed differs by
-  about 5 % from before, because every step has to be whole pixels. In the first minute after a stream starts the ticker
-  may still stutter; with snowfall it runs freely as before. Direct mode is unchanged.
+  about 5 % from before, because every step has to be whole pixels. With snowfall it runs freely as before. Direct mode
+  keeps its ticker.
   - *Deutsch:* Laufschrift im Stream ruckelfrei: je gefilmtem Bild genau ein gleich großer Schritt, gleiche Auflösung und
-    Qualität, weiter 25 Bilder/s; rund 5 % anderes Tempo. In der ersten Minute und bei Schneefall noch nicht ruckelfrei.
+    Qualität, weiter 25 Bilder/s; rund 5 % anderes Tempo. Bei Schneefall läuft sie frei wie bisher.
+- **Fixed: one minute of stutter after every page load.** With “darker in the evening/at night” the background faded its brightness over 60
+  seconds – after every load and at every change of the time of day – and the browser redrew the whole screen for each
+  picture (one core fully busy, about 25 instead of 60 pictures a second). It now changes within 3 seconds, like the
+  background picture itself. Stream and direct mode.
+  - *Deutsch:* Behoben: Mit „abends/nachts dunkler“ ruckelte nach jedem Laden der Seite und bei jedem Wechsel der Tageszeit eine
+    Minute lang alles Bewegte; die Helligkeit wechselt jetzt in 3 Sekunden. Stream und Direktmodus.
 - **Less computing power for snow and particles in the stream:** they are drawn once per captured picture instead of 60
   times a second (measured at 4K from 1440p: template “Holidays” 179 → 153 % of one core, with dense snow 261 → 238 %).
   - *Deutsch:* Schnee und Teilchen werden im Stream nur noch einmal je gefilmtem Bild gezeichnet und brauchen weniger CPU.
@@ -19,8 +25,8 @@ The ticker in the stream now runs smoothly. Existing layouts, devices and the di
   - *Deutsch:* Schneefall: Der Editor zeigt die Mehrlast an (mäßig, im Stream bis zu etwa ein Prozessorkern).
 - Privacy: no change – only the start time of the capture is kept, in memory, while a stream runs.
   - *Deutsch:* Datenschutz: keine Änderung (nur der Startzeitpunkt der Aufnahme, im Arbeitsspeicher).
-- Tested: 1445 tests; the ticker measured on a test server (4K from 1440p, photo background: step always 4.5 px, no picture
-  shown twice). Not tested on a real Pi.
+- Tested: 1446 tests; the ticker measured on a test server (4K from 1440p, photo background, three starts of 4 minutes each:
+  even steps from the first second, 3 of 18,000 pictures shown twice). Not tested on a real Pi.
 
 ## v0.96.0 (2026-12-28)
 

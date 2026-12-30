@@ -108,6 +108,13 @@ class Takt(unittest.TestCase):
         self.assertIn("takt ? im_takt : bild_zeichnen", p)
         self.assertEqual(p, lesen("cockpit", "signagecast", "partikel.js"))
 
+    def test_helligkeit_blendet_kurz(self):
+        """Bis 0.96 blendete der Hintergrund seine Helligkeit 60 s lang (auch nach jedem Laden): eine Minute Ruckeln."""
+        css = re.sub(r"/\*.*?\*/", "", lesen("www", "stil.css"), flags=re.S)
+        zeiten = [float(z) * (1 if e == "s" else .001) for z, e in re.findall(r"\bfilter\s+([\d.]+)(m?s)\b", css)]
+        self.assertTrue(zeiten)
+        self.assertLessEqual(max(zeiten), 3)
+
     def test_lasthinweis_beim_schnee(self):
         self.assertEqual(lesen("cockpit", "signagecast", "layout-daten.js").count("              last: "), 2)
         self.assertIn("${l.schneefall ? `<p class=\"leise\" id=\"lSchneeLast\">", lesen("cockpit", "signagecast", "layout.js"))
