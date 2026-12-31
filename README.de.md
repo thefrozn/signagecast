@@ -25,7 +25,7 @@
 
 <p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.97-de.jpg"><img src="docs/img/hauptbild/v0.97-de.webp" alt="Ein Fernseher in einer Hotel-Lounge zeigt die Hotel-Vorlage: Logo, Uhr, QR-Code für das Gäste-WLAN und „Willkommen im Fichtenhain!“, während der Kamin einblendet, leicht schaukelt und ausblendet" width="800"></picture></p>
 
-<p align="center"><sub>Neu in v0.97: Die Laufschrift läuft im Stream ruckelfrei, und Schnee braucht weniger Rechenleistung. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
+<p align="center"><sub>Neu in v0.98: SignageCast auf dem Raspberry Pi läuft auch ohne Router – mit eigenem WLAN. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-de.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-de.mp4">3 min</a> (KI-Stimme)</sub></p>
 
 ## Ausprobieren
 

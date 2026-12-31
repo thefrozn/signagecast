@@ -205,10 +205,10 @@ def wlan_text(ssid, pw):
     return f"WIFI:T:WPA;S:{e(ssid)};P:{e(pw)};;"
 
 
-def qr_matrix(text):
+def qr_matrix(text, stufe="M", rand=4):
     """Zeilen aus True (dunkel)/False samt Ruhezone – [] ohne qrencode. Der Text geht über die Eingabe, nicht als Argument."""
     try:
-        r = subprocess.run(["qrencode", "-l", "M", "-m", "4", "-t", "ASCII", "-o", "-"], input=text.encode(),
+        r = subprocess.run(["qrencode", "-l", stufe, "-m", str(rand), "-t", "ASCII", "-o", "-"], input=text.encode(),
                            capture_output=True, timeout=20)
     except (OSError, subprocess.SubprocessError):
         return []
@@ -282,20 +282,22 @@ def zugangsbild(ssid, pw, benutzer_zeilen, groesse, kabel=(), halb=True):
             f"   Verwaltung / admin:   http://{IP}   ({VERWALTUNG})"]
     text += [f"                         https://{a}:19090" for a in kabel[:1]] + list(benutzer_zeilen)
     kopf = ["", "   SignageCast - Betrieb ohne Router / running without a router", ""]
-    a, b = qr_matrix(wlan_text(ssid, pw)), qr_matrix(f"http://{IP}")
-    if a and b:
+    for stufe, rand in (("M", 4), ("L", 2)):             # langer Name/langes Passwort: weniger Fehlerkorrektur, schmalerer Rand
+        a, b = qr_matrix(wlan_text(ssid, pw), stufe, rand), qr_matrix(f"http://{IP}", stufe, rand)
+        if not a or not b:
+            break
         for gross in (True, False) if halb else (True,):
             f = 2 if gross else 1
             breit, hoch = (len(a[0]) + len(b[0])) * f + 9, (len(a) if gross else (len(a) + 1) // 2)
-            if breit <= spalten and hoch + len(kopf) + len(text) + 3 <= zeilen:
+            if breit <= spalten and len(kopf) + 1 + hoch + 1 + len(text) < zeilen:      # letzte Zeile frei, sonst rollt das Bild
                 qa, qb = qr_zeilen(a, gross), qr_zeilen(b, gross)
                 titel = "1. WLAN beitreten / join Wi-Fi"
                 reihen = ["   " + titel.ljust(len(a[0]) * f + 6) + "2. Verwaltung / admin"]
                 leer = " " * (len(a[0]) * f)
                 for i in range(max(len(qa), len(qb))):
                     reihen.append("   " + (qa[i] if i < len(qa) else leer) + "      " + (qb[i] if i < len(qb) else ""))
-                return WEISS + "\n".join(kopf + reihen + [""] + text) + "\n"
-    return "\n".join(kopf + text) + "\n"
+                return WEISS + "\n".join(kopf + reihen + [""] + text)
+    return "\n".join(kopf + text)
 
 
 # ---------- Startseite im Insel-WLAN ----------

@@ -1,5 +1,41 @@
 # Changelog
 
+## v0.98.0 (2026-12-31)
+
+The compact image for the Raspberry Pi can now run without a router and without internet. Everything else – LXC, ISO,
+Docker, players, and a compact image in the home network – works as before.
+
+- **Running without a router (island mode), compact image only.** For a food truck, a market stall or a fair: the Pi permanently
+  opens a Wi-Fi of its own (WPA2, random password per device). Choose it in the setup hotspot (*Run without a router*) or
+  later under the new tile **Settings › Network**. The TV shows two QR codes during setup – join the Wi-Fi, open the
+  admin – and no credentials in normal operation. Switching back never locks you out: if the home network cannot be reached, the
+  own Wi-Fi returns by itself. A network cable keeps working; there is no way from the own Wi-Fi into the wired network.
+  Guide: [Raspberry Pi](docs/install/RASPBERRY-PI.md#running-without-a-router-island-mode-since-098).
+  - *Deutsch:* Inselbetrieb nur auf dem Kompakt-Image: eigenes WLAN ohne Router und Internet (WPA2, zufälliges Passwort je
+    Gerät), wählbar im Einrichtungs-Hotspot oder unter *Einstellungen › Netzwerk*; QR-Codes am Fernseher nur bei der
+    Einrichtung; Umschalten ohne Aussperren; kein Durchgang ins Kabelnetz.
+- **Forgot the Wi-Fi password?** Unplug the Pi three times shortly after switching it on; the next start shows the QR codes
+  for 10 minutes. The admin password does not change.
+  - *Deutsch:* WLAN-Passwort vergessen: dreimal kurz nach dem Einschalten vom Strom trennen, dann stehen die QR-Codes 10
+    Minuten am Fernseher; das Passwort der Verwaltung bleibt.
+- **Clock without internet:** in island mode the Pi takes time and time zone from the browser when someone with *Manage* or
+  *Content* logs in to the admin or the announcement panel – never from devices, *Read only* accounts or over MCP. A
+  reliable time (internet, real-time clock, earlier login) is not overwritten; if it differs by more than two minutes, the
+  admin offers a button. While the time is unknown, schedules and time ranges pause and clock, date and countdown are hidden.
+  - *Deutsch:* Uhrzeit ohne Internet: im Inselbetrieb übernimmt der Pi sie bei der Anmeldung (*Verwalten*, *Inhalte*) vom
+    Browser; verlässliche Zeit wird nicht überschrieben; bei unbekannter Uhrzeit ruhen Zeitpläne, Uhren sind ausgeblendet.
+- MCP and API: `get_server_settings` / `GET /server` also show network mode and clock status (read-only).
+  - *Deutsch:* MCP und API zeigen Netzwerk-Modus und Uhrzeit-Status, nur lesend.
+- Setup hotspot of the compact image: WPA2 only, 14 instead of 10 characters, and phones open the setup page by themselves.
+  - *Deutsch:* Einrichtungs-Hotspot des Kompakt-Images: nur WPA2, Passwort mit 14 Zeichen, die Seite öffnet sich am Handy
+    von selbst.
+- Privacy: in island mode the compact image stores name and password of its own Wi-Fi (readable by root only), the number of
+  short starts and the browser's time zone. No new connections to the internet.
+  - *Deutsch:* Datenschutz: Im Inselbetrieb speichert das Kompakt-Image Name und Passwort des eigenen WLANs (nur für root
+    lesbar), die Zahl der kurzen Starts und die Zeitzone des Browsers. Keine neuen Verbindungen nach außen.
+- Tested: 1490 tests; the whole way (setup, joining, clock, switching, power cuts, update from 0.97) in the ARM emulator with
+  **simulated** Wi-Fi. **Untested on a real Pi** and with real phones. *Ungetestet auf echtem Pi und mit echten Handys.*
+
 ## v0.97.0 (2026-12-30)
 
 The ticker in the stream now runs smoothly. Existing layouts, devices and the direct mode work as before.

@@ -213,7 +213,7 @@ class Bildschirm(Mit_Ordner):
         self.assertEqual(I.wlan_text("Imbiss", INSEL["pw"]), "WIFI:T:WPA;S:Imbiss;P:abcdefgh2345;;")
         self.assertEqual(I.wlan_text('A;B,"C":\\', "p;w"), 'WIFI:T:WPA;S:A\\;B\\,\\"C\\"\\:\\\\;P:p\\;w;;')
         texte = []
-        with mock.patch.object(I, "qr_matrix", side_effect=lambda t: (texte.append(t), [[True] * 33] * 33)[1]):
+        with mock.patch.object(I, "qr_matrix", side_effect=lambda t, *a: (texte.append(t), [[True] * 33] * 33)[1]):
             text = I.zugangsbild("Imbiss", INSEL["pw"], ("   Benutzer",), (120, 33))
             self.assertIn(I.HALB, text)
             I.zugangsbild("Imbiss", INSEL["pw"], ("   Benutzer",), (120, 33))

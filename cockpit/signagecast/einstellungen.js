@@ -115,11 +115,11 @@ async function netzwerkSeite(inhalt) {
       <p class="leise">${esc(S.heimnetzText)}</p>
       <div class="zeile"><label><input type="radio" name="nwModus" value="insel" ${insel ? "checked" : ""} ${n.wlan || insel ? "" : "disabled"}> ${esc(S.insel)}</label></div>
       <p class="leise">${esc(n.wlan || insel ? S.inselText : S.keinWlan)}</p>
-      <div id="nwInsel"><div class="zeile"><label for="nwName">${esc(S.name)}</label><input id="nwName" value="${esc(n.ssid || n.ssid_vorschlag)}" maxlength="32" autocapitalize="off" spellcheck="false"></div>
-        <div class="zeile"><label for="nwPw">${esc(S.passwort)}</label><input id="nwPw" value="${insel ? "" : esc(n.vorschlag)}" placeholder="${insel ? esc(S.unveraendert) : ""}" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <div id="nwInsel"><div class="zeile"><label for="nwName">${esc(S.name)}</label><input type="text" id="nwName" value="${esc(n.ssid || n.ssid_vorschlag)}" maxlength="32" autocapitalize="off" spellcheck="false"></div>
+        <div class="zeile"><label for="nwPw">${esc(S.passwort)}</label><input type="text" id="nwPw" value="${insel ? "" : esc(n.vorschlag)}" placeholder="${insel ? esc(S.unveraendert) : ""}" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false">
           ${insel ? `<button class="knopf" id="nwNeu">${esc(S.neuesPw)}</button>` : ""}</div>
         <p class="leise">${esc(S.passwortText)}</p></div>
-      <div id="nwHeim"><div class="zeile"><label for="nwWlan">${esc(S.wlan)}</label><input id="nwWlan" maxlength="32" autocapitalize="off" spellcheck="false"></div>
+      <div id="nwHeim"><div class="zeile"><label for="nwWlan">${esc(S.wlan)}</label><input type="text" id="nwWlan" maxlength="32" autocapitalize="off" spellcheck="false"></div>
         <div class="zeile"><label for="nwWlanPw">${esc(S.wlanPw)}</label><input type="password" id="nwWlanPw" maxlength="63" autocomplete="off"></div>
         <p class="leise">${esc(S.wlanText)}</p></div>
       <div class="zeile"><button class="knopf haupt" id="nwOk" ${darf ? "" : "disabled"}>${esc(S.umstellen)}</button></div>
