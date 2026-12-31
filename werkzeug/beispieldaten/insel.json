@@ -1,0 +1,34 @@
+{
+ "_hinweis": "Feste Beispieldaten für das Hauptbild (docs/README-RULES.md, Abschnitt 8) – Inselbetrieb (seit 0.98): Vorlage „Imbiss – Menütafel“ ohne alles, was Internet braucht (kein Wetter, kein Video, keine Bewertungen). Erfundenes Bistro „Linden“, Logo für SignageCast gezeichnet. Davor zeigt die Schleife den echten Einrichtungs-Bildschirm (hauptbild.py einrichtung).",
+ "vorlage": "imbiss",
+ "standort": {
+  "breite": 50.94,
+  "laenge": 6.96,
+  "name": "Köln"
+ },
+ "logo": "bilder/theke-logo.png",
+ "medien": [],
+ "texte": {
+  "de": [
+   "Mittagstisch",
+   "Heute: Linsencurry 8,90 €",
+   "+++ Frische Waffeln ab 15 Uhr +++ Alles auch zum Mitnehmen +++ Kartenzahlung möglich +++"
+  ],
+  "en": [
+   "Lunch",
+   "Today: lentil curry €8.90",
+   "+++ Fresh waffles from 3 pm +++ Everything also to take away +++ Cards welcome +++"
+  ]
+ },
+ "playlist": {
+  "de": "Imbiss",
+  "en": "Snack bar"
+ },
+ "wetter": false,
+ "ohne_info": [
+  "l1",
+  "l2",
+  "l3"
+ ],
+ "animation_element": "angebot"
+}

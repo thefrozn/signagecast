@@ -20,6 +20,9 @@
 #       python3 hauptbild.py montieren <screenshot.png> <raum.json> <version> <de|en> <ausgabeordner>
 #   editor     – wie aufnehmen, aber der Layout-Editor mit dem Layout der Beispieldaten (Galerie, 1600×900)
 #       python3 hauptbild.py editor <beispieldaten.json> <de|en> <ausgabe.png>
+#   einrichtung – (seit 0.98, Inselbetrieb) vor montieren: mitten in die Schleife kommt das echte Bildschirmfoto der Einrichtung
+#                (QR-Codes am HDMI-Ausgang des Kompakt-Images); Standbild bleibt das der Aufnahme
+#       python3 hauptbild.py einrichtung <screenshot.png> <konsole.png> <schrift_px>
 #   uebernehmen – beste Variante je Sprache ins README-Bildverzeichnis (JPG und WebP), Messwerte als <version>-pruefung.json
 #       python3 hauptbild.py uebernehmen <ausgabeordner> <version> <docs/img/hauptbild>
 #   raum       – taugt ein Raumfoto? (Bildschirm im Original breit genug für 40 % bei höchstens 1,25-facher Vergrößerung)
@@ -737,6 +740,44 @@ def pruefen_bild(pfad, werte_mess=None, alt=None):
     return werte
 
 
+def einrichtung(screenshot, konsole, schrift_px):
+    """Den Einrichtungs-Bildschirm in die Schleife setzen: Programm – Verschwinden – QR-Codes – Erscheinen – Betonung –
+    Programm. Alle drei Effekte bleiben, zusammen genau 8 s; erstes und letztes Bild sind das Standbild (nahtlos)."""
+    import shutil
+    from PIL import Image
+    info = json.load(open(screenshot + ".json"))
+    anim = info["animation"]
+    if anim.get("einrichtung") or anim["ueberblenden"]:
+        raise SystemExit("schon eingesetzt oder Aufnahme mit Schneefall")
+    A = _animationen()
+    abschnitte, _, _ = zeitplan({t: A.EFFEKTE[e] for t, e in anim["effekte"].items()})
+    ordner = screenshot + "-bilder"
+    alle = [Image.open(os.path.join(ordner, n)).convert("RGB") for n in sorted(os.listdir(ordner))]
+    qr, steht = Image.open(konsole).convert("RGB"), alle[anim["standbild"]]
+    if qr.size != steht.size:
+        raise SystemExit("Bildschirmfoto der Einrichtung hat eine andere Größe")
+    teil = {}                                        # Einzelbilder je Effekt
+    for beginn, dauer, phase in abschnitte:
+        if phase in ANIM_TYPEN:
+            teil[phase] = [b for i, b in enumerate(alle) if beginn <= i * 1000 / ANIM_FPS < beginn + dauer]
+    leer = alle[0]                                   # harter Wechsel wie am Gerät (weich bliebe im WebP ein Schatten stehen)
+    vorn = [steht] * 10 + teil["verschwinden"] + [leer]
+    hinten = [leer] * 2 + teil["erscheinen"] + [steht] * 5 + teil["betonung"] + [steht] * 8
+    n = ANIM_DAUER_MS[1] * ANIM_FPS // 1000 - len(vorn) - len(hinten)
+    if n < 2 * ANIM_FPS:
+        raise SystemExit(f"Einrichtung nur {n / ANIM_FPS:.1f} s zu sehen")
+    neu = vorn + [qr] * n + hinten
+    shutil.rmtree(ordner)
+    os.makedirs(ordner)
+    for i, b in enumerate(neu):
+        b.save(os.path.join(ordner, f"{i:04d}.png"), compress_level=1)
+    anim.update(bilder=len(neu), laenge_ms=round(len(neu) * 1000 / ANIM_FPS), standbild=0, einrichtung=True)
+    info["kleinste_schrift_px"] = min(info["kleinste_schrift_px"], float(schrift_px))
+    with open(screenshot + ".json", "w") as f:
+        json.dump(info, f, ensure_ascii=False, indent=1)
+    print(f"{len(neu)} Bilder, Einrichtung {n / ANIM_FPS:.1f} s")
+
+
 def montieren(screenshot, raum_json, version, sprache, ordner):
     """Zuerst das Raumfoto zuschneiden und auf 1600×900 bringen (höchstens 1,25-fach vergrößert), dann den Screenshot in
     voller Zielauflösung perspektivisch einsetzen (2-fach gerechnet, dann verkleinert: scharf und mit glatten Kanten)."""
@@ -901,6 +942,8 @@ if __name__ == "__main__":
         sys.exit(0)
     if a[:1] == ["editor"] and len(a) == 4:
         sys.exit(aufnehmen(a[1], a[2], a[3], editor=True))
+    if a[:1] == ["einrichtung"] and len(a) == 4:
+        sys.exit(einrichtung(*a[1:]))
     if a[:1] == ["montieren"] and len(a) == 6:
         sys.exit(montieren(*a[1:]))
     if a[:1] == ["uebernehmen"] and len(a) == 4:

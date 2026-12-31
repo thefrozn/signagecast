@@ -1,0 +1,49 @@
+{
+  "raum": "theke",
+  "foto": "theke-2.jpg",
+  "art": "mockup",
+  "_art": "Mockup: echtes Foto einer Restaurant-Theke (Pexels 8753815, Team Picsfast, 2800 px breit), der markenlose Flachbildschirm hängt eingezeichnet an zwei Seilen über der Theke (frontal, daher Rechteck) – Ecken = Bildfläche innerhalb des Rahmens; dazu (v0.98, Inselbetrieb) ein markenloses, gezeichnetes Handy auf der Theke mit der echten Startseite http://10.42.0.1",
+  "ecken": [
+    [
+      850,
+      330
+    ],
+    [
+      1950,
+      330
+    ],
+    [
+      1950,
+      949
+    ],
+    [
+      850,
+      949
+    ]
+  ],
+  "ausschnitte": {
+    "weit": [
+      250,
+      200,
+      2510,
+      1471
+    ],
+    "mittel": [
+      330,
+      240,
+      2450,
+      1432
+    ],
+    "nah": [
+      390,
+      262,
+      2470,
+      1432
+    ]
+  },
+  "alt": {
+    "de": "Ein Bildschirm über der Theke eines Imbisses zeigt die Speisekarte und bei der Einrichtung ohne Router zwei QR-Codes; auf der Theke steht ein Handy mit der Startseite von SignageCast",
+    "en": "A screen above a snack bar counter shows the menu and, during setup without a router, two QR codes; a phone on the counter shows the SignageCast start page"
+  },
+  "bevorzugt": "nah"
+}

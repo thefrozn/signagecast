@@ -1,0 +1,74 @@
+{
+ "de": {
+  "name": "nah",
+  "bildschirm_anteil": 0.529,
+  "vergroesserung": 0.769,
+  "groesste_schrift_prozent": 4.82,
+  "kleinste_schrift_prozent": 1.57,
+  "verzerrung_prozent": 0.04,
+  "helligkeit": 137.7,
+  "saettigung": 42.9,
+  "kb": 323,
+  "fehler": [],
+  "raum": "theke-2.jpg",
+  "tv_rahmen": [
+   354,
+   52,
+   1200,
+   528
+  ],
+  "animation": {
+   "erscheinen": "wischen_oben",
+   "betonung": "herzschlag",
+   "verschwinden": "hinausfliegen_links"
+  },
+  "animiert": {
+   "kb": 1270,
+   "qualitaet": 82,
+   "bilder": 29,
+   "dauer_ms": 8040,
+   "schleife": true,
+   "helligkeit_min": 134.7,
+   "bewegung": 0.1801,
+   "bewegung_aussen": 0.0,
+   "ruhe_aussen": 0.49,
+   "naht": 0.0
+  }
+ },
+ "en": {
+  "name": "nah",
+  "bildschirm_anteil": 0.529,
+  "vergroesserung": 0.769,
+  "groesste_schrift_prozent": 4.82,
+  "kleinste_schrift_prozent": 1.57,
+  "verzerrung_prozent": 0.04,
+  "helligkeit": 146.1,
+  "saettigung": 32.1,
+  "kb": 318,
+  "fehler": [],
+  "raum": "theke-2.jpg",
+  "tv_rahmen": [
+   354,
+   52,
+   1200,
+   528
+  ],
+  "animation": {
+   "erscheinen": "wischen_oben",
+   "betonung": "herzschlag",
+   "verschwinden": "hinausfliegen_links"
+  },
+  "animiert": {
+   "kb": 1421,
+   "qualitaet": 82,
+   "bilder": 30,
+   "dauer_ms": 8040,
+   "schleife": true,
+   "helligkeit_min": 134.7,
+   "bewegung": 0.1787,
+   "bewegung_aussen": 0.0,
+   "ruhe_aussen": 0.5,
+   "naht": 0.0
+  }
+ }
+}

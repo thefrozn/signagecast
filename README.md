@@ -23,7 +23,7 @@
   <a href="README.de.md"><b>Deutsch</b></a>
 </p>
 
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.97-en.jpg"><img src="docs/img/hauptbild/v0.97-en.webp" alt="A TV in a hotel lounge shows the hotel template: logo, clock, a QR code for the guest Wi-Fi and “Welcome to the Fichtenhain!”, while the fireplace fades in, swings gently and fades out" width="800"></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/img/hauptbild/v0.98-en.jpg"><img src="docs/img/hauptbild/v0.98-en.webp" alt="A screen above a snack bar counter shows the menu; then two QR codes appear for setup without a router, and today’s offer wipes in and pulses. A phone on the counter shows the SignageCast start page" width="800"></picture></p>
 
 <p align="center"><sub>New in v0.98: SignageCast on a Raspberry Pi runs without a router – with a Wi-Fi of its own. <a href="CHANGELOG.md">Changelog</a> · Videos: <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-short-en.mp4">45 s</a>, <a href="https://github.com/thefrozn/signagecast/releases/download/demo-videos/signagecast-demo-long-en.mp4">3 min</a> (AI voice)</sub></p>
 
