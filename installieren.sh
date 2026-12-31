@@ -232,6 +232,8 @@ fi
 # Anzeige und „Streammodus aus“ als Standard (MediaMTX startet nur mit der Marke stream-an)
 if [ -f /usr/lib/signagecast-kompakt/kompakt ]; then
   echo "== Kompakt-Image"
+  # seit 0.98 (Inselbetrieb): QR-Codes am Fernseher; fehlt das Paket, steht dort nur Klarschrift
+  command -v qrencode >/dev/null || apt-get install -y -qq --no-install-recommends qrencode >/dev/null || true
   for u in signagecast-kompakt-start.service signagecast-kompakt.service signagecast-kompakt-ab.service; do
     install -m 644 "/opt/signagecast/kompakt/$u" "/etc/systemd/system/$u"
   done

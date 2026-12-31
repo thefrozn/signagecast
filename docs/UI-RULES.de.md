@@ -202,6 +202,11 @@ Fälle, in denen die Regel nicht eindeutig war, und wie sie entschieden sind (se
     *Inhalt* und *Aussehen*. Der Zeitraum ist der vorhandene auf dem Reiter *Wann*; neu ist dort nur der Schalter
     **jedes Jahr** (Punkt 2, eine Eigenschaft des Zeitraums). **Schneefall** ist eine Eigenschaft des Layouts und steht
     im Seitenreiter *Layout* (Punkt 2). Kein Menüpunkt, keine Kachel, keine neue Einstellung.
+26. **Netzwerk des Kompakt-Images** (seit 0.98) – Heimnetz oder eigenes WLAN (*Inselbetrieb*) stellt man einmal für das
+    ganze Gerät ein → eigene Kachel *Einstellungen › Netzwerk* (Punkt 3), kein Menüpunkt. Sie erscheint nur auf dem
+    Kompakt-Image; anderswo gehört das Netzwerk dem Betriebssystem. Vor dem Umstellen nennt der Dialog den neuen Weg zur
+    Verwaltung. Die Uhrzeit im Inselbetrieb ist ein Hinweis oben auf jeder Seite (mit Knopf, wenn sie abweicht), keine
+    eigene Einstellung.
 
 ## 9. Der Nutzer entscheidet, SignageCast gibt Hinweise
 

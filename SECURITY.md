@@ -85,6 +85,14 @@ it is changed. The system partitions are read-only; root-only state (A/B, the pa
 `.system` on the data partition and is only accessed through directory handles. The Wi-Fi setup page exists only while
 the hotspot is on (no network) and is not reachable from the home network.
 
+**Island mode (since 0.98):** the Pi's own Wi-Fi uses WPA2 with a random password per device (14 characters; at least 12 when
+changed) – there is no default password. It is stored root-only in `.system`, never returned by the admin or the API, and
+shown on the TV only during setup, for 10 minutes after a change of the network and for 10 minutes after three short
+starts (so physical access to the plug is access to the Wi-Fi, not to the admin). Packets are not forwarded between the own
+Wi-Fi and the wired network. Port 80 on `10.42.0.1` only serves a start page; the admin stays on https. The data service
+asks a root helper over a local socket (sender checked by the kernel) to change the network or set the clock. The clock is
+set only after a successful login with *Manage* or *Content*, never by devices, and neither can be done over MCP or the API.
+
 ## USB drives (since 0.87)
 
 Only on an installation directly on a computer (ISO, compact image). The admin never mounts anything itself: it writes a
@@ -178,6 +186,12 @@ oder per Link root-Dateien nach außen schicken. Ebenso schrieb `installieren.sh
 `/etc/signagecast` und änderte Besitzer, wobei es Links folgte (Link `mediamtx.yml → /etc/passwd` = root beim nächsten
 Update); seit 0.86 nur noch über `werkzeug/sicher_schreiben.py`. **Kompakt-Image:** Startpasswort entsteht erst am Gerät und steht nur
 bis zur Änderung am HDMI; Systempartitionen schreibgeschützt; Einrichtungsseite nur, solange der Hotspot läuft.
+**Inselbetrieb (seit 0.98):** eigenes WLAN mit WPA2 und zufälligem Passwort je Gerät (14 Zeichen, bei Änderung mindestens
+12), kein Standardpasswort; nur für root gespeichert, nie über Verwaltung oder API lesbar. Am Fernseher steht es nur bei der
+Einrichtung, 10 Minuten nach einem Netzwerkwechsel und 10 Minuten nach drei kurzen Starts – wer an den Stecker kommt, kommt
+also ins WLAN, nicht in die Verwaltung. Kein Durchgang zwischen eigenem WLAN und Kabelnetz; Port 80 zeigt nur eine
+Startseite, die Verwaltung bleibt https. Die Uhr stellt nur eine erfolgreiche Anmeldung mit *Verwalten* oder *Inhalte*, nie
+ein Gerät; Netzwerk und Uhr lassen sich nicht über MCP oder API ändern.
 
 **USB-Datenträger (seit 0.87):** Die Verwaltung bindet nichts selbst ein, sie schreibt nur eine Wunschliste (UUID,
 Schreiben ja/nein). Ein root-Helfer mit festem Ablauf liest sie ohne Link-Verfolgung, nimmt nur Platten am USB ohne

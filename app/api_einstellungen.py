@@ -188,7 +188,7 @@ def benachrichtigung_schleife():
                     melder.vorbei("leistung-" + t["id"], "leistung_vorbei", tv=t["name"])
             # Internet weg (seit 0.38): Telegram/E-Mail kommen dann meist nicht an (HA schon) – die Entwarnung nennt
             # deshalb den Zeitraum. Je Ausfall ein Eintrag im Protokoll.
-            if NETZ.offline_seit and time.time() - NETZ.offline_seit > 300 and not zustand.get("internet_weg"):
+            if not KOMPAKT.insel() and NETZ.offline_seit and time.time() - NETZ.offline_seit > 300 and not zustand.get("internet_weg"):
                 zustand["internet_weg"] = time.strftime("%H:%M", time.localtime(NETZ.offline_seit))
                 melder.melden("internet", "internet", "internet", seit=zustand["internet_weg"])
                 PROTOKOLL.eintragen("SignageCast", "system", "internet_weg", zustand["internet_weg"])

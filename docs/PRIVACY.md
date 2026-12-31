@@ -35,6 +35,7 @@ Everything is on the server under `/var/lib/signagecast/` (Docker: `/data/`), re
 | Devices | folder `player/` | name, model, device key; log sent by the device (at most 300 KB) | until the device is deleted |
 | Remote maintenance | `fernwartung.json` | device, account, start, end, reason of each session – no input | at most 200 sessions |
 | Web page photos | folder | last screenshot of each web page you entered | overwritten with each photo |
+| Network of the compact image (since 0.98) | folder `.system/` (root only), `browser-zone` | in island mode: name and password of the own Wi-Fi, number of short starts, time zone of the browser that set the clock | until changed or switched to the home network (the time zone stays, unused) |
 | Backup | ZIP (local or storage location) | settings and media; credentials and accounts **only** in the password-protected ZIP (AES-256) | as long as you keep it |
 
 **Only in memory** (gone after a restart): IP addresses, last state and screenshot of the devices (screenshots also forgotten at midnight), pairings in progress, the calling
@@ -52,6 +53,8 @@ configured.
 ## Connections to the internet
 
 ### By themselves, with the default settings
+
+In **island mode** (compact image without a router, since 0.98) there is no internet; the attempts below then fail.
 
 | What | Target | Sent | Switch off |
 |---|---|---|---|

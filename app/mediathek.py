@@ -65,11 +65,11 @@ def status(e, jetzt):
     ab, bis = e.get("ab") or "", e.get("bis") or ""
     if ab and jetzt[:len(ab)] < ab:
         return "ab", ab
-    if bis and not L.im_zeitraum({"bis": bis}, jetzt):
+    if bis and not L.im_zeitraum({"bis": bis}, jetzt, True):
         return "abgelaufen", bis
     if bis:
         grenze = time.strftime("%Y-%m-%dT%H:%M", time.localtime(time.mktime(time.strptime(jetzt, "%Y-%m-%dT%H:%M")) + BALD_TAGE * 86400))
-        if not L.im_zeitraum({"bis": bis}, grenze):
+        if not L.im_zeitraum({"bis": bis}, grenze, True):
             return "bald", bis
     return "laeuft", ""
 

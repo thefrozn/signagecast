@@ -77,6 +77,8 @@ def eintrag_pruefen(d):
 def laeuft(e, jetzt=None):
     """Passt der Eintrag jetzt (Zeitraum, Wochentag, Uhrzeit)? jetzt = time.struct_time (Ortszeit)."""
     jetzt = jetzt or time.localtime()
+    if (e.get("tage") or e.get("von")) and L.UHR_UNBEKANNT():   # seit 0.98 (Inselbetrieb)
+        return False
     if (e.get("ab") or e.get("bis")) and not L.im_zeitraum(e, time.strftime("%Y-%m-%dT%H:%M", jetzt)):
         return False
     if e.get("tage") and jetzt.tm_wday not in e["tage"]:

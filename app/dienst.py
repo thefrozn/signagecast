@@ -56,6 +56,8 @@ def main():
     zeitzone_setzen()
     # seit 0.86 (aus: alle Geräte im Direktmodus) – nur auf dem Kompakt-Image; eine von dort eingespielte Sicherung ändert
     # auf LXC/ISO/Docker nichts
+    import layouts as L
+    L.UHR_UNBEKANNT = KOMPAKT.uhr_unbekannt       # seit 0.98 (Inselbetrieb): ohne Uhrzeit keine Zeiträume
     PL.STREAMMODUS = lambda: KOMPAKT.streammodus(einst())
     PL.hdmi_erststart([t["id"] for t in einst()["fernseher"]], "Dieser Rechner (HDMI)" if einst().get("sprache") != "en" else "This computer (HDMI)")
     try:                                          # seit 0.87: Wunschliste der USB-Datenträger (neu installiert, Update)

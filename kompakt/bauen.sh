@@ -87,9 +87,9 @@ chroot "$A/root" /bin/sh -eu <<'CHROOT'
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 # Kompakt-Image: Partitionen (parted, dosfstools, e2fsprogs), Schreibschutz (overlayroot), Hostname im Heimnetz (avahi),
-# WLAN/Hotspot (NetworkManager, iw, rfkill), Vorrang für die Anzeige (util-linux: taskset, ionice, prlimit)
+# WLAN/Hotspot (NetworkManager, iw, rfkill; seit 0.98 Inselbetrieb: nftables, qrencode), Vorrang für die Anzeige (util-linux: taskset, ionice, prlimit)
 apt-get install -y -q --no-install-recommends overlayroot parted dosfstools e2fsprogs avahi-daemon libnss-mdns iw rfkill \
-  network-manager util-linux python3 ca-certificates curl minisign
+  network-manager nftables qrencode util-linux python3 ca-certificates curl minisign
 cd /tmp/sc && SC_CHROOT=1 SC_HDMI=1 sh installieren.sh
 # Bootbild (seit 0.94): Logo vom Kernel bis zum Startbildschirm – Plymouth und Frist
 sh /tmp/sc/player/bootbild/einrichten.sh kompakt

@@ -10,6 +10,7 @@ EINST = os.environ.get("SC_EINSTELLUNGEN", "/etc/signagecast/einstellungen.json"
 PORT = int(os.environ.get("SC_WEBHOOK_PORT", "8890"))
 LAUF = os.environ.get("XDG_RUNTIME_DIR", "/run/signagecast-hdmi")
 HEIM = os.path.join(DATEN, "hdmi-browser")
+ZUGANG = "/run/signagecast-kompakt/zugang-zeigen"   # nur Kompakt-Image (seit 0.98): Zugangsdaten auf der Konsole, Bild aus
 
 
 def lesen(pfad):
@@ -26,7 +27,7 @@ def soll():
     pfad = str(lesen(os.path.join(DATEN, "hdmi.json")).get("pfad") or "")
     e = lesen(EINST)
     sprache = "en" if e.get("sprache") == "en" else "de"
-    if not pfad.startswith("/anzeige/") or not e.get("assistent_fertig"):
+    if os.path.exists(ZUGANG) or not pfad.startswith("/anzeige/") or not e.get("assistent_fertig"):
         return None, sprache
     return f"http://127.0.0.1:{PORT}{pfad}", sprache
 

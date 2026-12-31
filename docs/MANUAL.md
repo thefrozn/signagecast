@@ -526,6 +526,13 @@ warns under “To do” while the clock is not synchronised (schedules stay at t
 under-voltage or throttling (notification event “Raspberry Pi: under-voltage or throttling”). Video conversion runs on
 one core with the lowest priority so the display at the HDMI output always goes first.
 
+**Without a router (island mode, since 0.98):** **Settings → Network** (only on the compact image) switches between *home
+network* and *own Wi-Fi*. Step by step, forgotten Wi-Fi password and clock:
+[Raspberry Pi](install/RASPBERRY-PI.md#running-without-a-router-island-mode-since-098). While the time is unknown, a hint
+says so at the top of the admin; logging in with *Manage* or *Content* sets it (never *Read only*). If the clock differs by
+more than two minutes from your phone later, the hint offers **Take the time from the phone**. Time from the internet, from
+a real-time clock or from an earlier login is never overwritten by a login. In the home network nothing changes.
+
 ### Storage guard (since 0.45)
 SignageCast never fills its disk. A reserve of **2 GB or 10 % of the disk** (whichever is more) always stays free for
 streams, logs and automatic backups. Uploads (gallery, media, PDFs, pictures, backups to restore) are checked
@@ -1024,6 +1031,12 @@ Schalter **Streammodus** (Standard aus = alle Geräte im Direktmodus; an = hohe 
 für RTSP-Kameras und Pi-3-Player nötig), Uhrzeit und Stromversorgung. „Zu erledigen“ warnt, solange die Uhr nicht
 abgeglichen ist (Zeitpläne bleiben auf dem zuletzt gültigen Stand), und bei Unterspannung/Drosselung (Benachrichtigung
 „Raspberry Pi: Unterspannung oder Drosselung“).
+**Ohne Router (Inselbetrieb, seit 0.98):** Einstellungen → Netzwerk (nur Kompakt-Image) wechselt zwischen *Heimnetz* und
+*eigenem WLAN*. Schritt für Schritt, vergessenes WLAN-Passwort und Uhrzeit:
+[Raspberry Pi](install/RASPBERRY-PI.md#ohne-router-betreiben-inselbetrieb-seit-098). Ist die Uhrzeit unbekannt, steht das oben in der
+Verwaltung; eine Anmeldung mit *Verwalten* oder *Inhalte* stellt sie (nie *Nur lesen*). Weicht sie später um mehr als zwei
+Minuten vom Handy ab, bietet der Hinweis **Uhrzeit vom Handy übernehmen** an. Zeit aus dem Internet, aus einer Echtzeituhr
+oder von einer früheren Anmeldung überschreibt eine Anmeldung nie. Im Heimnetz ändert sich nichts.
 **Speicherwächter**: Reserve von 2 GB bzw. 10 % der Platte bleibt immer frei; Uploads werden schon vor dem Übertragen
 abgelehnt, wenn sie nicht passen. **Einstellungen → System → Zustand** zeigt, was wie viel belegt; bei wenig Platz Hinweis unter
 „Zu erledigen“ und Benachrichtigung, ist die Reserve erreicht, sind Uploads gesperrt – alles andere läuft weiter.

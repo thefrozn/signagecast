@@ -418,6 +418,30 @@
    "typ": "application/json"
   }
  },
+ "get_kompakt_netzwerk": {
+  "mit": {
+   "code": 200,
+   "felder": [
+    "fehler",
+    "kompakt",
+    "modus",
+    "ssid",
+    "ssid_vorschlag",
+    "uhr",
+    "vorschlag",
+    "wlan"
+   ],
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
  "get_konten": {
   "mit": {
    "code": 200,
@@ -2002,6 +2026,28 @@
   }
  },
  "post_kompakt": {
+  "mit": {
+   "code": 200,
+   "fehlercode": "kompakt_nein",
+   "felder": [
+    "code",
+    "fehler",
+    "ok",
+    "p"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  },
+  "ohne": {
+   "code": 403,
+   "felder": [
+    "ok"
+   ],
+   "ok": false,
+   "typ": "application/json"
+  }
+ },
+ "post_kompakt_netzwerk": {
   "mit": {
    "code": 200,
    "fehlercode": "kompakt_nein",

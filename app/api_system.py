@@ -118,6 +118,43 @@ def kompakt_setzen(d):
     return kompakt_info()
 
 
+# ---------- Netzwerk des Kompakt-Images (seit 0.98): Heimnetz oder eigenes WLAN (Inselbetrieb) ----------
+NETZ_FEHLER = {"kein_wlan": "netz_kein_wlan", "kein_weg": "netz_kein_weg", "laeuft": "netz_laeuft", "eingabe": "netz_eingabe"}
+
+
+def netz_info():
+    """Modus, WLAN-Name und Uhrzeit-Status – das Passwort des Insel-WLANs steht nie darin. „vorschlag“ ist ein frisch
+    gewürfeltes Passwort für die Umstellung; gespeichert wird es erst mit ihr."""
+    n = KOMPAKT.netz()
+    return {"kompakt": KOMPAKT.aktiv(), "modus": n["modus"], "ssid": n["ssid"], "wlan": n["wlan"], "fehler": n["fehler"],
+            "ssid_vorschlag": "SignageCast-" + secrets.token_hex(2), "vorschlag": "".join(secrets.choice(KOMPAKT.PW_ZEICHEN) for _ in range(14)),
+            "uhr": {"unbekannt": KOMPAKT.uhr_unbekannt(), "quelle": KOMPAKT.uhr_quelle() if KOMPAKT.insel() else "", "jetzt": time.time()}}
+
+
+def netz_setzen(d):
+    """{"modus": "insel", "ssid", "passwort"} oder {"modus": "heimnetz", "wlan", "wlan_passwort"} – ausgeführt vom
+    root-Werkzeug (kompakt.py waechter), wenige Sekunden nach dieser Antwort."""
+    if not KOMPAKT.aktiv():
+        raise M.Meldung("kompakt_nein")
+    if d.get("modus") not in ("insel", "heimnetz"):
+        raise M.Meldung("netz_eingabe")
+    if d["modus"] == "insel":
+        ssid, pw = str(d.get("ssid") or "").strip(), str(d.get("passwort") or "")
+        if not 1 <= len(ssid.encode()) <= 32 or not ssid.isprintable():
+            raise M.Meldung("netz_ssid")
+        if (pw or not KOMPAKT.insel()) and not (12 <= len(pw) <= 63 and pw == pw.strip() and all(" " <= c <= "~" for c in pw)):
+            raise M.Meldung("netz_passwort")
+        a = {"art": "netz", "modus": "insel", "ssid": ssid, "pw": pw}
+    else:
+        a = {"art": "netz", "modus": "heimnetz", "wlan": str(d.get("wlan") or "").strip(), "wlan_pw": str(d.get("wlan_passwort") or "")}
+    antwort = KOMPAKT.bote(a, 40)
+    if antwort is None:
+        raise M.Meldung("netz_werkzeug")
+    if not antwort.get("ok"):
+        raise M.Meldung(NETZ_FEHLER.get(antwort.get("code"), "netz_eingabe"))
+    return {}
+
+
 def update_info():
     st = staende()
     return {"ok": True, "moeglich": updates_moeglich(), "betrieb": "container" if CONTAINER else "lxc", "version": VERSION,
@@ -334,7 +371,7 @@ def todo_warnungen(e):
         w.append({"key": "bn_fehler"})
     if e["anzeige"]["wetter_quelle"] == "met" and met.fehler:
         w.append({"key": "wetter"})
-    if NETZ.offline:                                       # seit 0.38
+    if NETZ.offline and not KOMPAKT.insel():               # seit 0.38; im Inselbetrieb (0.98) ist „kein Internet“ gewollt
         w.append({"key": "internet", "seit": time.strftime("%H:%M", time.localtime(NETZ.offline_seit))})
     w += [{"key": "bild:" + t["id"], "name": t["name"], "befund": ausgabe_massnahme[t["id"]]["befund"]}
           for t in e["fernseher"] if ausgabe_massnahme.get(t["id"])]
@@ -350,7 +387,7 @@ def todo_warnungen(e):
             continue
         if z and not z["ok"]:
             w.append({"key": "speicherort:" + o["id"], "name": o["name"], "fehler_m": z["fehler_m"]})
-    if not KOMPAKT.uhr_abgeglichen():                      # seit 0.86 (Kompakt-Image ohne Echtzeituhr)
+    if not KOMPAKT.insel() and not KOMPAKT.uhr_abgeglichen():   # Inselbetrieb: eigener Hinweis oben; sonst seit 0.86 (Kompakt-Image ohne Echtzeituhr)
         w.append({"key": "uhrzeit", "plan": KOMPAKT.plan_uhrzeit()})
     dr = KOMPAKT.drosselung() if KOMPAKT.aktiv() else None
     if dr and (dr["jetzt"] or dr["seit_start"]):           # seit 0.86: jetzt oder seit dem Start (dann ruckelte es vielleicht)
@@ -586,6 +623,12 @@ class SystemRouten:
     def post_kompakt(self, p, d):
         return kompakt_setzen(d)
 
+    def get_kompakt_netzwerk(self, pfad, q):
+        return self.antwort(200, netz_info())
+
+    def post_kompakt_netzwerk(self, p, d):
+        return netz_setzen(d)
+
     def post_updates_anfrage(self, p, d):
         update_anfragen(str(d.get("aktion", "")))
         return {}
@@ -609,6 +652,7 @@ ROUTEN = [
     ('GET', 'exakt', ['/api/updates'], 40, 'get_updates'),
     ('GET', 'exakt', ['/api/wache'], 45, 'get_wache'),
     ('GET', 'exakt', ['/api/kompakt'], 45, 'get_kompakt'),
+    ('GET', 'exakt', ['/api/kompakt/netzwerk'], 45, 'get_kompakt_netzwerk'),
     ('GET', 'exakt', ['/api/probleme'], 45, 'get_probleme'),
     ('GET', 'rest', [], 46, 'get_unbekannt'),
     ('POST', 'exakt', ['/api/todo/aus', '/api/todo/ein'], 7, 'post_todo_aus'),
@@ -616,6 +660,7 @@ ROUTEN = [
     ('POST', 'exakt', ['/api/updates/anfrage'], 29, 'post_updates_anfrage'),
     ('POST', 'exakt', ['/api/ablage'], 45, 'post_ablage'),
     ('POST', 'exakt', ['/api/kompakt'], 45, 'post_kompakt'),
+    ('POST', 'exakt', ['/api/kompakt/netzwerk'], 45, 'post_kompakt_netzwerk'),
     ('POST', 'rest', [], 67, 'post_unbekannt'),
 ]
 

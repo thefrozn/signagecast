@@ -216,6 +216,8 @@ def layout_fuer(t, layouts=None):
         l = next((x for x in layouts if x["id"] == v["layout"]), None)
         if l:
             return l
+    if KOMPAKT.uhr_unbekannt():                  # seit 0.98 (Inselbetrieb): ohne Uhrzeit kein Zeitplan und kein Karussell
+        return L.aktuelles_layout({"layout": t.get("layout")}, layouts, "00:00")
     # seit 0.86: auf dem Kompakt-Image bis zum ersten Uhrabgleich die zuletzt gültige Uhrzeit (sonst die echte)
     return L.aktuelles_layout(t, layouts, KOMPAKT.plan_uhrzeit())
 

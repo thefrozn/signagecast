@@ -10,6 +10,7 @@ import aufruf as AR
 import wiedergabe as WG
 import durchsage as DS
 import fernwartung as FW
+import kompakt as KOMPAKT
 import mcp as MCP
 import meldung as M
 import player as PL
@@ -188,6 +189,9 @@ class WebhookBearbeiter(BaseHTTPRequestHandler):
             if not z:
                 time.sleep(1)
                 return self.antwort(403, {"ok": False, "fehler": "falsches Passwort"})
+            if KOMPAKT.uhr_vom_browser(daten.get("uhr"), daten.get("zone"), 0.5):   # seit 0.98 (Inselbetrieb), vor der Sitzung
+                from tvseite import zeitzone_setzen
+                zeitzone_setzen()
             token = secrets.token_urlsafe(24)
             pult_sitzungen[token] = {"zugang": z["id"], "bis": time.time() + 12 * 3600}
             roh = json.dumps({"ok": True}).encode()

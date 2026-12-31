@@ -15,6 +15,7 @@
 import html, json, mimetypes, os, secrets, socket, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import kompakt as KOMPAKT
 import konten as K
 import rollen as R
 
@@ -131,12 +132,15 @@ ANMELDUNG = """<!DOCTYPE html>
 <div class="zeile"><input type="text" id="name" name="name" autocomplete="username" autocapitalize="none" spellcheck="false" value="{NAME}" {NAME_PFLICHT}></div>
 <div class="zeile"><label for="pw">Passwort / Password</label></div>
 <div class="zeile"><input type="password" id="pw" name="passwort" autofocus autocomplete="current-password" required></div>
-<div class="zeile"><button class="knopf haupt" type="submit">Anmelden / Log in</button></div>
+{UHR}<div class="zeile"><button class="knopf haupt" type="submit">Anmelden / Log in</button></div>
 {FEHLER}
 {HILFE}
 </form></div></main></body></html>
 """
 
+
+# seit 0.98, nur im Inselbetrieb: Uhrzeit und Zeitzone des Browsers gehen mit der Anmeldung mit (cockpit/…/anmeldung.js)
+UHR_FELDER = ('<input type="hidden" name="uhr"><input type="hidden" name="zone"><script src="/anmeldung.js"></script>\n')
 
 HILFE_DOCKER = ('<p class="leise">Startpasswort (Zugang <code>admin</code>): <code>docker logs signagecast</code> (bzw. podman logs) '
                 '· Initial password (account <code>admin</code>): see the container log.</p>')
@@ -148,6 +152,7 @@ def anmeldeseite(fehler="", name=""):
     eins = len(K.liste()) == 1
     return (ANMELDUNG.replace("{FEHLER}", fehler).replace("{NAME}", html.escape(name))
             .replace("{NAME_PFLICHT}", "" if eins else "required")
+            .replace("{UHR}", UHR_FELDER if KOMPAKT.insel() else "")
             .replace("{HILFE}", HILFE_DOCKER if CONTAINER else HILFE_SERVER))
 
 
@@ -161,6 +166,17 @@ def einrichten():
         # zweisprachig: die NAS-Anleitungen verweisen auf „Startpasswort der Verwaltung“
         print(f"SignageCast – Startpasswort der Verwaltung (Zugang admin) / initial admin password (account admin): {pw}  "
               "(ändern unter Einstellungen → Konten & Zugang / change it under Settings → Accounts & access)", flush=True)
+
+
+def uhr_uebernehmen(konto, uhr, zone, ab, knopf=False):
+    """Seit 0.98 (Inselbetrieb): Uhrzeit des Browsers eines angemeldeten Kontos übernehmen – nie bei „Nur lesen“."""
+    if not KOMPAKT.insel() or K.rechte(konto)[0] not in ("verwalten", "inhalte"):
+        return False
+    if not KOMPAKT.uhr_vom_browser(uhr, zone, time.monotonic() - ab, knopf):
+        return False
+    from tvseite import zeitzone_setzen
+    zeitzone_setzen()
+    return True
 
 
 def abmelden_konto(name, ausser=None):
@@ -365,6 +381,7 @@ class Bearbeiter(BaseHTTPRequestHandler):
         if pfad.startswith("/dienst/"):
             return self.weiterreichen()
         if pfad == "/anmelden":
+            ab = time.monotonic()
             try:                                              # erst lesen – sonst bricht die Verbindung bei 429 ab
                 f = urllib.parse.parse_qs(self.inhalt(4096).decode())
             except ValueError:
@@ -377,6 +394,8 @@ class Bearbeiter(BaseHTTPRequestHandler):
             name, pw = f.get("name", [""])[0], f.get("passwort", [""])[0]
             konto = K.pruefen(name, pw)
             if konto:
+                # vor der Sitzung: ein Sprung der Uhr um Monate (Pi nach langer Pause) ließe sie sonst gleich ablaufen
+                uhr_uebernehmen(konto, f.get("uhr", [""])[0], f.get("zone", [""])[0], ab)
                 kennung = secrets.token_urlsafe(32)
                 with sperre:
                     jetzt = time.time()
@@ -395,6 +414,23 @@ class Bearbeiter(BaseHTTPRequestHandler):
                 with sperre:
                     sitzungen.pop(k[0], None)
             return self.senden(303, "", kopf={"Location": "/", "Set-Cookie": "sc_sitzung=; Path=/; Max-Age=0"})
+        if pfad == "/verwaltung/uhr":                 # seit 0.98: Knopf „Uhrzeit vom Handy übernehmen“ (nur Inselbetrieb)
+            ab, s = time.monotonic(), self.sitzung()
+            if not s:
+                return self.senden(401, "abgemeldet")
+            if self.headers.get("X-SignageCast") != "1":
+                return self.senden(403, "Kopf X-SignageCast fehlt")
+            if K.rechte(s[1])[0] not in ("verwalten", "inhalte"):
+                return self.abgelehnt(K.rechte(s[1])[0])
+            try:
+                d = json.loads(self.inhalt(4096) or b"{}")
+            except ValueError:
+                d = {}
+            ok = isinstance(d, dict) and uhr_uebernehmen(s[1], d.get("uhr"), d.get("zone"), ab, knopf=True)
+            if ok:
+                with sperre:                          # die eigene Sitzung überlebt den Sprung
+                    sitzungen[s[0]] = (time.time() + SITZUNG_S, s[1])
+            return self.senden(200, json.dumps({"ok": ok}), "application/json")
         if pfad == "/verwaltung/passwort":
             s = self.sitzung()
             if not s:

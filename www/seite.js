@@ -557,13 +557,15 @@ function zeigen(b, an) {
   }
 }
 
+// Bausteine, die ohne bekannte Uhrzeit nichts Richtiges zeigen könnten (seit 0.98)
+const nurMitUhr = (e) => ["uhr", "datum", "countdown"].includes(e.typ) || (e.typ === "saisondeko" && e.optionen.objekt === "jahreszahl");
 // ---------- Werte eintragen ----------
 function fuellen() {
   const w = daten.wetter || {};
   for (const b of bausteine) {
     const { e, d } = b;
     const o = e.optionen;
-    let sichtbar = e.sichtbar && bedingungErfuellt(e.bedingung) && imZeitraum(e);
+    let sichtbar = e.sichtbar && bedingungErfuellt(e.bedingung) && imZeitraum(e) && !(daten.ohne_uhr && nurMitUhr(e));
     switch (e.typ) {
       case "aufruf": break;                       // seit 0.83: füllt aufrufZeigen() (Long-Polling), nicht daten.json
       case "bewertungen": {                       // seit 0.89: live über /bewertungen/<quelle>.json, nie aus daten.json
@@ -943,6 +945,7 @@ function webseite(b, foto) {
 function imZeitraum(e) {
   const jetzt = (daten && daten.jetzt_lokal) || "";
   if (!jetzt || (!e.ab && !e.bis)) return true;
+  if (daten.ohne_uhr) return false;                 // seit 0.98 (Inselbetrieb): Uhrzeit unbekannt – Zeitgesteuertes ruht
   if (e.jaehrlich) {
     const j = jetzt.slice(5, 16), a = (e.ab || "").slice(5), b = (e.bis || "").slice(5);
     const nachAb = !a || j.slice(0, a.length) >= a, vorBis = !b || (b.length === 5 ? j.slice(0, 5) <= b : j.slice(0, 11) < b);

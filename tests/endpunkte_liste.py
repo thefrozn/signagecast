@@ -95,6 +95,10 @@ D += [("get_gruppen", "d", "GET", "/api/gruppen", None, "verwaltung"),
 D += [("get_kompakt", "d", "GET", "/api/kompakt", None, "verwaltung"),
       ("post_kompakt", "d", "POST", "/api/kompakt", {"streammodus": True}, "verwaltung")]
 
+# seit 0.98: Netzwerk des Kompakt-Images (Heimnetz/Inselbetrieb) samt Uhrzeit-Status
+D += [("get_kompakt_netzwerk", "d", "GET", "/api/kompakt/netzwerk", None, "verwaltung"),
+      ("post_kompakt_netzwerk", "d", "POST", "/api/kompakt/netzwerk", {"modus": "heimnetz"}, "verwaltung")]
+
 # seit 0.88: Probleme je Ding (Seitenpanel, Warnsymbole) und Testen fremder Schlüssel mit Vorschau (UI-Regel Punkt 20)
 D += [("get_probleme", "d", "GET", "/api/probleme", None, "verwaltung"),
       ("post_suche_api_testen", "d", "POST", "/api/suche/api-testen", {"schluessel": "kurz"}, "verwaltung"),

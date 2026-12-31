@@ -195,7 +195,8 @@ function zeigeAnmeldung(hinweis) {
 
 async function anmelden() {
   const r = await fetch("/pult/anmelden", { method: "POST", credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-Pult": "1" }, body: JSON.stringify({ passwort: $("#pw").value }) });
+    headers: { "Content-Type": "application/json", "X-Pult": "1" }, body: JSON.stringify({ passwort: $("#pw").value,
+      uhr: Date.now(), zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }) });   // seit 0.98: nur im Inselbetrieb genutzt
   if (!r.ok) { $("#anmeldeFehler").textContent = T.falsch; return; }
   $("#pw").value = ""; start();
 }

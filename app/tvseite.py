@@ -4,6 +4,7 @@
 import base64, datetime, json, os, radio, re, time, urllib.request
 from streams import sonnenhoehe
 import einstellungen as E
+import kompakt as KOMPAKT
 import layouts as L
 import meldung as M
 import pdf as PDF
@@ -101,6 +102,8 @@ def wirksame_zeitzone():
 def auto_zeitzone():
     """Die des Systems – läuft das System in UTC, die des Landes am Standort."""
     e = einst()
+    if KOMPAKT.insel() and KOMPAKT.browser_zone():         # seit 0.98: ohne Internet die Zeitzone des Browsers
+        return KOMPAKT.browser_zone()
     sz = system_zeitzone()
     if sz in ("Etc/UTC", "UTC", "Etc/Universal", "Universal", "Zulu"):
         try:
@@ -235,10 +238,13 @@ def tv_daten(tv_id, vorschau_layout=None, entwurf=None, kette=False, faehig=None
     zt = zustand.get("zeit") or {}
     st = e["standort"]
     tz = L.tageszeit(sonnenhoehe(st["breite"], st["laenge"]), sonnenhoehe(st["breite"], st["laenge"], time.time() + 600))
+    ohne_uhr = KOMPAKT.uhr_unbekannt()                      # seit 0.98: Uhren, Countdown und Zeitgesteuertes ruhen
+    if ohne_uhr:
+        tz, eins = "tag", []
     if ew and ew["tageszeit"]:
         tz = ew["tageszeit"]
     im_takt = takt(t["id"]) if kette else None              # seit 0.97: nur in der Stream-Kette – Takt der Aufnahme
-    return dict(teil, **({"takt": im_takt} if im_takt else {}), ok=True, ha_ok=zustand["ha_fehler"] is None, zeit=int(time.time()), sprache=(ew and ew["sprache"]) or e["sprache"] or "en", tageszeit=tz,
+    return dict(teil, **({"takt": im_takt} if im_takt else {}), **({"ohne_uhr": True} if ohne_uhr else {}), ok=True, ha_ok=zustand["ha_fehler"] is None, zeit=int(time.time()), sprache=(ew and ew["sprache"]) or e["sprache"] or "en", tageszeit=tz,
                 version=VERSION,                  # seit 0.28.1: TV-Seite lädt nach einem Update neu
                 einspieler=eins if hat_video else [],
                 zeit_abweichung_ms=round((zt.get("abweichung_s") or 0) * 1000) if zt.get("korrektur") else 0,

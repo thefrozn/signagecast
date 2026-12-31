@@ -21,6 +21,9 @@ to do it. Background on ports and encryption: [SECURITY.md](../SECURITY.md).
   runs unencrypted for the devices and the stream on port 8888 has no sign-in.
 - [ ] **Access from outside only through Tailscale/Headscale** ([REMOTE.md](REMOTE.md)) or a reverse proxy with TLS –
   never open ports to the internet.
+- [ ] **Island mode** (compact image without a router): the **Pi and its plug out of reach** (three short starts show the Wi-Fi
+  password), the Wi-Fi password only for staff, and know what happens after a power cut: the clock is unknown until someone
+  logs in ([Raspberry Pi](install/RASPBERRY-PI.md#running-without-a-router-island-mode-since-098)).
 - [ ] **Calling system:** show **numbers, not names**, where others can read along (waiting rooms) –
   [CALLING.md](CALLING.md#privacy-to-hand-to-your-data-protection-officer). Prefer **direct mode** for screens that show
   calls. Put the element **“Calling (waiting room)”** (last calls) into the layout: a call made while a screen was offline then still
@@ -75,6 +78,9 @@ Ports und Verschlüsselung: [SECURITY.md](../SECURITY.md#sicherheit-deutsch).
   läuft für die Geräte unverschlüsselt, der Stream auf Port 8888 hat keine Anmeldung.
 - [ ] **Zugriff von außen nur über Tailscale/Headscale** ([REMOTE.md](REMOTE.md#deutsch-kurz)) oder einen Reverse-Proxy mit
   TLS – nie Ports ins Internet öffnen.
+- [ ] **Inselbetrieb** (Kompakt-Image ohne Router): **Pi und Stecker außer Reichweite** (drei kurze Starts zeigen das
+  WLAN-Passwort), das WLAN-Passwort nur fürs Personal, und bekannt ist, was nach einem Stromausfall gilt: Die Uhrzeit ist
+  unbekannt, bis sich jemand anmeldet ([Raspberry Pi](install/RASPBERRY-PI.md#ohne-router-betreiben-inselbetrieb-seit-098)).
 - [ ] **Aufrufsystem:** **Nummern statt Namen** anzeigen, wo andere mitlesen (Wartezimmer) –
   [AUFRUF.md](AUFRUF.md#datenschutz-zum-weitergeben-an-den-datenschutzbeauftragten). Bildschirme, die Aufrufe zeigen,
   möglichst im **Direktmodus**. Den Baustein „Aufruf (Wartezimmer)“ (letzte Aufrufe) ins Layout nehmen: Ein Aufruf, während ein

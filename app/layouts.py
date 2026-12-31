@@ -263,11 +263,18 @@ def _zeitpunkt(w):
     return w
 
 
-def im_zeitraum(e, jetzt):
+def UHR_UNBEKANNT():                   # setzt dienst.py auf dem Kompakt-Image (kompakt.uhr_unbekannt)
+    return False
+
+
+def im_zeitraum(e, jetzt, geprueft=False):
     """Liegt jetzt ("YYYY-MM-DDTHH:MM", Ortszeit) im Zeitraum des Bausteins? Ein reines Datum bei „bis“ gilt bis Tagesende.
     Seit 0.95 „jaehrlich“: nur Monat, Tag (und Uhrzeit) zählen, jedes Jahr wieder; liegt „ab“ hinter „bis“ (27.12.–6.1.),
-    läuft der Zeitraum über den Jahreswechsel."""
+    läuft der Zeitraum über den Jahreswechsel.
+    Seit 0.98: Ist die Uhrzeit unbekannt (Inselbetrieb), liegt nichts mit Zeitraum darin – geprueft=True rechnet trotzdem."""
     ab, bis = e.get("ab") or "", e.get("bis") or ""
+    if (ab or bis) and not geprueft and UHR_UNBEKANNT():
+        return False
     if e.get("jaehrlich") and (ab or bis):
         j, a, b = jetzt[5:16], ab[5:], bis[5:]
         nach_ab = not a or j[:len(a)] >= a

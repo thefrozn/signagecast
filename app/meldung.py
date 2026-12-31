@@ -117,6 +117,13 @@ DE = {
     "kompakt_leer": "Nichts zu ändern (hostname oder streammodus angeben)",
     "kompakt_hostname": "Hostname: nur Kleinbuchstaben, Ziffern und Bindestrich, höchstens 63 Zeichen, nicht mit - beginnen oder enden",
     "kompakt_stream": "streammodus muss true oder false sein",
+    "netz_eingabe": "Netzwerk: Angaben prüfen (WLAN-Name höchstens 32 Zeichen, Passwort des Heim-WLANs 8 bis 63 Zeichen)",
+    "netz_ssid": "WLAN-Name: 1 bis 32 Zeichen",
+    "netz_passwort": "Passwort des eigenen WLANs: 12 bis 63 Zeichen, ohne Umlaute",
+    "netz_kein_wlan": "Dieses Gerät hat kein WLAN",
+    "netz_kein_weg": "Kein Heimnetz bekannt – WLAN-Name und Passwort angeben oder ein Netzwerkkabel einstecken",
+    "netz_laeuft": "Das Netzwerk wird gerade umgestellt – bitte warten",
+    "netz_werkzeug": "Das Netzwerk lässt sich gerade nicht umstellen – bitte in einer Minute noch einmal versuchen",
     # Einstellungen prüfen (seit 0.19.3)
     "e_zahl": "keine Zahl: {w}",
     "e_bereich": "{w} liegt nicht zwischen {lo} und {hi}",

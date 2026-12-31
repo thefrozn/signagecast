@@ -861,8 +861,12 @@ def w_update_video_settings(a):
 
 def w_get_server_settings(a):
     """Seit 0.86: Hostname und Streammodus (änderbar nur auf dem Kompakt-Image für den Raspberry Pi)."""
-    k = get("/api/kompakt")
-    return {"compact_image": k.get("kompakt"), "hostname": k.get("hostname"), "stream_mode": k.get("streammodus"),
+    k, n = get("/api/kompakt"), get("/api/kompakt/netzwerk")
+    # seit 0.98: Netzwerk-Modus und Uhrzeit nur lesen – umstellen und stellen geht bewusst nicht über MCP (Aussperr-Gefahr)
+    q = {"ntp": "time_server", "rtc": "real_time_clock", "browser": "browser"}.get(n["uhr"]["quelle"])
+    insel = {"network_mode": "own_wifi" if n["modus"] == "insel" else "home_network", "own_wifi_name": n["ssid"] or None,
+             "clock_status": "unknown" if n["uhr"]["unbekannt"] else q or ("synchronized" if k.get("uhr_abgeglichen") else "not_synchronized")}
+    return {**insel, "compact_image": k.get("kompakt"), "hostname": k.get("hostname"), "stream_mode": k.get("streammodus"),
             "clock_synchronized": k.get("uhr_abgeglichen"), "pi_throttling": k.get("drosselung")}
 
 
@@ -1306,7 +1310,8 @@ WERKZEUGE = {
                               schema({"videos_active": B, "minutes_per_stream": I, "daytime_only": B, "min_quality": S, "search_active": B,
                                       "search_time": dict(S, description="HH:MM"), "search_max": I, "keep_days": I, "search_terms": A, "exclude_words": A}), True),
     "get_server_settings": (w_get_server_settings, "Server hostname and stream mode; on the compact image for the Raspberry Pi also whether "
-                            "the clock is synchronized and under-voltage/throttling.", schema({}), False),
+                            "the clock is synchronized, under-voltage/throttling, the network mode (home_network or own_wifi = running without a "
+                            "router) and the clock status. Network mode and clock can only be changed in the admin.", schema({}), False),
     "update_server_settings": (w_update_server_settings, "Compact image for the Raspberry Pi only: change the hostname (also signagecast.local "
                                "via mDNS) or switch the stream mode on/off (high load, at most one channel in Full HD).",
                                schema({"hostname": S, "stream_mode": B}), True),

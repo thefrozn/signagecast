@@ -105,10 +105,11 @@ const ALT = { anzeige: "allgemein", verbindung: "ha", leistung: "zustand", speic
 // Einstellungs-Kacheln (seit 0.65): Kachel → ihre Seiten (System mit vier Reitern), dazu das Symbol
 const KACHELN = [["allgemein", ["allgemein"]], ["ha", ["ha"]], ["benachrichtigung", ["benachrichtigung"]], ["zugang", ["zugang"]],
                  ["ki", ["ki"]], ["speicherorte", ["speicherorte"]], ["pult", ["pult"]], ["automatik", ["automatik"]], ["fern", ["fern"]],
-                 ["system", ["zustand", "updates", "sicherung", "protokoll"]]];
+                 ["netzwerk", ["netzwerk"]], ["system", ["zustand", "updates", "sicherung", "protokoll"]]];
 const SYMBOL = { allgemein: "mdi-tune", ha: "mdi-home-assistant", benachrichtigung: "mdi-bell-outline", zugang: "mdi-account-key-outline",
                  ki: "mdi-robot-outline", speicherorte: "mdi-folder-network-outline", pult: "mdi-bullhorn-outline",
-                 automatik: "mdi-play-box-multiple-outline", fern: "mdi-earth", system: "mdi-server" };
+                 automatik: "mdi-play-box-multiple-outline", fern: "mdi-earth", netzwerk: "mdi-wifi", system: "mdi-server" };
+const kachelnDa = () => KACHELN.filter(([k]) => k !== "netzwerk" || KOMPAKT);   // seit 0.98: Netzwerk nur auf dem Kompakt-Image
 const kachelName = (k) => k === "system" ? T.bereiche.system : T.reiter[k];
 let aktiv = "uebersicht", timer = null;
 const kachelVon = (k) => KACHELN.find(([, s]) => s.includes(k));
@@ -132,7 +133,7 @@ function reiterZeichnen() {
                   quellen: "#data-sources-list-assistant-values-since-057",
                   layout: "#elements-bar-several-elements-at-once-shortcuts-and-notes-in-the-layout-editor-since-058" }[aktiv] || "";
   const doku = aktiv === "player" || aktiv === "einrichten" ? "PLAYER.md" + (E && E.sprache === "de" ? "#deutsch-raspberry-pi-als-player" : "")
-    : aktiv === "fern" ? "REMOTE.md" : "MANUAL.md" + anker;
+    : aktiv === "fern" ? "REMOTE.md" : aktiv === "netzwerk" ? "install/RASPBERRY-PI.md" : "MANUAL.md" + anker;
   nav.appendChild(el(`<a class="hilfe" title="?" target="_blank" rel="noopener" href="https://github.com/thefrozn/signagecast/blob/main/docs/${doku}">?</a>`));
   // zweite Ebene: Unterseiten des Bereichs; in den Einstellungen der Weg zurück zu den Kacheln und die Reiter der Kachel
   const kachel = kachelVon(aktiv);
@@ -151,7 +152,7 @@ function reiterZeichnen() {
   const opt = (s, name) => `<option value="${s}">${esc(name || T.reiter[s])}</option>`;
   menue.innerHTML = BEREICHE.filter(([b]) => b !== "einstellungen").map(([b, seiten]) => seiten.length < 2 ? opt(seiten[0], T.bereiche[b])
     : `<optgroup label="${esc(T.bereiche[b])}">${seiten.map((s) => opt(s)).join("")}</optgroup>`).join("")
-    + `<optgroup label="${esc(T.bereiche.einstellungen)}">${opt("einstellungen")}${KACHELN.map(([k, seiten]) => seiten.length < 2 ? opt(seiten[0], kachelName(k))
+    + `<optgroup label="${esc(T.bereiche.einstellungen)}">${opt("einstellungen")}${kachelnDa().map(([k, seiten]) => seiten.length < 2 ? opt(seiten[0], kachelName(k))
       : seiten.map((s) => opt(s, kachelName(k) + " · " + T.reiter[s])).join("")).join("")}</optgroup>`
     + NEBEN.map((s) => opt(s)).join("");
   menue.value = UNTER[aktiv] || aktiv;
@@ -216,6 +217,7 @@ function zeigeSeite(k) {
 function hinweiseZeichnen() {
   const h = $("#hinweise");
   h.innerHTML = "";
+  if (KOMPAKT) uhrHinweis(h);
   let weg = false;
   try { weg = localStorage.getItem("signagecast-pw-hinweis") === "weg"; } catch (_) { /* egal */ }
   if (EIGEN) {                          // Container: nur solange das Startpasswort aus dem Protokoll gilt
@@ -229,6 +231,23 @@ function hinweiseZeichnen() {
   const n = el(`<div class="hinweis"><button class="knopf">${esc(T.ausblenden)}</button>${esc(T.passwortHinweis)}</div>`);
   n.querySelector("button").onclick = () => { try { localStorage.setItem("signagecast-pw-hinweis", "weg"); } catch (_) { /* egal */ } n.remove(); };
   h.appendChild(n);
+}
+
+// Seit 0.98 (Inselbetrieb): Uhrzeit unbekannt – ruhiger Hinweis; weicht sie um mehr als 2 min vom Browser ab – Knopf
+async function uhrHinweis(h) {
+  let n;
+  try { n = await holen("/api/kompakt/netzwerk"); } catch (_) { return; }
+  if (n.modus !== "insel") return;
+  if (n.uhr.unbekannt) return h.appendChild(el(`<div class="hinweis">${esc(T.nw.uhrUnbekannt)}</div>`));
+  if (!EIGEN || ROLLE === "lesen" || Math.abs(Date.now() / 1000 - n.uhr.jetzt) <= 120) return;
+  const x = el(`<div class="hinweis"><button class="knopf">${esc(T.nw.uhrKnopf)}</button>${esc(T.nw.uhrAbweichung(uhrzeit(n.uhr.jetzt), uhrzeit(Date.now() / 1000)))}</div>`);
+  x.querySelector("button").onclick = (e) => aktion(e.target, async () => {
+    const r = await (await fetch("/verwaltung/uhr", { method: "POST", credentials: "same-origin", headers: KOPF,
+      body: JSON.stringify({ uhr: Date.now(), zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "" }) })).json();
+    if (!r.ok) throw new Error(r.fehler || T.nw.uhrFehler);
+    x.remove();
+  }, T.nw.uhrGestellt);
+  h.appendChild(x);
 }
 
 // seit 0.70.1: Nach einem Update läuft eine offene Verwaltung sonst mit dem alten Programmcode weiter (Cockpit hält die

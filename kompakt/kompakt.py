@@ -19,12 +19,15 @@
 # Server und Anzeige liegen auf derselben Seite – sie werden immer zusammen aktualisiert und zurückgerollt.
 #
 #   kompakt.py start         früh beim Start (vor dem Datendienst): Modell prüfen, Datenpartition, A/B-Auswertung …
-#   kompakt.py waechter      Dienst: Startbildschirm am HDMI, Hotspot ohne Netz, Passwort-Datei sichern, Uhrzeit merken
+#   kompakt.py waechter      Dienst: Startbildschirm am HDMI, Hotspot ohne Netz, Passwort-Datei sichern, Uhrzeit merken,
+#                            Inselbetrieb (seit 0.98, insel.py): eigenes WLAN, Uhr vom Browser, Netzwerk-Modus wechseln
 #   kompakt.py bestaetigen   nach dem Start einer neuen Seite: gesund? dann fest eintragen, sonst zurück
 #   kompakt.py ab <aktion>   für werkzeug/aktualisieren.sh: signagecast <quelle> | system alle|sicherheit | zurueck |
 #                            kompakt (Hostname, Streammodus)
 #   kompakt.py status <ziel> <json>   Status-Datei für die Verwaltung sicher ablegen
-import json, os, re, secrets, shutil, socket, subprocess, sys, threading, time
+import json, os, pwd, queue, re, secrets, shutil, signal, socket, subprocess, sys, threading, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))      # „python3 -I“ sucht hier nicht von selbst
+import insel as I                            # noqa: E402  Inselbetrieb (seit 0.98)
 
 MARKE = os.environ.get("SC_KOMPAKT_MARKE", "/usr/lib/signagecast-kompakt/kompakt")
 VORLAGE = "/usr/lib/signagecast-kompakt/daten-vorlage"
@@ -34,6 +37,7 @@ STAENDE = os.path.join(DATEN, ".staende")
 PROGRAMM = "/opt/signagecast"
 STAND = os.path.join(PROGRAMM, "werkzeug", "stand.py")
 LAUF = "/run/signagecast-kompakt"
+ZUGANG = os.path.join(LAUF, "zugang-zeigen")  # solange es sie gibt, macht das Bild am HDMI der Konsole Platz (render/hdmi.py)
 ZU_KLEIN = "/run/signagecast-zu-klein"
 WURZEL = {"A": 5, "B": 6}
 BOOT = {5: 2, 6: 3}
@@ -343,10 +347,8 @@ SCHRIFT = "/usr/share/consolefonts/Lat15-TerminusBold32x16.psf.gz"   # groß gen
 _schrift = {"gesetzt": False, "bootbild": False}
 
 
-def konsole(text):
-    """Text auf dem HDMI-Ausgang (Konsole tty1) – nur, solange dort nicht schon das Bild läuft. Die Konsolenschrift kennt
-    nur Latin-1 (Umlaute ja, Gedankenstrich und Pfeile nicht): solche Zeichen werden ersetzt."""
-    text = text.translate(str.maketrans({"–": "-", "›": ">", "„": '"', "“": '"', "…": "..."}))
+def konsole_bereit():
+    """Einmal je Lauf: Bootbild weg, große Schrift – erst danach stimmt die Größe der Konsole (insel.konsolengroesse)."""
     if not _schrift["bootbild"]:            # seit 0.94: das Bootbild (Plymouth) macht dem Startbildschirm Platz
         _schrift["bootbild"] = True
         try:
@@ -364,6 +366,22 @@ def konsole(text):
         for s in (SCHRIFT, "/usr/share/consolefonts/Lat2-TerminusBold32x16.psf.gz"):
             if os.path.exists(s) and lauf("setfont", "-C", "/dev/tty1", s, pruefen=False).returncode == 0:
                 break
+
+
+def halbschrift():
+    """Schrift mit Halbblock für QR-Codes laden (einmal; sonst gleich wie die normale). False: gibt es nicht."""
+    konsole_bereit()
+    if "halb" not in _schrift:
+        ziel = os.path.join(LAUF, "schrift.psf")
+        _schrift["halb"] = I.schrift_mit_halbblock(SCHRIFT, ziel) and lauf("setfont", "-C", "/dev/tty1", ziel, pruefen=False).returncode == 0
+    return _schrift["halb"]
+
+
+def konsole(text):
+    """Text auf dem HDMI-Ausgang (Konsole tty1) – nur, solange dort nicht schon das Bild läuft. Die Konsolenschrift kennt
+    nur Latin-1 (Umlaute ja, Gedankenstrich und Pfeile nicht): solche Zeichen werden ersetzt."""
+    text = text.translate(str.maketrans({"–": "-", "›": ">", "„": '"', "“": '"', "…": "..."}))
+    konsole_bereit()
     try:
         with open("/dev/tty1", "w") as t:
             t.write("\033[2J\033[H\033[?25l" + text + "\n")
@@ -543,6 +561,11 @@ def uhr_vorstellen(sy):
         log("Uhr auf den zuletzt gespeicherten Stand gestellt:", time.strftime("%Y-%m-%d %H:%M", time.localtime(t)))
 
 
+def uhr_neu(sy):
+    """Uhr des Inselbetriebs; früher als das Image gebaut wurde, kann es nicht sein."""
+    return I.Uhr(sy, LAUF, int(os.stat(MARKE).st_mtime))
+
+
 # ---------- start ----------
 def start():
     os.makedirs(LAUF, exist_ok=True)
@@ -562,6 +585,13 @@ def start():
     hostname_setzen(name if HOSTNAME.fullmatch(name) else "signagecast")
     shadow_einspielen(sy)
     nm_einbinden(sy)
+    netz = I.netz_lesen(sy)
+    I.oeffentlich(LAUF, netz, os.path.isdir("/sys/class/net/wlan0"))   # vor dem Datendienst: er fragt nach Modus und Uhr
+    if netz["modus"] == "insel":
+        uhr_neu(sy).pruefen()
+        if I.start_zaehlen(sy):
+            log("dreimal kurz vom Strom getrennt – Zugangsdaten für 10 Minuten am HDMI")
+            open(ZUGANG, "w").close()
     ab_auswerten(sy, platte, nr, kennung)
     startpasswort(sy)
 
@@ -914,8 +944,10 @@ def adressen():
 
 class Hotspot:
     """Ohne Netzwerk: WLAN-Hotspot mit Einrichtungsseite (http://10.42.0.1) – nur, solange er läuft. Nach der Einrichtung
-    schaltet er sich ab. (Ungetestet ohne echten Pi.)"""
-    IP = "10.42.0.1"
+    schaltet er sich ab. Seit 0.98 mit insel=True das dauerhafte eigene WLAN (Inselbetrieb). (Ungetestet ohne echten Pi.)"""
+    IP = I.IP
+    insel = False
+    waehlen = None                          # Funktion: „Ohne Router betreiben“ auf der Einrichtungsseite gewählt
 
     def __init__(self):
         self.an, self.server, self.pw, self.netze, self.fehler = False, None, "", [], ""
@@ -929,32 +961,39 @@ class Hotspot:
             return
         lauf("rfkill", "unblock", "wifi", pruefen=False)
         lauf("nmcli", "radio", "wifi", "on", pruefen=False)
-        r = lauf("nmcli", "-t", "-f", "SSID", "device", "wifi", "list", "--rescan", "yes", zeit=40, pruefen=False).stdout
-        self.netze = sorted({z.replace("\\:", ":") for z in r.splitlines() if z})[:30]
-        self.pw = self.pw or "".join(secrets.choice(PW_ZEICHEN) for _ in range(10))   # bleibt bis zum Neustart (WLAN-Versuche, B3)
+        if not self.insel:
+            r = lauf("nmcli", "-t", "-f", "SSID", "device", "wifi", "list", "--rescan", "yes", zeit=40, pruefen=False).stdout
+            self.netze = sorted({z.replace("\\:", ":") for z in r.splitlines() if z})[:30]
+        self.pw = self.pw or I.passwort(PW_ZEICHEN)   # bleibt bis zum Neustart (WLAN-Versuche, B3), im Inselbetrieb dauerhaft
+        self.vorbereiten()
         lauf("nmcli", "connection", "delete", "sc-hotspot", pruefen=False)
         r = lauf("nmcli", "connection", "add", "save", "no", "type", "wifi", "ifname", "wlan0", "con-name", "sc-hotspot",
                  "autoconnect", "no", "ssid", self.ssid, "802-11-wireless.mode", "ap", "802-11-wireless.band", "bg",
                  "ipv4.method", "shared", "ipv4.addresses", self.IP + "/24", "wifi-sec.key-mgmt", "wpa-psk",
+                 "wifi-sec.proto", "rsn", "wifi-sec.pairwise", "ccmp", "wifi-sec.group", "ccmp",     # seit 0.98 nur WPA2
                  "wifi-sec.psk", self.pw, pruefen=False)
+        if self.insel:                       # schon vor dem ersten Gast; abschotten() prüft danach, ob es gilt
+            lauf("nft", "-f", "-", eingabe=I.NFT, pruefen=False)
         if r.returncode == 0:
             r = lauf("nmcli", "connection", "up", "sc-hotspot", zeit=60, pruefen=False)
         if r.returncode != 0:
             log("Hotspot startet nicht:", (r.stderr or r.stdout)[-200:])
             return
         self.an = True
-        log("Hotspot an:", self.ssid)
+        log("Hotspot an:", self.ssid, "(Inselbetrieb)" if self.insel else "")
         from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
         import html, urllib.parse
-        hs = self
+        hs, start = self, I.Startseite()
 
         class B(BaseHTTPRequestHandler):
             def log_message(self, *a):
                 pass
 
-            def senden(self, text):
-                roh = text.encode()
-                self.send_response(200)
+            def senden(self, text, status=200, kopf=None):
+                roh = text.encode() if isinstance(text, str) else text
+                self.send_response(status)
+                for k, v in (kopf or {}).items():
+                    self.send_header(k, v)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(roh)))
                 self.send_header("Cache-Control", "no-store")
@@ -964,22 +1003,31 @@ class Hotspot:
             def seite(self, fertig=False):
                 opt = "".join(f"<option>{html.escape(s)}</option>" for s in hs.netze)
                 inhalt = ("<p>Verbinde … / Connecting …</p>" if fertig else
+                          "<h2>Mit meinem WLAN verbinden / Use my Wi-Fi</h2>"
                           f"<form method=post><label>WLAN<select name=ssid>{opt}<option value=''>…</option></select></label>"
                           "<label>SSID (anderes / other)<input name=ssid_frei autocapitalize=off></label>"
                           "<label>Passwort / password<input name=passwort type=password minlength=8 maxlength=63 required></label>"
-                          "<button>Speichern / Save</button></form>" + (f"<p class=f>{html.escape(hs.fehler)}</p>" if hs.fehler else ""))
-                return ("<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
-                        "<title>SignageCast</title><style>body{font:17px system-ui,sans-serif;max-width:28em;margin:2em auto;padding:0 16px;"
-                        "background:#111;color:#eee}label{display:block;margin:1em 0}select,input,button{display:block;width:100%;font:inherit;"
-                        "padding:.6em;margin-top:.3em;box-sizing:border-box}button{background:#2f7d4f;color:#fff;border:0;border-radius:6px}"
-                        f".f{{color:#f88}}</style><h1>SignageCast – WLAN</h1>{inhalt}")
+                          "<button>Speichern / Save</button></form>" + (f"<p class=f>{html.escape(hs.fehler)}</p>" if hs.fehler else "") +
+                          "<hr><h2>Ohne Router betreiben / Run without a router</h2>"
+                          "<p>Kein Router, kein Internet: SignageCast behält dieses eigene WLAN dauerhaft.</p>"
+                          "<p class=l>No router, no internet: SignageCast keeps this Wi-Fi of its own permanently.</p>"
+                          "<form method=post><input type=hidden name=insel value=1><button>Ohne Router betreiben / Run without a router</button></form>")
+                return I.seite("SignageCast – WLAN", inhalt)
 
             def do_GET(self):
+                if hs.insel:
+                    status, kopf, inhalt = start.antwort(self.path, self.client_address[0])
+                    return self.senden(inhalt, status, kopf)
                 self.senden(self.seite())
 
             def do_POST(self):
                 n = max(0, min(int(self.headers.get("Content-Length") or 0), 4096))   # -1 hieße read(-1) (Audit S3)
                 f = urllib.parse.parse_qs(self.rfile.read(n).decode(errors="replace"))
+                if hs.insel:                         # im Inselbetrieb gibt es hier nichts einzurichten
+                    return self.senden(I.startseite())
+                if f.get("insel") == ["1"]:
+                    hs.waehlen()
+                    return self.senden(I.einrichtung_fertig(hs.ssid, hs.pw))
                 ssid = (f.get("ssid_frei") or [""])[0].strip() or (f.get("ssid") or [""])[0].strip()
                 pw = (f.get("passwort") or [""])[0]
                 if not ssid or len(ssid) > 32 or not 8 <= len(pw) <= 63:
@@ -992,6 +1040,34 @@ class Hotspot:
             threading.Thread(target=self.server.serve_forever, daemon=True).start()
         except OSError as f:
             log("Einrichtungsseite:", f)
+
+    def vorbereiten(self):
+        """Namen im eigenen WLAN zeigen alle auf den Pi (so öffnet das Handy die Seite von selbst) – NetworkManager liest den
+        Ordner beim Start seines dnsmasq. /etc liegt im RAM."""
+        try:
+            os.makedirs("/etc/NetworkManager/dnsmasq-shared.d", exist_ok=True)
+            with open("/etc/NetworkManager/dnsmasq-shared.d/signagecast.conf", "w") as f:
+                f.write(f"address=/#/{self.IP}\n")
+        except OSError as f:
+            log("dnsmasq:", f)
+
+    def abschotten(self):
+        """Inselbetrieb: aus dem eigenen WLAN führt kein Weg ins Kabelnetz (NetworkManager „shared“ leitete sonst weiter).
+        Doppelt: Filter im Kernel und Weiterleitung für wlan0 aus. Klappt beides nicht, geht das WLAN wieder aus."""
+        ok = lauf("nft", "-f", "-", eingabe=I.NFT, pruefen=False).returncode == 0
+        try:
+            with open("/proc/sys/net/ipv4/conf/wlan0/forwarding", "w") as f:
+                f.write("0")
+            ok = True
+        except OSError as f:
+            log("Weiterleitung:", f)
+        if not ok:
+            log("Durchgang ins Kabelnetz nicht zu sperren – eigenes WLAN aus")
+            self.stoppen()
+
+    def laeuft(self):
+        r = lauf("nmcli", "-t", "-f", "NAME", "connection", "show", "--active", pruefen=False).stdout
+        return "sc-hotspot" in r.splitlines()
 
     def verbinden(self, ssid, pw):
         time.sleep(2)
@@ -1070,16 +1146,165 @@ def startbildschirm(sy, hs):
     return "\n".join(z) + "\n"
 
 
+def eingerichtet():
+    """Einrichtungsassistent abgeschlossen? (gleiche Quelle wie render/hdmi.py)"""
+    dfd = os.open(CONFIG, NUR_ROOT)
+    try:
+        fd = os.open("einstellungen.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dfd)
+    except OSError:
+        return False
+    finally:
+        os.close(dfd)
+    try:
+        with os.fdopen(fd, "rb") as f:
+            d = json.loads(f.read(32 << 20) or b"{}")
+        return isinstance(d, dict) and bool(d.get("assistent_fertig"))
+    except (OSError, ValueError):
+        return False
+
+
+def inselbildschirm(sy, hs, zeigen):
+    """Inselbetrieb: Zugangsdaten und QR-Codes nur bei der Einrichtung und im Fenster der Wiederherstellung (zeigen) –
+    sonst steht hier nichts Geheimes, auch nicht, wenn gerade kein Kanal am HDMI läuft."""
+    if not zeigen:
+        return "\n   SignageCast\n"
+    pw = sy.lesen("startpasswort")
+    zeilen = ["", "   Benutzer / user: tvadmin" + (f"   Startpasswort / start password: {pw}" if pw else "")]
+    if not hs.an:
+        zeilen += ["", "   WLAN startet nicht / Wi-Fi does not start"]
+    halb = halbschrift()                     # lädt die große Schrift: erst danach die Größe fragen
+    return I.zugangsbild(hs.ssid, hs.pw, tuple(zeilen), I.konsolengroesse(), tuple(adressen()), halb)
+
+
+# ---------- Netzwerk-Modus wechseln (seit 0.98) ----------
+def wlan_verbinden(ssid, pw):
+    """Mit dem Heim-WLAN verbinden (nach dem eigenen WLAN muss der Funkchip erst suchen: bis zu drei Versuche)."""
+    for _ in range(3):
+        lauf("nmcli", "device", "wifi", "rescan", "ifname", "wlan0", zeit=30, pruefen=False)
+        time.sleep(4)
+        r = lauf("nmcli", "device", "wifi", "connect", ssid, *(["password", pw] if pw else []), "ifname", "wlan0", zeit=90, pruefen=False)
+        if r.returncode == 0:
+            return True
+        log("WLAN:", (r.stderr or r.stdout)[-200:])
+    return False
+
+
+def insel_an(hs, netz):
+    """Eigenes WLAN mit Name und Passwort aus netz einschalten. True, wenn es läuft."""
+    hs.stoppen()
+    hs.insel, hs.ssid, hs.pw, hs.fehler = True, netz["ssid"], netz["pw"], ""
+    lauf("nmcli", "device", "set", "wlan0", "autoconnect", "no", pruefen=False)     # sonst holt sich ein bekanntes WLAN den Funkchip
+    hs.starten()
+    if hs.an:
+        hs.abschotten()
+    return hs.an
+
+
+def heimnetz_an(hs):
+    hs.stoppen()
+    hs.insel = False
+    lauf("nmcli", "device", "set", "wlan0", "autoconnect", "yes", pruefen=False)
+
+
+def netz_wechseln(sy, hs, alt, w):
+    """Modus wechseln, ohne jemanden auszusperren: Klappt der neue Weg nicht, gilt wieder der alte. Gespeichert wird das
+    Heimnetz erst, wenn der Pi dort eine Adresse hat. Ergebnis: (gültiger Modus, Fehlercode oder "")."""
+    if w["modus"] == "insel":
+        neu = {"modus": "insel", "ssid": w["ssid"], "pw": w["pw"]}
+        if insel_an(hs, neu):
+            I.netz_schreiben(sy, neu)
+            return neu, ""
+        if alt["modus"] == "insel":
+            insel_an(hs, alt)
+        else:
+            heimnetz_an(hs)
+            lauf("nmcli", "device", "connect", "wlan0", zeit=60, pruefen=False)
+        return alt, "insel_start"
+    heimnetz_an(hs)
+    if w.get("wlan"):
+        ok = wlan_verbinden(w["wlan"], w.get("wlan_pw") or "")
+    else:
+        if wlan_bekannt():
+            lauf("nmcli", "device", "connect", "wlan0", zeit=60, pruefen=False)
+        ok = True
+    if ok:
+        for _ in range(30):
+            if adressen():
+                neu = {"modus": "heimnetz", "ssid": "", "pw": ""}
+                I.netz_schreiben(sy, neu)
+                hs.pw = ""                              # ein späterer Einrichtungs-Hotspot bekommt ein neues Passwort
+                return neu, ""
+            time.sleep(2)
+    insel_an(hs, alt)
+    return alt, "heimnetz_weg"
+
+
+def anfrage(d, z, uhr, wuensche):
+    """Anfrage des Datendienstes (Bote). z: der gerade gültige Netzwerk-Modus."""
+    if d.get("art") == "uhr":
+        return {"ok": True, "gestellt": z["modus"] == "insel" and uhr.stellen(d.get("ts"), d.get("knopf") is True)}
+    if d.get("art") != "netz":
+        return {"ok": False}
+    if not wuensche.empty():
+        return {"ok": False, "code": "laeuft"}
+    if d.get("modus") == "insel":
+        if not os.path.isdir("/sys/class/net/wlan0"):
+            return {"ok": False, "code": "kein_wlan"}
+        w = {"modus": "insel", "ssid": d.get("ssid"), "pw": d.get("pw") or z["pw"]}
+        if not I.ssid_ok(w["ssid"]) or not I.pw_ok(w["pw"]):
+            return {"ok": False, "code": "eingabe"}
+    elif d.get("modus") == "heimnetz" and z["modus"] == "insel":
+        w = {"modus": "heimnetz", "wlan": d.get("wlan") or "", "wlan_pw": d.get("wlan_pw") or ""}
+        if w["wlan"] and (not I.ssid_ok(w["wlan"]) or not isinstance(w["wlan_pw"], str) or not (w["wlan_pw"] == "" or 8 <= len(w["wlan_pw"]) <= 63)):
+            return {"ok": False, "code": "eingabe"}
+        if not w["wlan"] and not wlan_bekannt() and not adressen():
+            return {"ok": False, "code": "kein_weg"}
+    else:
+        return {"ok": False, "code": "eingabe"}
+    wuensche.put(dict(w, ab=time.monotonic() + 3))       # erst die Antwort zum Browser, dann das Netz wechseln
+    return {"ok": True}
+
+
+def zugang_fenster(z, jetzt, neu=False):
+    """Fenster „Zugangsdaten am Fernseher“: 10 min ab jetzt (neu) bzw. ab dem Start mit gesetzter Marke, dann wieder zu."""
+    if neu:
+        open(ZUGANG, "w").close()
+        z["bis"] = jetzt + I.FENSTER_S
+    elif z["bis"] and jetzt >= z["bis"]:
+        z["bis"] = 0.0
+        try:
+            os.unlink(ZUGANG)
+        except FileNotFoundError:
+            pass
+    return bool(z["bis"])
+
+
 def waechter():
     if os.path.exists(ZU_KLEIN):
         while True:
             time.sleep(3600)
     sy = System()
     hs = Hotspot()
-    zuletzt_bild, shadow_t, uhr_t, profil_t = "", 0.0, 0.0, 0.0
-    netz = {"offline_seit": time.time(), "hotspot_seit": 0.0}
+    # alle Fristen über time.monotonic(): im Inselbetrieb stellt der Browser die Uhr (seit 0.98)
+    zuletzt_bild, shadow_t, uhr_t, profil_t, insel_t = "", 0.0, -1e9, -1e9, -1e9
+    netz = {"offline_seit": time.monotonic(), "hotspot_seit": 0.0}
+    modus, fehler, uhr, wuensche = I.netz_lesen(sy), "", uhr_neu(sy), queue.Queue()
+    fenster = {"bis": time.monotonic() + I.FENSTER_S if os.path.exists(ZUGANG) else 0.0}
+    kurz = modus["modus"] == "insel"                      # zählt dieser Start noch als „kurz“?
+
+    def ende(*_):
+        if kurz:                                          # sauber heruntergefahren, nicht vom Strom getrennt
+            I.zaehler_zurueck(sy)
+        os._exit(0)
+    signal.signal(signal.SIGTERM, ende)
+    hs.waehlen = lambda: wuensche.put({"modus": "insel", "ssid": hs.ssid, "pw": hs.pw, "gleich": True, "ab": 0.0})
+    try:
+        I.Bote(os.path.join(LAUF, "bote"), pwd.getpwnam("signagecast").pw_uid, lambda d: anfrage(d, modus, uhr, wuensche))
+    except (OSError, KeyError) as f:
+        log("Bote:", f)
     while True:
         try:
+            jetzt = time.monotonic()
             # Passwort-Datei liegt im RAM: jede Änderung (passwd, Cockpit) auf die Datenpartition sichern
             t = os.stat(SHADOW).st_mtime
             if t != shadow_t:
@@ -1090,14 +1315,46 @@ def waechter():
                         sy.weg("startpasswort.abdruck")
                         log("Startpasswort geändert – nicht mehr am HDMI")
                 shadow_t = t
-            if time.time() - uhr_t > 600:
+            if jetzt - uhr_t > 600:
                 sy.schreiben("uhr", str(int(time.time())))
-                uhr_t = time.time()
-            if sy.lesen("profil-offen") and time.time() - profil_t > 30:
-                profil_t = time.time()
+                uhr_t = jetzt
+            if sy.lesen("profil-offen") and jetzt - profil_t > 30:
+                profil_t = jetzt
                 profil_einspielen(sy)
-            netz_pruefen(hs, netz, time.time())
-            bild = startbildschirm(sy, hs)        # läuft am HDMI schon der Kanal (cage), ist die Konsole verdeckt
+            if kurz and jetzt >= I.KURZ_S:                # Laufzeit seit dem Einschalten
+                kurz = False
+                I.zaehler_zurueck(sy)
+            if not wuensche.empty() and wuensche.queue[0]["ab"] <= jetzt:
+                w = wuensche.queue[0]                     # bleibt in der Schlange, bis der Wechsel fertig ist
+                try:
+                    if w.get("gleich"):                   # aus dem Einrichtungs-Hotspot: Name, Passwort und WLAN bleiben
+                        hs.insel, modus, fehler = True, {"modus": "insel", "ssid": w["ssid"], "pw": w["pw"]}, ""
+                        I.netz_schreiben(sy, modus)
+                        lauf("nmcli", "device", "set", "wlan0", "autoconnect", "no", pruefen=False)
+                        hs.abschotten()
+                    else:
+                        modus, fehler = netz_wechseln(sy, hs, modus, w)
+                        zugang_fenster(fenster, time.monotonic(), neu=True)
+                    log("Netzwerk:", modus["modus"], fehler)
+                    netz["offline_seit"] = insel_t = time.monotonic()
+                    I.oeffentlich(LAUF, modus, hs.wlan_da(), fehler)
+                finally:
+                    wuensche.get()
+            if modus["modus"] == "insel":
+                uhr.pruefen()
+                if jetzt - insel_t > 60:                  # läuft das eigene WLAN (noch)? sonst einschalten
+                    if not hs.an or not hs.laeuft():
+                        insel_an(hs, modus)
+                    else:
+                        hs.abschotten()                   # NetworkManager stellt die Weiterleitung bei Netzwechseln neu
+                    insel_t = jetzt
+            else:
+                netz_pruefen(hs, netz, jetzt)
+            offen = zugang_fenster(fenster, time.monotonic())
+            if modus["modus"] == "insel":
+                bild = inselbildschirm(sy, hs, offen or not eingerichtet())
+            else:
+                bild = startbildschirm(sy, hs)    # läuft am HDMI schon der Kanal (cage), ist die Konsole verdeckt
             if bild != zuletzt_bild:
                 konsole(bild)
                 zuletzt_bild = bild

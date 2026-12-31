@@ -191,6 +191,10 @@ Cases where the rules were not clear-cut, and how they are decided (since 0.65):
     *Look*. The period is the existing one on the tab *When*; the only new thing there is the switch **every year**
     (point 2, a property of the period). **Snowfall** is a property of the layout and sits on the side tab *Layout*
     (point 2). No menu entry, no tile, no new setting.
+26. **Network of the compact image** (since 0.98) – home network or own Wi-Fi (*island mode*) is set once for the whole
+    device → a tile of its own, *Settings › Network* (point 3), no menu item. It appears only on the compact image;
+    elsewhere the network belongs to the operating system. Before the change the dialog names the new way to the admin.
+    The clock in island mode is a hint at the top of every page (with a button if it differs), not a setting of its own.
 
 ## 9. The user decides, SignageCast gives hints
 

@@ -100,6 +100,50 @@ async function kompaktKarte(inhalt) {
     E.streammodus = neu.streammodus;
   }, S.gespeichert);
 }
+// Netzwerk des Kompakt-Images (seit 0.98): Heimnetz oder eigenes WLAN (Inselbetrieb). Vor dem Umstellen steht da, wie man
+// die Verwaltung danach erreicht; klappt der neue Weg nicht, bleibt der Pi beim alten (kompakt.py netz_wechseln).
+async function netzwerkSeite(inhalt) {
+  const S = T.nw;
+  if (!KOMPAKT) { inhalt.innerHTML = `<div class="karte"><p>${esc(S.nurKompakt)}</p></div>`; return; }
+  const [n, k] = await Promise.all([holen("/api/kompakt/netzwerk"), holen("/api/kompakt")]);
+  const insel = n.modus === "insel", darf = ROLLE === "verwalten";
+  const quelle = insel ? (n.uhr.unbekannt ? S.uhrUnbekannt : S.quelle[n.uhr.quelle] || "") : k.uhr_abgeglichen ? T.kp.uhrOk : T.kp.uhrNicht;
+  inhalt.innerHTML = `<div class="karte"><h2>${esc(S.titel)}</h2>
+      <p><b>${esc(insel ? S.istInsel(n.ssid) : S.istHeimnetz)}</b></p>
+      ${n.fehler ? `<p class="schlecht">${esc(S.fehler[n.fehler] || n.fehler)}</p>` : ""}
+      <div class="zeile"><label><input type="radio" name="nwModus" value="heimnetz" ${insel ? "" : "checked"}> ${esc(S.heimnetz)}</label></div>
+      <p class="leise">${esc(S.heimnetzText)}</p>
+      <div class="zeile"><label><input type="radio" name="nwModus" value="insel" ${insel ? "checked" : ""} ${n.wlan || insel ? "" : "disabled"}> ${esc(S.insel)}</label></div>
+      <p class="leise">${esc(n.wlan || insel ? S.inselText : S.keinWlan)}</p>
+      <div id="nwInsel"><div class="zeile"><label for="nwName">${esc(S.name)}</label><input id="nwName" value="${esc(n.ssid || n.ssid_vorschlag)}" maxlength="32" autocapitalize="off" spellcheck="false"></div>
+        <div class="zeile"><label for="nwPw">${esc(S.passwort)}</label><input id="nwPw" value="${insel ? "" : esc(n.vorschlag)}" placeholder="${insel ? esc(S.unveraendert) : ""}" maxlength="63" autocapitalize="off" autocomplete="off" spellcheck="false">
+          ${insel ? `<button class="knopf" id="nwNeu">${esc(S.neuesPw)}</button>` : ""}</div>
+        <p class="leise">${esc(S.passwortText)}</p></div>
+      <div id="nwHeim"><div class="zeile"><label for="nwWlan">${esc(S.wlan)}</label><input id="nwWlan" maxlength="32" autocapitalize="off" spellcheck="false"></div>
+        <div class="zeile"><label for="nwWlanPw">${esc(S.wlanPw)}</label><input type="password" id="nwWlanPw" maxlength="63" autocomplete="off"></div>
+        <p class="leise">${esc(S.wlanText)}</p></div>
+      <div class="zeile"><button class="knopf haupt" id="nwOk" ${darf ? "" : "disabled"}>${esc(S.umstellen)}</button></div>
+      <h3>${esc(S.uhr)}</h3><p>${esc(quelle)}</p></div>`;
+  const wahl = () => inhalt.querySelector("[name=nwModus]:checked").value;
+  const zeigen = () => {
+    $("#nwInsel").hidden = wahl() !== "insel";
+    $("#nwHeim").hidden = wahl() !== "heimnetz" || !insel;
+    $("#nwOk").hidden = wahl() === "heimnetz" && !insel;
+  };
+  inhalt.querySelectorAll("[name=nwModus]").forEach((x) => { x.onchange = zeigen; });
+  zeigen();
+  if (insel) $("#nwNeu").onclick = () => { $("#nwPw").value = n.vorschlag; };
+  $("#nwOk").onclick = (e) => {
+    const nachInsel = wahl() === "insel", name = $("#nwName").value.trim(), pw = $("#nwPw").value;
+    if (!confirm(nachInsel ? S.frageInsel(name, pw || S.unveraendert) : S.frageHeimnetz(k.hostname))) return;
+    aktion(e.target, async () => {
+      await senden("/api/kompakt/netzwerk", nachInsel ? { modus: "insel", ssid: name, passwort: pw }
+        : { modus: "heimnetz", wlan: $("#nwWlan").value.trim(), wlan_passwort: $("#nwWlanPw").value });
+      // die Verbindung bricht gleich ab: der neue Weg bleibt auf der Seite stehen
+      inhalt.innerHTML = `<div class="karte"><h2>${esc(S.laeuft)}</h2><p class="nw-weg">${esc(nachInsel ? S.wegInsel(name, pw || S.unveraendert) : S.wegHeimnetz(k.hostname))}</p></div>`;
+    }, null);
+  };
+}
 function abschaltenKarte(inhalt) {
   inhalt.innerHTML = `<div class="karte"><h2>${esc(T.abschaltenTitel)}</h2>
       <div class="zeile"><label>${esc(T.abschalten)}</label><input type="number" id="abschalten" value="${E.stream.abschalten_s}" min="10" max="3600"></div>
@@ -514,6 +558,7 @@ async function kiSeite(inhalt, teil = "einrichten") {
 // Jede Kachel: Symbol, Name, ein Satz, Status in Klartext. Fällt eine Abfrage aus, fehlt nur ihr Status.
 async function einstellungenSeite(inhalt) {
   const K = T.ka;
+  const nw = KOMPAKT ? await holen("/api/kompakt/netzwerk").catch(() => null) : null;
   const [st, ki, pu, so, fe] = (await Promise.allSettled([holen("/api/status"), holen("/api/ki"), holen("/api/pult"), holen("/api/speicherorte"), holen("/api/fernnetz")]))
     .map((r) => r.status === "fulfilled" ? r.value : null);
   const B = E.benachrichtigung;
@@ -529,9 +574,10 @@ async function einstellungenSeite(inhalt) {
     pult: pu ? [(pu.stimmen[E.pult.stimme] || {}).bereit ? K.stimme : K.keineStimme, ""] : null,
     automatik: [E.suche.aktiv ? K.suche(E.suche.uhrzeit) : K.sucheAus, ""],
     fern: fe ? (fe.tailnet_ip ? [K.verbunden + " · " + fe.tailnet_ip, "gut"] : [K.nichtEingerichtet, ""]) : null,
+    netzwerk: nw ? [nw.modus === "insel" ? T.nw.insel : T.nw.heimnetz, ""] : null,
     system: st ? (st.neue_version ? [K.update(st.neue_version), "warn"] : [K.version(st.version), ""]) : null,
   };
-  inhalt.innerHTML = `<div class="einst-kacheln">${KACHELN.map(([k, seiten]) => {
+  inhalt.innerHTML = `<div class="einst-kacheln">${kachelnDa().map(([k, seiten]) => {
     const [text, stil] = status[k] || ["", ""];
     return `<a class="einst-kachel" href="#${seiten[0]}"><i class="mdi ${SYMBOL[k]}" aria-hidden="true"></i>
       <b>${esc(kachelName(k))}</b><span class="leise">${esc(K.satz[k])}</span>${text ? `<span class="stand ${stil}">${esc(text)}</span>` : ""}</a>`;

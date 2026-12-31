@@ -35,6 +35,7 @@ Alles liegt auf dem Server unter `/var/lib/signagecast/` (Docker: `/data/`), Dat
 | Geräte | Ordner `player/` | Name, Modell, Geräteschlüssel; Protokoll, das das Gerät schickt (höchstens 300 KB) | bis zum Löschen des Geräts |
 | Fernwartung | `fernwartung.json` | Gerät, Konto, Beginn, Ende, Grund jeder Sitzung – keine Eingaben | höchstens 200 Sitzungen |
 | Webseiten-Fotos | Ordner | letztes Bildschirmfoto je eingetragener Webseite | wird bei jedem Foto überschrieben |
+| Netzwerk des Kompakt-Images (seit 0.98) | Ordner `.system/` (nur root), `browser-zone` | im Inselbetrieb: Name und Passwort des eigenen WLANs, Zahl der kurzen Starts, Zeitzone des Browsers, der die Uhr gestellt hat | bis zum Ändern oder Wechsel ins Heimnetz (die Zeitzone bleibt ungenutzt liegen) |
 | Sicherung | ZIP (lokal oder Speicherort) | Einstellungen und Medien; Zugangsdaten und Konten **nur** im passwortgeschützten ZIP (AES-256) | nach deiner Aufbewahrung |
 
 **Nur im Arbeitsspeicher** (weg nach Neustart): IP-Adressen, letzter Zustand und Bildschirmfoto der Geräte (Fotos zusätzlich um Mitternacht vergessen), laufende Kopplungen,
@@ -52,6 +53,8 @@ Einstellung des Betriebssystems.
 ## Verbindungen nach außen
 
 ### Von selbst, in der Grundeinstellung
+
+Im **Inselbetrieb** (Kompakt-Image ohne Router, seit 0.98) gibt es kein Internet; die Versuche unten laufen dann ins Leere.
 
 | Was | Ziel | Übertragen | Abschalten |
 |---|---|---|---|
