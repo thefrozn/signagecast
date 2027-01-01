@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.98.0 (2026-12-31)
+## v0.98.0 (2027-01-01)
 
 The compact image for the Raspberry Pi can now run without a router and without internet. Everything else – LXC, ISO,
 Docker, players, and a compact image in the home network – works as before.
@@ -33,8 +33,10 @@ Docker, players, and a compact image in the home network – works as before.
   short starts and the browser's time zone. No new connections to the internet.
   - *Deutsch:* Datenschutz: Im Inselbetrieb speichert das Kompakt-Image Name und Passwort des eigenen WLANs (nur für root
     lesbar), die Zahl der kurzen Starts und die Zeitzone des Browsers. Keine neuen Verbindungen nach außen.
-- Tested: 1490 tests; the whole way (setup, joining, clock, switching, power cuts, update from 0.97) in the ARM emulator with
-  **simulated** Wi-Fi. **Untested on a real Pi** and with real phones. *Ungetestet auf echtem Pi und mit echten Handys.*
+- Tested: 1490 tests and all eleven release checks (updates, browser, ISO, PC player, compact image, emulator); the whole way
+  (setup, joining, clock, switching, power cuts) with the built image in the ARM emulator with **simulated** Wi-Fi. Compared with
+  0.97: stream 105.8 % CPU (105.2 %), direct mode 66.3 % (67.3 %), no lost frames. **Untested on a real Pi** and with real
+  phones. *Ungetestet auf echtem Pi und mit echten Handys.*
 
 ## v0.97.0 (2026-12-30)
 
